@@ -53,3 +53,7 @@ See `PLAN.md` for the phased implementation plan.
 ## Updates
 
 Entries are refreshed by the scheduled cron job (daily). Data is exposed at `/api/entries` for the frontend only.
+
+## One-Off Backfill
+
+Set `ADMIN_TOKEN` and call `GET /api/trigger?token=ADMIN_TOKEN` once to process existing entries, then remove the token or disable the route.
