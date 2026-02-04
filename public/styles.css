@@ -1,0 +1,144 @@
+:root {
+  color-scheme: light;
+  --bg: #f5f2eb;
+  --bg-accent: #e5efe8;
+  --ink: #1e1b16;
+  --muted: #5a564f;
+  --card: #ffffff;
+  --accent: #1f6f5c;
+  --accent-strong: #0f4b3d;
+  --highlight: #f4c95d;
+  --shadow: 0 20px 45px rgba(29, 23, 15, 0.12);
+  --radius: 22px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at top, #fffaf1 0%, var(--bg) 45%, #e7f0ea 100%);
+  color: var(--ink);
+}
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 20px 64px;
+}
+
+.hero {
+  display: grid;
+  gap: 20px;
+  align-items: center;
+  background: linear-gradient(120deg, #ffffff 0%, #f0f7f3 48%, #fff4d6 100%);
+  border-radius: var(--radius);
+  padding: 32px;
+  box-shadow: var(--shadow);
+}
+
+.hero h1 {
+  font-family: "Fraunces", serif;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  margin: 0;
+}
+
+.hero p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.05rem;
+  line-height: 1.6;
+}
+
+.hero .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.9rem;
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.badge {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--highlight);
+  color: #2d2408;
+}
+
+.section-title {
+  margin: 36px 0 16px;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.card {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 12px;
+  min-height: 220px;
+}
+
+.card h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--accent-strong);
+}
+
+.card p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.card .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #edf4f1;
+  color: var(--accent-strong);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.card a {
+  text-decoration: none;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.card a:hover {
+  color: var(--accent-strong);
+}
+
+.empty {
+  text-align: center;
+  color: var(--muted);
+  background: #ffffffaa;
+  border-radius: 16px;
+  padding: 28px;
+  border: 1px dashed #d8d1c6;
+}
+
+@media (max-width: 600px) {
+  .hero {
+    padding: 24px;
+  }
+
+  .hero .meta {
+    flex-direction: column;
+  }
+}
