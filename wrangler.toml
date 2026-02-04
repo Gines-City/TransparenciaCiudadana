@@ -1,4 +1,4 @@
-name = "transparencia-ciudadana"
+name = "transparenciaciudadana"
 main = "src/worker.ts"
 compatibility_date = "2026-02-04"
 
