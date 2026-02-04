@@ -30,14 +30,19 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/entries") {
-      return jsonResponse(await loadEntries(env));
+      const response = jsonResponse(await loadEntries(env));
+      return withSecurityHeaders(
+        response,
+        "public, max-age=300, s-maxage=900, stale-while-revalidate=600"
+      );
     }
 
     if (isAssetRequest(url.pathname)) {
-      return env.ASSETS.fetch(request);
+      const response = await env.ASSETS.fetch(request);
+      return withSecurityHeaders(response);
     }
 
-    return new Response("Not found", { status: 404 });
+    return withSecurityHeaders(new Response("Not found", { status: 404 }));
   },
 
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
@@ -294,9 +299,29 @@ function cleanText(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
+function withSecurityHeaders(response: Response, cacheControl?: string): Response {
+  const headers = new Headers(response.headers);
+  headers.set("x-content-type-options", "nosniff");
+  headers.set("referrer-policy", "no-referrer");
+  headers.set("x-frame-options", "DENY");
+  headers.set("permissions-policy", "geolocation=(), microphone=(), camera=()");
+  headers.set(
+    "content-security-policy",
+    "default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'"
+  );
+  if (cacheControl) {
+    headers.set("cache-control", cacheControl);
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
+}
+
 function isAssetRequest(pathname: string): boolean {
   if (pathname === "/" || pathname === "/index.html") return true;
-  return [".css", ".js", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".webp", ".map"].some((ext) =>
+  return [".css", ".js", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".webp"].some((ext) =>
     pathname.endsWith(ext)
   );
 }
