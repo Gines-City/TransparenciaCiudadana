@@ -30,6 +30,10 @@ Transparencia Ciudadana is a Cloudflare Workers + Pages project that monitors th
 
 Initial implementation scaffolded. Worker, assets, and data flow are in place.
 
+## Custom Domain
+
+This Worker is configured to run on `https://transparencia.gines.city/*`.
+
 ## Notes
 
 See `PLAN.md` for the phased implementation plan.
@@ -46,6 +50,6 @@ See `PLAN.md` for the phased implementation plan.
 - `AI` (Workers AI binding) is used for Spanish summaries.
 - `ADMIN_TOKEN` (optional) secures the manual refresh endpoint.
 
-## Manual Refresh
+## Updates
 
-Call `GET /api/refresh?token=ADMIN_TOKEN` to trigger a run without waiting for the cron.
+Entries are refreshed by the scheduled cron job (daily). Data is exposed at `/api/entries` for the frontend only.

@@ -1,5 +1,5 @@
 import * as cheerio from "cheerio";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import DOMMatrix from "dommatrix";
 
 type BoardEntry = {
   id: string;
@@ -29,19 +29,15 @@ export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
-    if (url.pathname === "/data.json") {
+    if (url.pathname === "/api/entries") {
       return jsonResponse(await loadEntries(env));
     }
 
-    if (url.pathname === "/api/refresh") {
-      if (env.ADMIN_TOKEN && url.searchParams.get("token") !== env.ADMIN_TOKEN) {
-        return new Response("Unauthorized", { status: 401 });
-      }
-      ctx.waitUntil(runMonitor(env));
-      return new Response("Refresh started", { status: 202 });
+    if (isAssetRequest(url.pathname)) {
+      return env.ASSETS.fetch(request);
     }
 
-    return env.ASSETS.fetch(request);
+    return new Response("Not found", { status: 404 });
   },
 
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
@@ -225,7 +221,13 @@ async function tryExtractPdfText(
 }
 
 async function extractPdfText(buffer: ArrayBuffer): Promise<string> {
-  const pdf = await getDocument({ data: buffer, disableWorker: true } as unknown as Parameters<typeof getDocument>[0]).promise;
+  if (!("DOMMatrix" in globalThis)) {
+    (globalThis as typeof globalThis & { DOMMatrix: typeof DOMMatrix }).DOMMatrix = DOMMatrix;
+  }
+
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const pdf = await getDocument({ data: buffer, disableWorker: true } as unknown as Parameters<typeof getDocument>[0])
+    .promise;
   const pageCount = Math.min(pdf.numPages, PDF_PAGE_LIMIT);
   const chunks: string[] = [];
 
@@ -290,6 +292,13 @@ function jsonResponse(data: unknown): Response {
 
 function cleanText(value: string): string {
   return value.replace(/\s+/g, " ").trim();
+}
+
+function isAssetRequest(pathname: string): boolean {
+  if (pathname === "/" || pathname === "/index.html") return true;
+  return [".css", ".js", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".webp", ".map"].some((ext) =>
+    pathname.endsWith(ext)
+  );
 }
 
 function extractSessionCookie(setCookie: string | null): string | null {

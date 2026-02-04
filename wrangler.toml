@@ -2,6 +2,8 @@ name = "transparenciaciudadana"
 main = "src/worker.ts"
 compatibility_date = "2026-02-04"
 
+routes = ["https://transparencia.gines.city/*"]
+
 [ai]
 binding = "AI"
 

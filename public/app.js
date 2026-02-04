@@ -3,7 +3,7 @@ const cardsEl = document.getElementById("cards");
 
 async function loadEntries() {
   try {
-    const response = await fetch("/data.json", { cache: "no-store" });
+    const response = await fetch("/api/entries", { cache: "no-store" });
     if (!response.ok) {
       throw new Error("No se pudo cargar la información.");
     }
