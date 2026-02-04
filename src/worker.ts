@@ -37,6 +37,11 @@ export default {
       );
     }
 
+    if (url.pathname === "/api/status") {
+      const response = jsonResponse(await loadStatus(env));
+      return withSecurityHeaders(response, "no-store");
+    }
+
     if (url.pathname === "/api/trigger") {
       if (!env.ADMIN_TOKEN || url.searchParams.get("token") !== env.ADMIN_TOKEN) {
         return withSecurityHeaders(new Response("Unauthorized", { status: 401 }));
@@ -59,45 +64,57 @@ export default {
 };
 
 async function runMonitor(env: Env): Promise<void> {
-  const existing = await loadEntries(env);
-  const knownIds = new Set(existing.map((entry) => entry.id));
+  const startedAt = new Date().toISOString();
+  try {
+    const existing = await loadEntries(env);
+    const knownIds = new Set(existing.map((entry) => entry.id));
 
-  const boardEntries = await fetchBoardEntries();
-  const newItems = boardEntries.filter((entry) => !knownIds.has(entry.id)).slice(0, MAX_NEW_PER_RUN);
+    const boardEntries = await fetchBoardEntries();
+    const newItems = boardEntries.filter((entry) => !knownIds.has(entry.id)).slice(0, MAX_NEW_PER_RUN);
 
-  if (newItems.length === 0) {
-    return;
-  }
-
-  const createdAt = new Date().toISOString();
-  const enriched: BoardEntry[] = [];
-
-  for (const item of newItems) {
-    const details = await fetchDocumentDetails(item.link);
-    const pdfUrl = details.pdfUrl;
-
-    let pdfText = "";
-    if (pdfUrl) {
-      pdfText = await tryExtractPdfText(pdfUrl, item.link, details.cookie);
+    if (newItems.length === 0) {
+      await saveStatus(env, { lastRun: startedAt, newEntries: 0, lastError: null });
+      return;
     }
 
-    const summarySource = pdfText || `${details.title}\n${item.descripcion}`.trim();
-    const resumen = await summarizeText(env, summarySource);
+    const createdAt = startedAt;
+    const enriched: BoardEntry[] = [];
 
-    enriched.push({
-      id: item.id,
-      fechaPublicacion: item.fechaPublicacion,
-      categoria: item.categoria,
-      procedimiento: item.procedimiento,
-      link: item.link,
-      resumen,
-      pdfUrl: pdfUrl || undefined,
-      creadoEn: createdAt
+    for (const item of newItems) {
+      const details = await fetchDocumentDetails(item.link);
+      const pdfUrl = details.pdfUrl;
+
+      let pdfText = "";
+      if (pdfUrl) {
+        pdfText = await tryExtractPdfText(pdfUrl, item.link, details.cookie);
+      }
+
+      const summarySource = pdfText || `${details.title}\n${item.descripcion}`.trim();
+      const resumen = await summarizeText(env, summarySource);
+
+      enriched.push({
+        id: item.id,
+        fechaPublicacion: item.fechaPublicacion,
+        categoria: item.categoria,
+        procedimiento: item.procedimiento,
+        link: item.link,
+        resumen,
+        pdfUrl: pdfUrl || undefined,
+        creadoEn: createdAt
+      });
+    }
+
+    const merged = [...enriched, ...existing].slice(0, MAX_ENTRIES);
+    await saveEntries(env, merged);
+    await saveStatus(env, { lastRun: startedAt, newEntries: enriched.length, lastError: null });
+  } catch (error) {
+    await saveStatus(env, {
+      lastRun: startedAt,
+      newEntries: 0,
+      lastError: error instanceof Error ? error.message : "Unknown error"
     });
+    throw error;
   }
-
-  const merged = [...enriched, ...existing].slice(0, MAX_ENTRIES);
-  await saveEntries(env, merged);
 }
 
 async function loadEntries(env: Env): Promise<BoardEntry[]> {
@@ -113,6 +130,31 @@ async function loadEntries(env: Env): Promise<BoardEntry[]> {
 
 async function saveEntries(env: Env, entries: BoardEntry[]): Promise<void> {
   await env.TRANSPARENCIA_KV.put("entries", JSON.stringify(entries));
+}
+
+type StatusInfo = {
+  lastRun: string | null;
+  newEntries: number;
+  lastError: string | null;
+};
+
+async function loadStatus(env: Env): Promise<StatusInfo> {
+  const raw = await env.TRANSPARENCIA_KV.get("status");
+  if (!raw) return { lastRun: null, newEntries: 0, lastError: null };
+  try {
+    const parsed = JSON.parse(raw) as StatusInfo;
+    return {
+      lastRun: parsed.lastRun ?? null,
+      newEntries: Number.isFinite(parsed.newEntries) ? parsed.newEntries : 0,
+      lastError: parsed.lastError ?? null
+    };
+  } catch {
+    return { lastRun: null, newEntries: 0, lastError: null };
+  }
+}
+
+async function saveStatus(env: Env, status: StatusInfo): Promise<void> {
+  await env.TRANSPARENCIA_KV.put("status", JSON.stringify(status));
 }
 
 async function fetchBoardEntries(): Promise<
@@ -309,6 +351,7 @@ function cleanText(value: string): string {
 
 function withSecurityHeaders(response: Response, cacheControl?: string): Response {
   const headers = new Headers(response.headers);
+  headers.set("strict-transport-security", "max-age=31536000; includeSubDomains; preload");
   headers.set("x-content-type-options", "nosniff");
   headers.set("referrer-policy", "no-referrer");
   headers.set("x-frame-options", "DENY");
