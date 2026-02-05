@@ -76,7 +76,7 @@ main {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 20px;
 }
 
@@ -131,6 +131,40 @@ main {
   border-radius: 16px;
   padding: 28px;
   border: 1px dashed #d8d1c6;
+}
+
+.pagination {
+  margin-top: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+}
+
+.page-btn {
+  border: none;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fffaf1;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.page-btn:disabled {
+  background: #b7c7be;
+  cursor: not-allowed;
+}
+
+.page-info {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+@media (min-width: 900px) {
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 600px) {

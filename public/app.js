@@ -1,5 +1,13 @@
 const statusEl = document.getElementById("status");
 const cardsEl = document.getElementById("cards");
+const paginationEl = document.getElementById("pagination");
+const prevBtn = document.getElementById("prevPage");
+const nextBtn = document.getElementById("nextPage");
+const pageInfoEl = document.getElementById("pageInfo");
+
+const PAGE_SIZE = 9;
+let currentPage = 1;
+let cachedEntries = [];
 
 async function loadEntries() {
   try {
@@ -8,25 +16,36 @@ async function loadEntries() {
       throw new Error("No se pudo cargar la información.");
     }
     const data = await response.json();
-    renderEntries(Array.isArray(data) ? data : []);
+    cachedEntries = Array.isArray(data) ? data : [];
+    currentPage = 1;
+    renderEntries();
   } catch (error) {
     statusEl.textContent = "No se pudo cargar la información en este momento.";
     cardsEl.hidden = true;
+    paginationEl.hidden = true;
   }
 }
 
-function renderEntries(entries) {
-  if (!entries.length) {
+function renderEntries() {
+  if (!cachedEntries.length) {
     statusEl.textContent = "Todavía no hay publicaciones procesadas.";
     cardsEl.hidden = true;
+    paginationEl.hidden = true;
     return;
   }
 
   statusEl.hidden = true;
   cardsEl.hidden = false;
+  paginationEl.hidden = false;
   cardsEl.innerHTML = "";
 
-  entries.forEach((entry) => {
+  const totalPages = Math.max(1, Math.ceil(cachedEntries.length / PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, currentPage), totalPages);
+  currentPage = safePage;
+  const start = (safePage - 1) * PAGE_SIZE;
+  const pageEntries = cachedEntries.slice(start, start + PAGE_SIZE);
+
+  pageEntries.forEach((entry) => {
     const card = document.createElement("article");
     card.className = "card";
 
@@ -51,6 +70,20 @@ function renderEntries(entries) {
     card.append(header, meta, resumen, link);
     cardsEl.appendChild(card);
   });
+
+  pageInfoEl.textContent = `Pagina ${safePage} de ${totalPages}`;
+  prevBtn.disabled = safePage <= 1;
+  nextBtn.disabled = safePage >= totalPages;
 }
+
+prevBtn.addEventListener("click", () => {
+  currentPage -= 1;
+  renderEntries();
+});
+
+nextBtn.addEventListener("click", () => {
+  currentPage += 1;
+  renderEntries();
+});
 
 loadEntries();

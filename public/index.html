@@ -17,19 +17,26 @@
       <section class="hero">
         <div>
           <div class="meta">
-            <span class="badge">Actualizado diariamente</span>
             <span>Ayuntamiento de Gines · Tablón de anuncios</span>
           </div>
           <h1>Transparencia Ciudadana</h1>
           <p>
             Resúmenes claros y breves de documentos municipales para que la información pública sea comprensible y útil.
           </p>
+          <div class="meta">
+            <span class="badge">Actualizado diariamente</span>
+          </div>
         </div>
       </section>
 
       <h2 class="section-title">Últimas publicaciones</h2>
       <div id="status" class="empty">Cargando publicaciones recientes...</div>
       <div id="cards" class="cards" hidden></div>
+      <div id="pagination" class="pagination" hidden>
+        <button id="prevPage" class="page-btn" type="button">Anterior</button>
+        <span id="pageInfo" class="page-info"></span>
+        <button id="nextPage" class="page-btn" type="button">Siguiente</button>
+      </div>
     </main>
 
     <script src="/app.js" type="module"></script>
