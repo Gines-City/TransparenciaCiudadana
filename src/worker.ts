@@ -24,10 +24,30 @@ const MAX_ENTRIES = 200;
 const MAX_NEW_PER_RUN = 10;
 const PDF_TEXT_LIMIT = 20000;
 const PDF_PAGE_LIMIT = 6;
+const SITE_TITLE = "Transparencia Ciudadana - Gines";
+const SITE_DESCRIPTION =
+  "Resúmenes claros y breves de documentos municipales para que la información pública sea comprensible y útil.";
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+
+    if (url.pathname.startsWith("/p/")) {
+      const id = decodeURIComponent(url.pathname.slice(3));
+      const entries = await loadEntries(env);
+      const entry = entries.find((item) => item.id === id) ?? null;
+      const html = renderSharePage(entry, url);
+      const response = new Response(html, {
+        status: entry ? 200 : 404,
+        headers: {
+          "content-type": "text/html; charset=utf-8"
+        }
+      });
+      return withSecurityHeaders(
+        response,
+        "public, max-age=300, s-maxage=900, stale-while-revalidate=600"
+      );
+    }
 
     if (url.pathname === "/api/entries") {
       const response = jsonResponse(await loadEntries(env));
@@ -374,4 +394,98 @@ function extractSessionCookie(setCookie: string | null): string | null {
   const first = setCookie.split(",")[0];
   const cookiePair = first.split(";")[0]?.trim();
   return cookiePair || null;
+}
+
+function renderSharePage(entry: BoardEntry | null, url: URL): string {
+  const origin = url.origin;
+  const baseImage = `${origin}/og-default.png`;
+  const canonical = entry ? `${origin}/p/${encodeURIComponent(entry.id)}` : `${origin}/`;
+  const title = entry?.procedimiento
+    ? `${entry.procedimiento} | Transparencia Ciudadana`
+    : SITE_TITLE;
+  const description = entry?.resumen || SITE_DESCRIPTION;
+  const safeTitle = escapeHtml(title);
+  const safeDescription = escapeHtml(truncateText(description, 200));
+  const publishedIso = entry?.fechaPublicacion ? toIsoDate(entry.fechaPublicacion) : null;
+
+  const bodyTitle = entry?.procedimiento || "Publicación no encontrada";
+  const bodyMeta = entry?.categoria
+    ? `${entry.categoria}${entry.fechaPublicacion ? ` · ${entry.fechaPublicacion}` : ""}`
+    : entry?.fechaPublicacion || "";
+  const summary = entry?.resumen || "La publicación solicitada no existe o todavía no está disponible.";
+  const sourceLink = entry?.link;
+
+  return `<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${safeTitle}</title>
+    <meta name="description" content="${safeDescription}" />
+    <meta property="og:title" content="${safeTitle}" />
+    <meta property="og:description" content="${safeDescription}" />
+    <meta property="og:type" content="${entry ? "article" : "website"}" />
+    <meta property="og:url" content="${canonical}" />
+    <meta property="og:image" content="${baseImage}" />
+    <meta property="og:site_name" content="Transparencia Ciudadana" />
+    ${publishedIso ? `<meta property="article:published_time" content="${publishedIso}" />` : ""}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${safeTitle}" />
+    <meta name="twitter:description" content="${safeDescription}" />
+    <meta name="twitter:image" content="${baseImage}" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <div>
+          <div class="meta">
+            <span>Ayuntamiento de Gines · Tablón de anuncios</span>
+          </div>
+          <h1>${escapeHtml(bodyTitle)}</h1>
+          ${bodyMeta ? `<p class="meta">${escapeHtml(bodyMeta)}</p>` : ""}
+          <p>${escapeHtml(summary)}</p>
+          <p class="disclaimer">
+            Este sitio es independiente y no es una web oficial del Ayuntamiento de Gines.
+          </p>
+          <p class="ai-note">
+            Los resúmenes se generan con ayuda de IA y pueden contener errores.
+          </p>
+          <div class="meta">
+            <span class="badge">Transparencia Ciudadana</span>
+          </div>
+        </div>
+      </section>
+      <div class="card-actions share-actions">
+        <a href="/" rel="noopener">Ver todas las publicaciones</a>
+        ${sourceLink ? `<a href="${escapeHtml(sourceLink)}" target="_blank" rel="noopener noreferrer">Ver documento oficial</a>` : ""}
+      </div>
+    </main>
+  </body>
+</html>`;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function truncateText(value: string, maxLength: number): string {
+  if (value.length <= maxLength) return value;
+  return `${value.slice(0, maxLength - 1)}…`;
+}
+
+function toIsoDate(value: string): string | null {
+  const match = value.match(/(\d{1,2})[\\/.\\-](\d{1,2})[\\/.\\-](\d{4})/);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = Number(match[3]);
+  if (!Number.isFinite(day) || !Number.isFinite(month) || !Number.isFinite(year)) return null;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }

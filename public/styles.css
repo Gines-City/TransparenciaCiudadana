@@ -52,6 +52,18 @@ main {
   line-height: 1.6;
 }
 
+.hero .disclaimer {
+  margin-top: 8px;
+  font-size: 0.98rem;
+  color: var(--accent-strong);
+}
+
+.hero .ai-note {
+  margin-top: 6px;
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
 .hero .meta {
   display: flex;
   flex-wrap: wrap;
@@ -121,6 +133,32 @@ main {
 }
 
 .card a:hover {
+  color: var(--accent-strong);
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.share-actions {
+  margin-top: 20px;
+}
+
+.share-btn {
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.share-btn:hover {
+  border-color: var(--accent-strong);
   color: var(--accent-strong);
 }
 

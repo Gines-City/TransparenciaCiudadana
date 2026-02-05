@@ -61,13 +61,52 @@ function renderEntries() {
     const resumen = document.createElement("p");
     resumen.textContent = entry.resumen || "Resumen pendiente.";
 
+    const actions = document.createElement("div");
+    actions.className = "card-actions";
+
+    const shareUrl = `${window.location.origin}/p/${encodeURIComponent(entry.id)}`;
+    const summaryLink = document.createElement("a");
+    summaryLink.href = shareUrl;
+    summaryLink.target = "_blank";
+    summaryLink.rel = "noopener noreferrer";
+    summaryLink.textContent = "Abrir resumen";
+
+    const shareBtn = document.createElement("button");
+    shareBtn.type = "button";
+    shareBtn.className = "share-btn";
+    shareBtn.textContent = "Compartir";
+    shareBtn.addEventListener("click", async () => {
+      const title = entry.procedimiento || "Transparencia Ciudadana";
+      const text = entry.resumen || "Resumen disponible en Transparencia Ciudadana.";
+      try {
+        if (navigator.share) {
+          await navigator.share({ title, text, url: shareUrl });
+          return;
+        }
+      } catch {
+        // ignore and fallback to clipboard
+      }
+
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        shareBtn.textContent = "Enlace copiado";
+        setTimeout(() => {
+          shareBtn.textContent = "Compartir";
+        }, 2000);
+      } catch {
+        window.prompt("Copia el enlace:", shareUrl);
+      }
+    });
+
     const link = document.createElement("a");
     link.href = entry.link;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     link.textContent = "Ver documento";
 
-    card.append(header, meta, resumen, link);
+    actions.append(summaryLink, shareBtn, link);
+
+    card.append(header, meta, resumen, actions);
     cardsEl.appendChild(card);
   });
 
