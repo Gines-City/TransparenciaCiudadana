@@ -42,14 +42,6 @@ export default {
       return withSecurityHeaders(response, "no-store");
     }
 
-    if (url.pathname === "/api/trigger") {
-      if (!env.ADMIN_TOKEN || url.searchParams.get("token") !== env.ADMIN_TOKEN) {
-        return withSecurityHeaders(new Response("Unauthorized", { status: 401 }));
-      }
-      ctx.waitUntil(runMonitor(env));
-      return withSecurityHeaders(new Response("Triggered", { status: 202 }));
-    }
-
     if (isAssetRequest(url.pathname)) {
       const response = await env.ASSETS.fetch(request);
       return withSecurityHeaders(response);
@@ -113,7 +105,7 @@ async function runMonitor(env: Env): Promise<void> {
       newEntries: 0,
       lastError: error instanceof Error ? error.message : "Unknown error"
     });
-    throw error;
+    console.error("runMonitor failed", error);
   }
 }
 
