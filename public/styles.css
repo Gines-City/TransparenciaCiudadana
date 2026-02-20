@@ -80,6 +80,22 @@ main {
   color: #2d2408;
 }
 
+.feed-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.feed-links a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.feed-links a:hover {
+  color: var(--accent-strong);
+}
+
 .section-title {
   margin: 36px 0 16px;
   font-size: 1.3rem;

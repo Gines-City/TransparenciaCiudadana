@@ -57,15 +57,35 @@ export default {
       );
     }
 
-    if (url.pathname === "/api/status") {
-      const response = jsonResponse(await loadStatus(env));
-      return withSecurityHeaders(response, "no-store");
-    }
+  if (url.pathname === "/api/status") {
+    const response = jsonResponse(await loadStatus(env));
+    return withSecurityHeaders(response, "no-store");
+  }
 
-    if (isAssetRequest(url.pathname)) {
-      const response = await env.ASSETS.fetch(request);
-      return withSecurityHeaders(response);
-    }
+  if (url.pathname === "/feed.xml") {
+    const entries = await loadEntries(env);
+    const response = new Response(renderRssFeed(entries, url), {
+      headers: {
+        "content-type": "application/rss+xml; charset=utf-8"
+      }
+    });
+    return withSecurityHeaders(response, "public, max-age=300, s-maxage=900, stale-while-revalidate=600");
+  }
+
+  if (url.pathname === "/atom.xml") {
+    const entries = await loadEntries(env);
+    const response = new Response(renderAtomFeed(entries, url), {
+      headers: {
+        "content-type": "application/atom+xml; charset=utf-8"
+      }
+    });
+    return withSecurityHeaders(response, "public, max-age=300, s-maxage=900, stale-while-revalidate=600");
+  }
+
+  if (isAssetRequest(url.pathname)) {
+    const response = await env.ASSETS.fetch(request);
+    return withSecurityHeaders(response);
+  }
 
     return withSecurityHeaders(new Response("Not found", { status: 404 }));
   },
@@ -433,6 +453,12 @@ function renderSharePage(entry: BoardEntry | null, url: URL): string {
     <meta name="twitter:title" content="${safeTitle}" />
     <meta name="twitter:description" content="${safeDescription}" />
     <meta name="twitter:image" content="${baseImage}" />
+    <link rel="alternate" type="application/rss+xml" title="${escapeHtml(
+      SITE_TITLE
+    )} (RSS)" href="${origin}/feed.xml" />
+    <link rel="alternate" type="application/atom+xml" title="${escapeHtml(
+      SITE_TITLE
+    )} (Atom)" href="${origin}/atom.xml" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
@@ -488,4 +514,99 @@ function toIsoDate(value: string): string | null {
   if (!Number.isFinite(day) || !Number.isFinite(month) || !Number.isFinite(year)) return null;
   const date = new Date(Date.UTC(year, month - 1, day));
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function renderRssFeed(entries: BoardEntry[], url: URL): string {
+  const origin = url.origin;
+  const updated = latestUpdated(entries);
+  const items = entries
+    .map((entry) => {
+      const itemLink = `${origin}/p/${encodeURIComponent(entry.id)}`;
+      const published = toRfc2822Date(entry.fechaPublicacion) || toRfc2822Date(entry.creadoEn) || "";
+      const title = escapeXml(entry.procedimiento || "Publicación");
+      const description = escapeXml(entry.resumen || SITE_DESCRIPTION);
+      const category = escapeXml(entry.categoria || "Documento municipal");
+      return `    <item>
+      <title>${title}</title>
+      <link>${itemLink}</link>
+      <guid isPermaLink="true">${itemLink}</guid>
+      ${published ? `<pubDate>${published}</pubDate>` : ""}
+      <category>${category}</category>
+      <description>${description}</description>
+    </item>`;
+    })
+    .join("\n");
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>${escapeXml(SITE_TITLE)}</title>
+    <link>${origin}/</link>
+    <description>${escapeXml(SITE_DESCRIPTION)}</description>
+    ${updated ? `<lastBuildDate>${updated}</lastBuildDate>` : ""}
+    ${items}
+  </channel>
+</rss>`;
+}
+
+function renderAtomFeed(entries: BoardEntry[], url: URL): string {
+  const origin = url.origin;
+  const updated = latestUpdated(entries, true);
+  const items = entries
+    .map((entry) => {
+      const itemLink = `${origin}/p/${encodeURIComponent(entry.id)}`;
+      const published = toIsoDate(entry.fechaPublicacion) || toIsoDate(entry.creadoEn) || "";
+      const updatedEntry = published || updated || new Date().toISOString();
+      const title = escapeXml(entry.procedimiento || "Publicación");
+      const summary = escapeXml(entry.resumen || SITE_DESCRIPTION);
+      return `  <entry>
+    <title>${title}</title>
+    <link href="${itemLink}" />
+    <id>${itemLink}</id>
+    ${published ? `<published>${published}</published>` : ""}
+    <updated>${updatedEntry}</updated>
+    <summary>${summary}</summary>
+  </entry>`;
+    })
+    .join("\n");
+
+  const feedUpdated = updated || new Date().toISOString();
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>${escapeXml(SITE_TITLE)}</title>
+  <link href="${origin}/" />
+  <link rel="self" href="${origin}/atom.xml" />
+  <id>${origin}/</id>
+  <updated>${feedUpdated}</updated>
+  <subtitle>${escapeXml(SITE_DESCRIPTION)}</subtitle>
+${items}
+</feed>`;
+}
+
+function latestUpdated(entries: BoardEntry[], rfc2822 = false): string | null {
+  if (entries.length === 0) return null;
+  const timestamps = entries
+    .map((entry) => toIsoDate(entry.fechaPublicacion) || entry.creadoEn)
+    .map((value) => new Date(value).getTime())
+    .filter((value) => Number.isFinite(value));
+  if (timestamps.length === 0) return null;
+  const latest = new Date(Math.max(...timestamps));
+  return rfc2822 ? latest.toUTCString() : latest.toISOString();
+}
+
+function toRfc2822Date(value: string): string | null {
+  const iso = toIsoDate(value) || (Number.isNaN(new Date(value).getTime()) ? null : new Date(value).toISOString());
+  if (!iso) return null;
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? null : date.toUTCString();
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
 }
