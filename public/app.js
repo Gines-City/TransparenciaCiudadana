@@ -20,23 +20,6 @@ let currentFilters = {
   dateTo: ""
 };
 
-async function loadEntries() {
-  try {
-    const response = await fetch("/api/entries", { cache: "no-store" });
-    if (!response.ok) {
-      throw new Error("No se pudo cargar la información.");
-    }
-    const data = await response.json();
-    cachedEntries = Array.isArray(data) ? data : [];
-    currentPage = 1;
-    renderEntries();
-  } catch (error) {
-    statusEl.textContent = "No se pudo cargar la información en este momento.";
-    cardsEl.hidden = true;
-    paginationEl.hidden = true;
-  }
-}
-
 prevBtn.addEventListener("click", () => {
   currentPage -= 1;
   renderEntries();
