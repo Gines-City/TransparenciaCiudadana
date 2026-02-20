@@ -61,6 +61,26 @@
       </section>
 
       <h2 class="section-title">Últimas publicaciones</h2>
+
+      <div class="filters">
+        <div class="filter-group">
+          <label for="categoryFilter">Filtrar por categoría:</label>
+          <select id="categoryFilter">
+            <option value="">Todas las categorías</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="dateFrom">Desde:</label>
+          <input type="date" id="dateFrom">
+        </div>
+        <div class="filter-group">
+          <label for="dateTo">Hasta:</label>
+          <input type="date" id="dateTo">
+        </div>
+        <button id="applyFilters" class="filter-btn">Aplicar filtros</button>
+        <button id="resetFilters" class="filter-btn secondary">Resetear</button>
+      </div>
+
       <div id="status" class="empty">Cargando publicaciones recientes...</div>
       <div id="cards" class="cards" hidden></div>
       <div id="pagination" class="pagination" hidden>

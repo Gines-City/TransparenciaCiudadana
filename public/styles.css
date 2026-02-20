@@ -187,6 +187,75 @@ main {
   border: 1px dashed #d8d1c6;
 }
 
+.filters {
+  margin: 20px 0;
+  padding: 20px;
+  background: var(--card);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-group label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+
+.filter-group select,
+.filter-group input {
+  padding: 8px 12px;
+  border: 1px solid #d8d1c6;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  background: #ffffff;
+}
+
+.filter-group select:focus,
+.filter-group input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.filter-btn {
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  font-size: 0.9rem;
+}
+
+.filter-btn {
+  background: var(--accent);
+  color: #fffaf1;
+}
+
+.filter-btn.secondary {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+}
+
+.filter-btn:hover:not(:disabled) {
+  background: var(--accent-strong);
+  color: #fffaf1;
+}
+
+.filter-btn.secondary:hover:not(:disabled) {
+  background: var(--accent);
+  color: #fffaf1;
+}
+
 .pagination {
   margin-top: 24px;
   display: flex;
@@ -223,5 +292,25 @@ main {
 
   .hero .meta {
     flex-direction: column;
+  }
+
+  .filters {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .filter-group {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .filter-group label {
+    font-size: 0.85rem;
+  }
+
+  .filter-btn {
+    width: 100%;
+    margin-top: 8px;
   }
 }
