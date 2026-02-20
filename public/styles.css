@@ -285,6 +285,35 @@ main {
 }
 
 
+.site-footer {
+  margin-top: 48px;
+  padding: 24px 20px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.footer-content {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.footer-description {
+  margin: 0 0 8px 0;
+  font-weight: 500;
+}
+
+.footer-disclaimer {
+  margin: 0 0 4px 0;
+  font-style: italic;
+}
+
+.footer-ai-note {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
 @media (max-width: 600px) {
   .hero {
     padding: 24px;
