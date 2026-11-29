@@ -1,16 +1,16 @@
 {
   "name": "transparenciaciudadana",
   "version": "1.0.0",
-  "description": "Transparencia Ciudadana is a Cloudflare Workers + Pages project that monitors the Ayuntamiento de Gines electronic board for new publications, downloads PDF documents, summarizes them in Spanish using Workers AI, and publishes a simple, mobile‑friendly web view of the daily news.",
+  "description": "Explica y archiva lo que publica un ayuntamiento (tablón de anuncios, boletín provincial, presupuesto, contratos) en una web clara, con copia de cada documento. Cloudflare Workers.",
   "type": "module",
   "main": "src/worker.ts",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "node tools/deploy.mjs"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Pedro Laguna",
+  "license": "AGPL-3.0-or-later",
   "dependencies": {
     "@resvg/resvg-wasm": "2.6",
     "cheerio": "^1.2.0",
@@ -23,5 +23,10 @@
     "@types/node": "^25.2.0",
     "typescript": "^5.9.3",
     "wrangler": "^4.169.1"
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/plaguna/TransparenciaCiudadana.git"
+  },
+  "private": true
 }

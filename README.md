@@ -1,58 +1,99 @@
 # Transparencia Ciudadana
 
-Transparencia Ciudadana is a Cloudflare Workers + Pages project that monitors the Ayuntamiento de Gines electronic board for new publications, downloads PDF documents, summarizes them in Spanish using Workers AI, and publishes a simple, mobile‑friendly web view of the daily news.
+**Lo que publica tu Ayuntamiento, explicado y guardado.** Una web que lee cada día el tablón de
+anuncios de un ayuntamiento y su boletín provincial, explica cada documento en lenguaje claro
+(datos clave, orden del día, plazos), guarda una copia permanente y lo cruza con el presupuesto y
+los contratos. Instancia en marcha: [transparencia.gines.city](https://transparencia.gines.city)
+(Gines, Sevilla). Iniciativa ciudadana independiente, no es una web oficial.
 
-## Goals
+The code is open so that anyone can check how every figure on the site is produced, reproduce
+it, and run their own instance for their town.
 
-- Monitor `https://ayuntamientodegines.sedelectronica.es/board/` daily for new items.
-- For each new item, fetch its detail page and PDF document.
-- Generate a human‑friendly Spanish summary of the PDF via Workers AI.
-- Store entries in a JSON file with:
-  - Fecha Publicacion
-  - Categoria
-  - Procedimiento
-  - Link al elemento web
-  - Resumen del fichero
-- Render a simple, mobile‑friendly site that lists the latest entries.
+- **Code:** [GNU AGPL-3.0](LICENSE) (or later). You may run, study, change and share it. If you run a
+  modified version as a public website, you must offer its source to its users, as this site does
+  in its footer and at `/api/status` (`codigo`).
+- **Derived data** (summaries, key facts, figures, feeds): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  The official documents themselves are public-sector information from the council and the
+  Diputación (Ley 37/2007 on re-use); credit the original body.
+- **Fonts:** Lato and PT Sans, SIL Open Font License ([assets/fonts](assets/fonts/README.md)).
 
-## High‑Level Architecture (Planned)
+## Replicar
 
-- **Worker (Cron + Fetch):**
-  - Scheduled daily to scan the board page.
-  - Detect new entries, fetch PDFs, and call Workers AI for summaries.
-  - Update a JSON datastore (e.g., KV/R2 or a file in Pages build pipeline).
+How to check that what the site shows matches the sources. Every step uses public URLs only.
 
-- **Pages Frontend:**
-  - Static site that reads the JSON and renders the latest entries.
-  - Optimized for mobile and readability.
+**1. Which code is running.** The footer links to the exact commit deployed (also
+`GET /api/status` → `codigo.commit`). Deploys go through `npm run deploy` (`tools/deploy.mjs`), which
+refuses uncommitted changes or commits that are not on GitHub, so the linked commit is the code running.
 
-## Status
+**2. An archived copy is the council's document.** Each notice has a record next to its copy:
 
-Initial implementation scaffolded. Worker, assets, and data flow are in place.
+    curl -s https://transparencia.gines.city/archivo/<id>.json    # source URL, size, SHA-256, save time
+    curl -s https://transparencia.gines.city/archivo/<id>.pdf | sha256sum
 
-## Custom Domain
+The hash must equal `sha256` in the record. While the notice is still on the board, the file at
+`enlace` (the council's own page) is byte-identical; Gestiona PDFs also carry a verification code
+(CSV) that can be checked at the council's e-office. BOP copies: `/archivo/bop/<CVE>.{pdf,json}`;
+minor contracts: `/archivo/contratos/<id>.{pdf,json}`.
 
-This Worker is configured to run on `https://transparencia.gines.city/*`.
+**3. The key facts of a document.** Two kinds of output, kept apart:
 
-## Notes
+- *Deterministic*, identical on every run: PDF text in reading order (`pageToText`), the agenda items
+  (`parseNumberedList`, copied verbatim from the PDF), case-file and resolution numbers
+  (`findReferences`), deadlines (`src/deadlines.ts`), procedure grouping (`buildProcedures`), and
+  contract fields (`src/contracts.ts`). All in `src/`; run them on the archived PDF.
+- *AI-assisted*: the one-paragraph summary, the short title and the labels of the key facts, written by
+  Workers AI `@cf/meta/llama-3.3-70b-instruct-fp8-fast` with the prompt and JSON schema in
+  `src/worker.ts` (`EXTRACTION_PROMPT`, `EXTRACTION_SCHEMA`). Language models are not bit-for-bit
+  reproducible: re-running the prompt on the archived text gives an equivalent, not identical,
+  wording. The site labels this text as AI-generated and the original document is always linked.
 
-See `PLAN.md` for the phased implementation plan.
+**4. Budget and festivities figures** (`/presupuesto`, `/fiestas`) come from the Ministry of Finance's
+CONPREL database. Rebuild `data/presupuesto.json` from the Ministry's downloads with the steps in
+[Budget](#budget-presupuesto); from the same Ministry files the result is identical apart from the
+`generado` date (provisional years, marked as such on the site, change when the Ministry revises them).
 
-## Setup (Local)
+**5. Minor contracts** (`/fiestas`, `/feeds/contratos.json`): rebuild the list from the council's
+e-office with [tools/contratos](tools/contratos/README.md) (download, text layer, OCR for scans, parse).
 
-1. Install dependencies: `npm install`
-2. Configure `wrangler.toml` with your KV namespace ID.
-3. Run the dev server: `npm run dev`
+**6. Everything else** (procedures, deadlines, counts on `/cifras`) is computed when the page is
+rendered from the same data published at `/api/entries`, `/api/bop` and `/api/contratos`.
 
-## Cloudflare Bindings
+Found a difference? Open an issue with the URL and what you expected.
 
-- `TRANSPARENCIA_KV` (KV Namespace) stores the entries JSON.
-- `AI` (Workers AI binding) is used for Spanish summaries.
-- `ADMIN_TOKEN` (optional) secures the manual refresh endpoint.
+## Run your own instance
 
-## Updates
+Requirements: a Cloudflare account (the Workers Paid plan, $5/month, is recommended; see
+[Cost guardrails](#cost-guardrails-workers-paid-5month)), Node 20+, and a town whose e-office runs on
+Gestiona (`<ayuntamiento>.sedelectronica.es`).
 
-Entries are refreshed by the scheduled cron job (daily). Data is exposed at `/api/entries` for the frontend only.
+    git clone https://github.com/plaguna/TransparenciaCiudadana && cd TransparenciaCiudadana
+    npm install
+    npx wrangler kv namespace create TRANSPARENCIA_KV     # put the id in wrangler.toml
+    npx wrangler r2 bucket create <your-archive-bucket>   # and its name in wrangler.toml
+    npx wrangler secret put ADMIN_TOKEN                   # protects the /admin/* endpoints
+
+Then adapt the town. For now this means editing a few constants (a single config file is planned):
+
+| What | Where |
+|---|---|
+| Worker name, domain (`routes`), KV id, R2 bucket | `wrangler.toml` |
+| E-office board URL | `BOARD_URL` in `src/worker.ts` |
+| E-office base for minor contracts | `SEDE` in `src/contracts.ts` |
+| Town name in the BOP and the bulletin site | `BOP_TOWN`, `BOP_BASE` in `src/worker.ts` (Sevilla's BOP; other provinces need their own reader) |
+| Town name shown on the site, prompt wording | `TOWN` in `src/pages.ts`, `EXTRACTION_PROMPT` in `src/worker.ts` |
+| Budget data | `tools/conprel` with the town's CONPREL code (`GINES` in `extract.py`) |
+| Local festivities | `src/events.ts` |
+| Source code link in the footer | `REPO_URL` in `src/version.ts` (your fork) |
+
+    npm run dev       # local, with remote bindings: npx wrangler dev --remote
+    npm run deploy    # stamped with the current commit
+
+The crons fill the site over the first hours. If you publish a modified version, keep the footer's
+source link pointing at your fork (AGPL section 13).
+
+**Personal data.** Council notices often name people (admitted candidates, appointments,
+notifications). Archived copies are served with `noindex` so search engines don't index them.
+Whoever runs an instance is responsible for how long it keeps them and for handling removal requests.
 
 ## Archive
 
@@ -77,8 +118,8 @@ engines index them.
 - `30 * * * *`: new notices and archiving only (no summary retries, so no extra AI cost).
 - `POST /admin/run` with `Authorization: Bearer $ADMIN_TOKEN`: a full run on demand.
 
-Each run handles at most 22 documents, to stay under the Workers Free plan's 50
-subrequests per invocation. `/api/status` reports the last run's counts and error.
+Each run handles a capped number of documents (originally sized for the Workers Free plan's 50
+subrequests per invocation). `/api/status` reports the last run's counts and error.
 
 ## Key information
 

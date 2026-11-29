@@ -2,6 +2,7 @@
 // the site reads as one product: Publicaciones (/), Procedimientos, Cifras, and the
 // detail pages for a board entry (/p/<id>) and a BOP notice (/bop/<CVE>).
 
+import { COMMIT, LICENSE_NAME, REPO_URL } from "./version";
 import { hbars, vcolumns } from "./charts";
 import type { ArchiveRecord, BoardEntry, BopNotice } from "./worker";
 import { daysBetween, madridToday, nextPleno, openDeadlines, type Deadline, type PlenoInfo } from "./deadlines";
@@ -95,9 +96,14 @@ ${body}
         <div>
           <p><strong>${SITE_NAME}</strong> explica lo que publica el Ayuntamiento de ${TOWN} en su tablón de anuncios y en el Boletín Oficial de la Provincia de Sevilla, y guarda una copia de cada documento.</p>
           <p class="muted">Sitio independiente: no es una web oficial del Ayuntamiento de ${TOWN}. Los resúmenes se generan con ayuda de IA y pueden contener errores; el documento original es siempre la referencia.</p>
+          <p class="muted">El código es abierto y cualquiera puede ejecutar su propia copia. Los datos derivados se publican bajo <a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>.</p>
         </div>
         <ul class="footer-links">
           <li><a href="/feeds">Canales RSS por tema</a></li>
+          <li><a href="${REPO_URL}" rel="noopener">Código fuente (${LICENSE_NAME})</a> · ${
+            COMMIT ? `versión <a href="${REPO_URL}/tree/${COMMIT}" rel="noopener"><code>${COMMIT.slice(0, 7)}</code></a>` : "versión de desarrollo"
+          }</li>
+          <li><a href="${REPO_URL}#replicar" rel="noopener">Cómo comprobar y replicar los datos</a></li>
           <li><a href="/api/entries">Datos del tablón (JSON)</a></li>
           <li><a href="/api/bop">Datos del BOP (JSON)</a></li>
           <li><a href="https://ayuntamientodegines.sedelectronica.es/board/" rel="noopener noreferrer">Tablón oficial</a></li>

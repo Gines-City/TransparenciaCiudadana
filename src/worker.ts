@@ -5,6 +5,7 @@ import { eur, renderBudgetPage, type BudgetData } from "./budget";
 import { itemsFrom, renderAtom, renderFeedsPage, renderJsonFeed, renderRss, topicBySlug, topicItems, TOPICS } from "./feeds";
 import { ogKey, renderOgPng, type OgCard } from "./og";
 import { openDeadlines } from "./deadlines";
+import { sourceInfo } from "./version";
 import { loadContracts, syncContracts } from "./contracts";
 import { renderFiestasPage } from "./fiestas";
 import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderHome, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
@@ -226,7 +227,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
 
   if (url.pathname === "/api/status") {
-    const response = jsonResponse(await loadStatus(env));
+    const response = jsonResponse({ ...(await loadStatus(env)), codigo: sourceInfo() });
     return withSecurityHeaders(response, "no-store");
   }
 
