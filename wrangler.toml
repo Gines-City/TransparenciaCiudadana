@@ -49,3 +49,12 @@ fallthrough = true
 "fs" = "./src/shims/empty.js"
 "path" = "./src/shims/empty.js"
 "harfbuzzjs" = "./src/shims/harfbuzz.js"
+
+# Notifications (src/notify.ts). The operator's address is a secret: wrangler secret put NOTIFY_EMAIL
+# (it must be a verified destination address in Email Routing).
+[[send_email]]
+name = "EMAIL"
+
+[vars]
+SITE_URL = "https://transparencia.gines.city"
+NOTIFY_FROM = "avisos@gines.city"

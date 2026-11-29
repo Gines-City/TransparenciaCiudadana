@@ -109,6 +109,7 @@ export type Solicitud = {
   explicacion: string;
   contacto: string;
   estado: "pendiente" | "resuelta";
+  recordado?: boolean; // a reminder email was sent
 };
 
 const REQUESTS_KEY = "solicitudesRetirada";

@@ -11,6 +11,7 @@
 import type { BoardEntry, BopNotice } from "./worker";
 import type { MinorContract } from "./fiestas";
 import { descriptiveTitle, esc, layout } from "./pages";
+import { REPO_URL } from "./version";
 import { extractDeadlines, madridToday } from "./deadlines";
 
 export type FeedItem = {
@@ -244,6 +245,34 @@ ${body}
 </feed>`;
 }
 
+// One item in JSON Feed shape, also the body of webhook deliveries (src/notify.ts).
+export function jsonFeedItem(i: FeedItem) {
+  return {
+    id: i.id,
+    url: i.url,
+    external_url: i.original,
+    title: i.title,
+    summary: i.summary || undefined,
+    content_html: bodyHtml(i),
+    date_published: i.date,
+    tags: tagsOf(i),
+    attachments: i.copia ? [{ url: i.copia, mime_type: "application/pdf", title: "Copia archivada" }] : undefined,
+    _transparencia: {
+      fuente: i.source,
+      categoria: i.categoria,
+      procedimiento: i.procedimiento,
+      documentoOficial: i.original,
+      copia: i.copia,
+      datos: i.datos,
+      puntos: i.puntos,
+      expedientes: i.expedientes,
+      resoluciones: i.resoluciones,
+      plazosAbiertos: i.plazos,
+      contrato: i.contrato
+    }
+  };
+}
+
 // JSON Feed 1.1. Structured fields go under "_transparencia" (the spec's extension
 // mechanism), so bots don't have to parse the text.
 export function renderJsonFeed(origin: string, topic: Topic, items: FeedItem[]): string {
@@ -257,30 +286,7 @@ export function renderJsonFeed(origin: string, topic: Topic, items: FeedItem[]):
       language: "es-ES",
       icon: `${origin}/og/home.png`,
       favicon: `${origin}/favicon.svg`,
-      items: items.map((i) => ({
-        id: i.id,
-        url: i.url,
-        external_url: i.original,
-        title: i.title,
-        summary: i.summary || undefined,
-        content_html: bodyHtml(i),
-        date_published: i.date,
-        tags: tagsOf(i),
-        attachments: i.copia ? [{ url: i.copia, mime_type: "application/pdf", title: "Copia archivada" }] : undefined,
-        _transparencia: {
-          fuente: i.source,
-          categoria: i.categoria,
-          procedimiento: i.procedimiento,
-          documentoOficial: i.original,
-          copia: i.copia,
-          datos: i.datos,
-          puntos: i.puntos,
-          expedientes: i.expedientes,
-          resoluciones: i.resoluciones,
-          plazosAbiertos: i.plazos,
-          contrato: i.contrato
-        }
-      }))
+      items: items.map(jsonFeedItem)
     },
     null,
     1
@@ -311,6 +317,7 @@ export function renderFeedsPage(origin: string, items: FeedItem[]): string {
         <h2 id="f-dev">Para programadores</h2>
         <p>Cada tema también está en <a href="https://jsonfeed.org/version/1.1">JSON Feed 1.1</a> (<code>/feeds/&lt;tema&gt;.json</code>). Además del texto, cada elemento lleva en <code>_transparencia</code> los datos clave, el orden del día, los números de expediente y de resolución, los plazos abiertos con fechas ISO, el enlace al documento oficial y a la copia archivada, y en los contratos, adjudicatario e importe. Temas: ${TOPICS.map((t) => `<code>${t.slug}</code>`).join(", ")}.</p>
         <p class="note">Los datos completos también están en <a href="/api/entries">/api/entries</a>, <a href="/api/bop">/api/bop</a> y <a href="/api/contratos">/api/contratos</a>. Los canales se actualizan cada hora; por favor, no los consultes más de una vez cada 15 minutos.</p>
+        <p class="note">¿Necesitas enterarte al momento? Hay <strong>webhooks</strong>: tras cada revisión, las publicaciones nuevas de los temas que elijas se envían por POST a tu dirección, con el mismo formato que los elementos del canal JSON y firmadas con HMAC-SHA256 (cabecera <code>X-Transparencia-Firma</code>). Pídelo <a href="${REPO_URL}/issues" rel="noopener">abriendo una incidencia</a>.</p>
       </section>`;
   return layout({
     title: "Canales por tema",

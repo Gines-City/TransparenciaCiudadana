@@ -279,3 +279,29 @@ Node code path): `[define]` in `wrangler.toml` replaces two `process.env` reads,
 Node's `fs`/`path` at an empty stub and `harfbuzzjs` at `src/shims/harfbuzz.js`, which hands HarfBuzz
 its bundled WebAssembly module. Bump `OG_VERSION` after a
 design change to redraw every image.
+
+## Notifications (`src/notify.ts`)
+
+**Email to the operator** through Cloudflare Email Routing (binding `EMAIL`, sender `NOTIFY_FROM`,
+recipient the `NOTIFY_EMAIL` secret, which must be a verified destination address). Sent for every
+removal request (reply-to the requester, with the commands to act on it) and as a reminder for
+requests still open after 20 days. `POST /admin/correo-prueba` sends a test.
+
+    npx wrangler secret put NOTIFY_EMAIL
+
+**Webhooks for programs.** After every scheduled run, publications not delivered before are POSTed to
+each subscriber whose topics match: `{ evento: "nuevas-publicaciones", generado, temas, items }`, items in
+the JSON Feed shape of `/feeds/<topic>.json` (at most 50 per delivery). Board notices wait until they
+have their summary. Each request carries `X-Transparencia-Firma: sha256=<HMAC-SHA256 of the raw body
+with the subscriber's secret>`; verify it before trusting the body. Delivery stops after 20 consecutive
+failures. The operator manages subscribers (Bearer `ADMIN_TOKEN`):
+
+    GET  /admin/webhooks                                   list (and valid topics)
+    POST /admin/webhooks         {"url": "https://…", "temas": ["plazos", "pleno"]}   returns the secret
+    POST /admin/webhooks/probar  {"id": "…"}               send a signed test event
+    POST /admin/webhooks/borrar  {"id": "…"}
+
+Verifying a delivery in Node:
+
+    const expected = "sha256=" + crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
+    if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(req.headers["x-transparencia-firma"]))) reject();

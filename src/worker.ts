@@ -2,12 +2,13 @@ import * as cheerio from "cheerio";
 import { type AiProvenance, cleanText, EXTRACTION_PROMPT, promptVersion, EXTRACTION_SCHEMA, extractPdfText, findReferences, normalizeExtraction, safeJson, SUMMARY_MODEL } from "./extract";
 import budgetData from "../data/presupuesto.json";
 import { eur, renderBudgetPage, type BudgetData } from "./budget";
-import { itemsFrom, renderAtom, renderFeedsPage, renderJsonFeed, renderRss, topicBySlug, topicItems, TOPICS } from "./feeds";
+import { itemsFrom, jsonFeedItem, renderAtom, renderFeedsPage, renderJsonFeed, renderRss, topicBySlug, topicItems, TOPICS } from "./feeds";
 import { ogKey, renderOgPng, type OgCard } from "./og";
 import { openDeadlines } from "./deadlines";
 import { sourceInfo } from "./version";
 import { renderDataPage, renderMethodPage } from "./method";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
+import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
 import { loadContracts, syncContracts } from "./contracts";
 import { renderFiestasPage } from "./fiestas";
@@ -80,6 +81,12 @@ type Env = {
   ASSETS: Fetcher;
   // The deployed version: part of the edge-cache key, so a deploy never serves old pages.
   CF_VERSION_METADATA?: { id: string };
+  // Notifications (src/notify.ts): Email Routing binding, operator address (secret), sender.
+  EMAIL?: SendEmail;
+  NOTIFY_EMAIL?: string;
+  NOTIFY_FROM?: string;
+  // Public address of this instance, for links built outside a request (scheduled runs).
+  SITE_URL?: string;
 };
 
 const BOARD_URL = "https://ayuntamientodegines.sedelectronica.es/board/";
@@ -179,6 +186,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
         return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
       }
       const status = await runMonitor(env);
+      await runNotifications(env);
       return withSecurityHeaders(jsonResponse(status), "no-store");
     }
 
@@ -284,6 +292,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       "public, max-age=300"
     );
   }
+  if (url.pathname === "/admin/webhooks" || url.pathname.startsWith("/admin/webhooks/") || url.pathname === "/admin/correo-prueba") {
+    if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+    return handleAdminNotify(request, env, url);
+  }
   if (url.pathname === "/admin/solicitudes" || url.pathname === "/admin/retirar" || url.pathname === "/admin/restaurar" || url.pathname === "/admin/descartar") {
     if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
     // POST /admin/descartar {id}: close a request without removing anything (its data is deleted).
@@ -339,15 +351,12 @@ export default {
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     // The daily run also retries failed summaries (AI cost); the hourly runs only pick up
     // new notices and archive copies before the council removes them.
-    if (event.cron === CONTRACTS_CRON) {
-      ctx.waitUntil(runContractsSync(env));
-      return;
-    }
-    if (event.cron === BOP_CRON) {
-      ctx.waitUntil(syncBop(env));
-      return;
-    }
-    ctx.waitUntil(runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }));
+    // After every run, new publications go to the webhooks (src/notify.ts).
+    const then = (job: Promise<unknown>) =>
+      ctx.waitUntil(job.catch((error) => console.error("scheduled job failed", error)).then(() => runNotifications(env)));
+    if (event.cron === CONTRACTS_CRON) return then(runContractsSync(env));
+    if (event.cron === BOP_CRON) return then(syncBop(env));
+    then(runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }));
   }
 };
 
@@ -1677,6 +1686,8 @@ async function handleRemovalRequest(request: Request, env: Env, url: URL): Promi
     estado: "pendiente"
   };
   await saveRequests(env.TRANSPARENCIA_KV, [solicitud, ...list]);
+  const mail = removalRequestEmail(url.origin, solicitud);
+  await sendOperatorEmail(env, mail.subject, mail.text, contacto);
   return page(renderRemovalRequestPage(url.origin, { mensaje: "Solicitud recibida. Te responderemos por correo en un plazo máximo de un mes." }), 200);
 }
 
@@ -1723,4 +1734,122 @@ async function handleAdminRemoval(request: Request, env: Env, url: URL, restore:
     }
   }
   return withSecurityHeaders(jsonResponse({ ok: true, bloqueos: (await loadLocks(env.TRANSPARENCIA_KV, true)).length }), "no-store");
+}
+
+// ---------------------------------------------------------------------------------------
+// Notifications (src/notify.ts)
+
+const REMINDER_DAYS = 20; // removal requests must be answered within a month
+
+async function runNotifications(env: Env): Promise<void> {
+  try {
+    const origin = (env.SITE_URL ?? "https://transparencia.gines.city").replace(/\/$/, "");
+    const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
+    // Notices still waiting for their summary go out once they have it (or it is given up).
+    const ready = entries.filter((e) => !(e.resumen === SUMMARY_FAILED && (e.intentos ?? 0) < MAX_ATTEMPTS));
+    const result = await deliverNew(env.TRANSPARENCIA_KV, itemsFrom(origin, ready, bop, contracts), jsonFeedItem);
+    if (result.envios) console.log("webhooks", result);
+
+    // A reminder for removal requests still open after REMINDER_DAYS.
+    const requests = await loadRequests(env.TRANSPARENCIA_KV);
+    const due = requests.filter((r) => !r.recordado && Date.now() - Date.parse(r.fecha) > REMINDER_DAYS * 86400000);
+    if (due.length) {
+      const error = await sendOperatorEmail(
+        env,
+        `Recordatorio: ${due.length} ${due.length === 1 ? "solicitud de retirada pendiente" : "solicitudes de retirada pendientes"}`,
+        `Estas solicitudes llevan más de ${REMINDER_DAYS} días sin resolver; el plazo para responder es de un mes desde su envío.\n\n${due
+          .map((r) => `- ${r.fecha.slice(0, 10)} · ${r.pagina} · ${r.motivo}`)
+          .join("\n")}\n\nGET ${origin}/admin/solicitudes`
+      );
+      if (!error) await saveRequests(env.TRANSPARENCIA_KV, requests.map((r) => (due.includes(r) ? { ...r, recordado: true } : r)));
+    }
+  } catch (error) {
+    console.error("runNotifications failed", error);
+  }
+}
+
+function removalRequestEmail(origin: string, r: Solicitud): { subject: string; text: string } {
+  const deadline = new Date(Date.parse(r.fecha));
+  deadline.setUTCMonth(deadline.getUTCMonth() + 1);
+  return {
+    subject: `Solicitud de retirada: ${r.motivo}`,
+    text: `Nueva solicitud de retirada en ${origin}
+
+Página:     ${r.pagina}
+Motivo:     ${r.motivo}
+Contacto:   ${r.contacto} (responder a este correo le escribe directamente)
+Recibida:   ${r.fecha}
+Responder antes del ${deadline.toISOString().slice(0, 10)} (un mes).
+
+${r.explicacion}
+
+---
+Identificador: ${r.id}
+
+Retirar la copia (o "alcance":"todo" para la página entera):
+  curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H "content-type: application/json" \\
+    -d '{"tipo":"tablon|bop|contrato","id":"<id del documento>","solicitud":"${r.id}"}' ${origin}/admin/retirar
+
+Cerrarla sin retirar nada:
+  curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H "content-type: application/json" \\
+    -d '{"id":"${r.id}"}' ${origin}/admin/descartar
+
+Todas las pendientes: GET ${origin}/admin/solicitudes
+`
+  };
+}
+
+// Admin: GET /admin/webhooks; POST /admin/webhooks {url, temas}; POST /admin/webhooks/borrar {id};
+// POST /admin/webhooks/probar {id}; POST /admin/correo-prueba.
+async function handleAdminNotify(request: Request, env: Env, url: URL): Promise<Response> {
+  const json = (data: unknown, status = 200) => withSecurityHeaders(jsonResponse(data, status), "no-store");
+  if (url.pathname === "/admin/correo-prueba" && request.method === "POST") {
+    const error = await sendOperatorEmail(env, "Prueba de avisos", `Los avisos de ${url.origin} llegan a esta dirección.`);
+    return json({ ok: !error, error });
+  }
+  const hooks = await loadWebhooks(env.TRANSPARENCIA_KV);
+  if (url.pathname === "/admin/webhooks" && request.method === "GET") return json({ webhooks: hooks, temas: TOPICS.map((t) => t.slug) });
+  if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+  const body = (await request.json().catch(() => ({}))) as { id?: string; url?: string; temas?: string[] };
+  if (url.pathname === "/admin/webhooks") {
+    let target: URL;
+    try {
+      target = new URL(String(body.url));
+    } catch {
+      return json({ error: "url no válida" }, 400);
+    }
+    if (target.protocol !== "https:") return json({ error: "la url debe ser https" }, 400);
+    const temas = (Array.isArray(body.temas) && body.temas.length ? body.temas : ["todo"]).filter((t) => TOPICS.some((topic) => topic.slug === t));
+    if (!temas.length) return json({ error: `temas válidos: ${TOPICS.map((t) => t.slug).join(", ")}` }, 400);
+    const hook: Webhook = { id: crypto.randomUUID(), url: target.toString(), temas, secreto: newSecret(), creadoEn: new Date().toISOString(), fallos: 0 };
+    await saveWebhooks(env.TRANSPARENCIA_KV, [...hooks, hook]);
+    return json({ webhook: hook, nota: "Guarda el secreto: firma cada envío (cabecera X-Transparencia-Firma: sha256=<HMAC del cuerpo>)." }, 201);
+  }
+  const hook = hooks.find((h) => h.id === body.id);
+  if (!hook) return json({ error: "webhook no encontrado" }, 404);
+  if (url.pathname === "/admin/webhooks/borrar") {
+    await saveWebhooks(env.TRANSPARENCIA_KV, hooks.filter((h) => h !== hook));
+    return json({ ok: true });
+  }
+  if (url.pathname === "/admin/webhooks/probar") {
+    const payload = JSON.stringify({ evento: "prueba", generado: new Date().toISOString(), temas: hook.temas, items: [] });
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(hook.secreto), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const mac = [...new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    try {
+      const response = await fetch(hook.url, {
+        method: "POST",
+        headers: { "content-type": "application/json", "user-agent": "TransparenciaCiudadana-webhook/1", "x-transparencia-evento": "prueba", "x-transparencia-firma": `sha256=${mac}` },
+        body: payload,
+        signal: AbortSignal.timeout(10000)
+      });
+      hook.fallos = response.ok ? 0 : Math.min(MAX_FAILURES, hook.fallos + 1);
+      hook.ultimoEstado = `HTTP ${response.status}`;
+    } catch (error) {
+      hook.ultimoEstado = error instanceof Error ? error.message.slice(0, 120) : "error";
+    }
+    hook.ultimoEnvio = new Date().toISOString();
+    await saveWebhooks(env.TRANSPARENCIA_KV, hooks);
+    return json({ webhook: hook });
+  }
+  return json({ error: "no encontrado" }, 404);
 }
