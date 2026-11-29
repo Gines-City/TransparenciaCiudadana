@@ -116,8 +116,11 @@ Workers AI allowance (`AI_DAILY_NEURONS`; instances on one account must add up t
 
     npm run deploy -- --config wrangler.<slug>.toml
 
-Running instances: Gines (`wrangler.toml`, https://transparencia.gines.city) and a test site for
-Alcolea del Río (`wrangler.alcolea.toml`, https://transparencia-alcolea.flama.workers.dev).
+Running instances (AI allowance per day in brackets; the sum stays under the free 10,000):
+
+- Gines: `wrangler.toml`, https://transparencia.gines.city (6,500)
+- Valencina de la Concepción, test: `wrangler.valencina.toml`, https://transparencia-valencina.flama.workers.dev (2,000)
+- Alcolea del Río, test: `wrangler.alcolea.toml`, https://transparencia-alcolea.flama.workers.dev (1,000)
 
     npm run dev       # local, with remote bindings: npx wrangler dev --remote
     npm run deploy    # stamped with the current commit

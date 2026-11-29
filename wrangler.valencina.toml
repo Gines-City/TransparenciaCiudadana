@@ -1,0 +1,68 @@
+# Test instance: Valencina de la Concepción (instancias/valencina). Same code as wrangler.toml (Gines);
+# only the instance, its storage and its address differ. Deploy with:
+#   npm run deploy -- --config wrangler.valencina.toml
+name = "transparencia-valencina"
+main = "src/worker.ts"
+compatibility_date = "2026-02-04"
+
+workers_dev = true
+
+[observability]
+enabled = true
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "TRANSPARENCIA_KV"
+id = "061b38d66d494ebc9c312f61bb0faeed"
+
+[assets]
+directory = "./public"
+
+[triggers]
+crons = ["0 6 * * *", "30 * * * *", "15 * * * *", "0 5 * * 1"]
+
+[[r2_buckets]]
+binding = "ARCHIVE"
+bucket_name = "transparencia-archivo-valencina"
+
+# Bound the CPU any single request or cron run can use (Workers Paid allows up to 30 s;
+# 30 million CPU-ms per month are included in the $5 plan).
+[limits]
+cpu_ms = 15000
+
+[version_metadata]
+binding = "CF_VERSION_METADATA"
+
+# Fonts for the preview images (src/og.ts) are bundled as binary data.
+[[rules]]
+type = "Data"
+globs = ["**/*.ttf"]
+fallthrough = true
+
+# Satori (src/og.ts) reads these at load time; replace them at build time instead of
+# enabling nodejs_compat, which would make pdf.js think it runs under Node.
+[define]
+"process.env.SATORI_STANDALONE" = '"0"'
+"process.env.JEST_WORKER_ID" = '"build"'
+
+# harfbuzzjs (used by Satori) requires "fs" in a branch that only runs under Node.
+[alias]
+# The instance this build is for (instancias/<slug>/): config and budget data.
+"@instancia/instancia" = "./instancias/valencina/instancia.ts"
+"@instancia/presupuesto.json" = "./instancias/valencina/presupuesto.json"
+"fs" = "./src/shims/empty.js"
+"path" = "./src/shims/empty.js"
+"harfbuzzjs" = "./src/shims/harfbuzz.js"
+
+# Notifications (src/notify.ts). The operator's address is a secret: wrangler secret put NOTIFY_EMAIL
+# (it must be a verified destination address in Email Routing).
+[[send_email]]
+name = "EMAIL"
+
+[vars]
+SITE_URL = "https://transparencia-valencina.flama.workers.dev"
+NOTIFY_FROM = "avisos@gines.city"
+# Instances on this account share the 10,000 free Workers AI neurons a day: keep the sum below it.
+AI_DAILY_NEURONS = "2000"
