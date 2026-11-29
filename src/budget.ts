@@ -25,6 +25,8 @@ type Section = {
 };
 
 type Liquidacion = Section & {
+  politicasCapitulos?: Record<string, Amounts>;
+  seguridadSocial?: number | null;
   gastos: Record<string, { definitivo: number; obligaciones: number; pagos: number }>;
   ingresos: Record<string, { definitivo: number; derechos: number; recaudado: number }>;
   inversionPorPolitica: Amounts;
@@ -48,6 +50,37 @@ export type BudgetData = {
 };
 
 const SOURCE_URL = "https://serviciostelematicosext.hacienda.gob.es/SGFAL/CONPREL/";
+// The official classification of local spending by programme (Anexo I).
+const CLASSIFICATION_URL = "https://www.boe.es/buscar/act.php?id=BOE-A-2008-19916";
+
+// Plain-language description of each spending policy (two-digit programme code).
+const POLICY_INFO: Record<string, string> = {
+  "01": "Intereses y devolución de los préstamos del Ayuntamiento.",
+  "11": "Alcaldía y concejales: retribuciones, asignaciones a los grupos políticos y gastos de los órganos de gobierno.",
+  "13": "Policía Local, ordenación del tráfico y del aparcamiento, protección civil y extinción de incendios.",
+  "15": "Urbanismo (planeamiento, licencias, obras), calles y vías públicas, y vivienda.",
+  "16": "Agua y alcantarillado, recogida y tratamiento de basura, limpieza de calles, alumbrado público y cementerio.",
+  "17": "Parques y jardines y protección del medio ambiente.",
+  "21": "Pensiones y prestaciones a cargo del Ayuntamiento. Algunos ayuntamientos registran aquí también la cotización a la Seguridad Social de toda su plantilla.",
+  "22": "Otras prestaciones a favor de los empleados municipales (acción social, seguros…).",
+  "23": "Servicios sociales: atención primaria, ayuda a domicilio, dependencia, mayores, igualdad y ayudas a familias.",
+  "24": "Planes de empleo y formación para el empleo.",
+  "31": "Sanidad: salud pública y centros de salud de competencia municipal.",
+  "32": "Educación: mantenimiento de los colegios públicos, escuelas infantiles y actividades educativas.",
+  "33": "Cultura: casa de la cultura, bibliotecas, teatro, patrimonio, y fiestas populares y festejos.",
+  "34": "Deporte: instalaciones deportivas, escuelas y actividades deportivas.",
+  "41": "Agricultura, ganadería y pesca.",
+  "42": "Industria y energía.",
+  "43": "Comercio, turismo y pequeñas y medianas empresas: mercados, ferias comerciales, promoción turística.",
+  "44": "Transporte público.",
+  "45": "Infraestructuras: caminos, carreteras y otras infraestructuras.",
+  "46": "Investigación, desarrollo e innovación.",
+  "49": "Otras actuaciones económicas: sociedad de la información, defensa del consumidor.",
+  "91": "Alcaldía y concejales: retribuciones, asignaciones a los grupos políticos y gastos de los órganos de gobierno.",
+  "92": "Funcionamiento general del Ayuntamiento: administración, informática, atención al ciudadano, participación ciudadana y gastos comunes.",
+  "93": "Intervención, tesorería, recaudación de impuestos y gestión del patrimonio.",
+  "94": "Transferencias a otras administraciones (mancomunidades, consorcios…)."
+};
 
 export function budgetYears(data: BudgetData): string[] {
   return Object.keys(data.años)
@@ -202,8 +235,10 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
 
       <section class="panel" aria-labelledby="b-where">
         <h2 id="b-where">En qué se gasta</h2>
-        <p>Gasto realizado en ${year} por política, en euros por habitante. La marca negra es la media de los municipios de comparación.</p>
+        <p>Gasto realizado en ${year} por política, en euros por habitante. La marca negra es la media de los municipios de comparación. Abajo se explica qué incluye cada política.</p>
+        ${(liq.politicas["21"] ?? 0) / pop > 50 && (liq.politicasCapitulos?.["21"]?.["1"] ?? 0) / (liq.politicas["21"] || 1) > 0.9 ? `<p class="note"><strong>Ojo con «Pensiones»:</strong> en Gines recoge la cotización a la Seguridad Social de toda la plantilla municipal, no pensiones. Ver la explicación abajo.</p>` : ""}
         ${compareBars(`Gasto por habitante en ${year}, por política`, policyRows, "Gines", "Media de municipios similares")}
+        ${policyGuide(data, liq, policies.map(([code]) => code))}
       </section>
 
       ${
@@ -269,6 +304,44 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
     active: "presupuesto",
     body
   });
+}
+
+// What each policy covers: our plain description, then the official sub-programmes in
+// which Gines actually spent money that year (names from the national classification).
+function policyGuide(data: BudgetData, liq: Liquidacion, codes: string[]): string {
+  const items = codes
+    .map((code) => {
+      const groups = Object.entries(liq.grupos)
+        .filter(([g, amount]) => g.startsWith(code) && amount > 0)
+        .sort((a, b) => b[1] - a[1]);
+      const sub = groups.length
+        ? `<span class="policy-groups">${groups
+            .slice(0, 6)
+            .map(([g, amount]) => `${esc(cleanName(data.programas[g] ?? g))} <span class="ref">${g} · ${eur(amount)}</span>`)
+            .join("; ")}${groups.length > 6 ? `; y ${groups.length - 6} más` : ""}</span>`
+        : "";
+      const note = code === "21" ? pensionsNote(liq) : "";
+      return `<div><dt>${esc(data.programas[code] ?? code)} <span class="ref">${code}</span></dt><dd>${esc(POLICY_INFO[code] ?? "")}${note}${sub ? `<br />${sub}` : ""}</dd></div>`;
+    })
+    .join("");
+  return `<details class="policy-guide" open>
+    <summary>¿Qué incluye cada política?</summary>
+    <p class="note">Las políticas y sus programas son los de la <a href="${CLASSIFICATION_URL}" rel="noopener noreferrer">clasificación por programas oficial</a> (Orden EHA/3565/2008, anexo I), igual para todos los ayuntamientos. Debajo de cada una, los programas en los que gastó el Ayuntamiento ese año.</p>
+    <dl class="policy-list">${items}</dl>
+  </details>`;
+}
+
+// Gines records its employer Social Security contributions for all staff under 211.
+function pensionsNote(liq: Liquidacion): string {
+  const total = liq.politicas["21"] ?? 0;
+  const staff = liq.politicasCapitulos?.["21"]?.["1"] ?? 0;
+  const ss = liq.seguridadSocial ?? 0;
+  if (!total || staff / total < 0.9 || !ss) return "";
+  return ` <strong>En Gines no son pensiones:</strong> el ${pct(Math.min(1, ss / total))} de esta partida es la cotización a la Seguridad Social que paga el Ayuntamiento por toda su plantilla (${eur(ss)}). Otros municipios reparten ese coste entre cada servicio, así que esta barra sale mucho mayor que la media y el resto de políticas, algo más baratas.`;
+}
+
+function cleanName(name: string): string {
+  return name.replace(/[.\s]+$/, "").replace(/([:,;])(?=\S)/g, "$1 ");
 }
 
 // ---------------------------------------------------------------------------

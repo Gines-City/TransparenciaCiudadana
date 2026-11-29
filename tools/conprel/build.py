@@ -97,7 +97,14 @@ for path in sorted(glob.glob(os.path.join(src, "*.json"))):
             "politicasPorHabitante": {k: rnd(v / peer_pop) for k, v in peer_pol.items()},
         },
     }
+    pol_cap = defaultdict(lambda: defaultdict(float))
+    for r in fun:
+        if len(r["prog"]) == 2:
+            pol_cap[r["prog"]][r["cap"]] += r["importe"]
+    section["politicasCapitulos"] = {k: {c: rnd(v) for c, v in caps.items()} for k, caps in pol_cap.items()}
     if kind == "Liquidaciones":
+        ss = next((r for r in eco if r["tipo"] == "G" and r["cta"] == "160"), None)
+        section["seguridadSocial"] = rnd(ss["importer"]) if ss else None
         section["inversionPorPolitica"] = {k: rnd(v) for k, v in inversion_por_politica.items()}
         section["gastos"] = {
             c: {"definitivo": rnd(r["imported"]), "obligaciones": rnd(r["importer"]), "pagos": rnd(r["importel"])}

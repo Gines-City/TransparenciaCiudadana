@@ -965,3 +965,30 @@ details.event summary {
   white-space: normal;
   text-align: left;
 }
+
+.policy-guide summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--accent-strong);
+  margin-top: 4px;
+}
+
+.policy-list {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 0;
+}
+
+.policy-list dt {
+  font-weight: 700;
+}
+
+.policy-list dd {
+  margin: 2px 0 0;
+  color: var(--ink);
+}
+
+.policy-groups {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
