@@ -28,3 +28,6 @@ bucket_name = "transparencia-archivo"
 # 30 million CPU-ms per month are included in the $5 plan).
 [limits]
 cpu_ms = 15000
+
+[version_metadata]
+binding = "CF_VERSION_METADATA"

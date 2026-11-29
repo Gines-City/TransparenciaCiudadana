@@ -1,271 +1,210 @@
+// Publicaciones feed: board entries and BOP notices in one list, filtered in the browser.
+
+const PAGE_SIZE = 12;
+const NO_SUMMARY = "Resumen no disponible";
+
 const statusEl = document.getElementById("status");
 const cardsEl = document.getElementById("cards");
 const paginationEl = document.getElementById("pagination");
 const prevBtn = document.getElementById("prevPage");
 const nextBtn = document.getElementById("nextPage");
 const pageInfoEl = document.getElementById("pageInfo");
-const categoryFilterEl = document.getElementById("categoryFilter");
-const dateFromEl = document.getElementById("dateFrom");
-const dateToEl = document.getElementById("dateTo");
-const applyFiltersBtn = document.getElementById("applyFilters");
-const resetFiltersBtn = document.getElementById("resetFilters");
+const form = document.getElementById("filters");
+const qEl = document.getElementById("q");
+const sourceEl = document.getElementById("source");
+const categoryEl = document.getElementById("category");
+const fromEl = document.getElementById("from");
+const toEl = document.getElementById("to");
 
-const PAGE_SIZE = 9;
-let currentPage = 1;
-let cachedEntries = [];
-let filteredEntries = [];
-let currentFilters = {
-  category: "",
-  dateFrom: "",
-  dateTo: ""
-};
+let items = [];
+let visible = [];
+let page = 1;
 
-prevBtn.addEventListener("click", () => {
-  currentPage -= 1;
-  renderEntries();
-});
+function dateValue(value) {
+  const [d, m, y] = (value || "").split("/").map(Number);
+  return d && m && y ? Date.UTC(y, m - 1, d) : 0;
+}
 
-nextBtn.addEventListener("click", () => {
-  currentPage += 1;
-  renderEntries();
-});
+function normalize(text) {
+  return (text || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+function fromEntry(entry) {
+  const summary = entry.resumen || "";
+  const facts = entry.detalles?.datos ?? [];
+  const puntos = entry.detalles?.puntos ?? [];
+  const title = entry.titulo || entry.procedimiento || "Publicación";
+  return {
+    kind: "tablon",
+    time: dateValue(entry.fechaPublicacion),
+    fecha: entry.fechaPublicacion,
+    title,
+    subtitle: [entry.categoria, entry.titulo ? entry.procedimiento : ""].filter(Boolean).join(" · "),
+    category: entry.categoria || "",
+    summary,
+    hasSummary: Boolean(summary) && !summary.startsWith(NO_SUMMARY),
+    facts: facts.slice(0, 2),
+    puntos: puntos.length,
+    agenda: /convocatoria|sesi[oó]n|pleno|junta/i.test(entry.procedimiento || ""),
+    page: `/p/${encodeURIComponent(entry.id)}`,
+    official: entry.link,
+    copy: entry.copiaUrl || null,
+    withdrawn: Boolean(entry.retirado),
+    search: normalize(
+      [title, entry.procedimiento, entry.categoria, summary, ...facts.map((f) => `${f.etiqueta} ${f.valor}`), ...puntos.map((p) => p.texto), ...(entry.expedientes || [])].join(" ")
+    )
+  };
+}
+
+function fromBop(notice) {
+  return {
+    kind: "bop",
+    time: dateValue(notice.fecha),
+    fecha: notice.fecha,
+    title: notice.titulo,
+    subtitle: `BOP núm. ${notice.boletin} · ${notice.cve}`,
+    category: "",
+    summary: "",
+    hasSummary: false,
+    facts: [],
+    puntos: 0,
+    agenda: false,
+    page: `/bop/${notice.cve}`,
+    official: notice.url,
+    copy: notice.copiaUrl || null,
+    search: normalize([notice.titulo, notice.cve, ...(notice.expedientes || []), ...(notice.resoluciones || [])].join(" "))
+  };
+}
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function link(href, text, className, external) {
+  const a = el("a", className, text);
+  a.href = href;
+  if (external) {
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+  }
+  return a;
+}
+
+function renderCard(item) {
+  const card = el("article", `card card-${item.kind}`);
+
+  const meta = el("div", "doc-meta");
+  meta.append(el("span", `chip chip-${item.kind}`, item.kind === "bop" ? "BOP" : "Tablón"), el("span", "", item.fecha || ""));
+  if (item.subtitle) meta.append(el("span", "", item.subtitle));
+
+  const title = el("h3");
+  title.append(link(item.page, item.title));
+  card.append(meta, title);
+
+  if (item.hasSummary) card.append(el("p", "card-summary", item.summary));
+  else if (item.kind === "tablon") {
+    const reason = item.copy
+      ? "Documento escaneado: no tiene texto que resumir. Puedes consultar la copia."
+      : item.withdrawn
+        ? "El Ayuntamiento lo retiró antes de que pudiéramos leerlo."
+        : "Resumen pendiente.";
+    card.append(el("p", "card-summary muted", reason));
+  }
+
+  if (item.facts.length) {
+    const facts = el("dl", "card-facts");
+    for (const fact of item.facts) {
+      const row = el("div");
+      row.append(el("dt", "", fact.etiqueta), el("dd", "", fact.valor));
+      facts.append(row);
+    }
+    card.append(facts);
+  }
+
+  if (item.puntos > 0) {
+    card.append(el("p", "card-agenda", `${item.puntos} ${item.puntos === 1 ? "asunto" : "asuntos"}${item.agenda ? " en el orden del día" : ""}`));
+  }
+
+  const links = el("div", "card-links");
+  links.append(link(item.page, "Ver ficha", "button small"));
+  if (item.official) links.append(link(item.official, "Original", "small-link", true));
+  if (item.copy) links.append(link(item.copy, "Copia", "small-link", true));
+  card.append(links);
+  return card;
+}
 
 function applyFilters() {
-  const category = categoryFilterEl.value;
-  const dateFrom = dateFromEl.value;
-  const dateTo = dateToEl.value;
-
-  currentFilters = { category, dateFrom, dateTo };
-
-  filteredEntries = cachedEntries.filter(entry => {
-    // Category filter
-    if (category && entry.categoria !== category) {
-      return false;
-    }
-
-    // Date range filter
-    if (dateFrom || dateTo) {
-      const entryDate = parseDate(entry.fechaPublicacion);
-      if (!entryDate) return false;
-
-      if (dateFrom) {
-        const fromDate = new Date(dateFrom);
-        if (entryDate < fromDate) return false;
-      }
-
-      if (dateTo) {
-        const toDate = new Date(dateTo);
-        // Add one day to include the end date
-        toDate.setDate(toDate.getDate() + 1);
-        if (entryDate >= toDate) return false;
-      }
-    }
-
-    return true;
-  });
-
-  currentPage = 1;
-  renderEntries();
+  const q = normalize(qEl.value.trim());
+  const source = sourceEl.value;
+  const category = categoryEl.value;
+  const from = fromEl.value ? Date.parse(`${fromEl.value}T00:00:00Z`) : 0;
+  const to = toEl.value ? Date.parse(`${toEl.value}T00:00:00Z`) : 0;
+  visible = items.filter(
+    (item) =>
+      (!source || item.kind === source) &&
+      (!category || item.category === category) &&
+      (!from || item.time >= from) &&
+      (!to || item.time <= to) &&
+      (!q || q.split(/\s+/).every((word) => item.search.includes(word)))
+  );
+  page = 1;
+  render();
 }
 
-function resetFilters() {
-  categoryFilterEl.value = "";
-  dateFromEl.value = "";
-  dateToEl.value = "";
-  currentFilters = { category: "", dateFrom: "", dateTo: "" };
-  filteredEntries = [...cachedEntries];
-  currentPage = 1;
-  renderEntries();
-}
-
-function parseDate(dateString) {
-  if (!dateString) return null;
-
-  // Try to parse date in format DD/MM/YYYY or DD-MM-YYYY
-  const parts = dateString.split(/[/-]/);
-  if (parts.length === 3) {
-    const day = parseInt(parts[0], 10);
-    const month = parseInt(parts[1], 10) - 1; // Months are 0-indexed
-    const year = parseInt(parts[2], 10);
-
-    if (!isNaN(day) && !isNaN(month) && !isNaN(year)) {
-      return new Date(year, month, day);
-    }
-  }
-
-  return null;
-}
-
-function populateCategoryFilter() {
-  const categories = new Set();
-  cachedEntries.forEach(entry => {
-    if (entry.categoria) {
-      categories.add(entry.categoria);
-    }
-  });
-
-  // Clear existing options (except the first one)
-  while (categoryFilterEl.options.length > 1) {
-    categoryFilterEl.remove(1);
-  }
-
-  // Add category options
-  Array.from(categories).sort().forEach(category => {
-    const option = document.createElement("option");
-    option.value = category;
-    option.textContent = category;
-    categoryFilterEl.appendChild(option);
-  });
-}
-
-function renderEntries() {
-  const entriesToRender = filteredEntries.length > 0 ? filteredEntries : cachedEntries;
-
-  if (!entriesToRender.length) {
-    statusEl.textContent = currentFilters.category || currentFilters.dateFrom || currentFilters.dateTo
-      ? "No se encontraron publicaciones con los filtros seleccionados."
-      : "Todavía no hay publicaciones procesadas.";
-    cardsEl.hidden = true;
+function render() {
+  cardsEl.replaceChildren();
+  if (!visible.length) {
+    statusEl.hidden = false;
+    statusEl.textContent = items.length ? "Ninguna publicación coincide con los filtros." : "Todavía no hay publicaciones.";
     paginationEl.hidden = true;
     return;
   }
-
-  statusEl.hidden = true;
-  cardsEl.hidden = false;
-  paginationEl.hidden = false;
-  cardsEl.innerHTML = "";
-
-  const totalPages = Math.max(1, Math.ceil(entriesToRender.length / PAGE_SIZE));
-  const safePage = Math.min(Math.max(1, currentPage), totalPages);
-  currentPage = safePage;
-  const start = (safePage - 1) * PAGE_SIZE;
-  const pageEntries = entriesToRender.slice(start, start + PAGE_SIZE);
-
-  pageEntries.forEach((entry) => {
-    const card = document.createElement("article");
-    card.className = "card";
-
-    const header = document.createElement("div");
-    header.innerHTML = `
-      <span class="pill">${entry.fechaPublicacion || "Fecha no disponible"}</span>
-      <h3>${entry.procedimiento || "Procedimiento"}</h3>
-    `;
-
-    const meta = document.createElement("p");
-    meta.textContent = entry.categoria ? `Categoria: ${entry.categoria}` : "Categoria no disponible";
-
-    const resumen = document.createElement("p");
-    resumen.textContent = entry.resumen || "Resumen pendiente.";
-
-    const actions = document.createElement("div");
-    actions.className = "card-actions";
-
-    const shareUrl = `${window.location.origin}/p/${encodeURIComponent(entry.id)}`;
-    const summaryLink = document.createElement("a");
-    summaryLink.href = shareUrl;
-    summaryLink.target = "_blank";
-    summaryLink.rel = "noopener noreferrer";
-    summaryLink.textContent = "Abrir resumen";
-
-    const shareBtn = document.createElement("button");
-    shareBtn.type = "button";
-    shareBtn.className = "share-btn";
-    shareBtn.textContent = "Compartir";
-    shareBtn.addEventListener("click", async () => {
-      const title = entry.procedimiento || "Transparencia Ciudadana";
-      const text = entry.resumen || "Resumen disponible en Transparencia Ciudadana.";
-      try {
-        if (navigator.share) {
-          await navigator.share({ title, text, url: shareUrl });
-          return;
-        }
-      } catch {
-        // ignore and fallback to clipboard
-      }
-
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        shareBtn.textContent = "Enlace copiado";
-        setTimeout(() => {
-          shareBtn.textContent = "Compartir";
-        }, 2000);
-      } catch {
-        window.prompt("Copia el enlace:", shareUrl);
-      }
-    });
-
-    const link = document.createElement("a");
-    link.href = entry.link;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.textContent = "Ver documento";
-
-    actions.append(summaryLink, shareBtn, link);
-
-    // Our own copy, kept after the council removes the notice from its board.
-    if (entry.copiaUrl) {
-      const copy = document.createElement("a");
-      copy.href = entry.copiaUrl;
-      copy.target = "_blank";
-      copy.rel = "noopener";
-      copy.textContent = "Copia archivada";
-      copy.title = "Copia guardada por Transparencia Ciudadana";
-      actions.append(copy);
-    }
-
-    card.append(header, meta, resumen);
-
-    // Agendas are listed in full on the entry's page; the card only says how many items.
-    const puntos = entry.detalles?.puntos?.length ?? 0;
-    if (puntos > 0) {
-      const count = document.createElement("p");
-      count.className = "agenda-count";
-      const agenda = /convocatoria|sesi[oó]n|pleno|junta/i.test(entry.procedimiento || "");
-      count.textContent = `${puntos} ${puntos === 1 ? "asunto" : "asuntos"}${agenda ? " en el orden del día" : ""} · ver en la ficha`;
-      card.append(count);
-    }
-    card.append(actions);
-    cardsEl.appendChild(card);
-  });
-
-  pageInfoEl.textContent = `Pagina ${safePage} de ${totalPages}`;
-  prevBtn.disabled = safePage <= 1;
-  nextBtn.disabled = safePage >= totalPages;
+  const pages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  page = Math.min(Math.max(1, page), pages);
+  statusEl.hidden = false;
+  statusEl.textContent = `${visible.length.toLocaleString("es-ES")} publicaciones`;
+  for (const item of visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)) cardsEl.append(renderCard(item));
+  paginationEl.hidden = pages <= 1;
+  pageInfoEl.textContent = `Página ${page} de ${pages}`;
+  prevBtn.disabled = page <= 1;
+  nextBtn.disabled = page >= pages;
 }
 
-async function loadEntries() {
+async function load() {
   try {
-    const response = await fetch("/api/entries", { cache: "no-store" });
-    if (!response.ok) {
-      throw new Error("No se pudo cargar la información.");
+    const [entries, bop] = await Promise.all(
+      ["/api/entries", "/api/bop"].map(async (url) => {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(url);
+        return response.json();
+      })
+    );
+    items = [...entries.map(fromEntry), ...bop.map(fromBop)].sort((a, b) => b.time - a.time || (a.kind === "tablon" ? -1 : 1));
+    for (const category of [...new Set(entries.map((e) => e.categoria).filter(Boolean))].sort()) {
+      categoryEl.append(new Option(category, category));
     }
-    const data = await response.json();
-    cachedEntries = Array.isArray(data) ? data : [];
-    filteredEntries = [...cachedEntries];
-    currentPage = 1;
-
-    // Populate category filter dropdown
-    populateCategoryFilter();
-
-    renderEntries();
-  } catch (error) {
+    visible = items;
+    render();
+  } catch {
     statusEl.textContent = "No se pudo cargar la información en este momento.";
-    cardsEl.hidden = true;
-    paginationEl.hidden = true;
   }
 }
 
-// Event listeners for filter buttons
-applyFiltersBtn.addEventListener("click", applyFilters);
-resetFiltersBtn.addEventListener("click", resetFilters);
-
-// Also apply filters when Enter key is pressed in date inputs
-dateFromEl.addEventListener("keypress", (e) => {
-  if (e.key === "Enter") applyFilters();
+prevBtn.addEventListener("click", () => {
+  page -= 1;
+  render();
+  cardsEl.scrollIntoView({ behavior: "smooth", block: "start" });
 });
-
-dateToEl.addEventListener("keypress", (e) => {
-  if (e.key === "Enter") applyFilters();
+nextBtn.addEventListener("click", () => {
+  page += 1;
+  render();
+  cardsEl.scrollIntoView({ behavior: "smooth", block: "start" });
 });
+form.addEventListener("input", applyFilters);
+form.addEventListener("submit", (event) => event.preventDefault());
+form.addEventListener("reset", () => setTimeout(applyFilters, 0));
 
-loadEntries();
+load();

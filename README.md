@@ -124,3 +124,17 @@ Cloudflare has no spending cap, so the Worker stays inside the included allowanc
 - `[limits] cpu_ms = 15000` bounds any single request or cron run.
 - Fetches to the council portal and the BOP are capped per run.
 
+## Pages
+
+All pages share one layout (`src/pages.ts`): header with navigation, footer with sources and data links.
+
+- `/` Publicaciones: board entries and BOP notices in one feed (`public/app.js`), with search and filters.
+- `/p/<id>` board entry and `/bop/<CVE>` BOP notice: summary, key facts, agenda, and the procedures it belongs to.
+- `/procedimientos`: documents grouped by shared expediente / resolution numbers, with elapsed days.
+  Agendas (entries with 3+ items) join every procedure they mention without merging them.
+- `/cifras`: figures from the collected data (publications per month and category, withdrawn
+  documents, highest resolution number this year, Pleno and Junta de Gobierno counts).
+
+Pages are edge-cached for a few minutes; the cache key includes the deployed version, so a deploy
+never serves stale markup.
+

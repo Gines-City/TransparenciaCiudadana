@@ -1,13 +1,16 @@
 import * as cheerio from "cheerio";
 import DOMMatrix from "dommatrix";
+import { buildProcedures, notFoundPage, renderBopPage, renderEntryPage, renderFiguresPage, renderHome, renderProceduresPage, toDocs, entryTitle } from "./pages";
 
-type BoardEntry = {
+export type BoardEntry = {
   id: string;
   fechaPublicacion: string;
   categoria: string;
   procedimiento: string;
   link: string;
   resumen: string;
+  // Short descriptive title from the document (the board only gives a category-like name).
+  titulo?: string;
   pdfUrl?: string;
   creadoEn: string;
   intentos?: number;
@@ -22,15 +25,15 @@ type BoardEntry = {
   archivo?: ArchiveRecord;
 };
 
-type Detalles = {
+export type Detalles = {
   datos: { etiqueta: string; valor: string }[];
   puntos: Punto[];
 };
 
-type Punto = { numero: number; apartado?: string; texto: string; expediente?: string };
+export type Punto = { numero: number; apartado?: string; texto: string; expediente?: string };
 
 // A Gines notice in the Boletín Oficial de la Provincia de Sevilla.
-type BopNotice = {
+export type BopNotice = {
   cve: string;
   fecha: string;
   boletin: string;
@@ -46,7 +49,7 @@ type BopNotice = {
 
 type Refs = { expedientes: string[]; resoluciones: string[] };
 
-type ArchiveRecord =
+export type ArchiveRecord =
   | { estado: "guardado"; clave: string; bytes: number; sha256: string; guardadoEn: string }
   | { estado: "no disponible"; comprobadoEn: string };
 
@@ -56,10 +59,13 @@ type Env = {
   ARCHIVE?: R2Bucket;
   ADMIN_TOKEN?: string;
   ASSETS: Fetcher;
+  // The deployed version: part of the edge-cache key, so a deploy never serves old pages.
+  CF_VERSION_METADATA?: { id: string };
 };
 
 const BOARD_URL = "https://ayuntamientodegines.sedelectronica.es/board/";
-const MAX_ENTRIES = 200;
+// Kept for the figures and procedures; the board itself only lists recent notices.
+const MAX_ENTRIES = 1000;
 const MAX_NEW_PER_RUN = 10;
 const PDF_TEXT_LIMIT = 20000;
 const PDF_PAGE_LIMIT = 8;
@@ -72,7 +78,7 @@ const RETRY_PER_RUN = 15;
 // archived copy, a few per daily run (each costs ~300 neurons).
 const REDO_PER_RUN = 12;
 // Archived copies re-read for case-file and resolution numbers (no AI), per run.
-const TEXT_SCAN_PER_RUN = 20;
+const TEXT_SCAN_PER_RUN = 60;
 const SUMMARY_FAILED = "Resumen no disponible por un error al procesar el documento.";
 const SUMMARY_NO_TEXT = "Resumen no disponible: no se pudo leer el texto del documento.";
 // After this many failed attempts an entry stops being retried.
@@ -91,13 +97,14 @@ const SITE_DESCRIPTION =
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(p\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|index\.html|procedimientos|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const cacheable = request.method === "GET" && !request.headers.has("range") && CACHEABLE.test(url.pathname);
   if (!cacheable) return route(request, env, ctx);
-  const key = new Request(`${url.origin}${url.pathname}`, { method: "GET" });
+  const version = env.CF_VERSION_METADATA?.id ?? "dev";
+  const key = new Request(`${url.origin}${url.pathname}?v=${version}`, { method: "GET" });
   const hit = await caches.default.match(key);
   if (hit) return hit;
   const response = await route(request, env, ctx);
@@ -108,21 +115,27 @@ async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): P
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
-    if (url.pathname.startsWith("/p/")) {
-      const id = decodeURIComponent(url.pathname.slice(3));
-      const entries = await loadEntries(env);
-      const entry = entries.find((item) => item.id === id) ?? null;
-      const html = renderSharePage(entry, url, entries, entry ? await loadBop(env) : []);
-      const response = new Response(html, {
-        status: entry ? 200 : 404,
-        headers: {
-          "content-type": "text/html; charset=utf-8"
-        }
-      });
-      return withSecurityHeaders(
-        response,
+    const htmlPage = (html: string, status = 200) =>
+      withSecurityHeaders(
+        new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } }),
         "public, max-age=300, s-maxage=900, stale-while-revalidate=600"
       );
+
+    if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/procedimientos" || url.pathname === "/cifras" || url.pathname.startsWith("/p/") || url.pathname.startsWith("/bop/")) {
+      const [entries, bop] = await Promise.all([loadEntries(env), loadBop(env)]);
+      const docs = toDocs(entries, bop);
+      const procedures = buildProcedures(docs);
+      if (url.pathname === "/" || url.pathname === "/index.html") return htmlPage(renderHome(url.origin, entries, bop, procedures));
+      if (url.pathname === "/procedimientos") return htmlPage(renderProceduresPage(url.origin, procedures, docs));
+      if (url.pathname === "/cifras") return htmlPage(renderFiguresPage(url.origin, entries, bop, procedures));
+      if (url.pathname.startsWith("/p/")) {
+        const id = decodeURIComponent(url.pathname.slice(3));
+        const entry = entries.find((item) => item.id === id) ?? null;
+        return htmlPage(renderEntryPage(url.origin, entry, entries, bop, procedures), entry ? 200 : 404);
+      }
+      const cve = url.pathname.slice(5).toUpperCase();
+      const notice = bop.find((item) => item.cve === cve) ?? null;
+      return htmlPage(notice ? renderBopPage(url.origin, notice, procedures) : notFoundPage(url.origin, `${url.origin}/`), notice ? 200 : 404);
     }
 
     if (url.pathname === "/admin/run") {
@@ -336,14 +349,17 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
     const toRedo = existing.filter((entry) => !touched.has(entry.id) && entry.archivo?.estado === "guardado");
     const withAi = options.retrySummaries ? toRedo.filter(needsRedo).slice(0, REDO_PER_RUN) : [];
     const textOnly = toRedo.filter((entry) => !entry.resoluciones && !withAi.includes(entry)).slice(0, TEXT_SCAN_PER_RUN);
+    // Once the AI fails (e.g. the daily budget is used up), the rest only get the cheap text scan.
+    let aiAvailable = true;
     for (const entry of [...withAi, ...textOnly]) {
-      const error = await reprocessFromArchive(env, entry, withAi.includes(entry));
+      const useAi = aiAvailable && withAi.includes(entry);
+      const error = await reprocessFromArchive(env, entry, useAi);
       changed = true;
       if (error) {
         stats.failures += 1;
         lastError = error;
-        if (error.startsWith("AI:")) break;
-      } else if (withAi.includes(entry)) {
+        if (error.startsWith("AI:")) aiAvailable = false;
+      } else if (useAi) {
         stats.redone += 1;
       }
     }
@@ -375,7 +391,9 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
 
 // Public view of an entry: the internal archive record is replaced by a link to the copy.
 function toPublicEntry({ archivo, intentos: _intentos, ...entry }: BoardEntry, origin: string) {
-  return archivo?.estado === "guardado" ? { ...entry, copiaUrl: archiveUrl(origin, archivo) } : entry;
+  if (archivo?.estado === "guardado") return { ...entry, copiaUrl: archiveUrl(origin, archivo) };
+  // Removed from the council's site before a copy could be saved.
+  return archivo?.estado === "no disponible" ? { ...entry, retirado: true } : entry;
 }
 
 function archiveUrl(origin: string, archivo: Extract<ArchiveRecord, { estado: "guardado" }>): string {
@@ -480,6 +498,7 @@ type ProcessResult = {
   error: string | null;
   fromPdf: boolean;
   failure?: "unavailable" | "scan" | "ai";
+  titulo?: string;
   detalles?: Detalles;
   refs?: Refs;
   // Set when the archive state was settled this time (saved, or confirmed withdrawn).
@@ -559,9 +578,10 @@ async function processDocument(
       archivo
     };
   }
-  const { resumen, detalles, error } = await summarizeText(env, text, entry.procedimiento);
+  const { resumen, titulo, detalles, error } = await summarizeText(env, text, entry.procedimiento);
   return {
     resumen,
+    titulo,
     detalles,
     refs: findReferences(text),
     pdfUrl: details.pdfUrl,
@@ -597,9 +617,10 @@ async function reprocessFromArchive(env: Env, entry: BoardEntry, useAi: boolean)
   }
   setRefs(entry, findReferences(text));
   if (!useAi || !text) return null;
-  const { resumen, detalles, error } = await summarizeText(env, text, entry.procedimiento);
+  const { resumen, titulo, detalles, error } = await summarizeText(env, text, entry.procedimiento);
   if (error) return error;
   entry.resumen = resumen;
+  if (titulo) entry.titulo = titulo;
   if (detalles) entry.detalles = detalles;
   return null;
 }
@@ -607,7 +628,7 @@ async function reprocessFromArchive(env: Env, entry: BoardEntry, useAi: boolean)
 // Entries with a real summary from before key-information extraction was added.
 function needsRedo(entry: BoardEntry): boolean {
   return (
-    !entry.detalles &&
+    (!entry.detalles || !entry.titulo) &&
     entry.archivo?.estado === "guardado" &&
     entry.resumen !== SUMMARY_FAILED &&
     entry.resumen !== SUMMARY_NO_TEXT
@@ -616,6 +637,7 @@ function needsRedo(entry: BoardEntry): boolean {
 
 function applyResult(entry: BoardEntry, result: ProcessResult): void {
   if (result.detalles) entry.detalles = result.detalles;
+  if (result.titulo) entry.titulo = result.titulo;
   if (result.refs) setRefs(entry, result.refs);
 }
 
@@ -984,6 +1006,7 @@ function pageToText(items: { str?: string; transform?: number[] }[]): string {
 }
 
 const EXTRACTION_PROMPT = `Extraes la información clave de documentos del Ayuntamiento de Gines para que cualquier vecino los entienda. Responde solo con JSON.
+- "titulo": un título descriptivo de 4 a 12 palabras que diga de qué trata el documento, sin fecha ni nombre del Ayuntamiento (por ejemplo "Convocatoria del Pleno ordinario de diciembre", "Bases del concurso de fotografía del Mercado Medieval", "Lista definitiva de admitidos para la plaza de Administrativo").
 - "resumen": 1 o 2 frases en español claro: qué es y qué supone para el vecino. No repitas los datos ni los puntos.
 - "datos": hechos concretos que aparezcan en el texto y sean útiles para el vecino: fecha y hora, lugar, plazo para presentar solicitudes o alegaciones, importes, requisitos, a quién va dirigido. Cada etiqueta es texto normal en español, corto, con espacios y mayúscula inicial, y dice qué es el dato ("Fecha y hora", "Lugar", "Plazo de solicitudes", "Premios"); no repitas etiquetas. Pon fecha y hora juntas en un mismo dato. Si hay primera y segunda convocatoria, usa las etiquetas "Primera convocatoria" y "Segunda convocatoria". Como máximo 6. No incluyas la fecha del propio documento, resolución o informe, ni plazos legales internos, teléfonos, direcciones del Ayuntamiento, códigos de validación, hashes, firmas ni fechas de firma. Si no hay, devuelve [].
 - "puntos": solo si el documento tiene un orden del día o una lista numerada de asuntos o acuerdos. Para cada punto: su número original, el apartado al que pertenece si lo hay (por ejemplo "Parte resolutiva" o "Actividad de control"), el número de expediente si aparece (formato 1234/2026, si no, "") y el texto del asunto copiado literalmente, sin resumir ni cambiar mayúsculas. No cuentes como puntos los apartados o artículos de unas bases, reglamentos o pliegos. Ignora encabezados y pies de página. Si no hay lista, devuelve [].
@@ -992,6 +1015,7 @@ No inventes nada que no esté en el texto.`;
 const EXTRACTION_SCHEMA = {
   type: "object",
   properties: {
+    titulo: { type: "string" },
     resumen: { type: "string" },
     datos: {
       type: "array",
@@ -1018,7 +1042,7 @@ const EXTRACTION_SCHEMA = {
   required: ["resumen", "datos", "puntos"]
 };
 
-type Extraction = { resumen: string; detalles?: Detalles; error: string | null };
+type Extraction = { resumen: string; titulo?: string; detalles?: Detalles; error: string | null };
 
 async function summarizeText(env: Env, text: string, title: string): Promise<Extraction> {
   if (!text) {
@@ -1110,8 +1134,8 @@ function safeJson(value: string): unknown {
 
 // The model's output is checked against the source: expediente numbers must appear in the
 // text, items are put back in numeric order and each item inherits its section heading.
-function normalizeExtraction(value: unknown, text: string): { resumen: string; detalles: Detalles } | null {
-  const data = value as { resumen?: unknown; datos?: unknown; puntos?: unknown };
+function normalizeExtraction(value: unknown, text: string): { resumen: string; titulo?: string; detalles: Detalles } | null {
+  const data = value as { titulo?: unknown; resumen?: unknown; datos?: unknown; puntos?: unknown };
   const resumen = typeof data.resumen === "string" ? data.resumen.trim() : "";
   if (!resumen) return null;
 
@@ -1162,7 +1186,12 @@ function normalizeExtraction(value: unknown, text: string): { resumen: string; d
     }
   }
 
-  return { resumen, detalles: { datos, puntos: puntos.slice(0, 80) } };
+  const titulo = typeof data.titulo === "string" ? cleanText(data.titulo).replace(/[.]$/, "").slice(0, 140) : "";
+  return {
+    resumen,
+    titulo: titulo ? titulo[0].toUpperCase() + titulo.slice(1) : undefined,
+    detalles: { datos, puntos: puntos.slice(0, 80) }
+  };
 }
 
 // "PRIMERO.-", "SEGUNDO:" ... in front of resolution items, redundant with the number.
@@ -1484,7 +1513,6 @@ function withSecurityHeaders(response: Response, cacheControl?: string): Respons
 }
 
 function isAssetRequest(pathname: string): boolean {
-  if (pathname === "/" || pathname === "/index.html") return true;
   return [".css", ".js", ".png", ".jpg", ".jpeg", ".svg", ".ico", ".webp"].some((ext) =>
     pathname.endsWith(ext)
   );
@@ -1495,200 +1523,6 @@ function extractSessionCookie(setCookie: string | null): string | null {
   const first = setCookie.split(",")[0];
   const cookiePair = first.split(";")[0]?.trim();
   return cookiePair || null;
-}
-
-function renderSharePage(entry: BoardEntry | null, url: URL, entries: BoardEntry[] = [], bop: BopNotice[] = []): string {
-  const origin = url.origin;
-  const baseImage = `${origin}/og-default.png`;
-  const canonical = entry ? `${origin}/p/${encodeURIComponent(entry.id)}` : `${origin}/`;
-  const title = entry?.procedimiento
-    ? `${entry.procedimiento} | Transparencia Ciudadana`
-    : SITE_TITLE;
-  const description = entry?.resumen || SITE_DESCRIPTION;
-  const safeTitle = escapeHtml(title);
-  const safeDescription = escapeHtml(truncateText(description, 200));
-  const publishedIso = entry?.fechaPublicacion ? toIsoDate(entry.fechaPublicacion) : null;
-
-  const bodyTitle = entry?.procedimiento || "Publicación no encontrada";
-  const bodyMeta = entry?.categoria
-    ? `${entry.categoria}${entry.fechaPublicacion ? ` · ${entry.fechaPublicacion}` : ""}`
-    : entry?.fechaPublicacion || "";
-  const summary = entry?.resumen || "La publicación solicitada no existe o todavía no está disponible.";
-  const sourceLink = entry?.link;
-  const copyLink = entry?.archivo?.estado === "guardado" ? archiveUrl(origin, entry.archivo) : null;
-
-  return `<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${safeTitle}</title>
-    <meta name="description" content="${safeDescription}" />
-    <meta property="og:title" content="${safeTitle}" />
-    <meta property="og:description" content="${safeDescription}" />
-    <meta property="og:type" content="${entry ? "article" : "website"}" />
-    <meta property="og:url" content="${canonical}" />
-    <meta property="og:image" content="${baseImage}" />
-    <meta property="og:site_name" content="Transparencia Ciudadana" />
-    ${publishedIso ? `<meta property="article:published_time" content="${publishedIso}" />` : ""}
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="${safeTitle}" />
-    <meta name="twitter:description" content="${safeDescription}" />
-    <meta name="twitter:image" content="${baseImage}" />
-    <link rel="alternate" type="application/rss+xml" title="${escapeHtml(
-      SITE_TITLE
-    )} (RSS)" href="${origin}/feed.xml" />
-    <link rel="alternate" type="application/atom+xml" title="${escapeHtml(
-      SITE_TITLE
-    )} (Atom)" href="${origin}/atom.xml" />
-    <link rel="stylesheet" href="/styles.css" />
-  </head>
-  <body>
-    <main>
-      <section class="hero">
-        <div>
-          <div class="meta">
-            <span>Ayuntamiento de Gines · Tablón de anuncios</span>
-          </div>
-          <h1>${escapeHtml(bodyTitle)}</h1>
-          ${bodyMeta ? `<p class="meta">${escapeHtml(bodyMeta)}</p>` : ""}
-          <p>${escapeHtml(summary)}</p>
-          ${entry ? renderDetails(entry, entries, bop, origin) : ""}
-          <p class="disclaimer">
-            Este sitio es independiente y no es una web oficial del Ayuntamiento de Gines.
-          </p>
-          <p class="ai-note">
-            Los resúmenes se generan con ayuda de IA y pueden contener errores.
-          </p>
-          <div class="meta">
-            <span class="badge">Transparencia Ciudadana</span>
-          </div>
-        </div>
-      </section>
-      <div class="card-actions share-actions">
-        <a href="/" rel="noopener">Ver todas las publicaciones</a>
-        ${sourceLink ? `<a href="${escapeHtml(sourceLink)}" target="_blank" rel="noopener noreferrer">Ver documento oficial</a>` : ""}
-        ${copyLink ? `<a href="${escapeHtml(copyLink)}" target="_blank" rel="noopener">Copia archivada</a>` : ""}
-      </div>
-    </main>
-  </body>
-</html>`;
-}
-
-type Referenced = { expedientes?: string[]; resoluciones?: string[] };
-
-const refKeys = (item: Referenced): string[] => [
-  ...(item.expedientes ?? []).map((e) => `exp:${e}`),
-  ...(item.resoluciones ?? []).map((r) => `res:${r}`)
-];
-
-// A number cited by many documents (e.g. the 2021 general rules for internal promotion,
-// quoted in every hiring notice) says nothing about how two documents relate.
-const MAX_REF_SPREAD = 4;
-
-function usefulRefs(all: Referenced[]): Set<string> {
-  const counts = new Map<string, number>();
-  for (const item of all) for (const key of new Set(refKeys(item))) counts.set(key, (counts.get(key) ?? 0) + 1);
-  return new Set([...counts].filter(([, count]) => count <= MAX_REF_SPREAD).map(([key]) => key));
-}
-
-function shares(a: Referenced, b: Referenced, useful: Set<string>): string[] {
-  const own = new Set(refKeys(a).filter((key) => useful.has(key)));
-  return refKeys(b).filter((key) => own.has(key));
-}
-
-function describeRefs(keys: string[]): string {
-  return [...new Set(keys)]
-    .map((key) => (key.startsWith("exp:") ? `Expte. ${key.slice(4)}` : `Resolución ${key.slice(4)}`))
-    .join(", ");
-}
-
-function entryLink(other: BoardEntry): string {
-  const label = `${other.procedimiento}${other.fechaPublicacion ? ` (${other.fechaPublicacion})` : ""}`;
-  return `<a href="/p/${encodeURIComponent(other.id)}">${escapeHtml(label)}</a>`;
-}
-
-function bopLink(notice: BopNotice): string {
-  return `<a href="${escapeHtml(notice.url)}" target="_blank" rel="noopener noreferrer">BOP ${escapeHtml(notice.fecha)}</a>`;
-}
-
-function renderDetails(entry: BoardEntry, entries: BoardEntry[], bop: BopNotice[], origin: string): string {
-  const parts: string[] = [];
-  const { datos = [], puntos = [] } = entry.detalles ?? {};
-  const useful = usefulRefs([...entries, ...bop]);
-  const others = entries.filter((other) => other.id !== entry.id);
-
-  if (datos.length) {
-    parts.push(`<dl class="key-facts">${datos
-      .map((dato) => `<div><dt>${escapeHtml(dato.etiqueta)}</dt><dd>${escapeHtml(dato.valor)}</dd></div>`)
-      .join("")}</dl>`);
-  }
-
-  const linked = new Set<string>();
-  if (puntos.length) {
-    const heading = /convocatoria|sesi[oó]n|pleno|junta/i.test(entry.procedimiento) ? "Orden del día" : "Asuntos";
-    let html = `<h2 class="details-title">${heading}</h2>`;
-    let section: string | undefined;
-    let open = false;
-    for (const punto of puntos) {
-      if (!open || punto.apartado !== section) {
-        if (open) html += "</ol>";
-        section = punto.apartado;
-        if (section) html += `<h3 class="agenda-section">${escapeHtml(section)}</h3>`;
-        html += `<ol class="agenda">`;
-        open = true;
-      }
-      const links: string[] = [];
-      if (punto.expediente) {
-        const file = punto.expediente;
-        for (const other of others.filter((o) => o.expedientes?.includes(file)).slice(0, 3)) {
-          linked.add(other.id);
-          links.push(entryLink(other));
-        }
-        for (const notice of bop.filter((n) => n.expedientes?.includes(file)).slice(0, 3)) {
-          linked.add(notice.cve);
-          links.push(bopLink(notice));
-        }
-      }
-      html += `<li value="${punto.numero}"><span>${escapeHtml(punto.texto)}</span>${
-        punto.expediente ? ` <span class="expediente">Expte. ${escapeHtml(punto.expediente)}</span>` : ""
-      }${links.length ? `<span class="related">Ver también: ${links.join(" · ")}</span>` : ""}</li>`;
-    }
-    if (open) html += "</ol>";
-    parts.push(html);
-  }
-
-  const bopMatches = bop
-    .map((notice) => ({ notice, keys: shares(entry, notice, useful) }))
-    .filter(({ notice, keys }) => keys.length > 0 && !linked.has(notice.cve))
-    .slice(0, 8);
-  if (bopMatches.length) {
-    parts.push(`<h2 class="details-title">En el Boletín Oficial de la Provincia</h2><ul class="related-list">${bopMatches
-      .map(({ notice, keys }) => {
-        const copy =
-          notice.archivo?.estado === "guardado"
-            ? ` · <a href="${origin}/archivo/${escapeHtml(notice.archivo.clave)}" target="_blank" rel="noopener">copia archivada</a>`
-            : "";
-        return `<li><a href="${escapeHtml(notice.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
-          notice.titulo
-        )}</a> <span class="expediente">BOP núm. ${escapeHtml(notice.boletin)}, ${escapeHtml(notice.fecha)} · ${escapeHtml(
-          describeRefs(keys)
-        )}</span>${copy}</li>`;
-      })
-      .join("")}</ul>`);
-  }
-
-  const boardMatches = others
-    .map((other) => ({ other, keys: shares(entry, other, useful) }))
-    .filter(({ other, keys }) => keys.length > 0 && !linked.has(other.id))
-    .slice(0, 8);
-  if (boardMatches.length) {
-    parts.push(`<h2 class="details-title">Publicaciones relacionadas</h2><ul class="related-list">${boardMatches
-      .map(({ other, keys }) => `<li>${entryLink(other)} <span class="expediente">${escapeHtml(describeRefs(keys))}</span></li>`)
-      .join("")}</ul>`);
-  }
-
-  return parts.length ? `<div class="details">${parts.join("")}</div>` : "";
 }
 
 function escapeHtml(value: string): string {
@@ -1723,7 +1557,7 @@ function renderRssFeed(entries: BoardEntry[], url: URL): string {
     .map((entry) => {
       const itemLink = `${origin}/p/${encodeURIComponent(entry.id)}`;
       const published = toRfc2822Date(entry.fechaPublicacion) || toRfc2822Date(entry.creadoEn) || "";
-      const title = escapeXml(entry.procedimiento || "Publicación");
+      const title = escapeXml(entryTitle(entry));
       const description = escapeXml(entry.resumen || SITE_DESCRIPTION);
       const category = escapeXml(entry.categoria || "Documento municipal");
       return `    <item>
@@ -1757,7 +1591,7 @@ function renderAtomFeed(entries: BoardEntry[], url: URL): string {
       const itemLink = `${origin}/p/${encodeURIComponent(entry.id)}`;
       const published = toIsoDate(entry.fechaPublicacion) || toIsoDate(entry.creadoEn) || "";
       const updatedEntry = published || updated || new Date().toISOString();
-      const title = escapeXml(entry.procedimiento || "Publicación");
+      const title = escapeXml(entryTitle(entry));
       const summary = escapeXml(entry.resumen || SITE_DESCRIPTION);
       return `  <entry>
     <title>${title}</title>

@@ -1,0 +1,786 @@
+// Server-rendered pages. Every page shares one layout (header, navigation, footer) so
+// the site reads as one product: Publicaciones (/), Procedimientos, Cifras, and the
+// detail pages for a board entry (/p/<id>) and a BOP notice (/bop/<CVE>).
+
+import type { ArchiveRecord, BoardEntry, BopNotice } from "./worker";
+
+export const SITE_NAME = "Transparencia Ciudadana";
+const TOWN = "Gines";
+const NO_SUMMARY_PREFIX = "Resumen no disponible";
+
+// ---------------------------------------------------------------------------
+// Layout
+
+type LayoutOptions = {
+  title: string;
+  description: string;
+  canonical: string;
+  origin: string;
+  active?: "publicaciones" | "procedimientos" | "cifras";
+  body: string;
+  ogType?: "website" | "article";
+  publishedIso?: string | null;
+  scripts?: string[];
+};
+
+export function layout(options: LayoutOptions): string {
+  const { title, description, canonical, origin, active, body } = options;
+  const fullTitle = title === SITE_NAME ? `${SITE_NAME} · ${TOWN}` : `${title} · ${SITE_NAME}`;
+  const image = `${origin}/og-default.png`;
+  const nav = [
+    ["publicaciones", "/", "Publicaciones"],
+    ["procedimientos", "/procedimientos", "Procedimientos"],
+    ["cifras", "/cifras", "Cifras"]
+  ]
+    .map(
+      ([key, href, label]) =>
+        `<a href="${href}"${key === active ? ' aria-current="page"' : ""}>${label}</a>`
+    )
+    .join("");
+
+  return `<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${esc(fullTitle)}</title>
+    <meta name="description" content="${esc(truncate(description, 200))}" />
+    <link rel="canonical" href="${esc(canonical)}" />
+    <meta property="og:title" content="${esc(fullTitle)}" />
+    <meta property="og:description" content="${esc(truncate(description, 200))}" />
+    <meta property="og:type" content="${options.ogType ?? "website"}" />
+    <meta property="og:url" content="${esc(canonical)}" />
+    <meta property="og:image" content="${image}" />
+    <meta property="og:site_name" content="${SITE_NAME}" />
+    ${options.publishedIso ? `<meta property="article:published_time" content="${options.publishedIso}" />` : ""}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${esc(fullTitle)}" />
+    <meta name="twitter:description" content="${esc(truncate(description, 200))}" />
+    <meta name="twitter:image" content="${image}" />
+    <link rel="alternate" type="application/rss+xml" title="${SITE_NAME} (RSS)" href="${origin}/feed.xml" />
+    <link rel="alternate" type="application/atom+xml" title="${SITE_NAME} (Atom)" href="${origin}/atom.xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="/">
+          <span class="brand-mark" aria-hidden="true">TC</span>
+          <span class="brand-text"><strong>${SITE_NAME}</strong><small>${TOWN}</small></span>
+        </a>
+        <nav class="site-nav" aria-label="Secciones">${nav}</nav>
+      </div>
+    </header>
+    <main id="contenido" class="wrap">
+${body}
+    </main>
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>
+          <p><strong>${SITE_NAME}</strong> explica lo que publica el Ayuntamiento de ${TOWN} en su tablón de anuncios y en el Boletín Oficial de la Provincia de Sevilla, y guarda una copia de cada documento.</p>
+          <p class="muted">Sitio independiente: no es una web oficial del Ayuntamiento de ${TOWN}. Los resúmenes se generan con ayuda de IA y pueden contener errores; el documento original es siempre la referencia.</p>
+        </div>
+        <ul class="footer-links">
+          <li><a href="/feed.xml">RSS</a> · <a href="/atom.xml">Atom</a></li>
+          <li><a href="/api/entries">Datos del tablón (JSON)</a></li>
+          <li><a href="/api/bop">Datos del BOP (JSON)</a></li>
+          <li><a href="https://ayuntamientodegines.sedelectronica.es/board/" rel="noopener noreferrer">Tablón oficial</a></li>
+          <li><a href="https://bopsevilla.dipusevilla.es/" rel="noopener noreferrer">BOP de Sevilla</a></li>
+        </ul>
+      </div>
+    </footer>
+    ${(options.scripts ?? []).map((src) => `<script src="${src}" type="module"></script>`).join("")}
+  </body>
+</html>`;
+}
+
+// ---------------------------------------------------------------------------
+// Shared data model: documents from both sources, and procedures linking them
+
+export type Doc = {
+  kind: "tablon" | "bop";
+  key: string;
+  fecha: string;
+  time: number;
+  title: string;
+  page: string;
+  official: string;
+  copy: string | null;
+  refs: string[];
+  // An agenda cites many unrelated files: it joins each procedure it mentions but
+  // must not merge them into one.
+  hub: boolean;
+};
+
+export type Procedure = {
+  docs: Doc[];
+  refs: string[];
+  days: number;
+};
+
+const refKeys = (item: { expedientes?: string[]; resoluciones?: string[] }): string[] => [
+  ...(item.expedientes ?? []).map((e) => `exp:${e}`),
+  ...(item.resoluciones ?? []).map((r) => `res:${r}`)
+];
+
+// A number cited by many documents (the 2021 general rules for internal promotion are
+// quoted in every hiring notice) says nothing about how two of them relate.
+const MAX_REF_SPREAD = 4;
+
+export function entryTitle(entry: BoardEntry): string {
+  return entry.titulo || entry.procedimiento || "Publicación";
+}
+
+export function hasSummary(entry: BoardEntry): boolean {
+  return Boolean(entry.resumen) && !entry.resumen.startsWith(NO_SUMMARY_PREFIX);
+}
+
+function copyPath(archivo: ArchiveRecord | undefined): string | null {
+  if (archivo?.estado !== "guardado") return null;
+  return `/archivo/${archivo.clave.replace(/^documentos\//, "")}`;
+}
+
+export function toDocs(entries: BoardEntry[], bop: BopNotice[]): Doc[] {
+  return [
+    ...entries.map<Doc>((entry) => ({
+      kind: "tablon",
+      key: entry.id,
+      fecha: entry.fechaPublicacion,
+      time: dateValue(entry.fechaPublicacion),
+      title: entryTitle(entry),
+      page: `/p/${encodeURIComponent(entry.id)}`,
+      official: entry.link,
+      copy: copyPath(entry.archivo),
+      refs: refKeys(entry),
+      hub: (entry.detalles?.puntos?.length ?? 0) >= 3
+    })),
+    ...bop.map<Doc>((notice) => ({
+      kind: "bop",
+      key: notice.cve,
+      fecha: notice.fecha,
+      time: dateValue(notice.fecha),
+      title: notice.titulo,
+      page: `/bop/${notice.cve}`,
+      official: notice.url,
+      copy: copyPath(notice.archivo),
+      refs: refKeys(notice),
+      hub: false
+    }))
+  ];
+}
+
+// Documents that cite the same (specific) expediente or resolution number are grouped
+// into one procedure (connected components of the non-agenda documents); agendas are
+// then attached to every procedure they mention. Newest activity first.
+export function buildProcedures(docs: Doc[]): Procedure[] {
+  const byRef = new Map<string, Doc[]>();
+  for (const doc of docs) for (const ref of new Set(doc.refs)) byRef.set(ref, [...(byRef.get(ref) ?? []), doc]);
+  const linking = new Set(
+    [...byRef].filter(([, group]) => group.length >= 2 && group.length <= MAX_REF_SPREAD).map(([ref]) => ref)
+  );
+
+  const docKey = (doc: Doc) => `${doc.kind}:${doc.key}`;
+  const parent = new Map<string, string>();
+  const find = (key: string): string => {
+    let root = key;
+    while (parent.get(root) !== root) root = parent.get(root)!;
+    parent.set(key, root);
+    return root;
+  };
+  const members = docs.filter((doc) => !doc.hub && doc.refs.some((ref) => linking.has(ref)));
+  for (const doc of members) parent.set(docKey(doc), docKey(doc));
+  for (const ref of linking) {
+    const group = (byRef.get(ref) ?? []).filter((doc) => !doc.hub);
+    for (const doc of group.slice(1)) parent.set(find(docKey(doc)), find(docKey(group[0])));
+  }
+
+  const groups = new Map<string, Doc[]>();
+  for (const doc of members) {
+    const root = find(docKey(doc));
+    groups.set(root, [...(groups.get(root) ?? []), doc]);
+  }
+
+  const hubs = docs.filter((doc) => doc.hub);
+  return [...groups.values()]
+    .map((group) => {
+      const refs = new Set(group.flatMap((doc) => doc.refs.filter((ref) => linking.has(ref))));
+      const attached = hubs.filter((hub) => hub.refs.some((ref) => refs.has(ref)));
+      const sorted = [...group, ...attached].sort((a, b) => a.time - b.time || (a.kind === "tablon" ? -1 : 1));
+      return {
+        docs: sorted,
+        refs: [...refs],
+        days: Math.round((sorted[sorted.length - 1].time - sorted[0].time) / 86400000)
+      };
+    })
+    .filter((procedure) => procedure.docs.length > 1)
+    .sort((a, b) => b.docs[b.docs.length - 1].time - a.docs[a.docs.length - 1].time);
+}
+
+export function proceduresOf(procedures: Procedure[], kind: Doc["kind"], key: string): Procedure[] {
+  return procedures.filter((p) => p.docs.some((doc) => doc.kind === kind && doc.key === key));
+}
+
+// ---------------------------------------------------------------------------
+// Home: summary tiles, then the feed (rendered client-side by app.js from the APIs)
+
+export function renderHome(origin: string, entries: BoardEntry[], bop: BopNotice[], procedures: Procedure[]): string {
+  const copies =
+    entries.filter((e) => e.archivo?.estado === "guardado").length +
+    bop.filter((n) => n.archivo?.estado === "guardado").length;
+  const body = `
+      <section class="intro">
+        <p class="eyebrow">Ayuntamiento de ${TOWN} · Tablón de anuncios y BOP de Sevilla</p>
+        <h1>Lo que publica tu Ayuntamiento, explicado y guardado</h1>
+        <p class="lede">Cada anuncio oficial, resumido en lenguaje claro, con sus datos clave, el orden del día cuando lo hay y una copia permanente del documento, aunque se retire del tablón.</p>
+        <div class="tiles">
+          ${tile(fmt(entries.length), "publicaciones del tablón")}
+          ${tile(fmt(bop.length), "anuncios de Gines en el BOP")}
+          ${tile(fmt(copies), "documentos con copia archivada")}
+          ${tile(fmt(procedures.length), "procedimientos enlazados", "/procedimientos")}
+        </div>
+      </section>
+
+      <section aria-labelledby="feed-title">
+        <div class="section-head">
+          <h2 id="feed-title">Últimas publicaciones</h2>
+        </div>
+        <form class="filters" id="filters" role="search" aria-label="Filtrar publicaciones">
+          <label class="field field-grow">
+            <span>Buscar</span>
+            <input type="search" id="q" placeholder="Pleno, subvención, expediente…" autocomplete="off" />
+          </label>
+          <label class="field">
+            <span>Fuente</span>
+            <select id="source">
+              <option value="">Todas</option>
+              <option value="tablon">Tablón</option>
+              <option value="bop">BOP</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Categoría</span>
+            <select id="category"><option value="">Todas</option></select>
+          </label>
+          <label class="field">
+            <span>Desde</span>
+            <input type="date" id="from" />
+          </label>
+          <label class="field">
+            <span>Hasta</span>
+            <input type="date" id="to" />
+          </label>
+          <button type="reset" class="button secondary">Limpiar</button>
+        </form>
+        <p id="status" class="status" role="status">Cargando publicaciones…</p>
+        <div id="cards" class="cards"></div>
+        <nav id="pagination" class="pagination" aria-label="Páginas" hidden>
+          <button id="prevPage" class="button secondary" type="button">Anterior</button>
+          <span id="pageInfo" class="muted"></span>
+          <button id="nextPage" class="button secondary" type="button">Siguiente</button>
+        </nav>
+      </section>`;
+  return layout({
+    title: SITE_NAME,
+    description:
+      "Resúmenes claros de los anuncios del Ayuntamiento de Gines y del BOP de Sevilla, con sus datos clave y una copia de cada documento.",
+    canonical: `${origin}/`,
+    origin,
+    active: "publicaciones",
+    body,
+    scripts: ["/app.js"]
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Board entry page
+
+export function renderEntryPage(
+  origin: string,
+  entry: BoardEntry | null,
+  entries: BoardEntry[],
+  bop: BopNotice[],
+  procedures: Procedure[]
+): string {
+  if (!entry) return notFoundPage(origin, `${origin}/`);
+  const title = entryTitle(entry);
+  const copy = copyPath(entry.archivo);
+  const { datos = [], puntos = [] } = entry.detalles ?? {};
+  const related = proceduresOf(procedures, "tablon", entry.id);
+  const docs = related.flatMap((p) => p.docs);
+  const docByFile = (file: string) =>
+    docs.filter((doc) => doc.key !== entry.id && doc.refs.includes(`exp:${file}`)).slice(0, 3);
+
+  let agenda = "";
+  if (puntos.length) {
+    const heading = /convocatoria|sesi[oó]n|pleno|junta/i.test(entry.procedimiento) ? "Orden del día" : "Asuntos";
+    let html = "";
+    let section: string | undefined;
+    let open = false;
+    for (const punto of puntos) {
+      if (!open || punto.apartado !== section) {
+        if (open) html += "</ol>";
+        section = punto.apartado;
+        if (section) html += `<h3 class="agenda-section">${esc(section)}</h3>`;
+        html += `<ol class="agenda">`;
+        open = true;
+      }
+      const linked = punto.expediente ? docByFile(punto.expediente) : [];
+      html += `<li value="${punto.numero}"><span class="agenda-text">${esc(punto.texto)}</span>${
+        punto.expediente ? ` <span class="ref">Expte. ${esc(punto.expediente)}</span>` : ""
+      }${
+        linked.length
+          ? `<span class="agenda-related">Ver también: ${linked.map((doc) => docLink(doc)).join(" · ")}</span>`
+          : ""
+      }</li>`;
+    }
+    if (open) html += "</ol>";
+    agenda = `<section class="panel" aria-labelledby="agenda-title"><h2 id="agenda-title">${heading}</h2>${html}</section>`;
+  }
+
+  const body = `
+      <nav class="crumbs" aria-label="Ruta"><a href="/">Publicaciones</a> <span aria-hidden="true">›</span> Tablón de anuncios</nav>
+      <article class="doc">
+        <header class="doc-head">
+          <div class="doc-meta">${sourceChip("tablon")}<span>${esc(entry.fechaPublicacion)}</span>${
+            entry.categoria ? `<span>${esc(entry.categoria)}</span>` : ""
+          }${entry.titulo && entry.procedimiento ? `<span>${esc(entry.procedimiento)}</span>` : ""}</div>
+          <h1>${esc(title)}</h1>
+          ${
+            hasSummary(entry)
+              ? `<p class="lede">${esc(entry.resumen)}</p>`
+              : `<p class="lede muted">${esc(entry.resumen || "Sin resumen todavía.")}</p>`
+          }
+          <div class="actions">
+            <a class="button" href="${esc(entry.link)}" target="_blank" rel="noopener noreferrer">Documento oficial</a>
+            ${copy ? `<a class="button secondary" href="${esc(copy)}" target="_blank" rel="noopener">Copia archivada</a>` : ""}
+          </div>
+          ${copy ? "" : entry.archivo?.estado === "no disponible" ? `<p class="note">El Ayuntamiento retiró este documento de su sede antes de que pudiéramos guardar una copia.</p>` : ""}
+        </header>
+        ${
+          datos.length
+            ? `<dl class="facts">${datos
+                .map((d) => `<div><dt>${esc(d.etiqueta)}</dt><dd>${esc(d.valor)}</dd></div>`)
+                .join("")}</dl>`
+            : ""
+        }
+        ${agenda}
+        ${procedurePanels(related, "tablon", entry.id)}
+        <p class="note">Resumen y datos generados con ayuda de IA a partir del documento; pueden contener errores. El documento oficial es la referencia.</p>
+      </article>`;
+
+  return layout({
+    title,
+    description: hasSummary(entry) ? entry.resumen : `${entry.categoria} · ${entry.fechaPublicacion}`,
+    canonical: `${origin}/p/${encodeURIComponent(entry.id)}`,
+    origin,
+    active: "publicaciones",
+    ogType: "article",
+    publishedIso: isoDate(entry.fechaPublicacion),
+    body
+  });
+}
+
+// ---------------------------------------------------------------------------
+// BOP notice page
+
+export function renderBopPage(origin: string, notice: BopNotice | null, procedures: Procedure[]): string {
+  if (!notice) return notFoundPage(origin, `${origin}/`);
+  const copy = copyPath(notice.archivo);
+  const related = proceduresOf(procedures, "bop", notice.cve);
+  const body = `
+      <nav class="crumbs" aria-label="Ruta"><a href="/">Publicaciones</a> <span aria-hidden="true">›</span> Boletín Oficial de la Provincia</nav>
+      <article class="doc">
+        <header class="doc-head">
+          <div class="doc-meta">${sourceChip("bop")}<span>${esc(notice.fecha)}</span><span>BOP núm. ${esc(notice.boletin)}</span><span>${esc(notice.cve)}</span></div>
+          <h1>${esc(notice.titulo)}</h1>
+          <p class="lede muted">Anuncio del Ayuntamiento de ${TOWN} publicado en el Boletín Oficial de la Provincia de Sevilla.</p>
+          <div class="actions">
+            <a class="button" href="${esc(notice.url)}" target="_blank" rel="noopener noreferrer">Ver en el BOP</a>
+            ${copy ? `<a class="button secondary" href="${esc(copy)}" target="_blank" rel="noopener">Copia archivada</a>` : ""}
+          </div>
+        </header>
+        ${procedurePanels(related, "bop", notice.cve)}
+      </article>`;
+  return layout({
+    title: notice.titulo,
+    description: `BOP de Sevilla núm. ${notice.boletin}, ${notice.fecha}: ${notice.titulo}`,
+    canonical: `${origin}/bop/${notice.cve}`,
+    origin,
+    active: "publicaciones",
+    ogType: "article",
+    publishedIso: isoDate(notice.fecha),
+    body
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Procedures
+
+export function renderProceduresPage(origin: string, procedures: Procedure[], docs: Doc[]): string {
+  const spans = procedures.map((p) => p.days).sort((a, b) => a - b);
+  const withRefs = docs.filter((doc) => doc.refs.length > 0).length;
+  const list = procedures.length
+    ? procedures.map((procedure) => `<article class="panel procedure">${procedureBody(procedure)}</article>`).join("")
+    : `<p class="empty">Todavía no hay documentos enlazados entre sí. Se enlazan en cuanto dos publicaciones citan el mismo expediente o la misma resolución; el archivo se revisa cada hora.</p>`;
+
+  const body = `
+      <section class="intro">
+        <p class="eyebrow">Seguimiento</p>
+        <h1>Procedimientos</h1>
+        <p class="lede">Un mismo asunto pasa por varios documentos: convocatoria, listas provisionales y definitivas, aprobación inicial y definitiva, publicación en el BOP. Aquí se agrupan los documentos que citan el mismo número de expediente o de resolución, con el tiempo transcurrido entre el primero y el último.</p>
+        <div class="tiles">
+          ${tile(fmt(procedures.length), "procedimientos con más de un documento")}
+          ${tile(spans.length ? `${fmt(median(spans))} días` : "—", "duración mediana (primer a último documento)")}
+          ${tile(spans.length ? `${fmt(spans[spans.length - 1])} días` : "—", "el más largo")}
+          ${tile(fmt(withRefs), "documentos con números de expediente o resolución")}
+        </div>
+      </section>
+      <p class="note">Cómo se calcula: los números se leen del texto de cada documento. Un número citado por más de ${MAX_REF_SPREAD} documentos (por ejemplo, unas bases generales) no se usa para enlazar. Los PDF del BOP anteriores al otoño de 2026 son imágenes y no se pueden leer, así que esos anuncios aún no se enlazan. La duración mide fechas de publicación, no de firma.</p>
+      <section class="stack">${list}</section>`;
+  return layout({
+    title: "Procedimientos",
+    description: "Documentos del Ayuntamiento de Gines agrupados por expediente, con el tiempo que tarda cada procedimiento.",
+    canonical: `${origin}/procedimientos`,
+    origin,
+    active: "procedimientos",
+    body
+  });
+}
+
+function procedurePanels(list: Procedure[], kind: Doc["kind"], key: string): string {
+  if (!list.length) return "";
+  const title = list.length === 1 ? "Este procedimiento" : "Procedimientos relacionados";
+  return `<section class="panel" aria-labelledby="proc-title"><h2 id="proc-title">${title}</h2>${list
+    .map((procedure) => `<div class="procedure">${procedureBody(procedure, kind, key)}</div>`)
+    .join("")}</section>`;
+}
+
+function procedureBody(procedure: Procedure, kind?: Doc["kind"], key?: string): string {
+  const first = procedure.docs[0];
+  // Name it after its first BOP notice (descriptive titles), else its first document.
+  const named = procedure.docs.find((doc) => doc.kind === "bop" && !doc.hub) ?? procedure.docs.find((doc) => !doc.hub) ?? first;
+  const head = `<h3 class="procedure-title">${esc(truncate(named.title, 140))}</h3><p class="procedure-head"><strong>${fmt(procedure.docs.length)} documentos</strong> · ${
+    procedure.days === 0 ? "publicados el mismo día" : `${fmt(procedure.days)} días entre el primero y el último`
+  } · <span class="ref">${esc(describeRefs(procedure.refs))}</span></p>`;
+  const items = procedure.docs
+    .map((doc) => {
+      const current = doc.kind === kind && doc.key === key;
+      const since = Math.round((doc.time - first.time) / 86400000);
+      return `<li${current ? ' class="is-current" aria-current="true"' : ""}>
+          <div class="timeline-date"><time>${esc(doc.fecha)}</time>${since > 0 ? `<small>+${fmt(since)} días</small>` : ""}</div>
+          <div class="timeline-body">${sourceChip(doc.kind)} ${current ? `<span>${esc(doc.title)}</span>` : `<a href="${doc.page}">${esc(doc.title)}</a>`}${
+            doc.copy ? ` <a class="small-link" href="${esc(doc.copy)}" target="_blank" rel="noopener">copia</a>` : ""
+          }</div>
+        </li>`;
+    })
+    .join("");
+  return `${head}<ol class="timeline">${items}</ol>`;
+}
+
+// ---------------------------------------------------------------------------
+// Figures
+
+export function renderFiguresPage(origin: string, entries: BoardEntry[], bop: BopNotice[], procedures: Procedure[]): string {
+  const months = monthSeries(entries.map((e) => e.fechaPublicacion)).slice(-12);
+  const bopMonths = monthSeries(bop.map((n) => n.fecha)).slice(-12);
+  const categories = countBy(entries.map((e) => e.categoria || "Sin categoría"));
+
+  const archived = entries.filter((e) => e.archivo?.estado === "guardado").length;
+  const withdrawn = entries.filter((e) => e.archivo?.estado === "no disponible").length;
+  const summarized = entries.filter(hasSummary).length;
+
+  // Mayoral resolutions are numbered in sequence each year: the highest number cited
+  // so far is a lower bound on how many have been signed.
+  const year = new Date().getFullYear();
+  let topResolution: { number: number; fecha: string } | null = null;
+  for (const item of [...entries.map((e) => ({ refs: e.resoluciones, fecha: e.fechaPublicacion })), ...bop.map((n) => ({ refs: n.resoluciones, fecha: n.fecha }))]) {
+    for (const ref of item.refs ?? []) {
+      const [refYear, number] = ref.split("-").map(Number);
+      if (refYear === year && (!topResolution || number > topResolution.number)) topResolution = { number, fecha: item.fecha };
+    }
+  }
+
+  const plenos = entries.filter((e) => /pleno/i.test(e.procedimiento));
+  const juntas = entries.filter((e) => /junta de gobierno/i.test(e.procedimiento));
+  const agendaItems = plenos.flatMap((e) => e.detalles?.puntos ?? []);
+  const motions = countBy(
+    agendaItems
+      .map((p) => (p.texto.match(/^grupo\s+(?:municipal\s+)?([a-záéíóúñ]+(?:\s+[a-záéíóúñ]+)?)\s*[.\-–:]/i) ?? [])[1])
+      .filter((group): group is string => Boolean(group))
+      .map((group) => group.toUpperCase())
+  );
+  // One or two agendas are too few to say anything about who brings what to the Pleno.
+  const agendasRead = plenos.filter((e) => (e.detalles?.puntos?.length ?? 0) > 0).length;
+  const spans = procedures.map((p) => p.days).sort((a, b) => a - b);
+
+  const body = `
+      <section class="intro">
+        <p class="eyebrow">Tablón de anuncios y BOP de Sevilla · últimos 12 meses</p>
+        <h1>Cifras</h1>
+        <p class="lede">Qué publica el Ayuntamiento, cuánto, y qué pasa con esos documentos. Todo se calcula a partir de las publicaciones recogidas por este sitio; cada cifra explica de dónde sale.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="fig-publish">
+        <h2 id="fig-publish">Publicaciones</h2>
+        <div class="tiles">
+          ${tile(fmt(entries.length), "anuncios en el tablón")}
+          ${tile(fmt(bop.length), "anuncios de Gines en el BOP")}
+          ${tile(pct(summarized, entries.length), "con resumen legible", undefined, `${fmt(summarized)} de ${fmt(entries.length)}; el resto son escaneos o documentos retirados`)}
+        </div>
+        ${columnChart("Anuncios en el tablón por mes", months, "anuncios")}
+        <p class="note">Hasta noviembre de 2026 el sitio solo conservaba las 200 publicaciones más recientes, así que los meses anteriores están incompletos.</p>
+        ${bopMonths.length ? columnChart("Anuncios de Gines en el BOP por mes", bopMonths, "anuncios") : ""}
+        ${barList("Anuncios del tablón por categoría", categories, "anuncios")}
+      </section>
+
+      <section class="panel" aria-labelledby="fig-archive">
+        <h2 id="fig-archive">Documentos retirados</h2>
+        <p>El Ayuntamiento retira los anuncios de su sede electrónica pasado un tiempo. Este sitio guarda una copia de cada uno en cuanto aparece.</p>
+        <div class="tiles">
+          ${tile(fmt(archived), "anuncios del tablón con copia guardada")}
+          ${tile(fmt(withdrawn), "ya retirados cuando intentamos guardarlos", undefined, "Publicados antes de que empezara el archivo (noviembre de 2026)")}
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="fig-gov">
+        <h2 id="fig-gov">Gobierno municipal</h2>
+        <div class="tiles">
+          ${tile(topResolution ? fmt(topResolution.number) : "—", `resoluciones de Alcaldía en ${year}, como mínimo`, undefined, topResolution ? `La resolución con el número más alto citada en un documento es la ${fmt(topResolution.number)}/${year} (publicado el ${topResolution.fecha}). Se numeran en orden cada año.` : "Aún no se ha leído ninguna.")}
+          ${tile(fmt(plenos.length), "convocatorias del Pleno publicadas")}
+          ${tile(fmt(juntas.length), "convocatorias de la Junta de Gobierno")}
+          ${tile(fmt(agendaItems.length), "asuntos en los órdenes del día del Pleno leídos")}
+        </div>
+        ${motions.length && agendasRead >= 3 ? barList("Propuestas de los grupos municipales en el Pleno", motions, "propuestas") : ""}
+      </section>
+
+      <section class="panel" aria-labelledby="fig-time">
+        <h2 id="fig-time">Tiempos</h2>
+        <div class="tiles">
+          ${tile(fmt(procedures.length), "procedimientos enlazados", "/procedimientos")}
+          ${tile(spans.length ? `${fmt(median(spans))} días` : "—", "duración mediana")}
+        </div>
+        <p class="note">La duración va de la publicación del primer documento de un procedimiento a la del último. Crecerá a medida que se enlacen más documentos.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="fig-next">
+        <h2 id="fig-next">Próximamente</h2>
+        <p>Presupuesto y gasto real por áreas (datos del Ministerio de Hacienda), periodo medio de pago a proveedores, contratos y subvenciones concedidas.</p>
+      </section>`;
+  return layout({
+    title: "Cifras",
+    description: "Cifras sobre lo que publica el Ayuntamiento de Gines: anuncios por mes y categoría, documentos retirados, resoluciones y plenos.",
+    canonical: `${origin}/cifras`,
+    origin,
+    active: "cifras",
+    body
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Charts: single-series SVG (accent colour, so no legend), a native <title>
+// tooltip per mark, and a data table for each chart.
+
+type Datum = { label: string; value: number };
+
+function columnChart(title: string, data: Datum[], unit: string): string {
+  if (!data.length) return "";
+  const width = 640;
+  const height = 220;
+  const pad = { top: 24, right: 8, bottom: 28, left: 36 };
+  const plotW = width - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+  const max = niceMax(Math.max(...data.map((d) => d.value)));
+  const slot = plotW / data.length;
+  const barW = Math.min(36, slot - 2 * Math.max(1, slot * 0.18));
+  const labelEvery = data.length > 8 ? 2 : 1;
+  const ticks = [0, max / 2, max];
+  const maxIndex = data.reduce((best, d, i) => (d.value > data[best].value ? i : best), 0);
+
+  const grid = ticks
+    .map((t) => {
+      const y = pad.top + plotH - (t / max) * plotH;
+      return `<line class="grid" x1="${pad.left}" x2="${width - pad.right}" y1="${y}" y2="${y}" /><text class="axis" x="${pad.left - 6}" y="${y + 4}" text-anchor="end">${fmt(t)}</text>`;
+    })
+    .join("");
+  const bars = data
+    .map((d, i) => {
+      const h = (d.value / max) * plotH;
+      const x = pad.left + i * slot + (slot - barW) / 2;
+      const y = pad.top + plotH - h;
+      const label = i === maxIndex || i === data.length - 1;
+      return `<g class="mark"><title>${esc(d.label)}: ${fmt(d.value)} ${unit}</title>
+        <rect class="hit" x="${pad.left + i * slot}" y="${pad.top}" width="${slot}" height="${plotH}" />
+        ${h > 0 ? `<path class="bar" d="${roundedTop(x, y, barW, h)}" />` : ""}
+        ${label && d.value > 0 ? `<text class="value" x="${x + barW / 2}" y="${y - 6}" text-anchor="middle">${fmt(d.value)}</text>` : ""}
+        ${(data.length - 1 - i) % labelEvery === 0 ? `<text class="axis" x="${x + barW / 2}" y="${height - 8}" text-anchor="middle">${esc(d.label)}</text>` : ""}</g>`;
+    })
+    .join("");
+  return `<figure class="chart">
+    <figcaption>${esc(title)}</figcaption>
+    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(title)}">${grid}<line class="baseline" x1="${pad.left}" x2="${width - pad.right}" y1="${pad.top + plotH}" y2="${pad.top + plotH}" />${bars}</svg>
+    ${dataTable(title, data, unit)}
+  </figure>`;
+}
+
+function barList(title: string, data: Datum[], unit: string): string {
+  if (!data.length) return "";
+  const width = 640;
+  const row = 30;
+  const labelW = 230;
+  const valueW = 48;
+  const height = data.length * row + 4;
+  const max = Math.max(...data.map((d) => d.value));
+  const plotW = width - labelW - valueW;
+  const rows = data
+    .map((d, i) => {
+      const y = i * row + 4;
+      const w = Math.max(2, (d.value / max) * plotW);
+      return `<g class="mark"><title>${esc(d.label)}: ${fmt(d.value)} ${unit}</title>
+        <rect class="hit" x="0" y="${y}" width="${width}" height="${row}" />
+        <text class="label" x="${labelW - 10}" y="${y + row / 2 + 4}" text-anchor="end">${esc(truncate(d.label, 30))}</text>
+        <path class="bar" d="${roundedRight(labelW, y + 6, w, row - 12)}" />
+        <text class="value" x="${labelW + w + 6}" y="${y + row / 2 + 4}">${fmt(d.value)}</text></g>`;
+    })
+    .join("");
+  return `<figure class="chart">
+    <figcaption>${esc(title)}</figcaption>
+    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(title)}"><line class="baseline" x1="${labelW}" x2="${labelW}" y1="0" y2="${height}" />${rows}</svg>
+    ${dataTable(title, data, unit)}
+  </figure>`;
+}
+
+function dataTable(title: string, data: Datum[], unit: string): string {
+  return `<details class="chart-table"><summary>Ver datos</summary><table><caption class="sr-only">${esc(title)}</caption><thead><tr><th scope="col">${
+    unit === "anuncios" ? "Periodo / categoría" : "Grupo"
+  }</th><th scope="col">${esc(unit[0].toUpperCase() + unit.slice(1))}</th></tr></thead><tbody>${data
+    .map((d) => `<tr><td>${esc(d.label)}</td><td>${fmt(d.value)}</td></tr>`)
+    .join("")}</tbody></table></details>`;
+}
+
+// 4px rounded data end, square at the baseline.
+function roundedTop(x: number, y: number, w: number, h: number): string {
+  const r = Math.min(4, w / 2, h);
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+
+function roundedRight(x: number, y: number, w: number, h: number): string {
+  const r = Math.min(4, h / 2, w);
+  return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
+}
+
+function niceMax(value: number): number {
+  if (value <= 0) return 1;
+  const step = 10 ** Math.floor(Math.log10(value));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * step >= value) return m * step;
+  return 10 * step;
+}
+
+const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+function monthSeries(dates: string[]): Datum[] {
+  const counts = new Map<string, number>();
+  for (const date of dates) {
+    const [, month, year] = date.split("/");
+    if (!month || !year) continue;
+    const key = `${year}-${month}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  const keys = [...counts.keys()].sort();
+  if (!keys.length) return [];
+  // Fill gaps so empty months show as zero.
+  const out: Datum[] = [];
+  let [y, m] = keys[0].split("-").map(Number);
+  const [endY, endM] = keys[keys.length - 1].split("-").map(Number);
+  while (y < endY || (y === endY && m <= endM)) {
+    const key = `${y}-${String(m).padStart(2, "0")}`;
+    out.push({ label: `${MONTHS[m - 1]} ${String(y).slice(2)}`, value: counts.get(key) ?? 0 });
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
+  }
+  return out;
+}
+
+function countBy(values: string[]): Datum[] {
+  const counts = new Map<string, number>();
+  for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value);
+}
+
+// ---------------------------------------------------------------------------
+// Small pieces
+
+function tile(value: string, label: string, href?: string, detail?: string): string {
+  const inner = `<span class="tile-value">${esc(value)}</span><span class="tile-label">${esc(label)}</span>${
+    detail ? `<span class="tile-detail">${esc(detail)}</span>` : ""
+  }`;
+  return href ? `<a class="tile" href="${href}">${inner}</a>` : `<div class="tile">${inner}</div>`;
+}
+
+export function sourceChip(kind: Doc["kind"]): string {
+  return kind === "bop" ? `<span class="chip chip-bop">BOP</span>` : `<span class="chip chip-tablon">Tablón</span>`;
+}
+
+function docLink(doc: Doc): string {
+  return `<a href="${doc.page}">${doc.kind === "bop" ? "BOP" : "Tablón"} ${esc(doc.fecha)}</a>`;
+}
+
+function describeRefs(refs: string[]): string {
+  return refs
+    .slice(0, 4)
+    .map((ref) => (ref.startsWith("exp:") ? `Expte. ${ref.slice(4)}` : `Resolución ${ref.slice(4)}`))
+    .join(" · ");
+}
+
+export function notFoundPage(origin: string, canonical: string): string {
+  return layout({
+    title: "No encontrado",
+    description: "La publicación solicitada no existe o todavía no está disponible.",
+    canonical,
+    origin,
+    body: `<section class="intro"><h1>Publicación no encontrada</h1><p class="lede">No existe o todavía no está disponible.</p><p><a class="button" href="/">Ver todas las publicaciones</a></p></section>`
+  });
+}
+
+function median(sorted: number[]): number {
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
+function pct(part: number, total: number): string {
+  return total ? `${Math.round((part / total) * 100)} %` : "—";
+}
+
+const numberFormat = new Intl.NumberFormat("es-ES");
+function fmt(value: number): string {
+  return numberFormat.format(Math.round(value));
+}
+
+export function dateValue(value: string): number {
+  const [d, m, y] = value.split("/").map(Number);
+  return d && m && y ? Date.UTC(y, m - 1, d) : 0;
+}
+
+function isoDate(value: string): string | null {
+  const time = dateValue(value);
+  return time ? new Date(time).toISOString() : null;
+}
+
+function truncate(value: string, max: number): string {
+  return value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
+}
+
+export function esc(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
