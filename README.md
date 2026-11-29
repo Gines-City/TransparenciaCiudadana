@@ -106,21 +106,20 @@ Then describe the town. Everything specific to one town lives in `instancias/<sl
   data gaps, mirror branch, and `indexable: false` + `aviso` for a test site (see `src/instance.ts`).
 - `presupuesto.json`: the budget data, built from CONPREL with the town's code and a peer group:
 
-      tools/conprel/fetch_all.sh /tmp/work 41006AA000 2000-5000
+      tools/conprel/fetch_all.sh /tmp/work <CONPREL code, e.g. 41047AA000> <min-max residents, e.g. 10000-20000>
       python3 -I tools/conprel/build.py /tmp/work/conprel_out instancias/<slug>/presupuesto.json \
         "Municipios de la provincia de Sevilla de 2.000 a 5.000 habitantes"
 
-Each instance has its own wrangler config (copy `wrangler.alcolea.toml`): Worker name, address, KV
-namespace, R2 bucket, the `@instancia/*` aliases pointing at its folder, and its share of the daily
-Workers AI allowance (`AI_DAILY_NEURONS`; instances on one account must add up to less than 10,000).
+Each instance has its own wrangler config: copy `wrangler.toml` to `wrangler.<slug>.toml` and change
+the Worker name, the address (`routes`, or `workers_dev = true` for a test site), the KV namespace, the
+R2 bucket, the two `@instancia/*` aliases (pointing at `instancias/<slug>/`), `SITE_URL`, and its share of
+the daily Workers AI allowance (`AI_DAILY_NEURONS`; instances on one account must add up to less than
+10,000, the free allowance).
 
     npm run deploy -- --config wrangler.<slug>.toml
 
-Running instances (AI allowance per day in brackets; the sum stays under the free 10,000):
-
-- Gines: `wrangler.toml`, https://transparencia.gines.city (6,500)
-- Valencina de la Concepción, test: `wrangler.valencina.toml`, https://transparencia-valencina.flama.workers.dev (2,000)
-- Alcolea del Río, test: `wrangler.alcolea.toml`, https://transparencia-alcolea.flama.workers.dev (1,000)
+Running instance: Gines (`wrangler.toml`, https://transparencia.gines.city). Test sites were built
+for Alcolea del Río and Valencina de la Concepción (November 2026) and then removed.
 
     npm run dev       # local, with remote bindings: npx wrangler dev --remote
     npm run deploy    # stamped with the current commit
