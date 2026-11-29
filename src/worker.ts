@@ -15,6 +15,9 @@ type BoardEntry = {
   detalles?: Detalles;
   // Case-file numbers ("938/2026") found in the document text, used to link related notices.
   expedientes?: string[];
+  // Resolution / decree numbers ("2026-3499") cited in the text: the BOP republishes the same
+  // resolutions, so they link board notices to the bulletin.
+  resoluciones?: string[];
   // Private archive copy in R2 (never exposed through the public API).
   archivo?: ArchiveRecord;
 };
@@ -25,6 +28,23 @@ type Detalles = {
 };
 
 type Punto = { numero: number; apartado?: string; texto: string; expediente?: string };
+
+// A Gines notice in the Boletín Oficial de la Provincia de Sevilla.
+type BopNotice = {
+  cve: string;
+  fecha: string;
+  boletin: string;
+  titulo: string;
+  url: string;
+  creadoEn: string;
+  pdfUrl?: string;
+  archivo?: ArchiveRecord;
+  expedientes?: string[];
+  resoluciones?: string[];
+  intentos?: number;
+};
+
+type Refs = { expedientes: string[]; resoluciones: string[] };
 
 type ArchiveRecord =
   | { estado: "guardado"; clave: string; bytes: number; sha256: string; guardadoEn: string }
@@ -51,6 +71,8 @@ const RETRY_PER_RUN = 15;
 // Entries summarised before key-information extraction existed are redone from their
 // archived copy, a few per daily run (each costs ~300 neurons).
 const REDO_PER_RUN = 12;
+// Archived copies re-read for case-file and resolution numbers (no AI), per run.
+const TEXT_SCAN_PER_RUN = 20;
 const SUMMARY_FAILED = "Resumen no disponible por un error al procesar el documento.";
 const SUMMARY_NO_TEXT = "Resumen no disponible: no se pudo leer el texto del documento.";
 // After this many failed attempts an entry stops being retried.
@@ -74,7 +96,7 @@ export default {
       const id = decodeURIComponent(url.pathname.slice(3));
       const entries = await loadEntries(env);
       const entry = entries.find((item) => item.id === id) ?? null;
-      const html = renderSharePage(entry, url, entries);
+      const html = renderSharePage(entry, url, entries, entry ? await loadBop(env) : []);
       const response = new Response(html, {
         status: entry ? 200 : 404,
         headers: {
@@ -117,6 +139,21 @@ export default {
 
     if (url.pathname.startsWith("/archivo/")) {
       return serveArchived(request, env, url);
+    }
+
+    if (url.pathname === "/api/bop") {
+      const response = jsonResponse((await loadBop(env)).map((notice) => toPublicBop(notice, url.origin)));
+      return withSecurityHeaders(response, "public, max-age=300, s-maxage=900, stale-while-revalidate=600");
+    }
+
+    if (url.pathname === "/admin/bop") {
+      if (request.method !== "POST") {
+        return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      }
+      if (!(await isAuthorized(request, env))) {
+        return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      }
+      return withSecurityHeaders(jsonResponse(await syncBop(env)), "no-store");
     }
 
     if (url.pathname === "/api/entries") {
@@ -163,6 +200,10 @@ export default {
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     // The daily run also retries failed summaries (AI cost); the hourly runs only pick up
     // new notices and archive copies before the council removes them.
+    if (event.cron === BOP_CRON) {
+      ctx.waitUntil(syncBop(env));
+      return;
+    }
     ctx.waitUntil(runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }));
   }
 };
@@ -258,8 +299,8 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
       .slice(0, Math.max(0, budget));
     for (const entry of toArchive) {
       const result = await processDocument(env, entry, "", false);
-      if (result.expedientes) {
-        entry.expedientes = result.expedientes;
+      if (result.refs) {
+        setRefs(entry, result.refs);
         changed = true;
       }
       if (result.archivo) {
@@ -275,7 +316,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
     // so it doesn't use the subrequest budget. AI only on the daily run.
     const toRedo = existing.filter((entry) => !touched.has(entry.id) && entry.archivo?.estado === "guardado");
     const withAi = options.retrySummaries ? toRedo.filter(needsRedo).slice(0, REDO_PER_RUN) : [];
-    const textOnly = toRedo.filter((entry) => !entry.expedientes && !withAi.includes(entry)).slice(0, REDO_PER_RUN);
+    const textOnly = toRedo.filter((entry) => !entry.resoluciones && !withAi.includes(entry)).slice(0, TEXT_SCAN_PER_RUN);
     for (const entry of [...withAi, ...textOnly]) {
       const error = await reprocessFromArchive(env, entry, withAi.includes(entry));
       changed = true;
@@ -321,6 +362,7 @@ function archiveUrl(origin: string, archivo: Extract<ArchiveRecord, { estado: "g
   return `${origin}/archivo/${archivo.clave.replace(/^documentos\//, "")}`;
 }
 
+const BOP_ARCHIVE_PATH = /^\/archivo\/bop\/(BOP-SE-\d{4}-\d{6})(?:\.([a-z0-9]{1,8}))?$/i;
 const ARCHIVE_PATH = /^\/archivo\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 
 // Public copies of archived documents: /archivo/<id>.<ext> (the file) or /archivo/<id>.json (its record).
@@ -328,12 +370,17 @@ const ARCHIVE_PATH = /^\/archivo\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 async function serveArchived(request: Request, env: Env, url: URL): Promise<Response> {
   const notFound = () =>
     withSecurityHeaders(new Response("Documento no archivado", { status: 404 }), "public, max-age=300");
-  const match = url.pathname.match(ARCHIVE_PATH);
+  const board = url.pathname.match(ARCHIVE_PATH);
+  const bop = url.pathname.match(BOP_ARCHIVE_PATH);
+  const match = board ?? bop;
   if (!env.ARCHIVE || !match || (request.method !== "GET" && request.method !== "HEAD")) return notFound();
-  const id = match[1].toLowerCase();
+  const id = board ? match[1].toLowerCase() : match[1].toUpperCase();
   const ext = match[2]?.toLowerCase();
+  // Board copies live under documentos/ and are served at /archivo/<id>; BOP copies under bop/.
+  const prefix = board ? "documentos/" : "bop/";
+  const publicPath = board ? "/archivo/" : "/archivo/bop/";
 
-  const recordObject = await env.ARCHIVE.get(`documentos/${id}.json`);
+  const recordObject = await env.ARCHIVE.get(`${prefix}${id}.json`);
   if (!recordObject) return notFound();
   const recordText = await recordObject.text();
   if (ext === "json") {
@@ -351,7 +398,7 @@ async function serveArchived(request: Request, env: Env, url: URL): Promise<Resp
   };
   const fileExt = record.archivo.split(".").pop();
   if (!ext || ext !== fileExt) {
-    return withSecurityHeaders(Response.redirect(`${url.origin}/archivo/${id}.${fileExt}`, 301), "public, max-age=86400");
+    return withSecurityHeaders(Response.redirect(`${url.origin}${publicPath}${id}.${fileExt}`, 301), "public, max-age=86400");
   }
 
   const wantsRange = request.headers.has("range");
@@ -414,7 +461,7 @@ type ProcessResult = {
   fromPdf: boolean;
   failure?: "unavailable" | "scan" | "ai";
   detalles?: Detalles;
-  expedientes?: string[];
+  refs?: Refs;
   // Set when the archive state was settled this time (saved, or confirmed withdrawn).
   archivo?: ArchiveRecord;
 };
@@ -461,8 +508,8 @@ async function processDocument(
 
   if (!summarize) {
     // No AI here, but the case-file numbers are cheap to pick up for cross-links.
-    const expedientes = download.buffer && download.isPdf ? await expedientesFromPdf(download.buffer) : undefined;
-    return { resumen: entry.resumen, pdfUrl: details.pdfUrl, error: null, fromPdf: false, archivo, expedientes };
+    const refs = download.buffer && download.isPdf ? await refsFromPdf(download.buffer) : undefined;
+    return { resumen: entry.resumen, pdfUrl: details.pdfUrl, error: null, fromPdf: false, archivo, refs };
   }
 
   if (!download.buffer || !download.isPdf) {
@@ -496,7 +543,7 @@ async function processDocument(
   return {
     resumen,
     detalles,
-    expedientes: findExpedientes(text),
+    refs: findReferences(text),
     pdfUrl: details.pdfUrl,
     error,
     fromPdf: true,
@@ -505,9 +552,9 @@ async function processDocument(
   };
 }
 
-async function expedientesFromPdf(buffer: ArrayBuffer): Promise<string[] | undefined> {
+async function refsFromPdf(buffer: ArrayBuffer): Promise<Refs | undefined> {
   try {
-    return findExpedientes(await extractPdfText(buffer));
+    return findReferences(await extractPdfText(buffer));
   } catch {
     return undefined;
   }
@@ -519,7 +566,7 @@ async function reprocessFromArchive(env: Env, entry: BoardEntry, useAi: boolean)
   const object = await env.ARCHIVE.get(entry.archivo.clave);
   if (!object) return `archived copy missing: ${entry.archivo.clave}`;
   if (!entry.archivo.clave.endsWith(".pdf")) {
-    entry.expedientes = [];
+    setRefs(entry, { expedientes: [], resoluciones: [] });
     return null;
   }
   let text = "";
@@ -528,7 +575,7 @@ async function reprocessFromArchive(env: Env, entry: BoardEntry, useAi: boolean)
   } catch (error) {
     return `PDF text: ${error instanceof Error ? error.message : String(error)}`;
   }
-  entry.expedientes = findExpedientes(text);
+  setRefs(entry, findReferences(text));
   if (!useAi || !text) return null;
   const { resumen, detalles, error } = await summarizeText(env, text, entry.procedimiento);
   if (error) return error;
@@ -549,7 +596,12 @@ function needsRedo(entry: BoardEntry): boolean {
 
 function applyResult(entry: BoardEntry, result: ProcessResult): void {
   if (result.detalles) entry.detalles = result.detalles;
-  if (result.expedientes) entry.expedientes = result.expedientes;
+  if (result.refs) setRefs(entry, result.refs);
+}
+
+function setRefs(target: { expedientes?: string[]; resoluciones?: string[] }, refs: Refs): void {
+  target.expedientes = refs.expedientes;
+  target.resoluciones = refs.resoluciones;
 }
 
 type Download =
@@ -601,8 +653,28 @@ async function archiveDocument(
   details: { title: string; html: string },
   download: Extract<Download, { ok: true }>
 ): Promise<ArchiveRecord> {
+  return storeArchive(bucket, `documentos/${entry.id}`, entry.link, details.html, download, {
+    id: entry.id,
+    titulo: details.title,
+    fechaPublicacion: entry.fechaPublicacion,
+    categoria: entry.categoria,
+    procedimiento: entry.procedimiento,
+    enlace: entry.link
+  });
+}
+
+// Stores <base>.<ext> (the file), <base>.html (the source page, kept as evidence but never
+// served) and <base>.json (the public record).
+async function storeArchive(
+  bucket: R2Bucket,
+  base: string,
+  source: string,
+  html: string,
+  download: Extract<Download, { ok: true }>,
+  fields: Record<string, unknown>
+): Promise<ArchiveRecord> {
   const extension = fileExtension(download);
-  const key = `documentos/${entry.id}.${extension}`;
+  const key = `${base}.${extension}`;
   const savedAt = new Date().toISOString();
   let sha256 = "";
   if (download.buffer) {
@@ -611,7 +683,7 @@ async function archiveDocument(
     sha256 = toHex(await crypto.subtle.digest("SHA-256", copy));
     await bucket.put(key, copy, {
       httpMetadata: { contentType: download.type || "application/octet-stream" },
-      customMetadata: { source: entry.link, sha256, savedAt }
+      customMetadata: { source, sha256, savedAt }
     });
   } else if (download.stream) {
     const digest = new crypto.DigestStream("SHA-256");
@@ -624,17 +696,12 @@ async function archiveDocument(
     sha256 = toHex(await digest.digest);
   }
 
-  await bucket.put(`documentos/${entry.id}.html`, details.html, {
+  await bucket.put(`${base}.html`, html, {
     httpMetadata: { contentType: "text/html; charset=utf-8" },
-    customMetadata: { source: entry.link, savedAt }
+    customMetadata: { source, savedAt }
   });
   const metadata = {
-    id: entry.id,
-    titulo: details.title,
-    fechaPublicacion: entry.fechaPublicacion,
-    categoria: entry.categoria,
-    procedimiento: entry.procedimiento,
-    enlace: entry.link,
+    ...fields,
     archivo: key,
     nombreOriginal: download.filename,
     tipo: download.type,
@@ -642,7 +709,7 @@ async function archiveDocument(
     sha256,
     guardadoEn: savedAt
   };
-  await bucket.put(`documentos/${entry.id}.json`, JSON.stringify(metadata, null, 2), {
+  await bucket.put(`${base}.json`, JSON.stringify(metadata, null, 2), {
     httpMetadata: { contentType: "application/json; charset=utf-8" }
   });
   console.log("archived", key, download.size);
@@ -1100,6 +1167,20 @@ function sentenceCase(value: string): string {
 
 const EXPEDIENTE_PATTERN = /\b(?:expediente|expte\.?)\s*(?:n\.?\s*[º°o]\.?)?\s*:?\s*(\d{1,6})\s*\/\s*(20\d{2})\b/gi;
 
+// "Resolución de Alcaldía n.º 3499 /2026", "Resolución n.º 2026-3423", "Decreto n.º 3484-2026".
+const RESOLUCION_PATTERN =
+  /\b(?:resoluci[oó]n|decreto)(?:\s+de\s+(?:la\s+)?alcald[ií]a(?:\s*-\s*presidencia)?)?\s*(?:n\.?\s*[º°o]\.?|n[uú]m(?:ero|\.)?)\s*:?\s*(?:(20\d{2})\s*[-\/]\s*(\d{1,5})|(\d{1,5})\s*[-\/]\s*(20\d{2}))\b/gi;
+
+function findReferences(text: string): Refs {
+  const resoluciones = new Set<string>();
+  for (const match of text.matchAll(RESOLUCION_PATTERN)) {
+    const year = match[1] ?? match[4];
+    const number = Number(match[2] ?? match[3]);
+    resoluciones.add(`${year}-${number}`);
+  }
+  return { expedientes: findExpedientes(text), resoluciones: [...resoluciones] };
+}
+
 function findExpedientes(text: string): string[] {
   const found = new Set<string>();
   for (const match of text.matchAll(EXPEDIENTE_PATTERN)) {
@@ -1111,6 +1192,199 @@ function findExpedientes(text: string): string[] {
 function normalizeExpediente(value: string): string | null {
   const match = value.match(/(\d{1,6})\s*\/\s*(20\d{2})/);
   return match ? `${Number(match[1])}/${match[2]}` : null;
+}
+
+// ---------------------------------------------------------------------------
+// Boletín Oficial de la Provincia de Sevilla (BOP)
+//
+// Each bulletin has a public page listing all its notices with the issuing town
+// (one request per day; days without a bulletin answer 404). The notice search is
+// behind a reCAPTCHA and is not used. Gines notices are archived like board documents
+// and linked to board entries through shared expediente / resolution numbers.
+
+const BOP_BASE = "https://bopsevilla.dipusevilla.es";
+const BOP_CRON = "15 * * * *";
+const BOP_TOWN = "gines";
+// The oldest board entries are from June 2026.
+const BOP_START = "2026-06-01";
+// Runs on its own cron, so it has its own 50-subrequest allowance.
+const BOP_REQUESTS_PER_RUN = 20;
+// Bulletin pages read per run while catching up, leaving room to archive what they list.
+const BOP_DAYS_PER_RUN = 6;
+const BOP_MAX_ATTEMPTS = 3;
+
+type BopSyncState = { cursor: string };
+type BopStatus = {
+  lastRun: string;
+  cursor: string;
+  bulletins: number;
+  found: number;
+  archived: number;
+  pending: number;
+  total: number;
+  lastError: string | null;
+};
+
+async function loadBop(env: Env): Promise<BopNotice[]> {
+  const raw = await env.TRANSPARENCIA_KV.get("bop");
+  const parsed = raw ? (safeJson(raw) as BopNotice[] | null) : null;
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+function toPublicBop({ archivo, intentos: _intentos, ...notice }: BopNotice, origin: string) {
+  return archivo?.estado === "guardado"
+    ? { ...notice, copiaUrl: `${origin}/archivo/${archivo.clave}` }
+    : notice;
+}
+
+async function syncBop(env: Env): Promise<BopStatus> {
+  const startedAt = new Date().toISOString();
+  let budget = BOP_REQUESTS_PER_RUN;
+  let lastError: string | null = null;
+  let bulletins = 0;
+  let found = 0;
+  let archived = 0;
+
+  const notices = await loadBop(env);
+  const known = new Set(notices.map((notice) => notice.cve));
+  const stateRaw = await env.TRANSPARENCIA_KV.get("bopSync");
+  const state = ((stateRaw && safeJson(stateRaw)) as BopSyncState | null) ?? { cursor: BOP_START };
+  const today = madridToday();
+
+  try {
+    // 1. Read bulletins from the cursor up to today.
+    while (state.cursor <= today && bulletins < BOP_DAYS_PER_RUN && budget > 0) {
+      budget -= 1;
+      const day = await fetchBopDay(state.cursor);
+      if (day.status === 404) {
+        // No bulletin that day; today's may simply not be out yet.
+        if (state.cursor === today) break;
+        state.cursor = addDays(state.cursor, 1);
+        continue;
+      }
+      if (!day.items) {
+        lastError = `BOP ${state.cursor}: HTTP ${day.status}`;
+        break;
+      }
+      bulletins += 1;
+      for (const item of day.items) {
+        if (known.has(item.cve)) continue;
+        known.add(item.cve);
+        notices.push({ ...item, creadoEn: startedAt });
+        found += 1;
+      }
+      state.cursor = addDays(state.cursor, 1);
+    }
+
+    // 2. Archive pending notices, newest first (2 requests each: detail page + PDF).
+    const pending = notices
+      .filter((notice) => !notice.archivo && (notice.intentos ?? 0) < BOP_MAX_ATTEMPTS)
+      .sort((a, b) => b.cve.localeCompare(a.cve));
+    for (const notice of pending) {
+      if (budget < 2) break;
+      budget -= 2;
+      const error = await archiveBopNotice(env, notice);
+      if (error) {
+        lastError = error;
+        notice.intentos = (notice.intentos ?? 0) + 1;
+      } else {
+        delete notice.intentos;
+        archived += 1;
+      }
+    }
+  } catch (error) {
+    lastError = error instanceof Error ? error.message : String(error);
+    console.error("syncBop failed", error);
+  }
+
+  notices.sort((a, b) => b.cve.localeCompare(a.cve));
+  await env.TRANSPARENCIA_KV.put("bop", JSON.stringify(notices));
+  await env.TRANSPARENCIA_KV.put("bopSync", JSON.stringify(state));
+  const status: BopStatus = {
+    lastRun: startedAt,
+    cursor: state.cursor,
+    bulletins,
+    found,
+    archived,
+    pending: notices.filter((notice) => !notice.archivo && (notice.intentos ?? 0) < BOP_MAX_ATTEMPTS).length,
+    total: notices.length,
+    lastError
+  };
+  await env.TRANSPARENCIA_KV.put("bopStatus", JSON.stringify(status));
+  console.log("syncBop done", JSON.stringify(status));
+  return status;
+}
+
+async function fetchBopDay(
+  isoDate: string
+): Promise<{ status: number; items?: Omit<BopNotice, "creadoEn">[] }> {
+  const [year, month, day] = isoDate.split("-");
+  const url = `${BOP_BASE}/publica/consulta-de-bops/buscador/BOP-${day}-${month}-${year}/`;
+  const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+  if (!response.ok) return { status: response.status };
+  // Plain string scanning: a full HTML parse of the ~180 KB page costs too much CPU on the
+  // Free plan (10 ms per invocation).
+  const html = await response.text();
+  const boletin = (html.match(/BOP\s+núm\.\s*(\d+)/) ?? [])[1] ?? "";
+  const items: Omit<BopNotice, "creadoEn">[] = [];
+  for (const block of html.split('<li class="elementoListado').slice(1)) {
+    const town = cleanText((block.match(/campo_1">[\s\S]*?<div class="container">([^<]*)</) ?? [])[1] ?? "");
+    if (town.toLowerCase() !== BOP_TOWN) continue;
+    const href = (block.match(/<a href="([^"]+)"[^>]*class="enlace_elemento"/) ?? [])[1];
+    const cve = cleanText((block.match(/campo_3">([^<]*)</) ?? [])[1] ?? "");
+    const titulo = decodeEntities(cleanText((block.match(/<h3 class="titulo_elemento">([^<]*)</) ?? [])[1] ?? ""));
+    if (!href || !/^BOP-SE-\d{4}-\d{6}$/.test(cve)) continue;
+    items.push({ cve, fecha: `${day}/${month}/${year}`, boletin, titulo, url: new URL(href, BOP_BASE).toString() });
+  }
+  return { status: response.status, items };
+}
+
+async function archiveBopNotice(env: Env, notice: BopNotice): Promise<string | null> {
+  if (!env.ARCHIVE) return "no archive bucket";
+  const page = await fetch(notice.url, { headers: { "User-Agent": USER_AGENT } });
+  if (!page.ok) return `BOP ${notice.cve}: detail HTTP ${page.status}`;
+  const html = await page.text();
+  const href = (html.match(/href="([^"]*Documentos-Anuncios-en-PDF\/[^"]+\.pdf)"/i) ?? [])[1];
+  if (!href) return `BOP ${notice.cve}: no PDF link`;
+  notice.pdfUrl = new URL(href, BOP_BASE).toString();
+
+  const download = await downloadDocument(notice.pdfUrl, notice.url, null);
+  if (!download.ok) return `BOP ${notice.cve}: ${download.problem}`;
+  const buffer = download.buffer ? download.buffer.slice(0) : null;
+  notice.archivo = await storeArchive(env.ARCHIVE, `bop/${notice.cve}`, notice.url, html, download, {
+    cve: notice.cve,
+    titulo: notice.titulo,
+    fechaPublicacion: notice.fecha,
+    boletin: notice.boletin,
+    enlace: notice.url,
+    pdfOriginal: notice.pdfUrl
+  });
+  if (buffer && download.isPdf) {
+    const refs = await refsFromPdf(buffer);
+    if (refs) setRefs(notice, refs);
+  }
+  return null;
+}
+
+function decodeEntities(value: string): string {
+  return value
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+function madridToday(): string {
+  // en-CA formats as YYYY-MM-DD.
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
+}
+
+function addDays(isoDate: string, days: number): string {
+  const date = new Date(`${isoDate}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
 }
 
 function jsonResponse(data: unknown): Response {
@@ -1161,7 +1435,7 @@ function extractSessionCookie(setCookie: string | null): string | null {
   return cookiePair || null;
 }
 
-function renderSharePage(entry: BoardEntry | null, url: URL, entries: BoardEntry[] = []): string {
+function renderSharePage(entry: BoardEntry | null, url: URL, entries: BoardEntry[] = [], bop: BopNotice[] = []): string {
   const origin = url.origin;
   const baseImage = `${origin}/og-default.png`;
   const canonical = entry ? `${origin}/p/${encodeURIComponent(entry.id)}` : `${origin}/`;
@@ -1217,7 +1491,7 @@ function renderSharePage(entry: BoardEntry | null, url: URL, entries: BoardEntry
           <h1>${escapeHtml(bodyTitle)}</h1>
           ${bodyMeta ? `<p class="meta">${escapeHtml(bodyMeta)}</p>` : ""}
           <p>${escapeHtml(summary)}</p>
-          ${entry ? renderDetails(entry, entries) : ""}
+          ${entry ? renderDetails(entry, entries, bop, origin) : ""}
           <p class="disclaimer">
             Este sitio es independiente y no es una web oficial del Ayuntamiento de Gines.
           </p>
@@ -1239,9 +1513,32 @@ function renderSharePage(entry: BoardEntry | null, url: URL, entries: BoardEntry
 </html>`;
 }
 
-// Other notices that mention a case file, newest first (the board order).
-function mentionsOf(expediente: string, entries: BoardEntry[], selfId: string): BoardEntry[] {
-  return entries.filter((other) => other.id !== selfId && other.expedientes?.includes(expediente));
+type Referenced = { expedientes?: string[]; resoluciones?: string[] };
+
+const refKeys = (item: Referenced): string[] => [
+  ...(item.expedientes ?? []).map((e) => `exp:${e}`),
+  ...(item.resoluciones ?? []).map((r) => `res:${r}`)
+];
+
+// A number cited by many documents (e.g. the 2021 general rules for internal promotion,
+// quoted in every hiring notice) says nothing about how two documents relate.
+const MAX_REF_SPREAD = 4;
+
+function usefulRefs(all: Referenced[]): Set<string> {
+  const counts = new Map<string, number>();
+  for (const item of all) for (const key of new Set(refKeys(item))) counts.set(key, (counts.get(key) ?? 0) + 1);
+  return new Set([...counts].filter(([, count]) => count <= MAX_REF_SPREAD).map(([key]) => key));
+}
+
+function shares(a: Referenced, b: Referenced, useful: Set<string>): string[] {
+  const own = new Set(refKeys(a).filter((key) => useful.has(key)));
+  return refKeys(b).filter((key) => own.has(key));
+}
+
+function describeRefs(keys: string[]): string {
+  return [...new Set(keys)]
+    .map((key) => (key.startsWith("exp:") ? `Expte. ${key.slice(4)}` : `Resolución ${key.slice(4)}`))
+    .join(", ");
 }
 
 function entryLink(other: BoardEntry): string {
@@ -1249,9 +1546,15 @@ function entryLink(other: BoardEntry): string {
   return `<a href="/p/${encodeURIComponent(other.id)}">${escapeHtml(label)}</a>`;
 }
 
-function renderDetails(entry: BoardEntry, entries: BoardEntry[]): string {
+function bopLink(notice: BopNotice): string {
+  return `<a href="${escapeHtml(notice.url)}" target="_blank" rel="noopener noreferrer">BOP ${escapeHtml(notice.fecha)}</a>`;
+}
+
+function renderDetails(entry: BoardEntry, entries: BoardEntry[], bop: BopNotice[], origin: string): string {
   const parts: string[] = [];
   const { datos = [], puntos = [] } = entry.detalles ?? {};
+  const useful = usefulRefs([...entries, ...bop]);
+  const others = entries.filter((other) => other.id !== entry.id);
 
   if (datos.length) {
     parts.push(`<dl class="key-facts">${datos
@@ -1259,6 +1562,7 @@ function renderDetails(entry: BoardEntry, entries: BoardEntry[]): string {
       .join("")}</dl>`);
   }
 
+  const linked = new Set<string>();
   if (puntos.length) {
     const heading = /convocatoria|sesi[oó]n|pleno|junta/i.test(entry.procedimiento) ? "Orden del día" : "Asuntos";
     let html = `<h2 class="details-title">${heading}</h2>`;
@@ -1272,27 +1576,53 @@ function renderDetails(entry: BoardEntry, entries: BoardEntry[]): string {
         html += `<ol class="agenda">`;
         open = true;
       }
-      const related = punto.expediente ? mentionsOf(punto.expediente, entries, entry.id).slice(0, 3) : [];
+      const links: string[] = [];
+      if (punto.expediente) {
+        const file = punto.expediente;
+        for (const other of others.filter((o) => o.expedientes?.includes(file)).slice(0, 3)) {
+          linked.add(other.id);
+          links.push(entryLink(other));
+        }
+        for (const notice of bop.filter((n) => n.expedientes?.includes(file)).slice(0, 3)) {
+          linked.add(notice.cve);
+          links.push(bopLink(notice));
+        }
+      }
       html += `<li value="${punto.numero}"><span>${escapeHtml(punto.texto)}</span>${
         punto.expediente ? ` <span class="expediente">Expte. ${escapeHtml(punto.expediente)}</span>` : ""
-      }${related.length ? `<span class="related">Ver también: ${related.map(entryLink).join(" · ")}</span>` : ""}</li>`;
+      }${links.length ? `<span class="related">Ver también: ${links.join(" · ")}</span>` : ""}</li>`;
     }
     if (open) html += "</ol>";
     parts.push(html);
   }
 
-  // Notices that share a case file with this one, excluding those already linked from the agenda.
-  const linked = new Set(puntos.flatMap((p) => (p.expediente ? mentionsOf(p.expediente, entries, entry.id).slice(0, 3) : [])).map((e) => e.id));
-  const ownFiles = new Set(entry.expedientes ?? []);
-  const relatedEntries = entries
-    .filter((other) => other.id !== entry.id && !linked.has(other.id) && other.expedientes?.some((e) => ownFiles.has(e)))
+  const bopMatches = bop
+    .map((notice) => ({ notice, keys: shares(entry, notice, useful) }))
+    .filter(({ notice, keys }) => keys.length > 0 && !linked.has(notice.cve))
     .slice(0, 8);
-  if (relatedEntries.length) {
-    parts.push(`<h2 class="details-title">Publicaciones relacionadas</h2><ul class="related-list">${relatedEntries
-      .map((other) => {
-        const shared = other.expedientes!.filter((e) => ownFiles.has(e));
-        return `<li>${entryLink(other)} <span class="expediente">Expte. ${escapeHtml(shared.join(", "))}</span></li>`;
+  if (bopMatches.length) {
+    parts.push(`<h2 class="details-title">En el Boletín Oficial de la Provincia</h2><ul class="related-list">${bopMatches
+      .map(({ notice, keys }) => {
+        const copy =
+          notice.archivo?.estado === "guardado"
+            ? ` · <a href="${origin}/archivo/${escapeHtml(notice.archivo.clave)}" target="_blank" rel="noopener">copia archivada</a>`
+            : "";
+        return `<li><a href="${escapeHtml(notice.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(
+          notice.titulo
+        )}</a> <span class="expediente">BOP núm. ${escapeHtml(notice.boletin)}, ${escapeHtml(notice.fecha)} · ${escapeHtml(
+          describeRefs(keys)
+        )}</span>${copy}</li>`;
       })
+      .join("")}</ul>`);
+  }
+
+  const boardMatches = others
+    .map((other) => ({ other, keys: shares(entry, other, useful) }))
+    .filter(({ other, keys }) => keys.length > 0 && !linked.has(other.id))
+    .slice(0, 8);
+  if (boardMatches.length) {
+    parts.push(`<h2 class="details-title">Publicaciones relacionadas</h2><ul class="related-list">${boardMatches
+      .map(({ other, keys }) => `<li>${entryLink(other)} <span class="expediente">${escapeHtml(describeRefs(keys))}</span></li>`)
       .join("")}</ul>`);
   }
 

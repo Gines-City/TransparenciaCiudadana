@@ -97,3 +97,19 @@ many Gestiona PDFs scrambles numbered lists across page breaks.
 
 `POST /admin/reprocess/<id>` (Bearer `ADMIN_TOKEN`) redoes one entry from its archived copy.
 Older entries are redone from the archive automatically, 12 per daily run.
+
+## BOP Sevilla
+
+A separate hourly cron (`15 * * * *`) reads each daily bulletin page of the Boletín Oficial
+de la Provincia de Sevilla (`/publica/consulta-de-bops/buscador/BOP-DD-MM-YYYY/`, one request
+per day, 404 when there is no bulletin), keeps the notices whose town is Gines, and archives
+each notice PDF in R2 under `bop/<CVE>.{pdf,html,json}`, served at `/archivo/bop/<CVE>.pdf`.
+The notice search is behind a reCAPTCHA and is not used.
+
+Expediente and resolution numbers found in the text (board documents and BOP notices) link
+the two: an entry page lists the BOP notices that cite the same numbers. Numbers cited by more
+than four documents are ignored. BOP notices before roughly autumn 2026 are image-only PDFs, so
+their numbers can't be read without OCR.
+
+`GET /api/bop` lists the notices; `POST /admin/bop` (Bearer `ADMIN_TOKEN`) runs a sync.
+
