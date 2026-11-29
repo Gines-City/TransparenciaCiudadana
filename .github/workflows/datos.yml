@@ -1,0 +1,84 @@
+# Weekly copy of the site's open data outside Cloudflare (see /datos):
+# - the "datos" branch of this repository gets a snapshot of every dataset and of the
+#   manifest of archived copies (with their SHA-256), so git history shows what changed;
+# - the Internet Archive is asked to save the same URLs.
+# The archived documents themselves are not mirrored: many name private individuals.
+name: Copia semanal de los datos
+
+on:
+  schedule:
+    - cron: "0 7 * * 1" # Mondays, after the weekly contracts update
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: datos
+  cancel-in-progress: false
+
+env:
+  SITE: https://transparencia.gines.city
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Rama datos
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin datos >/dev/null; then
+            git switch datos
+          else
+            git switch --orphan datos
+          fi
+
+      - name: Descargar los datos
+        run: |
+          set -euo pipefail
+          get() { curl -fsS --retry 3 --retry-delay 10 -A "TransparenciaCiudadana-copia-semanal" "$SITE/$1" | jq --sort-keys . > "$2"; }
+          get api/entries tablon.json
+          get api/bop bop.json
+          get api/contratos contratos.json
+          get datos/manifiesto.json manifiesto.json
+          get feeds/todo.json canal-todo.json
+          cat > README.md <<README
+          # Datos de Transparencia Ciudadana Gines
+
+          Instantánea semanal de los datos abiertos de $SITE (licencia CC BY 4.0).
+          La genera \`.github/workflows/datos.yml\` en la rama principal; el historial de esta rama
+          muestra qué cambió cada semana.
+
+          - \`tablon.json\`: anuncios del tablón (\`/api/entries\`)
+          - \`bop.json\`: anuncios en el BOP de Sevilla (\`/api/bop\`)
+          - \`contratos.json\`: contratos menores (\`/api/contratos\`)
+          - \`manifiesto.json\`: cada copia archivada con su origen y su huella SHA-256
+          - \`canal-todo.json\`: el canal JSON Feed con datos estructurados
+
+          Las copias de los documentos no están aquí (muchas nombran a personas), pero sí sus
+          huellas: \`sha256sum\` de una copia descargada de $SITE/archivo/ debe coincidir.
+          README
+
+      - name: Guardar en la rama datos
+        run: |
+          git add tablon.json bop.json contratos.json manifiesto.json canal-todo.json README.md
+          if git diff --cached --quiet; then
+            echo "Sin cambios."
+          else
+            git commit -q -m "Datos del $(date -u +%F)"
+            git push -q origin datos
+          fi
+
+      - name: Internet Archive
+        continue-on-error: true
+        run: |
+          for path in datos/manifiesto.json api/entries api/bop api/contratos feeds/todo.json datos metodo; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 120 "https://web.archive.org/save/$SITE/$path" || true)
+            echo "$path: $code"
+            sleep 15
+          done

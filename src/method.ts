@@ -1,0 +1,133 @@
+// /metodo: how the site gets, processes and checks its data, for any resident. Every claim
+// here links to the code that does it, at the commit that is running.
+
+import { esc, layout } from "./pages";
+import { COMMIT, REPO_URL } from "./version";
+import { SUMMARY_MODEL } from "./extract";
+
+const code = (path: string, label: string) => `<a href="${REPO_URL}/blob/${COMMIT ?? "main"}/${path}" rel="noopener">${esc(label)}</a>`;
+
+export function renderMethodPage(origin: string, prompt: string): string {
+  const body = `
+      <section class="intro">
+        <p class="eyebrow">Cómo se hace</p>
+        <h1>Método</h1>
+        <p class="lede">De dónde sale cada dato de este sitio, qué hace la inteligencia artificial y qué no, y cómo puedes comprobarlo todo por tu cuenta. El código es abierto: cada paso enlaza al programa que lo hace, en la versión que está funcionando ahora.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="m-fuentes">
+        <h2 id="m-fuentes">Las fuentes</h2>
+        <dl class="method-list">
+          <div><dt>Tablón de anuncios</dt><dd>La sede electrónica del Ayuntamiento. Se revisa cada hora (a y media); los resúmenes pendientes se repiten cada día a las 7:00. ${code("src/worker.ts", "Código")}</dd></div>
+          <div><dt>BOP de Sevilla</dt><dd>La página de cada boletín diario de la Diputación; se guardan los anuncios del Ayuntamiento de Gines. Cada hora. ${code("src/worker.ts", "Código")}</dd></div>
+          <div><dt>Presupuesto y fiestas</dt><dd>La base de datos CONPREL del Ministerio de Hacienda: presupuestos y liquidaciones que cada ayuntamiento envía al Ministerio. Se actualiza una vez al año. ${code("tools/conprel/build.py", "Código")}</dd></div>
+          <div><dt>Contratos menores</dt><dd>Los anuncios de adjudicación de la sección de transparencia de la sede electrónica (6.3.1). Cada lunes. ${code("src/contracts.ts", "Código")}</dd></div>
+        </dl>
+        <p class="note">Las horas son de Madrid en invierno. Las peticiones a cada organismo están limitadas para no sobrecargar sus servidores.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="m-copia">
+        <h2 id="m-copia">La copia de cada documento</h2>
+        <p>Cada documento se descarga una vez y se guarda tal cual, sin modificarlo, junto con un registro: de qué dirección se descargó, cuándo, su tamaño y su huella SHA-256. La huella es como una huella dactilar del archivo: si cambiara un solo byte, sería otra. Por eso cualquiera puede comprobar que la copia es la que publicó el organismo, incluso cuando el Ayuntamiento la ha retirado ya de su sede. ${code("src/worker.ts", "Código")}</p>
+        <p class="note">Muchos anuncios nombran a personas (listas de admitidos, nombramientos). Las copias se sirven con una indicación para que los buscadores no las indexen.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="m-ia">
+        <h2 id="m-ia">Qué hace la IA y qué no</h2>
+        <div class="method-split">
+          <div>
+            <h3>Lo escribe la IA</h3>
+            <ul>
+              <li>El resumen de una o dos frases.</li>
+              <li>El título descriptivo.</li>
+              <li>Los datos clave (fecha y hora, lugar, plazos, importes, requisitos).</li>
+              <li>Si el documento tiene o no un orden del día.</li>
+            </ul>
+            <p class="note">Modelo <code>${esc(SUMMARY_MODEL.replace(/^@cf\//, ""))}</code> (Meta Llama 3.3, de pesos abiertos) en Cloudflare Workers AI. ${code("src/extract.ts", "Las instrucciones exactas")}, versión <code>${esc(prompt)}</code>. Cada resumen guarda qué modelo y qué versión lo escribió. Puede equivocarse: el documento oficial es siempre la referencia.</p>
+          </div>
+          <div>
+            <h3>No lo escribe la IA</h3>
+            <ul>
+              <li>El texto de cada punto del orden del día: se copia literalmente del PDF.</li>
+              <li>Los números de expediente y de resolución, y los enlaces entre documentos que comparten número (${code("src/pages.ts", "procedimientos")}).</li>
+              <li>Las fechas de los plazos: se leen del texto de los datos clave con reglas fijas (${code("src/deadlines.ts", "código")}).</li>
+              <li>Todas las cifras del presupuesto, las fiestas y los contratos.</li>
+            </ul>
+            <p class="note">Estas partes dan siempre el mismo resultado con el mismo documento.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="m-comprobar">
+        <h2 id="m-comprobar">Cómo comprobarlo</h2>
+        <ol class="method-steps">
+          <li><strong>La versión.</strong> El pie de cada página enlaza al código exacto que está funcionando. Cada cambio publicado en GitHub se despliega solo, desde GitHub.</li>
+          <li><strong>Una copia.</strong> En la ficha de cada documento, «Procedencia» muestra su huella. Descarga la copia y calcula la suya (<code>sha256sum archivo.pdf</code> en Linux o macOS, <code>Get-FileHash</code> en Windows): deben coincidir.</li>
+          <li><strong>La extracción.</strong> Con el código descargado, <code>npm run replicar -- &lt;id&gt;</code> baja la copia, comprueba la huella y repite con el mismo programa la lectura del texto, el orden del día y los números de expediente, y los compara con lo publicado. Con <code>--ia</code> guarda la petición exacta que se hizo al modelo.</li>
+          <li><strong>Los datos.</strong> Todo está en <a href="/datos">datos abiertos</a>, con una lista de cada copia y su huella. Cada semana los datos y las huellas se copian fuera de Cloudflare, en GitHub y en el Internet Archive.</li>
+          <li><strong>El presupuesto y los contratos.</strong> Se pueden reconstruir desde las fuentes oficiales con los pasos de la <a href="${REPO_URL}#replicar" rel="noopener">guía para replicar</a>.</li>
+        </ol>
+      </section>
+
+      <section class="panel" aria-labelledby="m-limites">
+        <h2 id="m-limites">Límites conocidos</h2>
+        <ul>
+          <li>Los documentos escaneados no tienen texto: no se resumen, pero se guarda su copia.</li>
+          <li>Los PDF del BOP anteriores al otoño de 2026 son imágenes, así que sus números de expediente no se leen y no se enlazan.</li>
+          <li>Hasta noviembre de 2026 el sitio solo conservaba las 200 publicaciones más recientes del tablón; las anteriores no tienen copia.</li>
+          <li>Los anuncios de contratos menores de 2024 a 2026 no publican el importe, y en la sede apenas hay anuncios de 2021 a 2023.</li>
+          <li>El Ayuntamiento no figura en la liquidación de 2021 ni en el presupuesto de 2019 publicados por el Ministerio; las cuentas del último año son provisionales.</li>
+          <li>Los temas de los canales y las fiestas de cada contrato se asignan por reglas sobre el título y pueden fallar en casos raros.</li>
+        </ul>
+        <p>¿Has encontrado un error? <a href="${REPO_URL}/issues" rel="noopener">Abre una incidencia</a> con la dirección de la página y lo que esperabas ver.</p>
+      </section>`;
+  return layout({
+    title: "Método",
+    description: "De dónde sale cada dato, qué hace la IA y qué no, y cómo comprobarlo todo por tu cuenta.",
+    canonical: `${origin}/metodo`,
+    origin,
+    body
+  });
+}
+
+// /datos: the open datasets, the manifest of archived copies and where they are mirrored.
+export function renderDataPage(origin: string, counts: { tablon: number; bop: number; contratos: number; copias: number }): string {
+  const row = (name: string, path: string, what: string, freq: string) =>
+    `<tr><th scope="row"><a href="${path}">${esc(name)}</a></th><td>${what}</td><td>${freq}</td></tr>`;
+  const body = `
+      <section class="intro">
+        <p class="eyebrow">Datos abiertos</p>
+        <h1>Datos</h1>
+        <p class="lede">Todo lo que muestra el sitio, en formatos que se pueden descargar y reutilizar, con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>: cita «Transparencia Ciudadana Gines» y el organismo que publicó el documento original.</p>
+      </section>
+      <section class="panel" aria-labelledby="d-sets">
+        <h2 id="d-sets">Conjuntos de datos</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de conjuntos de datos"><table class="budget-table data-table">
+          <thead><tr><th scope="col">Datos</th><th scope="col">Contenido</th><th scope="col">Se actualiza</th></tr></thead>
+          <tbody>
+            ${row("Tablón de anuncios", "/api/entries", `${counts.tablon.toLocaleString("es-ES")} anuncios: resumen, datos clave, orden del día, expedientes, enlace al original y a la copia`, "cada hora")}
+            ${row("BOP de Sevilla", "/api/bop", `${counts.bop.toLocaleString("es-ES")} anuncios del Ayuntamiento en el boletín provincial`, "cada hora")}
+            ${row("Contratos menores", "/api/contratos", `${counts.contratos.toLocaleString("es-ES")} contratos: objeto, adjudicatario, importe si se publicó, fecha`, "cada lunes")}
+            ${row("Manifiesto de copias", "/datos/manifiesto.json", `${counts.copias.toLocaleString("es-ES")} copias archivadas, cada una con su origen, fecha y huella SHA-256`, "cada hora")}
+            ${row("Canales por tema", "/feeds", "RSS y JSON Feed, con datos estructurados para programas", "cada hora")}
+          </tbody>
+        </table></div>
+        <p class="note">El presupuesto procede del Ministerio de Hacienda (CONPREL) y está en el código: <a href="${REPO_URL}/blob/${COMMIT ?? "main"}/data/presupuesto.json" rel="noopener">data/presupuesto.json</a>. Cada copia archivada se descarga en <code>/archivo/&lt;id&gt;.pdf</code> y su registro en <code>/archivo/&lt;id&gt;.json</code>.</p>
+      </section>
+      <section class="panel" aria-labelledby="d-mirror">
+        <h2 id="d-mirror">Copias fuera de este sitio</h2>
+        <p>Para que los datos no dependan de este sitio ni de un único proveedor, cada semana se copian a dos lugares independientes:</p>
+        <ul>
+          <li><a href="${REPO_URL}/tree/datos" rel="noopener">La rama <code>datos</code> del repositorio en GitHub</a>: una instantánea semanal de todos los conjuntos y del manifiesto. El historial de git permite ver qué cambió y cuándo.</li>
+          <li><a href="https://web.archive.org/web/*/${origin}/datos/*" rel="noopener">El Internet Archive</a>: los conjuntos de datos y el manifiesto, guardados cada semana.</li>
+        </ul>
+        <p class="note">Las copias de los documentos no se replican en público porque muchas nombran a personas, pero sus huellas sí: con el manifiesto de cualquier semana se puede comprobar que una copia no ha cambiado desde entonces.</p>
+      </section>`;
+  return layout({
+    title: "Datos abiertos",
+    description: "Los datos del sitio en JSON con licencia CC BY 4.0, el manifiesto de copias archivadas con su huella y dónde se replican.",
+    canonical: `${origin}/datos`,
+    origin,
+    body
+  });
+}

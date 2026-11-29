@@ -37,7 +37,24 @@ The hash must equal `sha256` in the record. While the notice is still on the boa
 (CSV) that can be checked at the council's e-office. BOP copies: `/archivo/bop/<CVE>.{pdf,json}`;
 minor contracts: `/archivo/contratos/<id>.{pdf,json}`.
 
-**3. The key facts of a document.** Two kinds of output, kept apart:
+**3. Re-run the extraction.** One command does steps 2 and 3 for any archived document, with the
+same code the Worker runs (`src/extract.ts`, `src/contracts.ts`):
+
+    npm install
+    npm run replicar -- <id>                  # board notice, as in /p/<id>
+    npm run replicar -- BOP-SE-2026-229011    # BOP notice
+    npm run replicar -- contratos/<id>        # minor contract
+    #   --texto  save the extracted text   --ia  save the exact AI request (and, with
+    #   CLOUDFLARE_ACCOUNT_ID + CLOUDFLARE_API_TOKEN, run it on Workers AI)
+    #   --base <url>  check another instance
+
+It downloads the copy and its record, checks the SHA-256, extracts the text and recomputes the
+case-file and resolution numbers, the agenda items and the contract fields, and compares them
+with the public API. On 2026-11-29 all 96 archived documents matched. Each page also has a
+"Procedencia" box with the same facts, and [/metodo](https://transparencia.gines.city/metodo)
+explains the method for non-programmers.
+
+**4. The key facts of a document.** Two kinds of output, kept apart:
 
 - *Deterministic*, identical on every run: PDF text in reading order (`pageToText`), the agenda items
   (`parseNumberedList`, copied verbatim from the PDF), case-file and resolution numbers
@@ -48,17 +65,25 @@ minor contracts: `/archivo/contratos/<id>.{pdf,json}`.
   `src/worker.ts` (`EXTRACTION_PROMPT`, `EXTRACTION_SCHEMA`). Language models are not bit-for-bit
   reproducible: re-running the prompt on the archived text gives an equivalent, not identical,
   wording. The site labels this text as AI-generated and the original document is always linked.
+  Since 2026-11-29 every summary records its model and prompt version (`ia` in `/api/entries`;
+  the version is a hash of the prompt and schema, `promptVersion()`).
 
-**4. Budget and festivities figures** (`/presupuesto`, `/fiestas`) come from the Ministry of Finance's
+**5. Budget and festivities figures** (`/presupuesto`, `/fiestas`) come from the Ministry of Finance's
 CONPREL database. Rebuild `data/presupuesto.json` from the Ministry's downloads with the steps in
 [Budget](#budget-presupuesto); from the same Ministry files the result is identical apart from the
 `generado` date (provisional years, marked as such on the site, change when the Ministry revises them).
 
-**5. Minor contracts** (`/fiestas`, `/feeds/contratos.json`): rebuild the list from the council's
+**6. Minor contracts** (`/fiestas`, `/feeds/contratos.json`): rebuild the list from the council's
 e-office with [tools/contratos](tools/contratos/README.md) (download, text layer, OCR for scans, parse).
 
-**6. Everything else** (procedures, deadlines, counts on `/cifras`) is computed when the page is
+**7. Everything else** (procedures, deadlines, counts on `/cifras`) is computed when the page is
 rendered from the same data published at `/api/entries`, `/api/bop` and `/api/contratos`.
+
+**8. Outside this site.** [/datos](https://transparencia.gines.city/datos) lists the datasets and
+`/datos/manifiesto.json`, every archived copy with its source and SHA-256. Every Monday
+`.github/workflows/datos.yml` commits a snapshot of all of them to the `datos` branch of this
+repository and asks the Internet Archive to save them. The documents themselves are not mirrored
+(many name private individuals); their hashes are, so a copy can be checked against any past week.
 
 Found a difference? Open an issue with the URL and what you expected.
 

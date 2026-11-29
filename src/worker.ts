@@ -1,11 +1,12 @@
 import * as cheerio from "cheerio";
-import DOMMatrix from "dommatrix";
+import { type AiProvenance, cleanText, EXTRACTION_PROMPT, promptVersion, EXTRACTION_SCHEMA, extractPdfText, findReferences, normalizeExtraction, safeJson, SUMMARY_MODEL } from "./extract";
 import budgetData from "../data/presupuesto.json";
 import { eur, renderBudgetPage, type BudgetData } from "./budget";
 import { itemsFrom, renderAtom, renderFeedsPage, renderJsonFeed, renderRss, topicBySlug, topicItems, TOPICS } from "./feeds";
 import { ogKey, renderOgPng, type OgCard } from "./og";
 import { openDeadlines } from "./deadlines";
 import { sourceInfo } from "./version";
+import { renderDataPage, renderMethodPage } from "./method";
 import { loadContracts, syncContracts } from "./contracts";
 import { renderFiestasPage } from "./fiestas";
 import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderHome, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
@@ -31,6 +32,8 @@ export type BoardEntry = {
   resoluciones?: string[];
   // Private archive copy in R2 (never exposed through the public API).
   archivo?: ArchiveRecord;
+  // Model and prompt version that wrote the summary (absent for summaries made before 2026-11-29).
+  ia?: AiProvenance;
 };
 
 export type Detalles = {
@@ -55,7 +58,7 @@ export type BopNotice = {
   intentos?: number;
 };
 
-type Refs = { expedientes: string[]; resoluciones: string[] };
+export type Refs = { expedientes: string[]; resoluciones: string[] };
 
 export type ArchiveRecord =
   | { estado: "guardado"; clave: string; bytes: number; sha256: string; guardadoEn: string }
@@ -75,10 +78,7 @@ const BOARD_URL = "https://ayuntamientodegines.sedelectronica.es/board/";
 // Kept for the figures and procedures; the board itself only lists recent notices.
 const MAX_ENTRIES = 1000;
 const MAX_NEW_PER_RUN = 10;
-const PDF_TEXT_LIMIT = 20000;
-const PDF_PAGE_LIMIT = 8;
 // @cf/meta/llama-3-8b-instruct was retired on 2026-05-30 (HTTP 410), which made every summary fail.
-const SUMMARY_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 // Entries whose summary failed are retried a few per run, so the backlog clears
 // without blowing the Workers AI free daily allocation (10k neurons).
 const RETRY_PER_RUN = 15;
@@ -102,7 +102,7 @@ const USER_AGENT = "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +https:
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4})?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4})?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -251,6 +251,17 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       );
     }
     return withSecurityHeaders(new Response(renderRss(url.origin, topic, selected), { headers: { "content-type": "application/rss+xml; charset=utf-8" } }), feedCache);
+  }
+
+  if (url.pathname === "/metodo") return htmlPage(renderMethodPage(url.origin, await promptVersion()));
+
+  if (url.pathname === "/datos" || url.pathname === "/datos/manifiesto.json") {
+    const [entries, bop, contracts] = await Promise.all([loadEntries(env), loadBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
+    const manifest = await buildManifest(env, url.origin, entries, bop);
+    if (url.pathname === "/datos") {
+      return htmlPage(renderDataPage(url.origin, { tablon: entries.length, bop: bop.length, contratos: contracts.length, copias: manifest.archivos.length }));
+    }
+    return withSecurityHeaders(jsonResponse(manifest), "public, max-age=900, s-maxage=900");
   }
 
   // Preview images: /og/<page>.png (src/og.ts), rendered once per content and kept in R2.
@@ -558,6 +569,7 @@ type ProcessResult = {
   titulo?: string;
   detalles?: Detalles;
   refs?: Refs;
+  ia?: AiProvenance;
   // Set when the archive state was settled this time (saved, or confirmed withdrawn).
   archivo?: ArchiveRecord;
 };
@@ -635,11 +647,12 @@ async function processDocument(
       archivo
     };
   }
-  const { resumen, titulo, detalles, error } = await summarizeText(env, text, entry.procedimiento);
+  const { resumen, titulo, detalles, ia, error } = await summarizeText(env, text, entry.procedimiento);
   return {
     resumen,
     titulo,
     detalles,
+    ia,
     refs: findReferences(text),
     pdfUrl: details.pdfUrl,
     error,
@@ -674,9 +687,10 @@ async function reprocessFromArchive(env: Env, entry: BoardEntry, useAi: boolean)
   }
   setRefs(entry, findReferences(text));
   if (!useAi || !text) return null;
-  const { resumen, titulo, detalles, error } = await summarizeText(env, text, entry.procedimiento);
+  const { resumen, titulo, detalles, ia, error } = await summarizeText(env, text, entry.procedimiento);
   if (error) return error;
   entry.resumen = resumen;
+  if (ia) entry.ia = ia;
   if (titulo) entry.titulo = titulo;
   if (detalles) entry.detalles = detalles;
   return null;
@@ -695,6 +709,7 @@ function needsRedo(entry: BoardEntry): boolean {
 function applyResult(entry: BoardEntry, result: ProcessResult): void {
   if (result.detalles) entry.detalles = result.detalles;
   if (result.titulo) entry.titulo = result.titulo;
+  if (result.ia) entry.ia = result.ia;
   if (result.refs) setRefs(entry, result.refs);
 }
 
@@ -1005,101 +1020,7 @@ async function fetchDocumentDetails(
   return { title, html, pdfUrl, cookie, problem, withdrawn };
 }
 
-async function extractPdfText(buffer: ArrayBuffer): Promise<string> {
-  if (!("DOMMatrix" in globalThis)) {
-    (globalThis as typeof globalThis & { DOMMatrix: typeof DOMMatrix }).DOMMatrix = DOMMatrix;
-  }
-
-  // pdfjs v5 has no disableWorker option and Workers can't spawn a web worker.
-  // Exposing the worker module on globalThis makes pdfjs run it in-thread ("fake worker").
-  const scope = globalThis as typeof globalThis & { pdfjsWorker?: unknown };
-  if (!scope.pdfjsWorker) {
-    scope.pdfjsWorker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
-  }
-  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const pdf = await getDocument({
-    data: new Uint8Array(buffer),
-    useSystemFonts: false,
-    isEvalSupported: false
-  } as Parameters<typeof getDocument>[0]).promise;
-  const pageCount = Math.min(pdf.numPages, PDF_PAGE_LIMIT);
-  const pages: string[] = [];
-
-  for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
-    const page = await pdf.getPage(pageNumber);
-    const content = await page.getTextContent();
-    pages.push(pageToText(content.items as { str?: string; transform?: number[] }[]));
-  }
-
-  const combined = pages.join("\n\n").trim();
-  return combined.length > PDF_TEXT_LIMIT ? combined.slice(0, PDF_TEXT_LIMIT) : combined;
-}
-
-// Rebuild reading order from text positions: the order of runs inside a PDF often
-// differs from the visual order (justified lines, page breaks), which scrambles lists.
-// Rotated runs (the vertical validation stamp in the margin) are dropped unless a page
-// has nothing else.
-function pageToText(items: { str?: string; transform?: number[] }[]): string {
-  const runs = items
-    .filter((item) => typeof item.str === "string" && item.str.trim() && Array.isArray(item.transform))
-    .map((item) => {
-      const [a, b, c, d, x, y] = item.transform!;
-      return { text: item.str!, x, y, height: Math.abs(d) || Math.abs(a) || 10, upright: Math.abs(b) < 1e-3 && Math.abs(c) < 1e-3 };
-    });
-  const upright = runs.filter((run) => run.upright);
-  if (upright.length === 0) return cleanText(runs.map((run) => run.text).join(" "));
-
-  upright.sort((p, q) => q.y - p.y || p.x - q.x);
-  const lines: { y: number; runs: typeof upright }[] = [];
-  for (const run of upright) {
-    const line = lines[lines.length - 1];
-    if (line && Math.abs(line.y - run.y) <= Math.max(2, run.height * 0.4)) line.runs.push(run);
-    else lines.push({ y: run.y, runs: [run] });
-  }
-  return lines
-    .map((line) => cleanText(line.runs.sort((p, q) => p.x - q.x).map((run) => run.text).join(" ")))
-    .filter(Boolean)
-    .join("\n");
-}
-
-const EXTRACTION_PROMPT = `Extraes la información clave de documentos del Ayuntamiento de Gines para que cualquier vecino los entienda. Responde solo con JSON.
-- "titulo": un título descriptivo de 4 a 12 palabras que diga de qué trata el documento, sin fecha ni nombre del Ayuntamiento (por ejemplo "Convocatoria del Pleno ordinario de diciembre", "Bases del concurso de fotografía del Mercado Medieval", "Lista definitiva de admitidos para la plaza de Administrativo").
-- "resumen": 1 o 2 frases en español claro: qué es y qué supone para el vecino. No repitas los datos ni los puntos.
-- "datos": hechos concretos que aparezcan en el texto y sean útiles para el vecino: fecha y hora, lugar, plazo para presentar solicitudes o alegaciones, importes, requisitos, a quién va dirigido. Cada etiqueta es texto normal en español, corto, con espacios y mayúscula inicial, y dice qué es el dato ("Fecha y hora", "Lugar", "Plazo de solicitudes", "Premios"); no repitas etiquetas. Pon fecha y hora juntas en un mismo dato. Si hay primera y segunda convocatoria, usa las etiquetas "Primera convocatoria" y "Segunda convocatoria". Como máximo 6. No incluyas la fecha del propio documento, resolución o informe, ni plazos legales internos, teléfonos, direcciones del Ayuntamiento, códigos de validación, hashes, firmas ni fechas de firma. Si no hay, devuelve [].
-- "puntos": solo si el documento tiene un orden del día o una lista numerada de asuntos o acuerdos. Para cada punto: su número original, el apartado al que pertenece si lo hay (por ejemplo "Parte resolutiva" o "Actividad de control"), el número de expediente si aparece (formato 1234/2026, si no, "") y el texto del asunto copiado literalmente, sin resumir ni cambiar mayúsculas. No cuentes como puntos los apartados o artículos de unas bases, reglamentos o pliegos. Ignora encabezados y pies de página. Si no hay lista, devuelve [].
-No inventes nada que no esté en el texto.`;
-
-const EXTRACTION_SCHEMA = {
-  type: "object",
-  properties: {
-    titulo: { type: "string" },
-    resumen: { type: "string" },
-    datos: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: { etiqueta: { type: "string" }, valor: { type: "string" } },
-        required: ["etiqueta", "valor"]
-      }
-    },
-    puntos: {
-      type: "array",
-      items: {
-        type: "object",
-        properties: {
-          numero: { type: "integer" },
-          apartado: { type: "string" },
-          expediente: { type: "string" },
-          texto: { type: "string" }
-        },
-        required: ["numero", "texto"]
-      }
-    }
-  },
-  required: ["resumen", "datos", "puntos"]
-};
-
-type Extraction = { resumen: string; titulo?: string; detalles?: Detalles; error: string | null };
+type Extraction = { resumen: string; titulo?: string; detalles?: Detalles; ia?: AiProvenance; error: string | null };
 
 async function summarizeText(env: Env, text: string, title: string): Promise<Extraction> {
   if (!text) {
@@ -1125,7 +1046,7 @@ async function summarizeText(env: Env, text: string, title: string): Promise<Ext
     const raw = (response as { response?: unknown }).response;
     const parsed = typeof raw === "string" ? safeJson(raw) : raw;
     const extraction = parsed ? normalizeExtraction(parsed, text) : null;
-    if (extraction) return { ...extraction, error: null };
+    if (extraction) return { ...extraction, ia: { modelo: SUMMARY_MODEL, prompt: await promptVersion(), generadoEn: new Date().toISOString() }, error: null };
     console.error("summarizeText: unusable model response", typeof raw === "string" ? raw.slice(0, 300) : raw);
     return { resumen: SUMMARY_FAILED, error: "AI: unusable model response" };
   } catch (error) {
@@ -1171,186 +1092,6 @@ async function recordAiUsage(env: Env, usage: AiUsage | undefined): Promise<void
 }
 
 // The model sometimes writes labels like JSON keys: "FechaDeLaSesión", "fecha_2".
-function tidyLabel(value: string): string {
-  const words = value
-    .replace(/([a-záéíóúñ])([A-ZÁÉÍÓÚÑ])/g, "$1 $2")
-    .replace(/[_]+/g, " ")
-    .replace(/\s*\d+$/, "")
-    .trim()
-    .toLocaleLowerCase("es");
-  return words.slice(0, 40);
-}
-
-function safeJson(value: string): unknown {
-  try {
-    return JSON.parse(value);
-  } catch {
-    return null;
-  }
-}
-
-// The model's output is checked against the source: expediente numbers must appear in the
-// text, items are put back in numeric order and each item inherits its section heading.
-function normalizeExtraction(value: unknown, text: string): { resumen: string; titulo?: string; detalles: Detalles } | null {
-  const data = value as { titulo?: unknown; resumen?: unknown; datos?: unknown; puntos?: unknown };
-  const resumen = typeof data.resumen === "string" ? data.resumen.trim() : "";
-  if (!resumen) return null;
-
-  const str = (v: unknown, max: number) => (typeof v === "string" ? cleanText(v).slice(0, max) : "");
-  const datos = (Array.isArray(data.datos) ? data.datos : [])
-    .map((d) => ({ etiqueta: tidyLabel(str(d?.etiqueta, 60)), valor: str(d?.valor, 300) }))
-    .filter((d) => d.etiqueta && d.valor && !/^(no (aplica|consta|especificad[oa]|indicad[oa])|n\/a|ninguno|-)$/i.test(d.valor))
-    .map((d) => ({ ...d, etiqueta: d.etiqueta[0].toUpperCase() + d.etiqueta.slice(1) }))
-    .reduce<{ etiqueta: string; valor: string }[]>((merged, dato) => {
-      const same = merged.find((m) => m.etiqueta.toLowerCase() === dato.etiqueta.toLowerCase());
-      // "Fecha y hora" repeating "Primera convocatoria": keep the more specific label.
-      const duplicate = merged.findIndex((m) => m.valor.toLowerCase() === dato.valor.toLowerCase());
-      if (duplicate >= 0 && !same) {
-        if (/^fecha/i.test(merged[duplicate].etiqueta)) merged[duplicate] = dato;
-        return merged;
-      }
-      if (!same) merged.push(dato);
-      else if (!same.valor.includes(dato.valor)) same.valor = `${same.valor}; ${dato.valor}`;
-      return merged;
-    }, [])
-    .slice(0, 8);
-
-  const known = new Set(findExpedientes(text));
-  // Item wording and section headings come from the document itself: the model only
-  // says whether there is a list. It rewrites casing and makes typos in names otherwise.
-  const source = parseNumberedList(text);
-  const seen = new Set<number>();
-  const puntos: Punto[] = [];
-  for (const item of Array.isArray(data.puntos) ? data.puntos : []) {
-    const numero = Number(item?.numero);
-    let texto = str(item?.texto, 600);
-    if (!Number.isInteger(numero) || numero < 0 || seen.has(numero) || !texto) continue;
-    seen.add(numero);
-    const original = source.get(numero);
-    if (original) texto = original.texto;
-    const expediente = normalizeExpediente(str(item?.expediente, 20)) ?? (original ? normalizeExpediente(original.texto) : null);
-    texto = texto.replace(ORDINAL_PREFIX, "").replace(/^(?:expediente|expte\.?)\s*(?:n\.?\s*[º°o]\.?)?\s*:?\s*\d{1,6}\s*\/\s*20\d{2}\s*[.:,-]?\s*/i, "");
-    const punto: Punto = { numero, texto: texto[0].toUpperCase() + texto.slice(1) };
-    const apartado = original ? original.apartado : str(item?.apartado, 80);
-    if (apartado) punto.apartado = apartado;
-    if (expediente && known.has(expediente)) punto.expediente = expediente;
-    puntos.push(punto);
-  }
-  puntos.sort((a, b) => a.numero - b.numero);
-  if (source.size === 0) {
-    for (let i = 1; i < puntos.length; i += 1) {
-      if (!puntos[i].apartado && puntos[i - 1].apartado) puntos[i].apartado = puntos[i - 1].apartado;
-    }
-  }
-
-  const titulo = typeof data.titulo === "string" ? cleanText(data.titulo).replace(/[.]$/, "").slice(0, 140) : "";
-  return {
-    resumen,
-    titulo: titulo ? titulo[0].toUpperCase() + titulo.slice(1) : undefined,
-    detalles: { datos, puntos: puntos.slice(0, 80) }
-  };
-}
-
-// "PRIMERO.-", "SEGUNDO:" ... in front of resolution items, redundant with the number.
-const ORDINAL_PREFIX = /^(?:primero|segundo|tercero|cuarto|quinto|sexto|s[eé]ptimo|octavo|noveno|d[eé]cimo(?:\s*\S+?)?|und[eé]cimo|duod[eé]cimo)\s*[.:]?\s*[-–]?\s*/i;
-
-const FOOTER_LINE = /^(calle conde de ofalia|documento firmado|c[oó]d\. validaci[oó]n|verificaci[oó]n:|p[aá]gina \d+ de \d+)/i;
-const SECTION_LINE = /^([A-Z])\)\s+(.+)$/;
-const ITEM_LINE = /^(\d{1,3})\s*[.)-]\s+(.+)$/;
-
-// The longest run of consecutively numbered lines ("1. ...", "2. ...") with their
-// continuation lines and the "A) SECTION" heading each one falls under.
-function parseNumberedList(text: string): Map<number, { texto: string; apartado?: string }> {
-  let best: Map<number, { texto: string; apartado?: string }> = new Map();
-  let current: typeof best = new Map();
-  let last = 0;
-  let section: string | undefined;
-  let open: { texto: string; apartado?: string } | null = null;
-
-  const finish = () => {
-    if (current.size > best.size) best = current;
-  };
-
-  const lines = text.split("\n").map((line) => line.trim());
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    if (!line) continue;
-    // The page footer starts with the council's name on its own line, followed by its address.
-    const footerName = /^ayuntamiento de gines$/i.test(line) && /^calle conde de ofalia/i.test(lines[i + 1] ?? "");
-    if (footerName || FOOTER_LINE.test(line)) {
-      open = null;
-      continue;
-    }
-    const heading = line.match(SECTION_LINE);
-    if (heading && heading[2] === heading[2].toUpperCase()) {
-      section = sentenceCase(heading[2]);
-      open = null;
-      continue;
-    }
-    const item = line.match(ITEM_LINE);
-    const numero = item ? Number(item[1]) : 0;
-    if (item && numero === last + 1 && current.size > 0) {
-      open = { texto: item[2], apartado: section };
-      current.set(numero, open);
-      last = numero;
-    } else if (item && numero === 1) {
-      finish();
-      current = new Map();
-      open = { texto: item[2], apartado: section };
-      current.set(1, open);
-      last = 1;
-    } else if (open) {
-      open.texto = `${open.texto} ${line}`;
-    }
-  }
-  finish();
-  for (const value of best.values()) value.texto = value.texto.slice(0, 600);
-  return best.size >= 2 ? best : new Map();
-}
-
-function sentenceCase(value: string): string {
-  const lower = value.toLocaleLowerCase("es");
-  return lower[0].toLocaleUpperCase("es") + lower.slice(1);
-}
-
-const EXPEDIENTE_PATTERN = /\b(?:expediente|expte\.?)\s*(?:n\.?\s*[º°o]\.?)?\s*:?\s*(\d{1,6})\s*\/\s*(20\d{2})\b/gi;
-
-// "Resolución de Alcaldía n.º 3499 /2026", "Resolución n.º 2026-3423", "Decreto n.º 3484-2026".
-const RESOLUCION_PATTERN =
-  /\b(?:resoluci[oó]n|decreto)(?:\s+de\s+(?:la\s+)?alcald[ií]a(?:\s*-\s*presidencia)?)?\s*(?:n\.?\s*[º°o]\.?|n[uú]m(?:ero|\.)?)\s*:?\s*(?:(20\d{2})\s*[-\/]\s*(\d{1,5})|(\d{1,5})\s*[-\/]\s*(20\d{2}))\b/gi;
-
-function findReferences(text: string): Refs {
-  const resoluciones = new Set<string>();
-  for (const match of text.matchAll(RESOLUCION_PATTERN)) {
-    const year = match[1] ?? match[4];
-    const number = Number(match[2] ?? match[3]);
-    resoluciones.add(`${year}-${number}`);
-  }
-  return { expedientes: findExpedientes(text), resoluciones: [...resoluciones] };
-}
-
-function findExpedientes(text: string): string[] {
-  const found = new Set<string>();
-  for (const match of text.matchAll(EXPEDIENTE_PATTERN)) {
-    found.add(`${Number(match[1])}/${match[2]}`);
-  }
-  return [...found];
-}
-
-function normalizeExpediente(value: string): string | null {
-  const match = value.match(/(\d{1,6})\s*\/\s*(20\d{2})/);
-  return match ? `${Number(match[1])}/${match[2]}` : null;
-}
-
-// ---------------------------------------------------------------------------
-// Boletín Oficial de la Provincia de Sevilla (BOP)
-//
-// Each bulletin has a public page listing all its notices with the issuing town
-// (one request per day; days without a bulletin answer 404). The notice search is
-// behind a reCAPTCHA and is not used. Gines notices are archived like board documents
-// and linked to board entries through shared expediente / resolution numbers.
-
-// Minor contracts from the e-office, weekly (Mondays 05:00 UTC). See src/contracts.ts.
 const CONTRACTS_CRON = "0 5 * * 1";
 
 function runContractsSync(env: Env) {
@@ -1557,10 +1298,6 @@ function jsonResponse(data: unknown): Response {
   });
 }
 
-function cleanText(value: string): string {
-  return value.replace(/\s+/g, " ").trim();
-}
-
 function withSecurityHeaders(response: Response, cacheControl?: string): Response {
   const headers = new Headers(response.headers);
   headers.set("strict-transport-security", "max-age=31536000; includeSubDomains; preload");
@@ -1690,4 +1427,40 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
 
 function formatDay(isoDate: string): string {
   return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${isoDate}T00:00:00Z`));
+}
+
+// Every archived copy with where it came from and its SHA-256, so anyone (and the weekly
+// mirrors) can check that a copy is unchanged. Board and BOP records live in KV; minor
+// contract copies are listed from R2, whose objects carry the same fields as metadata.
+async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bop: BopNotice[]) {
+  type Item = { tipo: "tablon" | "bop" | "contrato"; id: string; copia: string; registro: string; origen: string | null; sha256: string | null; bytes: number | null; guardadoEn: string | null };
+  const item = (tipo: Item["tipo"], id: string, clave: string, origen: string | null, a: { sha256?: string; bytes?: number; guardadoEn?: string }): Item => {
+    const copia = `${origin}/archivo/${clave.replace(/^documentos\//, "")}`;
+    return { tipo, id, copia, registro: copia.replace(/\.[a-z0-9]+$/i, ".json"), origen, sha256: a.sha256 || null, bytes: a.bytes ?? null, guardadoEn: a.guardadoEn ?? null };
+  };
+  const archivos: Item[] = [];
+  for (const e of entries) if (e.archivo?.estado === "guardado") archivos.push(item("tablon", e.id, e.archivo.clave, e.link, e.archivo));
+  for (const n of bop) if (n.archivo?.estado === "guardado") archivos.push(item("bop", n.cve, n.archivo.clave, n.url, n.archivo));
+  if (env.ARCHIVE) {
+    let cursor: string | undefined;
+    do {
+      const page = await env.ARCHIVE.list({ prefix: "contratos/", cursor, include: ["customMetadata"] });
+      for (const object of page.objects) {
+        if (/\.(json|html)$/.test(object.key)) continue;
+        const meta = object.customMetadata ?? {};
+        const id = object.key.replace(/^contratos\//, "").replace(/\.[a-z0-9]+$/i, "");
+        archivos.push(item("contrato", id, object.key, meta.source ?? null, { sha256: meta.sha256, bytes: object.size, guardadoEn: meta.savedAt }));
+      }
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+  }
+  archivos.sort((a, b) => (b.guardadoEn ?? "").localeCompare(a.guardadoEn ?? ""));
+  return {
+    descripcion: "Copias archivadas por Transparencia Ciudadana: cada archivo tal como lo publicó el organismo, con su origen y su huella SHA-256.",
+    licencia: "CC BY 4.0 (los documentos son del organismo que los publicó)",
+    generado: new Date().toISOString(),
+    codigo: sourceInfo(),
+    total: archivos.length,
+    archivos
+  };
 }

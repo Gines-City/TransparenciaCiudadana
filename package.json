@@ -6,7 +6,8 @@
   "main": "src/worker.ts",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "node tools/deploy.mjs"
+    "deploy": "node tools/deploy.mjs",
+    "replicar": "esbuild tools/replicar.ts --bundle --platform=node --format=esm --target=node20 --outfile=.replicar/replicar.mjs --log-level=error --external:canvas --external:@napi-rs/canvas --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node .replicar/replicar.mjs"
   },
   "keywords": [],
   "author": "Pedro Laguna",
@@ -22,7 +23,8 @@
     "@cloudflare/workers-types": "^5.20261129.1",
     "@types/node": "^25.2.0",
     "typescript": "^5.9.3",
-    "wrangler": "^4.169.1"
+    "wrangler": "^4.169.1",
+    "esbuild": "^0.28.2"
   },
   "repository": {
     "type": "git",

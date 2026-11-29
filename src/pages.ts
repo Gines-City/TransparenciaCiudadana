@@ -3,6 +3,7 @@
 // detail pages for a board entry (/p/<id>) and a BOP notice (/bop/<CVE>).
 
 import { COMMIT, LICENSE_NAME, REPO_URL } from "./version";
+import type { AiProvenance } from "./extract";
 import { hbars, vcolumns } from "./charts";
 import type { ArchiveRecord, BoardEntry, BopNotice } from "./worker";
 import { daysBetween, madridToday, nextPleno, openDeadlines, type Deadline, type PlenoInfo } from "./deadlines";
@@ -103,9 +104,8 @@ ${body}
           <li><a href="${REPO_URL}" rel="noopener">Código fuente (${LICENSE_NAME})</a> · ${
             COMMIT ? `versión <a href="${REPO_URL}/tree/${COMMIT}" rel="noopener"><code>${COMMIT.slice(0, 7)}</code></a>` : "versión de desarrollo"
           }</li>
-          <li><a href="${REPO_URL}#replicar" rel="noopener">Cómo comprobar y replicar los datos</a></li>
-          <li><a href="/api/entries">Datos del tablón (JSON)</a></li>
-          <li><a href="/api/bop">Datos del BOP (JSON)</a></li>
+          <li><a href="/metodo">Método: cómo se hace y cómo comprobarlo</a></li>
+          <li><a href="/datos">Datos abiertos</a></li>
           <li><a href="https://ayuntamientodegines.sedelectronica.es/board/" rel="noopener noreferrer">Tablón oficial</a></li>
           <li><a href="https://bopsevilla.dipusevilla.es/" rel="noopener noreferrer">BOP de Sevilla</a></li>
         </ul>
@@ -512,6 +512,7 @@ export function renderEntryPage(
         }
         ${agenda}
         ${procedurePanels(related, "tablon", entry.id)}
+        ${provenancePanel({ sourceName: "Tablón de anuncios de la sede electrónica", official: entry.link, archivo: entry.archivo, ia: entry.ia, aiUsed: hasSummary(entry), replicateId: entry.id })}
         <p class="note">Resumen y datos generados con ayuda de IA a partir del documento; pueden contener errores. El documento oficial es la referencia.</p>
       </article>`;
 
@@ -526,6 +527,51 @@ export function renderEntryPage(
     publishedIso: isoDate(entry.fechaPublicacion),
     body
   });
+}
+
+// ---------------------------------------------------------------------------
+// Provenance: where a document came from, the copy we keep and who wrote the summary.
+
+const savedFormat = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeStyle: "short", timeZone: "Europe/Madrid" });
+
+function codeLink(path: string): string {
+  return `${REPO_URL}/blob/${COMMIT ?? "main"}/${path}`;
+}
+
+function provenancePanel(o: {
+  sourceName: string;
+  official: string;
+  archivo?: ArchiveRecord;
+  ia?: AiProvenance;
+  aiUsed: boolean;
+  replicateId?: string;
+}): string {
+  const rows: string[] = [];
+  rows.push(`<div><dt>Fuente</dt><dd>${esc(o.sourceName)}: <a href="${esc(o.official)}" rel="noopener noreferrer">documento oficial</a></dd></div>`);
+  const a = o.archivo;
+  if (a?.estado === "guardado") {
+    const copy = copyPath(a)!;
+    const record = copy.replace(/\.[a-z0-9]+$/i, ".json");
+    const saved = Number.isNaN(Date.parse(a.guardadoEn)) ? a.guardadoEn : savedFormat.format(new Date(a.guardadoEn));
+    rows.push(`<div><dt>Copia guardada</dt><dd>${esc(saved)} · ${fmt(a.bytes / 1024)} KB · <a href="${esc(copy)}">copia</a> · <a href="${esc(record)}">registro (JSON)</a></dd></div>`);
+    if (a.sha256) rows.push(`<div><dt>Huella SHA-256</dt><dd><code class="hash">${esc(a.sha256)}</code><span class="note">Si descargas la copia, su huella debe ser esta (<code>sha256sum</code>). Es el mismo archivo que publicó el organismo.</span></dd></div>`);
+  } else if (a?.estado === "no disponible") {
+    rows.push(`<div><dt>Copia guardada</dt><dd>No: el documento ya no estaba disponible cuando intentamos guardarlo.</dd></div>`);
+  }
+  if (o.aiUsed) {
+    const ia = o.ia;
+    rows.push(
+      `<div><dt>Resumen y datos clave</dt><dd>${
+        ia
+          ? `Escritos por el modelo <code>${esc(ia.modelo.replace(/^@cf\//, ""))}</code> el ${esc(savedFormat.format(new Date(ia.generadoEn)))}, con las <a href="${codeLink("src/extract.ts")}" rel="noopener">instrucciones</a> versión <code>${esc(ia.prompt)}</code>.`
+          : `Escritos con IA antes de que el sitio registrara el modelo y la versión de las instrucciones (noviembre de 2026).`
+      } El orden del día y los números de expediente no los escribe la IA: se copian del texto del PDF.</dd></div>`
+    );
+  }
+  rows.push(
+    `<div><dt>Compruébalo</dt><dd>${o.replicateId ? `<code>npm run replicar -- ${esc(o.replicateId)}</code> descarga la copia, comprueba la huella y repite la extracción con el mismo código. ` : ""}<a href="/metodo">Cómo se hace</a> · <a href="${REPO_URL}${COMMIT ? `/tree/${COMMIT}` : ""}" rel="noopener">código de esta versión</a></dd></div>`
+  );
+  return `<section class="panel provenance" aria-labelledby="prov-title"><h2 id="prov-title">Procedencia</h2><dl>${rows.join("")}</dl></section>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -548,6 +594,7 @@ export function renderBopPage(origin: string, notice: BopNotice | null, procedur
           </div>
         </header>
         ${procedurePanels(related, "bop", notice.cve)}
+        ${provenancePanel({ sourceName: "Boletín Oficial de la Provincia de Sevilla", official: notice.url, archivo: notice.archivo, aiUsed: false, replicateId: notice.cve })}
       </article>`;
   return layout({
     title: notice.titulo,
