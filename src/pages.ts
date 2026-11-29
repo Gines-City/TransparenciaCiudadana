@@ -12,6 +12,8 @@ import { daysBetween, madridToday, nextPleno, openDeadlines, type Deadline, type
 
 export const SITE_NAME = "Transparencia Ciudadana";
 const TOWN = I.municipio;
+// Stylesheet and script URLs change with every deploy, so a page never loads an older copy.
+const ASSET_VERSION = (COMMIT ?? "dev").slice(0, 12);
 // "El Ayuntamiento de <town> convoca…" → "convoca…", for titles built from summaries.
 const LEAD_PREFIX = new RegExp(`^(?:El|La)\\s+(?:Ayuntamiento|Alcald[ií]a)(?:\\s+de\\s+${TOWN.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&")})?\\s+`, "i");
 const NO_SUMMARY_PREFIX = "Resumen no disponible";
@@ -80,7 +82,7 @@ export function layout(options: LayoutOptions): string {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}" />
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -117,7 +119,7 @@ ${body}
         </ul>
       </div>
     </footer>
-    ${(options.scripts ?? []).map((src) => `<script src="${src}" type="module"></script>`).join("")}
+    ${(options.scripts ?? []).map((src) => `<script src="${src}?v=${ASSET_VERSION}" type="module"></script>`).join("")}
   </body>
 </html>`;
 }
