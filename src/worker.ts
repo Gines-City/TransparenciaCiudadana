@@ -1,5 +1,7 @@
 import * as cheerio from "cheerio";
 import DOMMatrix from "dommatrix";
+import budgetData from "../data/presupuesto.json";
+import { renderBudgetPage, type BudgetData } from "./budget";
 import { buildProcedures, notFoundPage, renderBopPage, renderEntryPage, renderFiguresPage, renderHome, renderProceduresPage, toDocs, entryTitle } from "./pages";
 
 export type BoardEntry = {
@@ -97,7 +99,7 @@ const SITE_DESCRIPTION =
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|index\.html|procedimientos|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|index\.html|procedimientos|presupuesto(?:\/\d{4})?|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -120,6 +122,13 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
         new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } }),
         "public, max-age=300, s-maxage=900, stale-while-revalidate=600"
       );
+
+    // Budget pages need no KV: the data is bundled (data/presupuesto.json, see tools/conprel).
+    const budgetMatch = url.pathname.match(/^\/presupuesto(?:\/(\d{4}))?\/?$/);
+    if (budgetMatch) {
+      const html = renderBudgetPage(url.origin, budgetData as unknown as BudgetData, budgetMatch[1]);
+      return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/presupuesto`), 404);
+    }
 
     if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/procedimientos" || url.pathname === "/cifras" || url.pathname.startsWith("/p/") || url.pathname.startsWith("/bop/")) {
       const [entries, bop] = await Promise.all([loadEntries(env), loadBop(env)]);
@@ -219,8 +228,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   }
 
   if (isAssetRequest(url.pathname)) {
-    const response = await env.ASSETS.fetch(request);
-    return withSecurityHeaders(response);
+    try {
+      return withSecurityHeaders(await env.ASSETS.fetch(request));
+    } catch {
+      // A missing asset (e.g. /favicon.ico) must be a 404, not an exception.
+      return withSecurityHeaders(new Response("Not found", { status: 404 }), "public, max-age=3600");
+    }
   }
 
     return withSecurityHeaders(new Response("Not found", { status: 404 }));

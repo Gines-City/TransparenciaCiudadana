@@ -16,7 +16,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "publicaciones" | "procedimientos" | "cifras";
+  active?: "publicaciones" | "procedimientos" | "presupuesto" | "cifras";
   body: string;
   ogType?: "website" | "article";
   publishedIso?: string | null;
@@ -30,6 +30,7 @@ export function layout(options: LayoutOptions): string {
   const nav = [
     ["publicaciones", "/", "Publicaciones"],
     ["procedimientos", "/procedimientos", "Procedimientos"],
+    ["presupuesto", "/presupuesto", "Presupuesto"],
     ["cifras", "/cifras", "Cifras"]
   ]
     .map(
@@ -61,7 +62,8 @@ export function layout(options: LayoutOptions): string {
     <link rel="alternate" type="application/atom+xml" title="${SITE_NAME} (Atom)" href="${origin}/atom.xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
@@ -568,7 +570,7 @@ export function renderFiguresPage(origin: string, entries: BoardEntry[], bop: Bo
 
       <section class="panel" aria-labelledby="fig-next">
         <h2 id="fig-next">Próximamente</h2>
-        <p>Presupuesto y gasto real por áreas (datos del Ministerio de Hacienda), periodo medio de pago a proveedores, contratos y subvenciones concedidas.</p>
+        <p>Periodo medio de pago a proveedores, contratos y subvenciones concedidas. El presupuesto y el gasto real por áreas ya están en <a href="/presupuesto">Presupuesto</a>.</p>
       </section>`;
   return layout({
     title: "Cifras",
@@ -662,17 +664,17 @@ function dataTable(title: string, data: Datum[], unit: string): string {
 }
 
 // 4px rounded data end, square at the baseline.
-function roundedTop(x: number, y: number, w: number, h: number): string {
+export function roundedTop(x: number, y: number, w: number, h: number): string {
   const r = Math.min(4, w / 2, h);
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
 
-function roundedRight(x: number, y: number, w: number, h: number): string {
+export function roundedRight(x: number, y: number, w: number, h: number): string {
   const r = Math.min(4, h / 2, w);
   return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
 }
 
-function niceMax(value: number): number {
+export function niceMax(value: number): number {
   if (value <= 0) return 1;
   const step = 10 ** Math.floor(Math.log10(value));
   for (const m of [1, 2, 2.5, 5, 10]) if (m * step >= value) return m * step;
@@ -716,7 +718,7 @@ function countBy(values: string[]): Datum[] {
 // ---------------------------------------------------------------------------
 // Small pieces
 
-function tile(value: string, label: string, href?: string, detail?: string): string {
+export function tile(value: string, label: string, href?: string, detail?: string): string {
   const inner = `<span class="tile-value">${esc(value)}</span><span class="tile-label">${esc(label)}</span>${
     detail ? `<span class="tile-detail">${esc(detail)}</span>` : ""
   }`;
@@ -758,7 +760,7 @@ function pct(part: number, total: number): string {
 }
 
 const numberFormat = new Intl.NumberFormat("es-ES");
-function fmt(value: number): string {
+export function fmt(value: number): string {
   return numberFormat.format(Math.round(value));
 }
 
@@ -772,7 +774,7 @@ function isoDate(value: string): string | null {
   return time ? new Date(time).toISOString() : null;
 }
 
-function truncate(value: string, max: number): string {
+export function truncate(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
 }
 

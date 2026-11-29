@@ -138,3 +138,18 @@ All pages share one layout (`src/pages.ts`): header with navigation, footer with
 Pages are edge-cached for a few minutes; the cache key includes the deployed version, so a deploy
 never serves stale markup.
 
+
+## Budget (`/presupuesto`)
+
+Data from the Ministry of Finance's CONPREL database (budgets and final accounts of every local
+entity), bundled as `data/presupuesto.json`. To refresh it (each autumn the Ministry publishes the
+previous year's accounts and the current year's budget):
+
+    python3 -m venv /tmp/venv && /tmp/venv/bin/pip install access-parser
+    # edit the year list in tools/conprel/fetch_all.sh and AVANCE in tools/conprel/build.py
+    tools/conprel/fetch_all.sh /tmp/conprel        # downloads ~50 MB per year, ~1 min each to extract
+    python3 -I tools/conprel/build.py /tmp/conprel/conprel_out data/presupuesto.json
+
+`fetch_all.sh` expects the venv at `$T/venv` and a cookie jar at `$T/hac/cj` under the work dir `$T`.
+Comparison group: municipalities of the province of Seville with 10,000–20,000 residents.
+Gines is missing from the published 2021 accounts and the 2019 budget; the page says so.

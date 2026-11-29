@@ -1,0 +1,96 @@
+"""Extract Gines and a peer group from one CONPREL Access database.
+Usage: extract2.py <db.accdb> <year> <Liquidaciones|Presupuestos> <out.json>
+Peers: main municipal entities (codbdgel ...AA000) in the province of Seville (41)
+with 10,000-20,000 residents. Uses the consolidated tables (*_cons)."""
+import json, sys, time
+from collections import defaultdict
+from access_parser import AccessParser
+
+db_path, year, kind, out = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
+GINES = "41047AA000"
+db = AccessParser(db_path)
+t0 = time.time()
+
+def strip(v):
+    return v.strip() if isinstance(v, str) else v
+
+def num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+inv = db.parse_table("tb_inventario")
+entities = {}
+for i in range(len(inv["id"])):
+    entities[inv["id"][i]] = {"code": strip(inv["codbdgel"][i]), "name": strip(inv["nombreente"][i]), "pop": num(inv["poblacion"][i])}
+gines_id = next(k for k, e in entities.items() if e["code"] == GINES)
+peers = {k for k, e in entities.items() if e["code"].startswith("41") and e["code"].endswith("AA000") and not e["name"].lower().startswith(("o. aut", "o.aut", "organismo")) and 10000 <= e["pop"] <= 20000 and k != gines_id}
+print(year, kind, "gines", entities[gines_id], "peers", len(peers), file=sys.stderr)
+
+tables = set(db.catalog.keys())
+fun_name = "tb_funcional_cons" if "tb_funcional_cons" in tables else "tb_funcional"
+eco_name = "tb_economica_cons" if "tb_economica_cons" in tables else "tb_economica"
+
+result = {"year": year, "kind": kind, "entity": entities[gines_id], "peers": {"count": 0, "population": 0, "names": []}}
+
+# Programme x chapter (spending): Gines rows, peer sums by programme group (3 digits) and area (1 digit).
+fun = db.parse_table(fun_name)
+amount_col = "importe" if "importe" in fun else next(c for c in fun if c.startswith("importe"))
+g_fun, peer_fun, peer_ids_seen = [], defaultdict(float), set()
+for i in range(len(fun["id"])):
+    fid = fun["id"][i]
+    if fid == gines_id:
+        g_fun.append({"prog": strip(fun["cdfgr"][i]), "cap": strip(fun["cdcta"][i]), "importe": num(fun[amount_col][i])})
+    elif fid in peers:
+        peer_ids_seen.add(fid)
+        prog = strip(fun["cdfgr"][i])
+        if len(prog) == 3:  # programme group level only, avoid double counting across levels
+            peer_fun[prog] += num(fun[amount_col][i])
+del fun
+print(fun_name, "gines rows", len(g_fun), f"{time.time()-t0:.0f}s", file=sys.stderr)
+
+eco = db.parse_table(eco_name)
+eco_cols = [c for c in eco if c.startswith("importe")]
+g_eco, peer_eco = [], defaultdict(lambda: defaultdict(float))
+for i in range(len(eco["id"])):
+    eid = eco["id"][i]
+    row = None
+    if eid == gines_id or eid in peers:
+        code = strip(eco["cdcta"][i])
+        row = {"tipo": strip(eco["tipreig"][i]), "cta": code, **{c: num(eco[c][i]) for c in eco_cols}}
+    if eid == gines_id:
+        g_eco.append(row)
+    elif row and len(row["cta"]) == 1:  # chapters only for peers
+        peer_ids_seen.add(eid)
+        for c in eco_cols:
+            peer_eco[f'{row["tipo"]}{row["cta"]}'][c] += row[c]
+del eco
+print(eco_name, "gines rows", len(g_eco), f"{time.time()-t0:.0f}s", file=sys.stderr)
+
+if "tb_remanente" in tables:
+    rem = db.parse_table("tb_remanente")
+    result["remanente"] = [{"cta": strip(rem["cdrmte"][i]), "importe": num(rem["importe"][i])} for i in range(len(rem["id"])) if rem["id"][i] == gines_id]
+    names = db.parse_table("tb_cuentasRemanente")
+    cols = list(names.keys())
+    result["remanenteCuentas"] = {strip(names[cols[0]][i]): strip(names[cols[-1]][i]) for i in range(len(names[cols[0]]))}
+
+def accounts(name, key_cols):
+    t = db.parse_table(name)
+    cols = list(t.keys())
+    return [{c: strip(t[c][i]) for c in cols} for i in range(len(t[cols[0]]))]
+
+result["gines"] = {"funcional": g_fun, "economica": g_eco}
+peers_used = sorted(peer_ids_seen)
+result["peers"] = {
+    "count": len(peers_used),
+    "population": sum(entities[p]["pop"] for p in peers_used),
+    "names": sorted(entities[p]["name"] for p in peers_used),
+    "programas": dict(peer_fun),
+    "capitulos": {k: dict(v) for k, v in peer_eco.items()},
+}
+prog_table = "tb_cuentasProgramas" if "tb_cuentasProgramas" in tables else "tb_cuentasFuncional"
+result["cuentasProgramas"] = {r["cdfgr"]: r["nombre"] for r in accounts(prog_table, None)}
+result["cuentasEconomica"] = {f'{r["tipreig"]}{r["cdcta"]}': r["nombre"] for r in accounts("tb_cuentasEconomica", None)}
+json.dump(result, open(out, "w"), ensure_ascii=False)
+print(year, kind, "done", f"{time.time()-t0:.0f}s", file=sys.stderr)
