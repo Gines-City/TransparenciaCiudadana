@@ -85,8 +85,8 @@ export function vcolumns(title: string, data: ColumnDatum[], o: ColumnOptions): 
         .map((v, j) => `<span class="vbar${two && j === 0 ? " vbar-outline" : ""} h-${share(v, max)}"></span>`)
         .join("");
       const shown = [...d.values].reverse().find((v) => v > 0) ?? 0;
-      // With narrow columns the label rises above a taller neighbour it would overlap.
-      const near = n > 8 ? [...(i > 0 ? data[i - 1].values : []), ...(i < n - 1 ? data[i + 1].values : [])] : [];
+      // With narrow columns (many, or paired) the label rises above a taller neighbour it would overlap.
+      const near = n > 8 || two ? [...(i > 0 ? data[i - 1].values : []), ...(i < n - 1 ? data[i + 1].values : [])] : [];
       const top = Math.max(...d.values, ...near);
       const value =
         labelled.includes(i) && shown > 0
