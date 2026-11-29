@@ -1,10 +1,13 @@
 import * as cheerio from "cheerio";
 import DOMMatrix from "dommatrix";
 import budgetData from "../data/presupuesto.json";
-import { renderBudgetPage, type BudgetData } from "./budget";
+import { eur, renderBudgetPage, type BudgetData } from "./budget";
+import { itemsFrom, renderAtom, renderFeedsPage, renderJsonFeed, renderRss, topicBySlug, topicItems, TOPICS } from "./feeds";
+import { ogKey, renderOgPng, type OgCard } from "./og";
+import { openDeadlines } from "./deadlines";
 import { loadContracts, syncContracts } from "./contracts";
 import { renderFiestasPage } from "./fiestas";
-import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderHome, renderProceduresPage, toDocs, entryTitle } from "./pages";
+import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderHome, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
 
 export type BoardEntry = {
   id: string;
@@ -94,14 +97,11 @@ const FULL_RUN_CRON = "0 6 * * *";
 // Larger files are streamed straight to R2 instead of being held in memory.
 const MAX_BUFFERED_BYTES = 40 * 1024 * 1024;
 const USER_AGENT = "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +https://transparencia.gines.city/)";
-const SITE_TITLE = "Transparencia Ciudadana - Gines";
-const SITE_DESCRIPTION =
-  "Resúmenes claros y breves de documentos municipales para que la información pública sea comprensible y útil.";
 
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4})?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4})?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -230,24 +230,38 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     return withSecurityHeaders(response, "no-store");
   }
 
-  if (url.pathname === "/feed.xml") {
-    const entries = await loadEntries(env);
-    const response = new Response(renderRssFeed(entries, url), {
-      headers: {
-        "content-type": "application/rss+xml; charset=utf-8"
-      }
-    });
-    return withSecurityHeaders(response, "public, max-age=300, s-maxage=900, stale-while-revalidate=600");
+  // Feeds by topic (src/feeds.ts); /feed.xml and /atom.xml are the "todo" topic.
+  const feedMatch = url.pathname.match(/^\/feeds\/([a-z]+)\.(xml|json)$/);
+  if (url.pathname === "/feeds" || url.pathname === "/feed.xml" || url.pathname === "/atom.xml" || feedMatch) {
+    const topic = feedMatch ? topicBySlug(feedMatch[1]) : topicBySlug("todo")!;
+    if (!topic) return withSecurityHeaders(new Response("Not found", { status: 404 }), "public, max-age=3600");
+    const [entries, bop, contracts] = await Promise.all([loadEntries(env), loadBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
+    const items = itemsFrom(url.origin, entries, bop, contracts);
+    const feedCache = "public, max-age=900, s-maxage=900, stale-while-revalidate=600";
+    if (url.pathname === "/feeds") return htmlPage(renderFeedsPage(url.origin, items));
+    const selected = topicItems(topic, items);
+    if (url.pathname === "/atom.xml") {
+      return withSecurityHeaders(new Response(renderAtom(url.origin, topic, selected), { headers: { "content-type": "application/atom+xml; charset=utf-8" } }), feedCache);
+    }
+    if (feedMatch?.[2] === "json") {
+      return withSecurityHeaders(
+        new Response(renderJsonFeed(url.origin, topic, selected), { headers: { "content-type": "application/feed+json; charset=utf-8", "access-control-allow-origin": "*" } }),
+        feedCache
+      );
+    }
+    return withSecurityHeaders(new Response(renderRss(url.origin, topic, selected), { headers: { "content-type": "application/rss+xml; charset=utf-8" } }), feedCache);
   }
 
-  if (url.pathname === "/atom.xml") {
-    const entries = await loadEntries(env);
-    const response = new Response(renderAtomFeed(entries, url), {
-      headers: {
-        "content-type": "application/atom+xml; charset=utf-8"
-      }
-    });
-    return withSecurityHeaders(response, "public, max-age=300, s-maxage=900, stale-while-revalidate=600");
+  // Preview images: /og/<page>.png (src/og.ts), rendered once per content and kept in R2.
+  if (url.pathname.startsWith("/og/") && url.pathname.endsWith(".png")) {
+    const card = await ogCardFor(decodeURIComponent(url.pathname.slice(4, -4)), env);
+    if (!card) return withSecurityHeaders(new Response("Not found", { status: 404 }), "public, max-age=3600");
+    const host = url.host;
+    const key = await ogKey(card, host);
+    const stored = await env.ARCHIVE?.get(key);
+    const bytes = stored ? new Uint8Array(await stored.arrayBuffer()) : await renderOgPng(card, host);
+    if (!stored && env.ARCHIVE) ctx.waitUntil(env.ARCHIVE.put(key, bytes, { httpMetadata: { contentType: "image/png" } }));
+    return withSecurityHeaders(new Response(bytes, { headers: { "content-type": "image/png" } }), "public, max-age=86400, s-maxage=86400");
   }
 
   if (isAssetRequest(url.pathname)) {
@@ -1594,108 +1608,85 @@ function truncateText(value: string, maxLength: number): string {
   return `${value.slice(0, maxLength - 1)}…`;
 }
 
-function toIsoDate(value: string): string | null {
-  const match = value.match(/(\d{1,2})[\\/.\\-](\d{1,2})[\\/.\\-](\d{4})/);
-  if (!match) return null;
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
-  if (!Number.isFinite(day) || !Number.isFinite(month) || !Number.isFinite(year)) return null;
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+
+
+
+
+
+
+// What each page's preview image says. Numbers come from the same data as the page.
+async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
+  const budget = budgetData as unknown as BudgetData;
+  const lastYear = Object.keys(budget.años).filter((y) => budget.años[y].liquidacion).sort().pop();
+  const liq = lastYear ? budget.años[lastYear].liquidacion : undefined;
+  const pop = lastYear ? budget.años[lastYear].poblacion : 0;
+  const provisional = liq && (liq as { estado?: string }).estado === "avance" ? " (datos provisionales)" : "";
+  switch (path) {
+    case "home": {
+      const [entries, bop] = await Promise.all([loadEntries(env), loadBop(env)]);
+      return {
+        eyebrow: "Ayuntamiento de Gines · tablón y BOP de Sevilla",
+        title: "Lo que publica tu Ayuntamiento, explicado y guardado",
+        detail: `${entries.length.toLocaleString("es-ES")} anuncios del tablón y ${bop.length.toLocaleString("es-ES")} del BOP, con sus datos clave y una copia de cada documento.`
+      };
+    }
+    case "plazos": {
+      const { dated, relative } = openDeadlines(await loadEntries(env));
+      const n = dated.length + relative.length;
+      const next = dated[0];
+      return {
+        eyebrow: "Ayuntamiento de Gines · plazos abiertos",
+        title: n ? `${n} ${n === 1 ? "plazo abierto" : "plazos abiertos"} para participar` : "Plazos abiertos",
+        detail: next ? `El próximo cierra el ${formatDay(next.end!)}: ${entryTitle(next.entry)}.` : "Solicitudes, inscripciones y convocatorias en las que todavía puedes participar."
+      };
+    }
+    case "procedimientos":
+      return { eyebrow: "Ayuntamiento de Gines · seguimiento", title: "Cuánto tarda cada asunto, de la convocatoria a la resolución", detail: "Documentos del tablón y del BOP agrupados por expediente, con el tiempo entre el primero y el último." };
+    case "presupuesto":
+      return liq
+        ? {
+            eyebrow: `Ayuntamiento de Gines · cuentas de ${lastYear}`,
+            title: "Presupuesto y gasto: en qué se va el dinero del municipio",
+            detail: `${eur(liq.total)} gastados en ${lastYear}${provisional}, ${Math.round(liq.total / pop).toLocaleString("es-ES")} € por habitante, comparado con municipios similares.`
+          }
+        : null;
+    case "fiestas": {
+      const f = (liq as unknown as { fiestas?: { total: number; comparacionPorHabitante: number } })?.fiestas;
+      return f && lastYear
+        ? {
+            eyebrow: `Ayuntamiento de Gines · fiestas ${lastYear}`,
+            title: "Cuánto cuestan el Carnaval, la Feria, La Pará y la Navidad",
+            detail: `${eur(f.total)} en fiestas en ${lastYear}${provisional}: ${Math.round(f.total / pop)} € por habitante, frente a ${Math.round(f.comparacionPorHabitante)} € de media en municipios similares.`
+          }
+        : null;
+    }
+    case "cifras":
+      return { eyebrow: "Ayuntamiento de Gines · últimos 12 meses", title: "Qué publica el Ayuntamiento, cuánto y qué pasa con esos documentos", detail: "Anuncios por mes y por tema, documentos retirados, Pleno y tiempos de cada procedimiento." };
+    case "feeds":
+      return { eyebrow: "Suscríbete", title: "Canales por tema: recibe solo lo que te interesa", detail: `RSS y JSON Feed: ${TOPICS.filter((t) => t.slug !== "todo").map((t) => t.name.toLowerCase()).slice(2, 8).join(", ")}…` };
+  }
+  if (path.startsWith("p/")) {
+    const entry = (await loadEntries(env)).find((e) => e.id === path.slice(2));
+    if (!entry) return null;
+    const datos = entry.detalles?.datos ?? [];
+    const fact = datos.find((d) => /plazo|inscripci|solicitud|primera convocatoria|fecha/i.test(d.etiqueta)) ?? datos[0];
+    return {
+      eyebrow: `Tablón de anuncios · ${entry.fechaPublicacion}`,
+      tag: entry.categoria,
+      title: descriptiveTitle(entry),
+      detail: [fact ? `${fact.etiqueta}: ${fact.valor}` : entry.resumen || entry.procedimiento, (entry.detalles?.puntos.length ?? 0) >= 3 ? `${entry.detalles!.puntos.length} asuntos en el orden del día` : ""]
+        .filter(Boolean)
+        .join(" · ")
+    };
+  }
+  if (path.startsWith("bop/")) {
+    const notice = (await loadBop(env)).find((n) => n.cve === path.slice(4).toUpperCase());
+    if (!notice) return null;
+    return { eyebrow: `BOP de Sevilla · ${notice.fecha}`, tag: /^\d+$/.test(notice.boletin) ? `BOP núm. ${notice.boletin}` : notice.boletin, title: notice.titulo, detail: "Anuncio del Ayuntamiento de Gines en el Boletín Oficial de la Provincia de Sevilla." };
+  }
+  return null;
 }
 
-function renderRssFeed(entries: BoardEntry[], url: URL): string {
-  const origin = url.origin;
-  const updated = latestUpdated(entries);
-  const items = entries
-    .map((entry) => {
-      const itemLink = `${origin}/p/${encodeURIComponent(entry.id)}`;
-      const published = toRfc2822Date(entry.fechaPublicacion) || toRfc2822Date(entry.creadoEn) || "";
-      const title = escapeXml(entryTitle(entry));
-      const description = escapeXml(entry.resumen || SITE_DESCRIPTION);
-      const category = escapeXml(entry.categoria || "Documento municipal");
-      return `    <item>
-      <title>${title}</title>
-      <link>${itemLink}</link>
-      <guid isPermaLink="true">${itemLink}</guid>
-      ${published ? `<pubDate>${published}</pubDate>` : ""}
-      <category>${category}</category>
-      <description>${description}</description>
-    </item>`;
-    })
-    .join("\n");
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0">
-  <channel>
-    <title>${escapeXml(SITE_TITLE)}</title>
-    <link>${origin}/</link>
-    <description>${escapeXml(SITE_DESCRIPTION)}</description>
-    ${updated ? `<lastBuildDate>${updated}</lastBuildDate>` : ""}
-    ${items}
-  </channel>
-</rss>`;
-}
-
-function renderAtomFeed(entries: BoardEntry[], url: URL): string {
-  const origin = url.origin;
-  const updated = latestUpdated(entries, true);
-  const items = entries
-    .map((entry) => {
-      const itemLink = `${origin}/p/${encodeURIComponent(entry.id)}`;
-      const published = toIsoDate(entry.fechaPublicacion) || toIsoDate(entry.creadoEn) || "";
-      const updatedEntry = published || updated || new Date().toISOString();
-      const title = escapeXml(entryTitle(entry));
-      const summary = escapeXml(entry.resumen || SITE_DESCRIPTION);
-      return `  <entry>
-    <title>${title}</title>
-    <link href="${itemLink}" />
-    <id>${itemLink}</id>
-    ${published ? `<published>${published}</published>` : ""}
-    <updated>${updatedEntry}</updated>
-    <summary>${summary}</summary>
-  </entry>`;
-    })
-    .join("\n");
-
-  const feedUpdated = updated || new Date().toISOString();
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom">
-  <title>${escapeXml(SITE_TITLE)}</title>
-  <link href="${origin}/" />
-  <link rel="self" href="${origin}/atom.xml" />
-  <id>${origin}/</id>
-  <updated>${feedUpdated}</updated>
-  <subtitle>${escapeXml(SITE_DESCRIPTION)}</subtitle>
-${items}
-</feed>`;
-}
-
-function latestUpdated(entries: BoardEntry[], rfc2822 = false): string | null {
-  if (entries.length === 0) return null;
-  const timestamps = entries
-    .map((entry) => toIsoDate(entry.fechaPublicacion) || entry.creadoEn)
-    .map((value) => new Date(value).getTime())
-    .filter((value) => Number.isFinite(value));
-  if (timestamps.length === 0) return null;
-  const latest = new Date(Math.max(...timestamps));
-  return rfc2822 ? latest.toUTCString() : latest.toISOString();
-}
-
-function toRfc2822Date(value: string): string | null {
-  const iso = toIsoDate(value) || (Number.isNaN(new Date(value).getTime()) ? null : new Date(value).toISOString());
-  if (!iso) return null;
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : date.toUTCString();
-}
-
-function escapeXml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
+function formatDay(isoDate: string): string {
+  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${isoDate}T00:00:00Z`));
 }

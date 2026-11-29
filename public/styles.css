@@ -1397,6 +1397,43 @@ details.event summary::-webkit-details-marker {
   }
 }
 
+/* Feeds */
+
+.feed-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.feed-topic {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 20px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.feed-topic h3 {
+  font-size: 1.05rem;
+}
+
+.feed-topic p {
+  margin: 2px 0 0;
+}
+
+.feed-links {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .feed-topic {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Bar lengths (generated): w- width, h- height, l- left, b- bottom offset. */
 .w-0{width:0%}.h-0{height:0%}.l-0{left:0%}.b-0{bottom:0%}
 .w-1{width:1%}.h-1{height:1%}.l-1{left:1%}.b-1{bottom:1%}

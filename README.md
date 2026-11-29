@@ -122,6 +122,7 @@ Cloudflare has no spending cap, so the Worker stays inside the included allowanc
 - Public pages, API, feeds and archived files are served from the edge cache (query string
   ignored), so traffic causes few KV/R2 reads.
 - `[limits] cpu_ms = 15000` bounds any single request or cron run.
+- Preview images are rendered once per content (≈0.3–1 s CPU) and kept in R2 under `og/v1/<hash>.png`.
 - Fetches to the council portal and the BOP are capped per run.
 
 ## Pages
@@ -134,6 +135,11 @@ All pages share one layout (`src/pages.ts`): header with navigation, footer with
   Agendas (entries with 3+ items) join every procedure they mention without merging them.
 - `/cifras`: figures from the collected data (publications per month and category, withdrawn
   documents, highest resolution number this year, Pleno and Junta de Gobierno counts).
+
+- `/feeds`: topic feeds (see below).
+
+Charts are HTML (`src/charts.ts`), not SVG text, so labels stay readable on phones; bar lengths
+use the generated `w-/h-/l-/b-<0…100>` classes because the CSP forbids inline styles.
 
 Pages are edge-cached for a few minutes; the cache key includes the deployed version, so a deploy
 never serves stale markup.
@@ -161,3 +167,26 @@ deterministically (ranges, missing years, "hasta el…"). The home page shows th
 open and the next Pleno (date, place, first agenda items); `/plazos` lists them all, plus the
 relative ones ("10 días hábiles"), which are shown without a computed end date because they
 usually count from an official publication elsewhere. Appeal deadlines are left out.
+
+## Feeds by topic (`/feeds`)
+
+`src/feeds.ts` builds one item list from board notices, BOP notices and minor contracts, and filters it
+by topic: `todo`, `tablon`, `bop`, `plazos` (open deadlines), `pleno`, `empleo`, `subvenciones`,
+`urbanismo`, `normas`, `actividades`, `contratos`. Themed topics match category, procedure and title, and
+leave contracts to their own topic. Each topic has the 100 most recent items as:
+
+- `/feeds/<topic>.xml`: RSS 2.0 (summary, key facts, agenda and links in the description);
+- `/feeds/<topic>.json`: JSON Feed 1.1. For bots, every item has `_transparencia` with `fuente`, `categoria`,
+  `procedimiento`, `datos`, `puntos`, `expedientes`, `resoluciones`, `plazosAbiertos` (ISO dates),
+  `documentoOficial`, `copia` and, for contracts, `contrato` (adjudicatario, importe). CORS is open.
+
+`/feed.xml` and `/atom.xml` are the `todo` topic. Notices without an extracted title get the
+procedure name plus the start of the summary (`descriptiveTitle`).
+
+## Preview images (`/og/<page>.png`)
+
+Every page has its own 1200×630 `og:image` (`src/og.ts`): source and date, category, title and one
+key fact, in the site fonts (subset TTFs in `assets/fonts/`). Satori lays it out, resvg-wasm renders
+the PNG. `wrangler.toml` replaces two `process.env` reads in Satori at build time (`[define]`) instead of
+enabling `nodejs_compat`, which would make pdf.js take its Node code path. Bump `OG_VERSION` after a
+design change to redraw every image.

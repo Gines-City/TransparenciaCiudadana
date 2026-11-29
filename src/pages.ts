@@ -18,8 +18,10 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "publicaciones" | "procedimientos" | "presupuesto" | "fiestas" | "cifras";
+  active?: "publicaciones" | "procedimientos" | "presupuesto" | "fiestas" | "cifras" | "feeds";
   body: string;
+  // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
+  ogImage?: string;
   ogType?: "website" | "article";
   publishedIso?: string | null;
   scripts?: string[];
@@ -28,7 +30,7 @@ type LayoutOptions = {
 export function layout(options: LayoutOptions): string {
   const { title, description, canonical, origin, active, body } = options;
   const fullTitle = title === SITE_NAME ? `${SITE_NAME} · ${TOWN}` : `${title} · ${SITE_NAME}`;
-  const image = `${origin}/og-default.png`;
+  const image = `${origin}/og/${options.ogImage ?? (active && active !== "publicaciones" ? active : "home")}.png`;
   const nav = [
     ["publicaciones", "/", "Publicaciones"],
     ["procedimientos", "/procedimientos", "Procedimientos"],
@@ -55,6 +57,10 @@ export function layout(options: LayoutOptions): string {
     <meta property="og:type" content="${options.ogType ?? "website"}" />
     <meta property="og:url" content="${esc(canonical)}" />
     <meta property="og:image" content="${image}" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${esc(fullTitle)}" />
+    <meta property="og:locale" content="es_ES" />
     <meta property="og:site_name" content="${SITE_NAME}" />
     ${options.publishedIso ? `<meta property="article:published_time" content="${options.publishedIso}" />` : ""}
     <meta name="twitter:card" content="summary_large_image" />
@@ -63,6 +69,7 @@ export function layout(options: LayoutOptions): string {
     <meta name="twitter:image" content="${image}" />
     <link rel="alternate" type="application/rss+xml" title="${SITE_NAME} (RSS)" href="${origin}/feed.xml" />
     <link rel="alternate" type="application/atom+xml" title="${SITE_NAME} (Atom)" href="${origin}/atom.xml" />
+    <link rel="alternate" type="application/feed+json" title="${SITE_NAME} (JSON Feed)" href="${origin}/feeds/todo.json" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
@@ -90,7 +97,7 @@ ${body}
           <p class="muted">Sitio independiente: no es una web oficial del Ayuntamiento de ${TOWN}. Los resúmenes se generan con ayuda de IA y pueden contener errores; el documento original es siempre la referencia.</p>
         </div>
         <ul class="footer-links">
-          <li><a href="/feed.xml">RSS</a> · <a href="/atom.xml">Atom</a></li>
+          <li><a href="/feeds">Canales RSS por tema</a></li>
           <li><a href="/api/entries">Datos del tablón (JSON)</a></li>
           <li><a href="/api/bop">Datos del BOP (JSON)</a></li>
           <li><a href="https://ayuntamientodegines.sedelectronica.es/board/" rel="noopener noreferrer">Tablón oficial</a></li>
@@ -138,6 +145,17 @@ const MAX_REF_SPREAD = 4;
 
 export function entryTitle(entry: BoardEntry): string {
   return entry.titulo || entry.procedimiento || "Publicación";
+}
+
+// A title that says what the notice is about, for feeds and previews: when the document
+// gave no title, the procedure name ("Fiestas") plus the start of the summary.
+export function descriptiveTitle(entry: BoardEntry, max = 110): string {
+  if (entry.titulo || !hasSummary(entry)) return entryTitle(entry);
+  const lead = entry.resumen.replace(/^(?:El|La)\s+(?:Ayuntamiento|Alcald[ií]a)(?:\s+de\s+Gines)?\s+/i, "");
+  const text = `${entryTitle(entry)}: ${lead.charAt(0).toLowerCase()}${lead.slice(1)}`;
+  if (text.length <= max) return text.replace(/\.$/, "");
+  const cut = text.slice(0, max);
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,.;:]+$/, "")}…`;
 }
 
 export function hasSummary(entry: BoardEntry): boolean {
@@ -409,6 +427,7 @@ export function renderDeadlinesPage(origin: string, entries: BoardEntry[]): stri
     canonical: `${origin}/plazos`,
     origin,
     active: "publicaciones",
+    ogImage: "plazos",
     body
   });
 }
@@ -494,6 +513,7 @@ export function renderEntryPage(
     title,
     description: hasSummary(entry) ? entry.resumen : `${entry.categoria} · ${entry.fechaPublicacion}`,
     canonical: `${origin}/p/${encodeURIComponent(entry.id)}`,
+    ogImage: `p/${encodeURIComponent(entry.id)}`,
     origin,
     active: "publicaciones",
     ogType: "article",
@@ -527,6 +547,7 @@ export function renderBopPage(origin: string, notice: BopNotice | null, procedur
     title: notice.titulo,
     description: `BOP de Sevilla núm. ${notice.boletin}, ${notice.fecha}: ${notice.titulo}`,
     canonical: `${origin}/bop/${notice.cve}`,
+    ogImage: `bop/${notice.cve}`,
     origin,
     active: "publicaciones",
     ogType: "article",
