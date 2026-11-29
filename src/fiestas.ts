@@ -5,6 +5,9 @@
 
 import { type BudgetData, budgetYears, compareBars, eur, pairedColumnsNamed, pct, sum } from "./budget";
 import { esc, fmt, layout, tile } from "./pages";
+import { EVENTS } from "./events";
+
+export { EVENTS };
 
 export type MinorContract = {
   id: string;
@@ -14,27 +17,14 @@ export type MinorContract = {
   adjudicatario: string | null;
   importe: number | null;
   fecha: string | null; // ISO date of award
+  año?: string | null; // award year, or the file number's year when the date is unreadable
+  plantilla?: string;
   url: string;
 };
 
-// Event rules, checked in order against the contract title. The first match wins.
-export const EVENTS: { name: string; pattern: RegExp }[] = [
-  { name: "Carnaval", pattern: /carnaval|chirigota|comparsa|murga|coag\b/i },
-  // "para" is also the everyday preposition: require the accent or the event's full name.
-  { name: "La Pará", pattern: /\bpar[áÁ]\b|\b(?:la|una) para (?:de|en) gines|roc[ií]o|romer[ií]a/i },
-  { name: "Feria", pattern: /\bferia\b|caseta municipal|alumbrado de feria/i },
-  { name: "Navidad y Reyes", pattern: /navidad|navide|reyes magos|cabalgata|bel[eé]n|nochevieja|campanadas|mercado medieval|zambomba/i },
-  { name: "Semana Santa", pattern: /semana santa|cofrad|saeta/i },
-  { name: "Cruces de Mayo", pattern: /cruz(?:es)? de mayo/i },
-  { name: "Santa Rosalía", pattern: /fiestas? (?:de |en honor a )?santa rosal[ií]a|patronal/i },
-  { name: "Verano", pattern: /verano|noches? de|cine de|festival|piscina.*(?:fiesta|concierto)/i },
-  { name: "Halloween", pattern: /halloween/i },
-  { name: "Otras fiestas", pattern: /fiesta|festej|verbena|concierto|actuaci[oó]n|espect[aá]culo|orquesta|charanga|banda de m[uú]sica|sonido e iluminaci|escenario|carpa|fuegos artificiales|pirotecn/i }
-];
-
 export function eventOf(contract: MinorContract): string | null {
   for (const rule of EVENTS) if (rule.pattern.test(contract.titulo)) return rule.name;
-  if (contract.unidad && /festej|fiesta/i.test(contract.unidad)) return "Otras fiestas";
+  if (contract.unidad && /festej|fiesta/i.test(contract.unidad)) return "Otros espectáculos y celebraciones";
   return null;
 }
 
@@ -102,7 +92,7 @@ export function renderFiestasPage(origin: string, data: BudgetData, contracts: M
         <ul class="method">
           <li>El total es el programa <em>338 Fiestas populares y festejos</em> de las cuentas que el Ayuntamiento remite al Ministerio de Hacienda (gasto comprometido, obligaciones reconocidas). Ver <a href="/presupuesto">Presupuesto</a>.</li>
           <li>No incluye el personal municipal, la Policía Local ni la limpieza durante los festejos, que se contabilizan en sus propios programas, así que el coste real es mayor.</li>
-          <li>El Ministerio no desglosa por fiesta. El detalle por evento sale de los contratos menores que el Ayuntamiento publica en su sede electrónica, clasificados por el título de cada contrato; los contratos grandes (licitaciones) y las subvenciones no aparecen ahí, así que la suma por evento es menor que el total.</li>
+          <li>El Ministerio no desglosa por fiesta. El detalle por evento sale de los contratos menores que el Ayuntamiento publica en su sede electrónica, clasificados por el título de cada contrato. Los contratos grandes (licitaciones, en la Plataforma de Contratación del Sector Público) y las subvenciones a entidades no están ahí.</li>
         </ul>
       </section>`;
 
@@ -116,67 +106,103 @@ export function renderFiestasPage(origin: string, data: BudgetData, contracts: M
   });
 }
 
+function yearOf(c: MinorContract): string | null {
+  return c.año ?? c.fecha?.slice(0, 4) ?? null;
+}
+
 function renderEvents(contracts: MinorContract[]): string {
-  const festive = contracts
+  const dated = contracts.filter((c) => yearOf(c));
+  const festive = dated
     .map((c) => ({ ...c, evento: eventOf(c) }))
-    .filter((c): c is MinorContract & { evento: string } => Boolean(c.evento) && c.importe !== null && Boolean(c.fecha));
+    .filter((c): c is MinorContract & { evento: string } => Boolean(c.evento));
   if (!festive.length) {
     return `<section class="panel" aria-labelledby="f-events"><h2 id="f-events">Fiesta a fiesta</h2><p class="empty">Estamos incorporando los contratos menores que publica el Ayuntamiento para desglosar el gasto por fiesta.</p></section>`;
   }
 
-  const years = [...new Set(festive.map((c) => c.fecha!.slice(0, 4)))].sort();
+  const allYears = [...new Set(dated.map((c) => yearOf(c)!))].sort();
+  const first = Number(allYears[0]);
+  const last = Number(allYears[allYears.length - 1]);
+  const years = Array.from({ length: last - first + 1 }, (_, i) => String(first + i));
   const names = EVENTS.map((e) => e.name).filter((name) => festive.some((c) => c.evento === name));
-  const total = (name: string | null, year: string | null) =>
-    sum(festive.filter((c) => (!name || c.evento === name) && (!year || c.fecha!.startsWith(year))).map((c) => c.importe!));
+  const pick = (name: string | null, year: string | null) =>
+    festive.filter((c) => (!name || c.evento === name) && (!year || yearOf(c) === year));
+  const cellFor = (list: MinorContract[]) => {
+    if (!list.length) return "—";
+    const known = list.filter((c) => c.importe !== null);
+    const amount = known.length ? `<br /><span class="muted">${eur(sum(known.map((c) => c.importe!)))}${known.length < list.length ? "*" : ""}</span>` : "";
+    return `${fmt(list.length)}${amount}`;
+  };
+
+  // How complete the council's publication is, year by year.
+  const publication = years.map((yy) => {
+    const all = dated.filter((c) => yearOf(c) === yy);
+    return { year: yy, total: all.length, withAmount: all.filter((c) => c.importe !== null).length };
+  });
+  const noAmountYears = publication.filter((p) => p.total > 0 && p.withAmount === 0).map((p) => p.year);
+  // The first year is partial (publication started part-way through it).
+  const emptyYears = publication.slice(1).filter((p) => p.total < 20).map((p) => p.year);
 
   const head = `<tr><th scope="col">Fiesta</th>${years.map((yy) => `<th scope="col">${yy}</th>`).join("")}</tr>`;
-  const rows = names
-    .map((name) => `<tr><th scope="row">${esc(name)}</th>${years.map((yy) => `<td>${cell(total(name, yy))}</td>`).join("")}</tr>`)
-    .join("");
-  const foot = `<tr><th scope="row">Total en contratos menores</th>${years.map((yy) => `<td>${cell(total(null, yy))}</td>`).join("")}</tr>`;
+  const rows = names.map((name) => `<tr><th scope="row">${esc(name)}</th>${years.map((yy) => `<td>${cellFor(pick(name, yy))}</td>`).join("")}</tr>`).join("");
+  const foot = `<tr><th scope="row">Total fiestas</th>${years.map((yy) => `<td>${cellFor(pick(null, yy))}</td>`).join("")}</tr>`;
+  const pubRow = `<tr><th scope="row">Contratos menores publicados (todos)</th>${publication
+    .map((p) => `<td>${p.total ? `${fmt(p.total)}<br /><span class="muted">${p.withAmount ? `${fmt(p.withAmount)} con importe` : "sin importe"}</span>` : "—"}</td>`)
+    .join("")}</tr>`;
 
-  const lastYear = years[years.length - 1];
   const details = names
     .map((name, i) => {
-      const list = festive
-        .filter((c) => c.evento === name)
-        .sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""));
+      const list = festive.filter((c) => c.evento === name).sort((a, b) => (yearOf(b) ?? "").localeCompare(yearOf(a) ?? "") || (b.fecha ?? "").localeCompare(a.fecha ?? ""));
       const suppliers = topSuppliers(list);
       return `<details class="event"${i === 0 ? " open" : ""}>
-        <summary><strong>${esc(name)}</strong> <span class="muted">${fmt(list.length)} contratos · ${eur(sum(list.map((c) => c.importe!)))} desde ${esc(years[0])}</span></summary>
-        ${suppliers ? `<p class="note">Principales adjudicatarios: ${suppliers}</p>` : ""}
+        <summary><strong>${esc(name)}</strong> <span class="muted">${fmt(list.length)} contratos desde ${esc(yearOf(list[list.length - 1]) ?? "")}</span></summary>
+        ${suppliers ? `<p class="note">Adjudicatarios con más contratos: ${suppliers}</p>` : ""}
         <div class="table-scroll"><table class="budget-table contracts">
           <thead><tr><th scope="col">Fecha</th><th scope="col">Contrato</th><th scope="col">Adjudicatario</th><th scope="col">Importe</th></tr></thead>
           <tbody>${list
-            .slice(0, 60)
+            .slice(0, 80)
             .map(
-              (c) => `<tr><td>${esc(formatDate(c.fecha!))}</td><th scope="row"><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.titulo)}</a></th><td>${esc(c.adjudicatario ?? "—")}</td><td>${eur(c.importe!)}</td></tr>`
+              (c) => `<tr><td>${esc(c.fecha ? formatDate(c.fecha) : (yearOf(c) ?? ""))}</td><th scope="row"><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.titulo)}</a></th><td>${esc(c.adjudicatario ?? "—")}</td><td>${c.importe !== null ? eur(c.importe) : '<span class="muted">no publicado</span>'}</td></tr>`
             )
             .join("")}</tbody>
         </table></div>
-        ${list.length > 60 ? `<p class="note">Se muestran los 60 más recientes de ${fmt(list.length)}.</p>` : ""}
+        ${list.length > 80 ? `<p class="note">Se muestran los 80 más recientes de ${fmt(list.length)}.</p>` : ""}
       </details>`;
     })
     .join("");
 
   return `<section class="panel" aria-labelledby="f-events">
         <h2 id="f-events">Fiesta a fiesta</h2>
-        <p>Contratos menores de cada fiesta por año de adjudicación, según los anuncios de adjudicación que el Ayuntamiento publica en su sede electrónica. Cada contrato enlaza a su anuncio oficial.</p>
-        <div class="table-scroll"><table class="budget-table">
-          <thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot>
+        <p>Contratos menores de cada fiesta por año de adjudicación, según los anuncios que el Ayuntamiento publica en su sede electrónica (sección de transparencia 6.3.1). Cada contrato enlaza a su anuncio oficial.</p>
+        ${
+          noAmountYears.length
+            ? `<div class="finding"><strong>Los anuncios de ${listYears(noAmountYears)} no dicen cuánto cuesta cada contrato.</strong> Recogen el objeto, la duración, la fecha y el adjudicatario, pero no el importe, que el artículo 63.4 de la Ley de Contratos del Sector Público (Ley 9/2017) obliga a publicar junto a los demás datos. Por eso, para esos años solo se puede contar cuántos contratos tuvo cada fiesta y quién los hizo.${
+              emptyYears.length ? ` Además, en esa sección apenas hay anuncios de ${listYears(emptyYears)}.` : ""
+            }</div>`
+            : ""
+        }
+        <div class="table-scroll"><table class="budget-table events-table">
+          <thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}${pubRow}</tfoot>
         </table></div>
-        <p class="note">Clasificación automática por el título del contrato. Los importes son los publicados en cada anuncio. ${esc(lastYear)} puede estar incompleto.</p>
+        <p class="note">Cada celda: número de contratos y, debajo, la suma de los importes publicados (* si falta el de alguno). Clasificación automática por el título del contrato.</p>
         ${details}
       </section>`;
 }
 
+function listYears(years: string[]): string {
+  // "2021, 2022 y 2023" or a range when consecutive
+  const nums = years.map(Number);
+  const consecutive = nums.every((n, i) => i === 0 || n === nums[i - 1] + 1);
+  if (consecutive && nums.length > 2) return `${nums[0]} a ${nums[nums.length - 1]}`;
+  return years.length > 1 ? `${years.slice(0, -1).join(", ")} y ${years[years.length - 1]}` : years[0];
+}
+
 function topSuppliers(list: MinorContract[]): string {
-  const totals = new Map<string, number>();
-  for (const c of list) if (c.adjudicatario) totals.set(c.adjudicatario, (totals.get(c.adjudicatario) ?? 0) + (c.importe ?? 0));
-  return [...totals]
+  const counts = new Map<string, number>();
+  for (const c of list) if (c.adjudicatario) counts.set(c.adjudicatario, (counts.get(c.adjudicatario) ?? 0) + 1);
+  return [...counts]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
-    .map(([name, amount]) => `${esc(name)} (${eur(amount)})`)
+    .map(([name]) => `${esc(name)} (${fmt(counts.get(name) ?? 0)})`)
     .join(", ");
 }
 

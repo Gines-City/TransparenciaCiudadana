@@ -15,7 +15,7 @@ for line in open(texts_path):
 
 LABELS = [
     ("expediente", r"REFERENCIA\s*/?\s*N[ÚU]MERO\s+DE(?:\s+EXPEDIENTE)?"),
-    ("titulo", r"T[ÍI]TULO\s+DEL\s+PROCEDIMIEN?TO"),
+    ("titulo", r"T[ÍI]TULO\s+DEL\s+PROCEDIMIEN?T?O"),
     ("tipo", r"TIPO\s+DE\s+PROCEDIMIENTO"),
     ("unidad", r"UNIDAD\s+PROMOTORA"),
     ("ofertas", r"OFERTAS\s+PEDIDAS\s*/\s*RECIBIDAS"),
@@ -78,6 +78,52 @@ def clean(value, limit=300):
     return value[:limit] or None
 
 
+# Newer template (2020 onwards): "ANUNCIO DE ADJUDICACIÓN DE CONTRATO MENOR." It has no amount.
+NEW_LABELS = [
+    ("expediente", r"N[ºo°]\s*de\s+expediente:"),
+    ("titulo", r"OBJETO\s+DEL\s+CONTRATO:"),
+    ("tramitacion", r"TIPO\s+DE\s+TRAMITACI[ÓO]N:"),
+    ("tipoContrato", r"TIPO\s+DE\s+CONTRATO:"),
+    ("duracion", r"PLAZO\s+DE\s+EJECUCI[ÓO]N:"),
+    ("cpv", r"C[óo]digo\s+CPV:"),
+    ("fecha", r"FECHA\s+DE\s+ADJUDICACI[ÓO]N:"),
+    ("organo", r"[ÓO]RGANO\s+DE\s+CONTRATACI[ÓO]N:"),
+    ("adjudicatario", r"Datos\s+de\s+Adjudicatario/?a?:\s*(?:Nombre\s+y\s+Apellidos|Raz[óo]n\s+Social):"),
+    ("cif", r"CIF:"),
+    ("representante", r"Datos\s+de\s+representante:"),
+]
+
+
+def fields_new(text):
+    text = NOISE.sub(" ", text)
+    text = re.sub(r"Calle Conde de Ofalia.*", " ", text)
+    flat = re.sub(r"\s+", " ", text)
+    spans = sorted((m.start(), m.end(), key) for key, pattern in NEW_LABELS for m in [re.search(pattern, flat, re.I)] if m)
+    out = {}
+    for i, (start, end, key) in enumerate(spans):
+        stop = spans[i + 1][0] if i + 1 < len(spans) else len(flat)
+        out[key] = flat[end:stop].strip(" :.-")
+    return out
+
+
+# Resolutions: "Visto el expediente nº 4071/2021 de contrato menor "X" ... a favor de la entidad Y con CIF ...
+# totalizándose el precio de adjudicación del contrato en 150 €"
+def fields_resolution(text):
+    flat = re.sub(r"\s+", " ", text)
+    out = {}
+    m = re.search(r"expediente\s*n[ºo°]\s*([\d\s]+/\s*\d{4})", flat, re.I)
+    if m: out["expediente"] = m.group(1).replace(" ", "")
+    m = re.search(r"contrato menor\s*[\"“]([^\"”]{5,250})[\"”]", flat, re.I)
+    if m: out["titulo"] = m.group(1)
+    m = re.search(r"a favor de (?:la entidad |D\.?ª? |Dña\.? |D\. )?(.{3,120}?)(?:,)? con (?:CIF|NIF|DNI)", flat, re.I)
+    if m: out["adjudicatario"] = m.group(1)
+    m = re.search(r"precio de adjudicaci[óo]n del contrato en\s*([\d.,]+)\s*€", flat, re.I) or re.search(r"por un precio de\s*([\d.,]+)\s*€", flat, re.I)
+    if m: out["importe"] = m.group(1) + " €"
+    m = re.search(r"Fecha Firma:\s*(\d{2}/\d{2}/\d{4})", flat)
+    if m: out["fecha"] = m.group(1)
+    return out
+
+
 urls = json.load(open(list_path))
 contracts, unparsed = [], []
 for url in urls:
@@ -86,7 +132,13 @@ for url in urls:
     if not r or not r.get("text"):
         unparsed.append(uid)
         continue
-    f = fields(r["text"])
+    text = r["text"]
+    if text.lstrip().startswith("ANUNCIO DE ADJUDICACI"):
+        f, template = fields_new(text), "2020"
+    elif re.search(r"Visto el expediente", text[:400], re.I) or text.lstrip().startswith("RESOLUCI"):
+        f, template = fields_resolution(text), "resolucion"
+    else:
+        f, template = fields(text), "2018"
     if not f.get("titulo"):
         unparsed.append(uid)
         continue
@@ -98,11 +150,18 @@ for url in urls:
         "adjudicatario": clean(f.get("adjudicatario"), 160),
         "importe": amount(f.get("importe")),
         "fecha": date(f.get("fecha")),
+        # year from the award date, else from the file number ("4071/2021")
+        "año": (date(f.get("fecha")) or "")[:4] or ((re.search(r"/\s*(20\d{2})", f.get("expediente") or "") or [None, None])[1]),
         "ofertas": clean(f.get("ofertas"), 20),
+        "tipoContrato": clean(f.get("tipoContrato"), 40),
+        "cpv": clean(f.get("cpv"), 20),
+        "duracion": clean(f.get("duracion"), 80),
+        "organo": clean(f.get("organo"), 80),
+        "plantilla": template,
         "ocr": bool(r.get("ocr")),
         "url": BASE + uid,
     })
 contracts.sort(key=lambda c: (c["fecha"] or "", c["expediente"] or ""), reverse=True)
 json.dump(contracts, open(out_path, "w"), ensure_ascii=False, indent=0)
 ok = sum(1 for c in contracts if c["importe"] is not None and c["fecha"])
-print(f"documents {len(urls)}, parsed {len(contracts)} (amount+date {ok}), unparsed {len(unparsed)}")
+print(f"documents {len(urls)}, parsed {len(contracts)} (amount+date {ok}), unparsed {len(unparsed)}: {unparsed[:5]}")

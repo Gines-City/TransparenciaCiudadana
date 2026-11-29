@@ -992,3 +992,23 @@ details.event summary {
   font-size: 0.9rem;
   color: var(--muted);
 }
+
+.finding {
+  border-left: 4px solid var(--highlight);
+  background: #fff8e6;
+  padding: 12px 16px;
+  border-radius: var(--radius-small);
+}
+
+.events-table {
+  font-size: 0.85rem;
+}
+
+.events-table th,
+.events-table td {
+  padding: 6px 6px;
+}
+
+.events-table th[scope="row"] {
+  min-width: 120px;
+}

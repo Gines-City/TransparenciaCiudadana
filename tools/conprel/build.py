@@ -45,6 +45,7 @@ def rnd(x):
 data = {"fuente": "Ministerio de Hacienda, CONPREL (presupuestos y liquidaciones de las entidades locales)",
         "generado": date.today().isoformat(), "entidad": None, "años": {}, "programas": {}, "comparacion": None}
 programas = {}
+economic_names = {}
 
 for path in sorted(glob.glob(os.path.join(src, "*.json"))):
     d = json.load(open(path))
@@ -102,6 +103,16 @@ for path in sorted(glob.glob(os.path.join(src, "*.json"))):
         if len(r["prog"]) == 2:
             pol_cap[r["prog"]][r["cap"]] += r["importe"]
     section["politicasCapitulos"] = {k: {c: rnd(v) for c, v in caps.items()} for k, caps in pol_cap.items()}
+    # Detail for the explanations: income concepts (3 digits) and spending articles (2 digits).
+    def detail(tipo, length, col):
+        return {r["cta"]: rnd(r.get(col, r.get("importe", 0)) or 0) for r in eco if r["tipo"] == tipo and len(r["cta"]) == length}
+    amount_col = "importer" if kind == "Liquidaciones" else "importe"
+    section["ingresosConceptos"] = {k: v for k, v in detail("I", 3, amount_col).items() if v}
+    section["gastosArticulos"] = {k: v for k, v in detail("G", 2, amount_col).items() if v}
+    for code in list(section["ingresosConceptos"]):
+        economic_names.setdefault("I" + code, d["cuentasEconomica"].get("I" + code, ""))
+    for code in list(section["gastosArticulos"]):
+        economic_names.setdefault("G" + code, d["cuentasEconomica"].get("G" + code, ""))
     if kind == "Liquidaciones":
         ss = next((r for r in eco if r["tipo"] == "G" and r["cta"] == "160"), None)
         section["seguridadSocial"] = rnd(ss["importer"]) if ss else None
@@ -145,6 +156,7 @@ for kind, key in (("liquidacion", "liquidaciones"), ("presupuesto", "presupuesto
 data["faltan"] = faltan
 
 data["programas"] = dict(sorted(programas.items()))
+data["cuentasEconomicas"] = {k: sentence(v) for k, v in sorted(economic_names.items()) if v}
 data["capitulosGasto"] = SPEND_CHAPTERS
 data["capitulosIngreso"] = INCOME_CHAPTERS
 os.makedirs(os.path.dirname(out), exist_ok=True)

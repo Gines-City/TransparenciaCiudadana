@@ -26,6 +26,8 @@ type Section = {
 
 type Liquidacion = Section & {
   politicasCapitulos?: Record<string, Amounts>;
+  ingresosConceptos?: Amounts;
+  gastosArticulos?: Amounts;
   seguridadSocial?: number | null;
   gastos: Record<string, { definitivo: number; obligaciones: number; pagos: number }>;
   ingresos: Record<string, { definitivo: number; derechos: number; recaudado: number }>;
@@ -45,6 +47,7 @@ export type BudgetData = {
   programas: Record<string, string>;
   capitulosGasto: Record<string, string>;
   capitulosIngreso: Record<string, string>;
+  cuentasEconomicas?: Record<string, string>;
   comparacion: { definicion: string; municipios: string[] };
   faltan?: { liquidaciones: number[]; presupuestos: number[] };
 };
@@ -52,6 +55,32 @@ export type BudgetData = {
 const SOURCE_URL = "https://serviciostelematicosext.hacienda.gob.es/SGFAL/CONPREL/";
 // The official classification of local spending by programme (Anexo I).
 const CLASSIFICATION_URL = "https://www.boe.es/buscar/act.php?id=BOE-A-2008-19916";
+
+// Plain-language description of each income chapter (economic classification).
+const INCOME_INFO: Record<string, string> = {
+  "1": "Impuestos que pagan directamente los vecinos y empresas del municipio: el IBI (la «contribución» de pisos, casas y locales), el impuesto de vehículos, la plusvalía al vender o heredar un inmueble y el impuesto de actividades económicas.",
+  "2": "Impuestos sobre actividades concretas, sobre todo el ICIO (el que se paga al hacer obras) y la parte de IVA e impuestos especiales que cede el Estado.",
+  "3": "Lo que se paga por usar servicios o espacios públicos: instalaciones deportivas, escuela infantil, licencias urbanísticas, terrazas, ocupación de la vía pública, tasas de las empresas de suministros, y también multas.",
+  "4": "Dinero que llega de otras administraciones para el funcionamiento ordinario: la participación en los tributos del Estado, la de la Junta de Andalucía (PATRICA) y programas de la Diputación y la Junta.",
+  "5": "Rentas del patrimonio municipal: alquileres, concesiones de quioscos y bares, e intereses.",
+  "6": "Venta de terrenos, parcelas sobrantes y otros bienes del Ayuntamiento.",
+  "7": "Subvenciones de otras administraciones para inversiones y obras (planes de la Diputación, la Junta o fondos europeos).",
+  "8": "Devolución de préstamos y anticipos concedidos (por ejemplo, al personal).",
+  "9": "Préstamos que pide el Ayuntamiento a los bancos."
+};
+
+// Plain-language description of each spending chapter (economic classification).
+const SPEND_INFO: Record<string, string> = {
+  "1": "Sueldos y cotizaciones sociales de todo el personal y de los cargos electos.",
+  "2": "El día a día: luz, agua, combustible, material, mantenimiento, limpieza, seguridad, actividades y contratos de servicios con empresas.",
+  "3": "Intereses de los préstamos.",
+  "4": "Dinero que el Ayuntamiento da a otros para gasto corriente: subvenciones a asociaciones, ayudas sociales, aportaciones a mancomunidades y consorcios.",
+  "5": "Reserva para imprevistos.",
+  "6": "Obras y compras duraderas: calles, edificios, parques, equipamiento y vehículos.",
+  "7": "Subvenciones a otros para que hagan inversiones.",
+  "8": "Préstamos y anticipos que concede el Ayuntamiento.",
+  "9": "Devolución del capital de los préstamos."
+};
 
 // Plain-language description of each spending policy (two-digit programme code).
 const POLICY_INFO: Record<string, string> = {
@@ -255,6 +284,7 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
           <tbody>${chapterRows}</tbody>
           <tfoot><tr><th scope="row">Total</th><td>${initialTotal !== null ? eur(initialTotal) : "—"}</td><td>${eur(finalBudget)}</td><td>${eur(spent)}</td><td>${eur(paid)}</td><td class="rate">${meter(finalBudget ? spent / finalBudget : 0)}<span>${pct(finalBudget ? spent / finalBudget : 0)}</span></td></tr></tfoot>
         </table></div>
+        ${economicGuide(data, "G", liq.gastos, liq.gastosArticulos ?? {}, SPEND_INFO, data.capitulosGasto, "¿Qué es cada tipo de gasto?", (c) => c.obligaciones, "Debajo de cada uno, sus partidas más grandes ese año.")}
         ${invByPolicy ? `<h3>Dónde fueron las inversiones de ${year}</h3><ul class="amount-list">${invByPolicy}</ul>` : ""}
       </section>
 
@@ -272,6 +302,7 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
         <h2 id="b-income">De dónde sale el dinero</h2>
         <p>Ingresos reconocidos en ${year} por tipo, en euros por habitante, con la media de los municipios de comparación.</p>
         ${compareBars(`Ingresos por habitante en ${year}`, incomeRows, "Gines", "Media de municipios similares")}
+        ${economicGuide(data, "I", liq.ingresos, liq.ingresosConceptos ?? {}, INCOME_INFO, data.capitulosIngreso, "¿Qué es cada tipo de ingreso?", (c) => c.derechos, "Debajo de cada uno, los conceptos que más ingresaron ese año.")}
         ${remanente ? `<p>Al cerrar ${year}, el <strong>remanente de tesorería para gastos generales</strong> (el ahorro acumulado que el Ayuntamiento puede usar en gastos sin destino fijo) era de <strong>${eur(remanente.importe)}</strong>${liquid ? `, con ${eur(liquid.importe)} en fondos líquidos` : ""}.</p>` : ""}
       </section>
 
@@ -327,6 +358,42 @@ function policyGuide(data: BudgetData, liq: Liquidacion, codes: string[]): strin
   return `<details class="policy-guide" open>
     <summary>¿Qué incluye cada política?</summary>
     <p class="note">Las políticas y sus programas son los de la <a href="${CLASSIFICATION_URL}" rel="noopener noreferrer">clasificación por programas oficial</a> (Orden EHA/3565/2008, anexo I), igual para todos los ayuntamientos. Debajo de cada una, los programas en los que gastó el Ayuntamiento ese año.</p>
+    <dl class="policy-list">${items}</dl>
+  </details>`;
+}
+
+// What each economic chapter covers: our description, then its largest official
+// sub-headings that year (income concepts, 3 digits; spending articles, 2 digits).
+function economicGuide<T>(
+  data: BudgetData,
+  kind: "I" | "G",
+  chapters: Record<string, T>,
+  detail: Amounts,
+  info: Record<string, string>,
+  names: Record<string, string>,
+  title: string,
+  amountOf: (c: T) => number,
+  detailNote: string
+): string {
+  const items = Object.entries(chapters)
+    .filter(([, c]) => amountOf(c) > 0)
+    .sort((a, b) => amountOf(b[1]) - amountOf(a[1]))
+    .map(([code]) => {
+      const parts = Object.entries(detail)
+        .filter(([sub, amount]) => sub.startsWith(code) && amount > 0)
+        .sort((a, b) => b[1] - a[1]);
+      const sub = parts.length
+        ? `<span class="policy-groups">${parts
+            .slice(0, 5)
+            .map(([sub, amount]) => `${esc(cleanName(data.cuentasEconomicas?.[kind + sub] ?? sub))} <span class="ref">${sub} · ${eur(amount)}</span>`)
+            .join("; ")}${parts.length > 5 ? `; y ${parts.length - 5} más` : ""}</span>`
+        : "";
+      return `<div><dt>${esc(names[code] ?? code)} <span class="ref">capítulo ${code}</span></dt><dd>${esc(info[code] ?? "")}${sub ? `<br />${sub}` : ""}</dd></div>`;
+    })
+    .join("");
+  return `<details class="policy-guide" open>
+    <summary>${esc(title)}</summary>
+    <p class="note">Los capítulos y sus conceptos son los de la <a href="${CLASSIFICATION_URL}" rel="noopener noreferrer">clasificación económica oficial</a> (Orden EHA/3565/2008, anexos III y IV). ${esc(detailNote)}</p>
     <dl class="policy-list">${items}</dl>
   </details>`;
 }
