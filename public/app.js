@@ -213,7 +213,18 @@ function renderEntries() {
       actions.append(copy);
     }
 
-    card.append(header, meta, resumen, actions);
+    card.append(header, meta, resumen);
+
+    // Agendas are listed in full on the entry's page; the card only says how many items.
+    const puntos = entry.detalles?.puntos?.length ?? 0;
+    if (puntos > 0) {
+      const count = document.createElement("p");
+      count.className = "agenda-count";
+      const agenda = /convocatoria|sesi[oó]n|pleno|junta/i.test(entry.procedimiento || "");
+      count.textContent = `${puntos} ${puntos === 1 ? "asunto" : "asuntos"}${agenda ? " en el orden del día" : ""} · ver en la ficha`;
+      card.append(count);
+    }
+    card.append(actions);
     cardsEl.appendChild(card);
   });
 

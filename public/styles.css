@@ -343,3 +343,82 @@ main {
     margin-top: 8px;
   }
 }
+
+/* Key information extracted from the document */
+.details {
+  display: grid;
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.key-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.key-facts div {
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid #dfe8e2;
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+
+.key-facts dt {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent-strong);
+}
+
+.key-facts dd {
+  margin: 2px 0 0;
+  line-height: 1.4;
+}
+
+.details-title {
+  font-family: "Fraunces", serif;
+  font-size: 1.3rem;
+  margin: 8px 0 0;
+}
+
+.agenda-section {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent-strong);
+  margin: 6px 0 -6px;
+}
+
+.agenda,
+.related-list {
+  margin: 0;
+  padding-left: 1.6em;
+  display: grid;
+  gap: 8px;
+  line-height: 1.45;
+}
+
+.agenda .expediente,
+.related-list .expediente {
+  display: inline-block;
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.agenda .related {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.details a {
+  color: var(--accent-strong);
+}
+
+.card .agenda-count {
+  font-size: 0.9rem;
+  color: var(--accent-strong);
+}

@@ -11,9 +11,20 @@ type BoardEntry = {
   pdfUrl?: string;
   creadoEn: string;
   intentos?: number;
+  // Key facts and the numbered list of items (agenda, agreements) extracted from the document.
+  detalles?: Detalles;
+  // Case-file numbers ("938/2026") found in the document text, used to link related notices.
+  expedientes?: string[];
   // Private archive copy in R2 (never exposed through the public API).
   archivo?: ArchiveRecord;
 };
+
+type Detalles = {
+  datos: { etiqueta: string; valor: string }[];
+  puntos: Punto[];
+};
+
+type Punto = { numero: number; apartado?: string; texto: string; expediente?: string };
 
 type ArchiveRecord =
   | { estado: "guardado"; clave: string; bytes: number; sha256: string; guardadoEn: string }
@@ -31,12 +42,15 @@ const BOARD_URL = "https://ayuntamientodegines.sedelectronica.es/board/";
 const MAX_ENTRIES = 200;
 const MAX_NEW_PER_RUN = 10;
 const PDF_TEXT_LIMIT = 20000;
-const PDF_PAGE_LIMIT = 6;
+const PDF_PAGE_LIMIT = 8;
 // @cf/meta/llama-3-8b-instruct was retired on 2026-05-30 (HTTP 410), which made every summary fail.
 const SUMMARY_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 // Entries whose summary failed are retried a few per run, so the backlog clears
 // without blowing the Workers AI free daily allocation (10k neurons).
 const RETRY_PER_RUN = 15;
+// Entries summarised before key-information extraction existed are redone from their
+// archived copy, a few per daily run (each costs ~300 neurons).
+const REDO_PER_RUN = 12;
 const SUMMARY_FAILED = "Resumen no disponible por un error al procesar el documento.";
 const SUMMARY_NO_TEXT = "Resumen no disponible: no se pudo leer el texto del documento.";
 // After this many failed attempts an entry stops being retried.
@@ -60,7 +74,7 @@ export default {
       const id = decodeURIComponent(url.pathname.slice(3));
       const entries = await loadEntries(env);
       const entry = entries.find((item) => item.id === id) ?? null;
-      const html = renderSharePage(entry, url);
+      const html = renderSharePage(entry, url, entries);
       const response = new Response(html, {
         status: entry ? 200 : 404,
         headers: {
@@ -82,6 +96,23 @@ export default {
       }
       const status = await runMonitor(env);
       return withSecurityHeaders(jsonResponse(status), "no-store");
+    }
+
+    // POST /admin/reprocess/<id>: redo one entry's summary from its archived copy.
+    if (url.pathname.startsWith("/admin/reprocess/")) {
+      if (request.method !== "POST") {
+        return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      }
+      if (!(await isAuthorized(request, env))) {
+        return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      }
+      const id = url.pathname.slice("/admin/reprocess/".length);
+      const entries = await loadEntries(env);
+      const entry = entries.find((item) => item.id === id);
+      if (!entry) return withSecurityHeaders(new Response("Not found", { status: 404 }), "no-store");
+      const error = await reprocessFromArchive(env, entry, true);
+      if (!error) await saveEntries(env, entries);
+      return withSecurityHeaders(jsonResponse({ error, entry: toPublicEntry(entry, url.origin) }), "no-store");
     }
 
     if (url.pathname.startsWith("/archivo/")) {
@@ -141,7 +172,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
   let budget = DOCUMENTS_PER_RUN;
   let existing: BoardEntry[] = [];
   const enriched: BoardEntry[] = [];
-  const stats = { newEntries: 0, retried: 0, failures: 0, fromPdf: 0, archived: 0, archiveMissing: 0 };
+  const stats = { newEntries: 0, retried: 0, redone: 0, failures: 0, fromPdf: 0, archived: 0, archiveMissing: 0 };
   let lastError: string | null = null;
   let changed = false;
   const touched = new Set<string>();
@@ -182,6 +213,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
       }
       if (result.fromPdf) stats.fromPdf += 1;
       entry.resumen = result.resumen;
+      applyResult(entry, result);
       if (result.pdfUrl) entry.pdfUrl = result.pdfUrl;
       if (result.failure === "scan") entry.intentos = MAX_ATTEMPTS;
       else if (result.error && result.failure !== "ai") entry.intentos = 1;
@@ -215,6 +247,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
       delete entry.intentos;
       if (result.fromPdf) stats.fromPdf += 1;
       entry.resumen = result.resumen;
+      applyResult(entry, result);
       if (result.pdfUrl) entry.pdfUrl = result.pdfUrl;
       stats.retried += 1;
     }
@@ -225,12 +258,33 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
       .slice(0, Math.max(0, budget));
     for (const entry of toArchive) {
       const result = await processDocument(env, entry, "", false);
+      if (result.expedientes) {
+        entry.expedientes = result.expedientes;
+        changed = true;
+      }
       if (result.archivo) {
         recordArchive(entry, result.archivo);
         changed = true;
       } else if (result.error) {
         stats.failures += 1;
         lastError = result.error;
+      }
+    }
+
+    // Older entries are redone from the archived copy: this needs no portal request,
+    // so it doesn't use the subrequest budget. AI only on the daily run.
+    const toRedo = existing.filter((entry) => !touched.has(entry.id) && entry.archivo?.estado === "guardado");
+    const withAi = options.retrySummaries ? toRedo.filter(needsRedo).slice(0, REDO_PER_RUN) : [];
+    const textOnly = toRedo.filter((entry) => !entry.expedientes && !withAi.includes(entry)).slice(0, REDO_PER_RUN);
+    for (const entry of [...withAi, ...textOnly]) {
+      const error = await reprocessFromArchive(env, entry, withAi.includes(entry));
+      changed = true;
+      if (error) {
+        stats.failures += 1;
+        lastError = error;
+        if (error.startsWith("AI:")) break;
+      } else if (withAi.includes(entry)) {
+        stats.redone += 1;
       }
     }
 
@@ -250,6 +304,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
     ...stats,
     pendingRetries: entries.filter(isRetryable).length,
     pendingArchive: entries.filter((entry) => !entry.archivo).length,
+    pendingRedo: entries.filter(needsRedo).length,
     lastError
   };
   await saveStatus(env, status);
@@ -358,6 +413,8 @@ type ProcessResult = {
   error: string | null;
   fromPdf: boolean;
   failure?: "unavailable" | "scan" | "ai";
+  detalles?: Detalles;
+  expedientes?: string[];
   // Set when the archive state was settled this time (saved, or confirmed withdrawn).
   archivo?: ArchiveRecord;
 };
@@ -403,7 +460,9 @@ async function processDocument(
   }
 
   if (!summarize) {
-    return { resumen: entry.resumen, pdfUrl: details.pdfUrl, error: null, fromPdf: false, archivo };
+    // No AI here, but the case-file numbers are cheap to pick up for cross-links.
+    const expedientes = download.buffer && download.isPdf ? await expedientesFromPdf(download.buffer) : undefined;
+    return { resumen: entry.resumen, pdfUrl: details.pdfUrl, error: null, fromPdf: false, archivo, expedientes };
   }
 
   if (!download.buffer || !download.isPdf) {
@@ -433,8 +492,64 @@ async function processDocument(
       archivo
     };
   }
-  const { resumen, error } = await summarizeText(env, text);
-  return { resumen, pdfUrl: details.pdfUrl, error, fromPdf: true, failure: error ? "ai" : undefined, archivo };
+  const { resumen, detalles, error } = await summarizeText(env, text, entry.procedimiento);
+  return {
+    resumen,
+    detalles,
+    expedientes: findExpedientes(text),
+    pdfUrl: details.pdfUrl,
+    error,
+    fromPdf: true,
+    failure: error ? "ai" : undefined,
+    archivo
+  };
+}
+
+async function expedientesFromPdf(buffer: ArrayBuffer): Promise<string[] | undefined> {
+  try {
+    return findExpedientes(await extractPdfText(buffer));
+  } catch {
+    return undefined;
+  }
+}
+
+// Redo the summary and key information from our archived copy (no portal request).
+async function reprocessFromArchive(env: Env, entry: BoardEntry, useAi: boolean): Promise<string | null> {
+  if (!env.ARCHIVE || entry.archivo?.estado !== "guardado") return "no archived copy";
+  const object = await env.ARCHIVE.get(entry.archivo.clave);
+  if (!object) return `archived copy missing: ${entry.archivo.clave}`;
+  if (!entry.archivo.clave.endsWith(".pdf")) {
+    entry.expedientes = [];
+    return null;
+  }
+  let text = "";
+  try {
+    text = await extractPdfText(await object.arrayBuffer());
+  } catch (error) {
+    return `PDF text: ${error instanceof Error ? error.message : String(error)}`;
+  }
+  entry.expedientes = findExpedientes(text);
+  if (!useAi || !text) return null;
+  const { resumen, detalles, error } = await summarizeText(env, text, entry.procedimiento);
+  if (error) return error;
+  entry.resumen = resumen;
+  if (detalles) entry.detalles = detalles;
+  return null;
+}
+
+// Entries with a real summary from before key-information extraction was added.
+function needsRedo(entry: BoardEntry): boolean {
+  return (
+    !entry.detalles &&
+    entry.archivo?.estado === "guardado" &&
+    entry.resumen !== SUMMARY_FAILED &&
+    entry.resumen !== SUMMARY_NO_TEXT
+  );
+}
+
+function applyResult(entry: BoardEntry, result: ProcessResult): void {
+  if (result.detalles) entry.detalles = result.detalles;
+  if (result.expedientes) entry.expedientes = result.expedientes;
 }
 
 type Download =
@@ -604,6 +719,8 @@ type StatusInfo = {
   archived?: number;
   archiveMissing?: number;
   pendingArchive?: number;
+  redone?: number;
+  pendingRedo?: number;
   lastError: string | null;
 };
 
@@ -739,27 +856,83 @@ async function extractPdfText(buffer: ArrayBuffer): Promise<string> {
     isEvalSupported: false
   } as Parameters<typeof getDocument>[0]).promise;
   const pageCount = Math.min(pdf.numPages, PDF_PAGE_LIMIT);
-  const chunks: string[] = [];
+  const pages: string[] = [];
 
   for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
-    const pageText = content.items
-      .map((item) => {
-        if (typeof (item as { str?: string }).str === "string") {
-          return (item as { str: string }).str;
-        }
-        return "";
-      })
-      .join(" ");
-    chunks.push(pageText);
+    pages.push(pageToText(content.items as { str?: string; transform?: number[] }[]));
   }
 
-  const combined = cleanText(chunks.join(" "));
+  const combined = pages.join("\n\n").trim();
   return combined.length > PDF_TEXT_LIMIT ? combined.slice(0, PDF_TEXT_LIMIT) : combined;
 }
 
-async function summarizeText(env: Env, text: string): Promise<{ resumen: string; error: string | null }> {
+// Rebuild reading order from text positions: the order of runs inside a PDF often
+// differs from the visual order (justified lines, page breaks), which scrambles lists.
+// Rotated runs (the vertical validation stamp in the margin) are dropped unless a page
+// has nothing else.
+function pageToText(items: { str?: string; transform?: number[] }[]): string {
+  const runs = items
+    .filter((item) => typeof item.str === "string" && item.str.trim() && Array.isArray(item.transform))
+    .map((item) => {
+      const [a, b, c, d, x, y] = item.transform!;
+      return { text: item.str!, x, y, height: Math.abs(d) || Math.abs(a) || 10, upright: Math.abs(b) < 1e-3 && Math.abs(c) < 1e-3 };
+    });
+  const upright = runs.filter((run) => run.upright);
+  if (upright.length === 0) return cleanText(runs.map((run) => run.text).join(" "));
+
+  upright.sort((p, q) => q.y - p.y || p.x - q.x);
+  const lines: { y: number; runs: typeof upright }[] = [];
+  for (const run of upright) {
+    const line = lines[lines.length - 1];
+    if (line && Math.abs(line.y - run.y) <= Math.max(2, run.height * 0.4)) line.runs.push(run);
+    else lines.push({ y: run.y, runs: [run] });
+  }
+  return lines
+    .map((line) => cleanText(line.runs.sort((p, q) => p.x - q.x).map((run) => run.text).join(" ")))
+    .filter(Boolean)
+    .join("\n");
+}
+
+const EXTRACTION_PROMPT = `Extraes la información clave de documentos del Ayuntamiento de Gines para que cualquier vecino los entienda. Responde solo con JSON.
+- "resumen": 1 o 2 frases en español claro: qué es y qué supone para el vecino. No repitas los datos ni los puntos.
+- "datos": hechos concretos que aparezcan en el texto y sean útiles para el vecino: fecha y hora, lugar, plazo para presentar solicitudes o alegaciones, importes, requisitos, a quién va dirigido. Cada etiqueta es texto normal en español, corto, con espacios y mayúscula inicial, y dice qué es el dato ("Fecha y hora", "Lugar", "Plazo de solicitudes", "Premios"); no repitas etiquetas. Pon fecha y hora juntas en un mismo dato. Si hay primera y segunda convocatoria, usa las etiquetas "Primera convocatoria" y "Segunda convocatoria". Como máximo 6. No incluyas la fecha del propio documento, resolución o informe, ni plazos legales internos, teléfonos, direcciones del Ayuntamiento, códigos de validación, hashes, firmas ni fechas de firma. Si no hay, devuelve [].
+- "puntos": solo si el documento tiene un orden del día o una lista numerada de asuntos o acuerdos. Para cada punto: su número original, el apartado al que pertenece si lo hay (por ejemplo "Parte resolutiva" o "Actividad de control"), el número de expediente si aparece (formato 1234/2026, si no, "") y el texto del asunto copiado literalmente, sin resumir ni cambiar mayúsculas. No cuentes como puntos los apartados o artículos de unas bases, reglamentos o pliegos. Ignora encabezados y pies de página. Si no hay lista, devuelve [].
+No inventes nada que no esté en el texto.`;
+
+const EXTRACTION_SCHEMA = {
+  type: "object",
+  properties: {
+    resumen: { type: "string" },
+    datos: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { etiqueta: { type: "string" }, valor: { type: "string" } },
+        required: ["etiqueta", "valor"]
+      }
+    },
+    puntos: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          numero: { type: "integer" },
+          apartado: { type: "string" },
+          expediente: { type: "string" },
+          texto: { type: "string" }
+        },
+        required: ["numero", "texto"]
+      }
+    }
+  },
+  required: ["resumen", "datos", "puntos"]
+};
+
+type Extraction = { resumen: string; detalles?: Detalles; error: string | null };
+
+async function summarizeText(env: Env, text: string, title: string): Promise<Extraction> {
   if (!text) {
     return { resumen: "Resumen no disponible por falta de contenido.", error: null };
   }
@@ -767,30 +940,177 @@ async function summarizeText(env: Env, text: string): Promise<{ resumen: string;
   try {
     const response = await env.AI.run(SUMMARY_MODEL, {
       messages: [
-        {
-          role: "system",
-          content:
-            "Eres un asistente que resume documentos administrativos en español claro. Produce un resumen corto, con 3 a 5 frases, sin inventar datos y sin usar viñetas."
-        },
-        {
-          role: "user",
-          content: text
-        }
+        { role: "system", content: EXTRACTION_PROMPT },
+        { role: "user", content: `Título en el tablón: ${title}\n\n${text}` }
       ],
-      max_tokens: 350
-    });
+      max_tokens: 2500,
+      response_format: { type: "json_schema", json_schema: EXTRACTION_SCHEMA }
+    } as Parameters<Ai["run"]>[1]);
 
-    const output = (response as { response?: string }).response;
-    if (output && output.trim()) {
-      return { resumen: output.trim(), error: null };
-    }
-    console.error("summarizeText: empty model response");
-    return { resumen: SUMMARY_FAILED, error: "Empty model response" };
+    const raw = (response as { response?: unknown }).response;
+    const parsed = typeof raw === "string" ? safeJson(raw) : raw;
+    const extraction = parsed ? normalizeExtraction(parsed, text) : null;
+    if (extraction) return { ...extraction, error: null };
+    console.error("summarizeText: unusable model response", typeof raw === "string" ? raw.slice(0, 300) : raw);
+    return { resumen: SUMMARY_FAILED, error: "AI: unusable model response" };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error("summarizeText failed", message);
     return { resumen: SUMMARY_FAILED, error: `AI: ${message}` };
   }
+}
+
+// The model sometimes writes labels like JSON keys: "FechaDeLaSesión", "fecha_2".
+function tidyLabel(value: string): string {
+  const words = value
+    .replace(/([a-záéíóúñ])([A-ZÁÉÍÓÚÑ])/g, "$1 $2")
+    .replace(/[_]+/g, " ")
+    .replace(/\s*\d+$/, "")
+    .trim()
+    .toLocaleLowerCase("es");
+  return words.slice(0, 40);
+}
+
+function safeJson(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return null;
+  }
+}
+
+// The model's output is checked against the source: expediente numbers must appear in the
+// text, items are put back in numeric order and each item inherits its section heading.
+function normalizeExtraction(value: unknown, text: string): { resumen: string; detalles: Detalles } | null {
+  const data = value as { resumen?: unknown; datos?: unknown; puntos?: unknown };
+  const resumen = typeof data.resumen === "string" ? data.resumen.trim() : "";
+  if (!resumen) return null;
+
+  const str = (v: unknown, max: number) => (typeof v === "string" ? cleanText(v).slice(0, max) : "");
+  const datos = (Array.isArray(data.datos) ? data.datos : [])
+    .map((d) => ({ etiqueta: tidyLabel(str(d?.etiqueta, 60)), valor: str(d?.valor, 300) }))
+    .filter((d) => d.etiqueta && d.valor && !/^(no (aplica|consta|especificad[oa]|indicad[oa])|n\/a|ninguno|-)$/i.test(d.valor))
+    .map((d) => ({ ...d, etiqueta: d.etiqueta[0].toUpperCase() + d.etiqueta.slice(1) }))
+    .reduce<{ etiqueta: string; valor: string }[]>((merged, dato) => {
+      const same = merged.find((m) => m.etiqueta.toLowerCase() === dato.etiqueta.toLowerCase());
+      // "Fecha y hora" repeating "Primera convocatoria": keep the more specific label.
+      const duplicate = merged.findIndex((m) => m.valor.toLowerCase() === dato.valor.toLowerCase());
+      if (duplicate >= 0 && !same) {
+        if (/^fecha/i.test(merged[duplicate].etiqueta)) merged[duplicate] = dato;
+        return merged;
+      }
+      if (!same) merged.push(dato);
+      else if (!same.valor.includes(dato.valor)) same.valor = `${same.valor}; ${dato.valor}`;
+      return merged;
+    }, [])
+    .slice(0, 8);
+
+  const known = new Set(findExpedientes(text));
+  // Item wording and section headings come from the document itself: the model only
+  // says whether there is a list. It rewrites casing and makes typos in names otherwise.
+  const source = parseNumberedList(text);
+  const seen = new Set<number>();
+  const puntos: Punto[] = [];
+  for (const item of Array.isArray(data.puntos) ? data.puntos : []) {
+    const numero = Number(item?.numero);
+    let texto = str(item?.texto, 600);
+    if (!Number.isInteger(numero) || numero < 0 || seen.has(numero) || !texto) continue;
+    seen.add(numero);
+    const original = source.get(numero);
+    if (original) texto = original.texto;
+    const expediente = normalizeExpediente(str(item?.expediente, 20)) ?? (original ? normalizeExpediente(original.texto) : null);
+    texto = texto.replace(ORDINAL_PREFIX, "").replace(/^(?:expediente|expte\.?)\s*(?:n\.?\s*[º°o]\.?)?\s*:?\s*\d{1,6}\s*\/\s*20\d{2}\s*[.:,-]?\s*/i, "");
+    const punto: Punto = { numero, texto: texto[0].toUpperCase() + texto.slice(1) };
+    const apartado = original ? original.apartado : str(item?.apartado, 80);
+    if (apartado) punto.apartado = apartado;
+    if (expediente && known.has(expediente)) punto.expediente = expediente;
+    puntos.push(punto);
+  }
+  puntos.sort((a, b) => a.numero - b.numero);
+  if (source.size === 0) {
+    for (let i = 1; i < puntos.length; i += 1) {
+      if (!puntos[i].apartado && puntos[i - 1].apartado) puntos[i].apartado = puntos[i - 1].apartado;
+    }
+  }
+
+  return { resumen, detalles: { datos, puntos: puntos.slice(0, 80) } };
+}
+
+// "PRIMERO.-", "SEGUNDO:" ... in front of resolution items, redundant with the number.
+const ORDINAL_PREFIX = /^(?:primero|segundo|tercero|cuarto|quinto|sexto|s[eé]ptimo|octavo|noveno|d[eé]cimo(?:\s*\S+?)?|und[eé]cimo|duod[eé]cimo)\s*[.:]?\s*[-–]?\s*/i;
+
+const FOOTER_LINE = /^(calle conde de ofalia|documento firmado|c[oó]d\. validaci[oó]n|verificaci[oó]n:|p[aá]gina \d+ de \d+)/i;
+const SECTION_LINE = /^([A-Z])\)\s+(.+)$/;
+const ITEM_LINE = /^(\d{1,3})\s*[.)-]\s+(.+)$/;
+
+// The longest run of consecutively numbered lines ("1. ...", "2. ...") with their
+// continuation lines and the "A) SECTION" heading each one falls under.
+function parseNumberedList(text: string): Map<number, { texto: string; apartado?: string }> {
+  let best: Map<number, { texto: string; apartado?: string }> = new Map();
+  let current: typeof best = new Map();
+  let last = 0;
+  let section: string | undefined;
+  let open: { texto: string; apartado?: string } | null = null;
+
+  const finish = () => {
+    if (current.size > best.size) best = current;
+  };
+
+  const lines = text.split("\n").map((line) => line.trim());
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (!line) continue;
+    // The page footer starts with the council's name on its own line, followed by its address.
+    const footerName = /^ayuntamiento de gines$/i.test(line) && /^calle conde de ofalia/i.test(lines[i + 1] ?? "");
+    if (footerName || FOOTER_LINE.test(line)) {
+      open = null;
+      continue;
+    }
+    const heading = line.match(SECTION_LINE);
+    if (heading && heading[2] === heading[2].toUpperCase()) {
+      section = sentenceCase(heading[2]);
+      open = null;
+      continue;
+    }
+    const item = line.match(ITEM_LINE);
+    const numero = item ? Number(item[1]) : 0;
+    if (item && numero === last + 1 && current.size > 0) {
+      open = { texto: item[2], apartado: section };
+      current.set(numero, open);
+      last = numero;
+    } else if (item && numero === 1) {
+      finish();
+      current = new Map();
+      open = { texto: item[2], apartado: section };
+      current.set(1, open);
+      last = 1;
+    } else if (open) {
+      open.texto = `${open.texto} ${line}`;
+    }
+  }
+  finish();
+  for (const value of best.values()) value.texto = value.texto.slice(0, 600);
+  return best.size >= 2 ? best : new Map();
+}
+
+function sentenceCase(value: string): string {
+  const lower = value.toLocaleLowerCase("es");
+  return lower[0].toLocaleUpperCase("es") + lower.slice(1);
+}
+
+const EXPEDIENTE_PATTERN = /\b(?:expediente|expte\.?)\s*(?:n\.?\s*[º°o]\.?)?\s*:?\s*(\d{1,6})\s*\/\s*(20\d{2})\b/gi;
+
+function findExpedientes(text: string): string[] {
+  const found = new Set<string>();
+  for (const match of text.matchAll(EXPEDIENTE_PATTERN)) {
+    found.add(`${Number(match[1])}/${match[2]}`);
+  }
+  return [...found];
+}
+
+function normalizeExpediente(value: string): string | null {
+  const match = value.match(/(\d{1,6})\s*\/\s*(20\d{2})/);
+  return match ? `${Number(match[1])}/${match[2]}` : null;
 }
 
 function jsonResponse(data: unknown): Response {
@@ -841,7 +1161,7 @@ function extractSessionCookie(setCookie: string | null): string | null {
   return cookiePair || null;
 }
 
-function renderSharePage(entry: BoardEntry | null, url: URL): string {
+function renderSharePage(entry: BoardEntry | null, url: URL, entries: BoardEntry[] = []): string {
   const origin = url.origin;
   const baseImage = `${origin}/og-default.png`;
   const canonical = entry ? `${origin}/p/${encodeURIComponent(entry.id)}` : `${origin}/`;
@@ -897,6 +1217,7 @@ function renderSharePage(entry: BoardEntry | null, url: URL): string {
           <h1>${escapeHtml(bodyTitle)}</h1>
           ${bodyMeta ? `<p class="meta">${escapeHtml(bodyMeta)}</p>` : ""}
           <p>${escapeHtml(summary)}</p>
+          ${entry ? renderDetails(entry, entries) : ""}
           <p class="disclaimer">
             Este sitio es independiente y no es una web oficial del Ayuntamiento de Gines.
           </p>
@@ -916,6 +1237,66 @@ function renderSharePage(entry: BoardEntry | null, url: URL): string {
     </main>
   </body>
 </html>`;
+}
+
+// Other notices that mention a case file, newest first (the board order).
+function mentionsOf(expediente: string, entries: BoardEntry[], selfId: string): BoardEntry[] {
+  return entries.filter((other) => other.id !== selfId && other.expedientes?.includes(expediente));
+}
+
+function entryLink(other: BoardEntry): string {
+  const label = `${other.procedimiento}${other.fechaPublicacion ? ` (${other.fechaPublicacion})` : ""}`;
+  return `<a href="/p/${encodeURIComponent(other.id)}">${escapeHtml(label)}</a>`;
+}
+
+function renderDetails(entry: BoardEntry, entries: BoardEntry[]): string {
+  const parts: string[] = [];
+  const { datos = [], puntos = [] } = entry.detalles ?? {};
+
+  if (datos.length) {
+    parts.push(`<dl class="key-facts">${datos
+      .map((dato) => `<div><dt>${escapeHtml(dato.etiqueta)}</dt><dd>${escapeHtml(dato.valor)}</dd></div>`)
+      .join("")}</dl>`);
+  }
+
+  if (puntos.length) {
+    const heading = /convocatoria|sesi[oó]n|pleno|junta/i.test(entry.procedimiento) ? "Orden del día" : "Asuntos";
+    let html = `<h2 class="details-title">${heading}</h2>`;
+    let section: string | undefined;
+    let open = false;
+    for (const punto of puntos) {
+      if (!open || punto.apartado !== section) {
+        if (open) html += "</ol>";
+        section = punto.apartado;
+        if (section) html += `<h3 class="agenda-section">${escapeHtml(section)}</h3>`;
+        html += `<ol class="agenda">`;
+        open = true;
+      }
+      const related = punto.expediente ? mentionsOf(punto.expediente, entries, entry.id).slice(0, 3) : [];
+      html += `<li value="${punto.numero}"><span>${escapeHtml(punto.texto)}</span>${
+        punto.expediente ? ` <span class="expediente">Expte. ${escapeHtml(punto.expediente)}</span>` : ""
+      }${related.length ? `<span class="related">Ver también: ${related.map(entryLink).join(" · ")}</span>` : ""}</li>`;
+    }
+    if (open) html += "</ol>";
+    parts.push(html);
+  }
+
+  // Notices that share a case file with this one, excluding those already linked from the agenda.
+  const linked = new Set(puntos.flatMap((p) => (p.expediente ? mentionsOf(p.expediente, entries, entry.id).slice(0, 3) : [])).map((e) => e.id));
+  const ownFiles = new Set(entry.expedientes ?? []);
+  const relatedEntries = entries
+    .filter((other) => other.id !== entry.id && !linked.has(other.id) && other.expedientes?.some((e) => ownFiles.has(e)))
+    .slice(0, 8);
+  if (relatedEntries.length) {
+    parts.push(`<h2 class="details-title">Publicaciones relacionadas</h2><ul class="related-list">${relatedEntries
+      .map((other) => {
+        const shared = other.expedientes!.filter((e) => ownFiles.has(e));
+        return `<li>${entryLink(other)} <span class="expediente">Expte. ${escapeHtml(shared.join(", "))}</span></li>`;
+      })
+      .join("")}</ul>`);
+  }
+
+  return parts.length ? `<div class="details">${parts.join("")}</div>` : "";
 }
 
 function escapeHtml(value: string): string {

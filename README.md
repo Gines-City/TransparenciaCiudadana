@@ -79,3 +79,21 @@ engines index them.
 
 Each run handles at most 22 documents, to stay under the Workers Free plan's 50
 subrequests per invocation. `/api/status` reports the last run's counts and error.
+
+## Key information
+
+Instead of a free-text summary, each document gets:
+
+- `resumen`: one or two plain sentences.
+- `detalles.datos`: key facts (date and time, place, application deadline, amounts, requirements).
+- `detalles.puntos`: the agenda or numbered list of items, when the document has one.
+  The model only decides whether there is a list; the wording and section headings of
+  each item are copied from the PDF text, so names and figures are never rewritten.
+- `expedientes`: case-file numbers found in the text by regex. The entry page links
+  agenda items to other notices that mention the same expediente.
+
+PDF text is rebuilt in reading order from text positions, because the internal order of
+many Gestiona PDFs scrambles numbered lists across page breaks.
+
+`POST /admin/reprocess/<id>` (Bearer `ADMIN_TOKEN`) redoes one entry from its archived copy.
+Older entries are redone from the archive automatically, 12 per daily run.
