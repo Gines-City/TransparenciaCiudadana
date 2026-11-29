@@ -105,9 +105,10 @@ const CACHEABLE = /^\/(|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
-  const cacheable = request.method === "GET" && !request.headers.has("range") && CACHEABLE.test(url.pathname);
+  // Development (wrangler dev has no version metadata) always renders fresh.
+  const version = env.CF_VERSION_METADATA?.id;
+  const cacheable = Boolean(version) && request.method === "GET" && !request.headers.has("range") && CACHEABLE.test(url.pathname);
   if (!cacheable) return route(request, env, ctx);
-  const version = env.CF_VERSION_METADATA?.id ?? "dev";
   const key = new Request(`${url.origin}${url.pathname}?v=${version}`, { method: "GET" });
   const hit = await caches.default.match(key);
   if (hit) return hit;

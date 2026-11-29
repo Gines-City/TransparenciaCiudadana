@@ -156,7 +156,7 @@ function renderEvents(contracts: MinorContract[]): string {
       return `<details class="event"${i === 0 ? " open" : ""}>
         <summary><strong>${esc(name)}</strong> <span class="muted">${fmt(list.length)} contratos desde ${esc(yearOf(list[list.length - 1]) ?? "")}</span></summary>
         ${suppliers ? `<p class="note">Adjudicatarios con más contratos: ${suppliers}</p>` : ""}
-        <div class="table-scroll"><table class="budget-table contracts">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Contratos de ${esc(name)}"><table class="budget-table contracts">
           <thead><tr><th scope="col">Fecha</th><th scope="col">Contrato</th><th scope="col">Adjudicatario</th><th scope="col">Importe</th></tr></thead>
           <tbody>${list
             .slice(0, 80)
@@ -180,7 +180,7 @@ function renderEvents(contracts: MinorContract[]): string {
             }</div>`
             : ""
         }
-        <div class="table-scroll"><table class="budget-table events-table">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Contratos por fiesta y año"><table class="budget-table events-table">
           <thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}${pubRow}</tfoot>
         </table></div>
         <p class="note">Cada celda: número de contratos y, debajo, la suma de los importes publicados (* si falta el de alguno). Clasificación automática por el título del contrato.</p>

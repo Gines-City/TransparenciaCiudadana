@@ -2,7 +2,8 @@
 // money came from, from the Ministry of Finance's CONPREL data (data/presupuesto.json,
 // built by tools/conprel). Compared per resident with similar municipalities.
 
-import { esc, fmt, layout, niceMax, roundedRight, roundedTop, tile, truncate } from "./pages";
+import { esc, fmt, layout, niceMax, tile } from "./pages";
+import { hbars, vcolumns } from "./charts";
 
 type Amounts = Record<string, number>;
 
@@ -279,7 +280,7 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
       <section class="panel" aria-labelledby="b-plan">
         <h2 id="b-plan">Lo previsto y lo hecho</h2>
         <p>Por tipo de gasto: presupuesto inicial aprobado, presupuesto final tras las modificaciones del año, lo que se llegó a gastar (obligaciones reconocidas) y lo que se pagó dentro del año.</p>
-        <div class="table-scroll"><table class="budget-table">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Lo previsto y lo hecho, por tipo de gasto"><table class="budget-table">
           <thead><tr><th scope="col">Tipo de gasto</th><th scope="col">Inicial</th><th scope="col">Final</th><th scope="col">Gastado</th><th scope="col">Pagado</th><th scope="col">Ejecutado</th></tr></thead>
           <tbody>${chapterRows}</tbody>
           <tfoot><tr><th scope="row">Total</th><td>${initialTotal !== null ? eur(initialTotal) : "—"}</td><td>${eur(finalBudget)}</td><td>${eur(spent)}</td><td>${eur(paid)}</td><td class="rate">${meter(finalBudget ? spent / finalBudget : 0)}<span>${pct(finalBudget ? spent / finalBudget : 0)}</span></td></tr></tfoot>
@@ -419,37 +420,19 @@ type CompareRow = { label: string; value: number; peer: number; detail?: string 
 // Horizontal bars (this town, accent) with a dark tick for the comparison value.
 export function compareBars(title: string, rows: CompareRow[], seriesName: string, peerName: string, peerShort = "Media"): string {
   if (!rows.length) return "";
-  const width = 760;
-  const row = 32;
-  const labelW = 300;
-  const valueW = 170;
-  const plotW = width - labelW - valueW - 10;
-  const height = rows.length * row + 4;
-  const max = Math.max(...rows.map((r) => Math.max(r.value, r.peer))) || 1;
-  const scale = (v: number) => (v / max) * plotW;
-  const body = rows
-    .map((r, i) => {
-      const y = i * row + 4;
-      const w = Math.max(2, scale(r.value));
-      const px = labelW + scale(r.peer);
-      return `<g class="mark"><title>${esc(r.label)}: ${eur(r.value)} por habitante${r.detail ? ` (${esc(r.detail)})` : ""}. ${esc(peerName)}: ${eur(r.peer)}</title>
-        <rect class="hit" x="0" y="${y}" width="${width}" height="${row}" />
-        <text class="label" x="${labelW - 10}" y="${y + row / 2 + 4}" text-anchor="end">${esc(truncate(r.label, 42))}</text>
-        <path class="bar" d="${roundedRight(labelW, y + 7, w, row - 14)}" />
-        ${r.peer > 0 ? `<line class="peer" x1="${px}" x2="${px}" y1="${y + 3}" y2="${y + row - 3}" />` : ""}
-        <text class="value" x="${width - 84}" y="${y + row / 2 + 4}" text-anchor="end">${eur(r.value)}</text>
-        <text class="axis" x="${width - 4}" y="${y + row / 2 + 4}" text-anchor="end">${r.peer > 0 ? eur(r.peer) : "—"}</text></g>`;
-    })
-    .join("");
-  const table = `<details class="chart-table"><summary>Ver datos</summary><table><caption class="sr-only">${esc(title)}</caption><thead><tr><th scope="col">Concepto</th><th scope="col">${esc(seriesName)} (€/hab.)</th><th scope="col">${esc(peerName)} (€/hab.)</th></tr></thead><tbody>${rows
+  const table = `<details class="chart-table"><summary>Ver datos</summary><div class="table-scroll" tabindex="0" role="region" aria-label="${esc(title)}: datos"><table><caption class="sr-only">${esc(title)}</caption><thead><tr><th scope="col">Concepto</th><th scope="col">${esc(seriesName)} (€/hab.)</th><th scope="col">${esc(peerName)} (€/hab.)</th></tr></thead><tbody>${rows
     .map((r) => `<tr><td>${esc(r.label)}</td><td>${eur(r.value)}</td><td>${r.peer ? eur(r.peer) : "—"}</td></tr>`)
-    .join("")}</tbody></table></details>`;
-  return `<figure class="chart">
-    <figcaption>${esc(title)}</figcaption>
-    <ul class="legend" aria-hidden="true"><li><span class="key key-bar"></span>${esc(seriesName)}</li><li><span class="key key-peer"></span>${esc(peerName)}</li></ul>
-    <svg viewBox="0 0 ${width} ${height + 18}" role="img" aria-label="${esc(title)}"><text class="axis" x="${width - 84}" y="12" text-anchor="end">${esc(truncate(seriesName, 18))}</text><text class="axis" x="${width - 4}" y="12" text-anchor="end">${esc(peerShort)}</text><g transform="translate(0 18)"><line class="baseline" x1="${labelW}" x2="${labelW}" y1="0" y2="${height}" />${body}</g></svg>
-    ${table}
-  </figure>`;
+    .join("")}</tbody></table></div></details>`;
+  return hbars(
+    title,
+    rows.map((r) => ({
+      label: r.label,
+      value: r.value,
+      peer: r.peer,
+      tip: `${r.label}: ${eur(r.value)} por habitante${r.detail ? ` (${r.detail})` : ""}. ${peerName}: ${eur(r.peer)}`
+    })),
+    { format: eur, seriesName, peerName, peerShort, table }
+  );
 }
 
 function columnSeries(title: string, data: { label: string; value: number }[]): string {
@@ -468,51 +451,12 @@ export function pairedColumnsNamed(title: string, data: { label: string; planned
 // second filled (actual), so the pair is told apart by shape as well as by label.
 export function columns(title: string, data: { label: string; values: number[] }[], names: string[]): string {
   if (!data.length) return "";
-  const width = 720;
-  const height = 240;
-  const pad = { top: 24, right: 8, bottom: 28, left: 64 };
-  const plotW = width - pad.left - pad.right;
-  const plotH = height - pad.top - pad.bottom;
-  const max = niceMax(Math.max(...data.flatMap((d) => d.values)));
-  const slot = plotW / data.length;
-  const n = names.length;
-  const barW = Math.min(30, (slot * 0.7) / n);
-  const grid = [0, max / 2, max]
-    .map((t) => {
-      const y = pad.top + plotH - (t / max) * plotH;
-      return `<line class="grid" x1="${pad.left}" x2="${width - pad.right}" y1="${y}" y2="${y}" /><text class="axis" x="${pad.left - 8}" y="${y + 4}" text-anchor="end">${eurShort(t)}</text>`;
-    })
-    .join("");
-  const marks = data
-    .map((d, i) => {
-      const groupW = barW * n + 2 * (n - 1);
-      const x0 = pad.left + i * slot + (slot - groupW) / 2;
-      const bars = d.values
-        .map((v, j) => {
-          const h = (v / max) * plotH;
-          const x = x0 + j * (barW + 2);
-          const y = pad.top + plotH - h;
-          const cls = n > 1 && j === 0 ? "bar-outline" : "bar";
-          return h > 0 ? `<path class="${cls}" d="${roundedTop(x, y, barW, h)}" />` : "";
-        })
-        .join("");
-      const tip = d.values.map((v, j) => `${names[j]}: ${eur(v)}`).join(" · ");
-      const last = i === data.length - 1;
-      const shown = [...d.values].reverse().find((v) => v > 0) ?? 0;
-      const labelValue = last && shown > 0 ? `<text class="value" x="${x0 + groupW / 2}" y="${pad.top + plotH - (Math.max(...d.values) / max) * plotH - 6}" text-anchor="middle">${eurShort(shown)}</text>` : "";
-      return `<g class="mark"><title>${esc(d.label)}: ${esc(tip)}</title><rect class="hit" x="${pad.left + i * slot}" y="${pad.top}" width="${slot}" height="${plotH}" />${bars}${labelValue}<text class="axis" x="${x0 + groupW / 2}" y="${height - 8}" text-anchor="middle">${esc(d.label)}</text></g>`;
-    })
-    .join("");
-  const legend =
-    n > 1
-      ? `<ul class="legend" aria-hidden="true"><li><span class="key key-outline"></span>${esc(names[0])}</li><li><span class="key key-bar"></span>${esc(names[1])}</li></ul>`
-      : "";
-  const table = `<details class="chart-table"><summary>Ver datos</summary><table><caption class="sr-only">${esc(title)}</caption><thead><tr><th scope="col">Año</th>${names
+  const table = `<details class="chart-table"><summary>Ver datos</summary><div class="table-scroll" tabindex="0" role="region" aria-label="${esc(title)}: datos"><table><caption class="sr-only">${esc(title)}</caption><thead><tr><th scope="col">Año</th>${names
     .map((name) => `<th scope="col">${esc(name)}</th>`)
     .join("")}</tr></thead><tbody>${data
     .map((d) => `<tr><td>${esc(d.label)}</td>${d.values.map((v) => `<td>${eur(v)}</td>`).join("")}</tr>`)
-    .join("")}</tbody></table></details>`;
-  return `<figure class="chart"><figcaption>${esc(title)}</figcaption>${legend}<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(title)}">${grid}<line class="baseline" x1="${pad.left}" x2="${width - pad.right}" y1="${pad.top + plotH}" y2="${pad.top + plotH}" />${marks}</svg>${table}</figure>`;
+    .join("")}</tbody></table></div></details>`;
+  return vcolumns(title, data, { names, format: eur, valueFormat: eurShort, axisFormat: eurShort, niceMax, table });
 }
 
 function meter(rate: number): string {

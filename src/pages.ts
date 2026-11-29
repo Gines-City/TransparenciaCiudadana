@@ -2,6 +2,7 @@
 // the site reads as one product: Publicaciones (/), Procedimientos, Cifras, and the
 // detail pages for a board entry (/p/<id>) and a BOP notice (/bop/<CVE>).
 
+import { hbars, vcolumns } from "./charts";
 import type { ArchiveRecord, BoardEntry, BopNotice } from "./worker";
 import { daysBetween, madridToday, nextPleno, openDeadlines, type Deadline, type PlenoInfo } from "./deadlines";
 
@@ -557,7 +558,7 @@ export function renderProceduresPage(origin: string, procedures: Procedure[], do
         </div>
       </section>
       <p class="note">Cómo se calcula: los números se leen del texto de cada documento. Un número citado por más de ${MAX_REF_SPREAD} documentos (por ejemplo, unas bases generales) no se usa para enlazar. Los PDF del BOP anteriores al otoño de 2026 son imágenes y no se pueden leer, así que esos anuncios aún no se enlazan. La duración mide fechas de publicación, no de firma.</p>
-      <section class="stack">${list}</section>`;
+      <section class="stack" aria-labelledby="p-all"><h2 id="p-all">Todos los procedimientos</h2>${list}</section>`;
   return layout({
     title: "Procedimientos",
     description: "Documentos del Ayuntamiento de Gines agrupados por expediente, con el tiempo que tarda cada procedimiento.",
@@ -588,7 +589,7 @@ function procedureBody(procedure: Procedure, kind?: Doc["kind"], key?: string): 
       const current = doc.kind === kind && doc.key === key;
       const since = Math.round((doc.time - first.time) / 86400000);
       return `<li${current ? ' class="is-current" aria-current="true"' : ""}>
-          <div class="timeline-date"><time>${esc(doc.fecha)}</time>${since > 0 ? `<small>+${fmt(since)} días</small>` : ""}</div>
+          <div class="timeline-date"><time datetime="${isoDate(doc.fecha)?.slice(0, 10) ?? ""}">${esc(doc.fecha)}</time>${since > 0 ? `<small>+${fmt(since)} días</small>` : ""}</div>
           <div class="timeline-body">${sourceChip(doc.kind)} ${current ? `<span>${esc(doc.title)}</span>` : `<a href="${doc.page}">${esc(doc.title)}</a>`}${
             doc.copy ? ` <a class="small-link" href="${esc(doc.copy)}" target="_blank" rel="noopener">copia</a>` : ""
           }</div>
@@ -705,90 +706,34 @@ type Datum = { label: string; value: number };
 
 function columnChart(title: string, data: Datum[], unit: string): string {
   if (!data.length) return "";
-  const width = 640;
-  const height = 220;
-  const pad = { top: 24, right: 8, bottom: 28, left: 36 };
-  const plotW = width - pad.left - pad.right;
-  const plotH = height - pad.top - pad.bottom;
-  const max = niceMax(Math.max(...data.map((d) => d.value)));
-  const slot = plotW / data.length;
-  const barW = Math.min(36, slot - 2 * Math.max(1, slot * 0.18));
-  const labelEvery = data.length > 8 ? 2 : 1;
-  const ticks = [0, max / 2, max];
   const maxIndex = data.reduce((best, d, i) => (d.value > data[best].value ? i : best), 0);
-
-  const grid = ticks
-    .map((t) => {
-      const y = pad.top + plotH - (t / max) * plotH;
-      return `<line class="grid" x1="${pad.left}" x2="${width - pad.right}" y1="${y}" y2="${y}" /><text class="axis" x="${pad.left - 6}" y="${y + 4}" text-anchor="end">${fmt(t)}</text>`;
-    })
-    .join("");
-  const bars = data
-    .map((d, i) => {
-      const h = (d.value / max) * plotH;
-      const x = pad.left + i * slot + (slot - barW) / 2;
-      const y = pad.top + plotH - h;
-      const label = i === maxIndex || i === data.length - 1;
-      return `<g class="mark"><title>${esc(d.label)}: ${fmt(d.value)} ${unit}</title>
-        <rect class="hit" x="${pad.left + i * slot}" y="${pad.top}" width="${slot}" height="${plotH}" />
-        ${h > 0 ? `<path class="bar" d="${roundedTop(x, y, barW, h)}" />` : ""}
-        ${label && d.value > 0 ? `<text class="value" x="${x + barW / 2}" y="${y - 6}" text-anchor="middle">${fmt(d.value)}</text>` : ""}
-        ${(data.length - 1 - i) % labelEvery === 0 ? `<text class="axis" x="${x + barW / 2}" y="${height - 8}" text-anchor="middle">${esc(d.label)}</text>` : ""}</g>`;
-    })
-    .join("");
-  return `<figure class="chart">
-    <figcaption>${esc(title)}</figcaption>
-    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(title)}">${grid}<line class="baseline" x1="${pad.left}" x2="${width - pad.right}" y1="${pad.top + plotH}" y2="${pad.top + plotH}" />${bars}</svg>
-    ${dataTable(title, data, unit)}
-  </figure>`;
+  return vcolumns(title, data.map((d) => ({ label: d.label, values: [d.value] })), {
+    names: [unit],
+    format: (v) => `${fmt(v)} ${unit}`,
+    valueFormat: fmt,
+    axisFormat: fmt,
+    niceMax,
+    labelIndexes: [maxIndex, data.length - 1],
+    table: dataTable(title, data, unit)
+  });
 }
 
 function barList(title: string, data: Datum[], unit: string): string {
-  if (!data.length) return "";
-  const width = 640;
-  const row = 30;
-  const labelW = 230;
-  const valueW = 48;
-  const height = data.length * row + 4;
-  const max = Math.max(...data.map((d) => d.value));
-  const plotW = width - labelW - valueW;
-  const rows = data
-    .map((d, i) => {
-      const y = i * row + 4;
-      const w = Math.max(2, (d.value / max) * plotW);
-      return `<g class="mark"><title>${esc(d.label)}: ${fmt(d.value)} ${unit}</title>
-        <rect class="hit" x="0" y="${y}" width="${width}" height="${row}" />
-        <text class="label" x="${labelW - 10}" y="${y + row / 2 + 4}" text-anchor="end">${esc(truncate(d.label, 30))}</text>
-        <path class="bar" d="${roundedRight(labelW, y + 6, w, row - 12)}" />
-        <text class="value" x="${labelW + w + 6}" y="${y + row / 2 + 4}">${fmt(d.value)}</text></g>`;
-    })
-    .join("");
-  return `<figure class="chart">
-    <figcaption>${esc(title)}</figcaption>
-    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(title)}"><line class="baseline" x1="${labelW}" x2="${labelW}" y1="0" y2="${height}" />${rows}</svg>
-    ${dataTable(title, data, unit)}
-  </figure>`;
+  return hbars(title, data.map((d) => ({ label: d.label, value: d.value, tip: `${d.label}: ${fmt(d.value)} ${unit}` })), {
+    format: fmt,
+    table: dataTable(title, data, unit)
+  });
 }
 
 function dataTable(title: string, data: Datum[], unit: string): string {
-  return `<details class="chart-table"><summary>Ver datos</summary><table><caption class="sr-only">${esc(title)}</caption><thead><tr><th scope="col">${
+  return `<details class="chart-table"><summary>Ver datos</summary><div class="table-scroll" tabindex="0" role="region" aria-label="${esc(title)}: datos"><table><caption class="sr-only">${esc(title)}</caption><thead><tr><th scope="col">${
     unit === "anuncios" ? "Periodo / categoría" : "Grupo"
   }</th><th scope="col">${esc(unit[0].toUpperCase() + unit.slice(1))}</th></tr></thead><tbody>${data
     .map((d) => `<tr><td>${esc(d.label)}</td><td>${fmt(d.value)}</td></tr>`)
-    .join("")}</tbody></table></details>`;
+    .join("")}</tbody></table></div></details>`;
 }
 
 // 4px rounded data end, square at the baseline.
-export function roundedTop(x: number, y: number, w: number, h: number): string {
-  const r = Math.min(4, w / 2, h);
-  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
-}
-
-export function roundedRight(x: number, y: number, w: number, h: number): string {
-  const r = Math.min(4, h / 2, w);
-  return `M${x},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h - r}Q${x + w},${y + h} ${x + w - r},${y + h}H${x}Z`;
-}
-
 export function niceMax(value: number): number {
   if (value <= 0) return 1;
   const step = 10 ** Math.floor(Math.log10(value));
