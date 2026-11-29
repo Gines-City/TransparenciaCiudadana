@@ -75,7 +75,7 @@ export const EXTRACTION_PROMPT = `Extraes la información clave de documentos de
 - "resumen": 1 o 2 frases en español claro: qué es y qué supone para el vecino. No repitas los datos ni los puntos.
 - "datos": hechos concretos que aparezcan en el texto y sean útiles para el vecino: fecha y hora, lugar, plazo para presentar solicitudes o alegaciones, importes, requisitos, a quién va dirigido. Cada etiqueta es texto normal en español, corto, con espacios y mayúscula inicial, y dice qué es el dato ("Fecha y hora", "Lugar", "Plazo de solicitudes", "Premios"); no repitas etiquetas. Pon fecha y hora juntas en un mismo dato. Si hay primera y segunda convocatoria, usa las etiquetas "Primera convocatoria" y "Segunda convocatoria". Como máximo 6. No incluyas la fecha del propio documento, resolución o informe, ni plazos legales internos, teléfonos, direcciones del Ayuntamiento, códigos de validación, hashes, firmas ni fechas de firma. Si no hay, devuelve [].
 - "puntos": solo si el documento tiene un orden del día o una lista numerada de asuntos o acuerdos. Para cada punto: su número original, el apartado al que pertenece si lo hay (por ejemplo "Parte resolutiva" o "Actividad de control"), el número de expediente si aparece (formato 1234/2026, si no, "") y el texto del asunto copiado literalmente, sin resumir ni cambiar mayúsculas. No cuentes como puntos los apartados o artículos de unas bases, reglamentos o pliegos. Ignora encabezados y pies de página. Si no hay lista, devuelve [].
-No escribas nombres, DNI ni otros datos de personas particulares (aspirantes, solicitantes, vecinos, personas notificadas): refiérete a ellas de forma genérica ("la persona aspirante", "las personas admitidas"). Sí puedes nombrar a cargos públicos cuando actúan como tales.
+No escribas nombres, DNI ni otros datos de personas particulares (aspirantes, solicitantes, vecinos, personas notificadas): refiérete a ellas de forma genérica ("la persona aspirante", "las personas admitidas"). Solo puedes nombrar a cargos electos (alcalde, concejales) cuando actúan como tales; no nombres a empleados municipales ni a miembros de tribunales o mesas.
 No inventes nada que no esté en el texto.`;
 
 export const EXTRACTION_SCHEMA = {
@@ -198,6 +198,9 @@ export const ITEM_LINE = /^(\d{1,3})\s*[.)-]\s+(.+)$/;
 
 // The longest run of consecutively numbered lines ("1. ...", "2. ...") with their
 // continuation lines and the "A) SECTION" heading each one falls under.
+// A decree's next clause ("TERCERO.- Que se lleven a cabo…"), in capitals: it ends the agenda.
+const CLAUSE = /(?:^|\s)(?:PRIMERO|SEGUNDO|TERCERO|CUARTO|QUINTO|SEXTO|S[ÉE]PTIMO|OCTAVO|NOVENO|D[ÉE]CIMO)\s*[.:]\s*[-–]/;
+
 export function parseNumberedList(text: string): Map<number, { texto: string; apartado?: string }> {
   let best: Map<number, { texto: string; apartado?: string }> = new Map();
   let current: typeof best = new Map();
@@ -238,10 +241,18 @@ export function parseNumberedList(text: string): Map<number, { texto: string; ap
       current.set(1, open);
       last = 1;
     } else if (open) {
+      if (CLAUSE.test(line) && line.search(CLAUSE) === 0) {
+        open = null;
+        continue;
+      }
       open.texto = `${open.texto} ${line}`;
     }
   }
   finish();
+  for (const value of best.values()) {
+    const cut = value.texto.search(CLAUSE);
+    if (cut > 0) value.texto = value.texto.slice(0, cut).trim();
+  }
   for (const value of best.values()) value.texto = value.texto.slice(0, 600);
   return best.size >= 2 ? best : new Map();
 }
