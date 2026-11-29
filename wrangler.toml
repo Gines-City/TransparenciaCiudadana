@@ -23,3 +23,8 @@ crons = ["0 6 * * *", "30 * * * *", "15 * * * *"]
 [[r2_buckets]]
 binding = "ARCHIVE"
 bucket_name = "transparencia-archivo"
+
+# Bound the CPU any single request or cron run can use (Workers Paid allows up to 30 s;
+# 30 million CPU-ms per month are included in the $5 plan).
+[limits]
+cpu_ms = 15000

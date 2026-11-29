@@ -113,3 +113,14 @@ their numbers can't be read without OCR.
 
 `GET /api/bop` lists the notices; `POST /admin/bop` (Bearer `ADMIN_TOKEN`) runs a sync.
 
+## Cost guardrails (Workers Paid, $5/month)
+
+Cloudflare has no spending cap, so the Worker stays inside the included allowances itself:
+
+- Workers AI: at most 8,000 neurons per UTC day (free allowance 10,000/day), counted from
+  each call's token usage in KV (`aiNeurons:<date>`). Calls beyond it are skipped and retried later.
+- Public pages, API, feeds and archived files are served from the edge cache (query string
+  ignored), so traffic causes few KV/R2 reads.
+- `[limits] cpu_ms = 15000` bounds any single request or cron run.
+- Fetches to the council portal and the BOP are capped per run.
+

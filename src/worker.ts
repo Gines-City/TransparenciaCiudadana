@@ -88,8 +88,24 @@ const SITE_TITLE = "Transparencia Ciudadana - Gines";
 const SITE_DESCRIPTION =
   "Resúmenes claros y breves de documentos municipales para que la información pública sea comprensible y útil.";
 
-export default {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+// Public pages are answered from the edge cache, so traffic (or a bot flood) costs
+// almost no KV or R2 reads. The cache key drops the query string, which none of these
+// pages use, so random ?x= parameters can't bypass it.
+const CACHEABLE = /^\/(p\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+
+async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  const url = new URL(request.url);
+  const cacheable = request.method === "GET" && !request.headers.has("range") && CACHEABLE.test(url.pathname);
+  if (!cacheable) return route(request, env, ctx);
+  const key = new Request(`${url.origin}${url.pathname}`, { method: "GET" });
+  const hit = await caches.default.match(key);
+  if (hit) return hit;
+  const response = await route(request, env, ctx);
+  if (response.status === 200) ctx.waitUntil(caches.default.put(key, response.clone()));
+  return response;
+}
+
+async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith("/p/")) {
@@ -195,7 +211,10 @@ export default {
   }
 
     return withSecurityHeaders(new Response("Not found", { status: 404 }));
-  },
+}
+
+export default {
+  fetch: cachedFetch,
 
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     // The daily run also retries failed summaries (AI cost); the hourly runs only pick up
@@ -346,6 +365,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
     pendingRetries: entries.filter(isRetryable).length,
     pendingArchive: entries.filter((entry) => !entry.archivo).length,
     pendingRedo: entries.filter(needsRedo).length,
+    aiNeuronsToday: await aiNeuronsToday(env),
     lastError
   };
   await saveStatus(env, status);
@@ -788,6 +808,7 @@ type StatusInfo = {
   pendingArchive?: number;
   redone?: number;
   pendingRedo?: number;
+  aiNeuronsToday?: number;
   lastError: string | null;
 };
 
@@ -1004,6 +1025,11 @@ async function summarizeText(env: Env, text: string, title: string): Promise<Ext
     return { resumen: "Resumen no disponible por falta de contenido.", error: null };
   }
 
+  // Never go past the free daily allowance: on Workers Paid, extra neurons are billed.
+  if (!(await aiBudgetAllows(env))) {
+    return { resumen: SUMMARY_FAILED, error: "AI: daily neuron budget reached" };
+  }
+
   try {
     const response = await env.AI.run(SUMMARY_MODEL, {
       messages: [
@@ -1014,6 +1040,7 @@ async function summarizeText(env: Env, text: string, title: string): Promise<Ext
       response_format: { type: "json_schema", json_schema: EXTRACTION_SCHEMA }
     } as Parameters<Ai["run"]>[1]);
 
+    await recordAiUsage(env, (response as { usage?: AiUsage }).usage);
     const raw = (response as { response?: unknown }).response;
     const parsed = typeof raw === "string" ? safeJson(raw) : raw;
     const extraction = parsed ? normalizeExtraction(parsed, text) : null;
@@ -1021,10 +1048,45 @@ async function summarizeText(env: Env, text: string, title: string): Promise<Ext
     console.error("summarizeText: unusable model response", typeof raw === "string" ? raw.slice(0, 300) : raw);
     return { resumen: SUMMARY_FAILED, error: "AI: unusable model response" };
   } catch (error) {
+    // A failed call may still have been billed: count the worst case.
+    await recordAiUsage(env, undefined);
     const message = error instanceof Error ? error.message : String(error);
     console.error("summarizeText failed", message);
     return { resumen: SUMMARY_FAILED, error: `AI: ${message}` };
   }
+}
+
+// --- Workers AI spending guard -------------------------------------------------------
+// The account gets 10,000 free neurons per day (reset at 00:00 UTC). On Workers Paid,
+// usage above that is billed, so the site stops calling the model well before it.
+const AI_DAILY_NEURONS = 8000;
+// @cf/meta/llama-3.3-70b-instruct-fp8-fast: neurons per token, from its published price.
+const NEURONS_PER_INPUT_TOKEN = 26668 / 1e6;
+const NEURONS_PER_OUTPUT_TOKEN = 204805 / 1e6;
+// Worst case for one call: ~7k input tokens (PDF_TEXT_LIMIT) and max_tokens of output.
+const MAX_NEURONS_PER_CALL = Math.ceil(7500 * NEURONS_PER_INPUT_TOKEN + 2500 * NEURONS_PER_OUTPUT_TOKEN);
+
+type AiUsage = { prompt_tokens?: number; completion_tokens?: number };
+
+function aiUsageKey(): string {
+  return `aiNeurons:${new Date().toISOString().slice(0, 10)}`;
+}
+
+async function aiNeuronsToday(env: Env): Promise<number> {
+  return Number((await env.TRANSPARENCIA_KV.get(aiUsageKey())) ?? 0) || 0;
+}
+
+async function aiBudgetAllows(env: Env): Promise<boolean> {
+  return (await aiNeuronsToday(env)) + MAX_NEURONS_PER_CALL <= AI_DAILY_NEURONS;
+}
+
+async function recordAiUsage(env: Env, usage: AiUsage | undefined): Promise<void> {
+  const used =
+    usage && typeof usage.prompt_tokens === "number" && typeof usage.completion_tokens === "number"
+      ? usage.prompt_tokens * NEURONS_PER_INPUT_TOKEN + usage.completion_tokens * NEURONS_PER_OUTPUT_TOKEN
+      : MAX_NEURONS_PER_CALL;
+  const total = (await aiNeuronsToday(env)) + Math.ceil(used);
+  await env.TRANSPARENCIA_KV.put(aiUsageKey(), String(total), { expirationTtl: 3 * 24 * 3600 });
 }
 
 // The model sometimes writes labels like JSON keys: "FechaDeLaSesión", "fecha_2".
@@ -1208,9 +1270,9 @@ const BOP_TOWN = "gines";
 // The oldest board entries are from June 2026.
 const BOP_START = "2026-06-01";
 // Runs on its own cron, so it has its own 50-subrequest allowance.
-const BOP_REQUESTS_PER_RUN = 20;
+const BOP_REQUESTS_PER_RUN = 44;
 // Bulletin pages read per run while catching up, leaving room to archive what they list.
-const BOP_DAYS_PER_RUN = 6;
+const BOP_DAYS_PER_RUN = 12;
 const BOP_MAX_ATTEMPTS = 3;
 
 type BopSyncState = { cursor: string };
