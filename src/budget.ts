@@ -6,7 +6,7 @@ import { esc, fmt, layout, niceMax, roundedRight, roundedTop, tile, truncate } f
 
 type Amounts = Record<string, number>;
 
-type Fiestas = { total: number; capitulos: Amounts; comparacionPorHabitante: number };
+export type Fiestas = { total: number; capitulos: Amounts; comparacionPorHabitante: number };
 
 type Section = {
   estado: "definitivo" | "avance";
@@ -206,7 +206,11 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
         ${compareBars(`Gasto por habitante en ${year}, por política`, policyRows, "Gines", "Media de municipios similares")}
       </section>
 
-      ${fiestasPanel(data, year, navYears)}
+      ${
+        liq.fiestas
+          ? `<section class="panel" aria-labelledby="b-fiestas"><h2 id="b-fiestas">Fiestas</h2><p>En ${year} se gastaron <strong>${eur(liq.fiestas.total)}</strong> en fiestas populares y festejos (${eur(liq.fiestas.total / pop)} por habitante; media de municipios similares: ${eur(liq.fiestas.comparacionPorHabitante)}).</p><p><a class="button secondary" href="/fiestas">Ver el detalle de las fiestas</a></p></section>`
+          : ""
+      }
 
       <section class="panel" aria-labelledby="b-plan">
         <h2 id="b-plan">Lo previsto y lo hecho</h2>
@@ -267,54 +271,13 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
   });
 }
 
-// Festivities (programme 338 "Fiestas populares y festejos"): Carnaval, Feria, La Pará,
-// Navidad… The national data has no per-event split.
-function fiestasPanel(data: BudgetData, year: string, navYears: string[]): string {
-  const y = data.años[year];
-  const f = y.liquidacion?.fiestas;
-  if (!f) return "";
-  const pop = y.poblacion;
-  const initial = y.presupuesto?.fiestas?.total;
-  const culture = y.liquidacion?.politicas["33"] ?? 0;
-  const over = initial ? f.total / initial - 1 : null;
-  const goods = f.capitulos["2"] ?? 0;
-  const grants = f.capitulos["4"] ?? 0;
-  const nextYear = String(Number(navYears[navYears.length - 1]) + 1);
-  const years = [...navYears, ...(data.años[nextYear]?.presupuesto ? [nextYear] : [])];
-  const series = years.map((y2) => {
-    const yy = data.años[y2];
-    const spent = yy?.liquidacion?.fiestas?.total ?? 0;
-    const planned = yy?.presupuesto?.fiestas?.total ?? 0;
-    const future = Number(y2) > Number(navYears[navYears.length - 1]);
-    const label = yy?.liquidacion
-      ? y2 + (yy.liquidacion.estado === "avance" ? "*" : "")
-      : future
-        ? `${y2} (previsto)`
-        : `${y2} (sin cuentas)`;
-    return { label, planned, actual: spent };
-  });
-
-  return `<section class="panel" aria-labelledby="b-fiestas">
-        <h2 id="b-fiestas">Fiestas</h2>
-        <p>Carnaval, Feria, La Pará, Navidad y el resto de festejos se contabilizan en el programa <em>338 Fiestas populares y festejos</em>, igual en todos los municipios.</p>
-        <div class="tiles">
-          ${tile(eur(f.total), `gastado en fiestas en ${year}`, undefined, `${eur(f.total / pop)} por habitante; media de municipios similares: ${eur(f.comparacionPorHabitante)}`)}
-          ${over !== null ? tile(`${over >= 0 ? "+" : ""}${pct(over)}`, over >= 0 ? "por encima del presupuesto inicial" : "por debajo del presupuesto inicial", undefined, `Presupuestado: ${eur(initial!)}`) : ""}
-          ${culture ? tile(pct(f.total / culture), "de todo el gasto en cultura", undefined, `Cultura: ${eur(culture)}`) : ""}
-          ${tile(pct(f.total ? goods / f.total : 0), "en contrataciones y servicios", undefined, `${eur(goods)} en bienes y servicios; ${eur(grants)} en subvenciones a entidades`)}
-        </div>
-        ${pairedColumnsNamed("Fiestas: presupuesto inicial frente a gasto real", series, ["Presupuesto inicial", "Gastado"])}
-        <p class="note">No incluye el personal municipal, la Policía Local ni la limpieza durante los festejos, que se contabilizan en sus propios programas, así que el coste real es mayor. El Ministerio no desglosa por fiesta: el detalle por evento solo puede venir de los contratos de cada una.</p>
-      </section>`;
-}
-
 // ---------------------------------------------------------------------------
 // Charts
 
 type CompareRow = { label: string; value: number; peer: number; detail?: string };
 
 // Horizontal bars (this town, accent) with a dark tick for the comparison value.
-function compareBars(title: string, rows: CompareRow[], seriesName: string, peerName: string, peerShort = "Media"): string {
+export function compareBars(title: string, rows: CompareRow[], seriesName: string, peerName: string, peerShort = "Media"): string {
   if (!rows.length) return "";
   const width = 760;
   const row = 32;
@@ -357,13 +320,13 @@ function pairedColumns(title: string, data: { label: string; planned: number; ac
   return pairedColumnsNamed(title, data, ["Presupuestado (final)", "Ejecutado"]);
 }
 
-function pairedColumnsNamed(title: string, data: { label: string; planned: number; actual: number }[], names: [string, string]): string {
+export function pairedColumnsNamed(title: string, data: { label: string; planned: number; actual: number }[], names: [string, string]): string {
   return columns(title, data.map((d) => ({ label: d.label, values: [d.planned, d.actual] })), names);
 }
 
 // Vertical columns; with two series the first is drawn as an outline (planned) and the
 // second filled (actual), so the pair is told apart by shape as well as by label.
-function columns(title: string, data: { label: string; values: number[] }[], names: string[]): string {
+export function columns(title: string, data: { label: string; values: number[] }[], names: string[]): string {
   if (!data.length) return "";
   const width = 720;
   const height = 240;
@@ -423,21 +386,21 @@ function meter(rate: number): string {
 const eurFormat = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const eurMillions = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
 
-function eur(value: number): string {
+export function eur(value: number): string {
   if (Math.abs(value) >= 1_000_000) return `${eurMillions.format(value / 1_000_000)} M€`;
   return eurFormat.format(value);
 }
 
-function eurShort(value: number): string {
+export function eurShort(value: number): string {
   if (Math.abs(value) >= 1_000_000) return `${eurMillions.format(value / 1_000_000)} M€`;
   if (Math.abs(value) >= 1_000) return `${fmt(value / 1_000)} mil €`;
   return `${fmt(value)} €`;
 }
 
-function pct(rate: number): string {
+export function pct(rate: number): string {
   return `${fmt(rate * 100)} %`;
 }
 
-function sum(values: number[]): number {
+export function sum(values: number[]): number {
   return values.reduce((a, b) => a + b, 0);
 }

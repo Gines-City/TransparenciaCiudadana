@@ -2,6 +2,8 @@ import * as cheerio from "cheerio";
 import DOMMatrix from "dommatrix";
 import budgetData from "../data/presupuesto.json";
 import { renderBudgetPage, type BudgetData } from "./budget";
+import contractsData from "../data/contratos-menores.json";
+import { renderFiestasPage, type MinorContract } from "./fiestas";
 import { buildProcedures, notFoundPage, renderBopPage, renderEntryPage, renderFiguresPage, renderHome, renderProceduresPage, toDocs, entryTitle } from "./pages";
 
 export type BoardEntry = {
@@ -99,7 +101,7 @@ const SITE_DESCRIPTION =
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|index\.html|procedimientos|presupuesto(?:\/\d{4})?|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|index\.html|procedimientos|presupuesto(?:\/\d{4})?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -125,6 +127,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
     // Budget pages need no KV: the data is bundled (data/presupuesto.json, see tools/conprel).
     const budgetMatch = url.pathname.match(/^\/presupuesto(?:\/(\d{4}))?\/?$/);
+    if (url.pathname === "/fiestas" || url.pathname === "/fiestas/") {
+      return htmlPage(renderFiestasPage(url.origin, budgetData as unknown as BudgetData, contractsData as unknown as MinorContract[]));
+    }
+
     if (budgetMatch) {
       const html = renderBudgetPage(url.origin, budgetData as unknown as BudgetData, budgetMatch[1]);
       return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/presupuesto`), 404);

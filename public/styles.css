@@ -940,3 +940,28 @@ a.tile:hover {
   color: var(--muted);
   text-decoration: line-through;
 }
+
+/* Fiestas */
+
+details.event {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+
+details.event summary {
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+
+.budget-table.contracts th[scope="row"] {
+  white-space: normal;
+  min-width: 260px;
+}
+
+.budget-table.contracts td:nth-child(3) {
+  white-space: normal;
+  text-align: left;
+}

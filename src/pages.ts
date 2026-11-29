@@ -16,7 +16,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "publicaciones" | "procedimientos" | "presupuesto" | "cifras";
+  active?: "publicaciones" | "procedimientos" | "presupuesto" | "fiestas" | "cifras";
   body: string;
   ogType?: "website" | "article";
   publishedIso?: string | null;
@@ -31,6 +31,7 @@ export function layout(options: LayoutOptions): string {
     ["publicaciones", "/", "Publicaciones"],
     ["procedimientos", "/procedimientos", "Procedimientos"],
     ["presupuesto", "/presupuesto", "Presupuesto"],
+    ["fiestas", "/fiestas", "Fiestas"],
     ["cifras", "/cifras", "Cifras"]
   ]
     .map(
