@@ -4,6 +4,9 @@ compatibility_date = "2026-02-04"
 
 routes = ["https://transparencia.gines.city/*"]
 
+[observability]
+enabled = true
+
 [ai]
 binding = "AI"
 

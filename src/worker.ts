@@ -24,6 +24,12 @@ const MAX_ENTRIES = 200;
 const MAX_NEW_PER_RUN = 10;
 const PDF_TEXT_LIMIT = 20000;
 const PDF_PAGE_LIMIT = 6;
+// @cf/meta/llama-3-8b-instruct was retired on 2026-05-30 (HTTP 410), which made every summary fail.
+const SUMMARY_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+// Entries whose summary failed are retried a few per run, so the backlog clears
+// without blowing the Workers AI free daily allocation (10k neurons).
+const RETRY_PER_RUN = 15;
+const SUMMARY_FAILED = "Resumen no disponible por un error al procesar el documento.";
 const SITE_TITLE = "Transparencia Ciudadana - Gines";
 const SITE_DESCRIPTION =
   "Resúmenes claros y breves de documentos municipales para que la información pública sea comprensible y útil.";
@@ -47,6 +53,17 @@ export default {
         response,
         "public, max-age=300, s-maxage=900, stale-while-revalidate=600"
       );
+    }
+
+    if (url.pathname === "/admin/run") {
+      if (request.method !== "POST") {
+        return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      }
+      if (!(await isAuthorized(request, env))) {
+        return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      }
+      const status = await runMonitor(env);
+      return withSecurityHeaders(jsonResponse(status), "no-store");
     }
 
     if (url.pathname === "/api/entries") {
@@ -95,35 +112,27 @@ export default {
   }
 };
 
-async function runMonitor(env: Env): Promise<void> {
+async function runMonitor(env: Env): Promise<StatusInfo> {
   const startedAt = new Date().toISOString();
+  const stats = { newEntries: 0, retried: 0, aiFailures: 0, fromPdf: 0 };
+  let lastError: string | null = null;
+
   try {
     const existing = await loadEntries(env);
     const knownIds = new Set(existing.map((entry) => entry.id));
 
     const boardEntries = await fetchBoardEntries();
+    const boardById = new Map(boardEntries.map((entry) => [entry.id, entry]));
     const newItems = boardEntries.filter((entry) => !knownIds.has(entry.id)).slice(0, MAX_NEW_PER_RUN);
 
-    if (newItems.length === 0) {
-      await saveStatus(env, { lastRun: startedAt, newEntries: 0, lastError: null });
-      return;
-    }
-
-    const createdAt = startedAt;
     const enriched: BoardEntry[] = [];
-
     for (const item of newItems) {
-      const details = await fetchDocumentDetails(item.link);
-      const pdfUrl = details.pdfUrl;
-
-      let pdfText = "";
-      if (pdfUrl) {
-        pdfText = await tryExtractPdfText(pdfUrl, item.link, details.cookie);
+      const { resumen, pdfUrl, error, fromPdf } = await summarizeDocument(env, item.link, item.descripcion);
+      if (error) {
+        stats.aiFailures += 1;
+        lastError = error;
       }
-
-      const summarySource = pdfText || `${details.title}\n${item.descripcion}`.trim();
-      const resumen = await summarizeText(env, summarySource);
-
+      if (fromPdf) stats.fromPdf += 1;
       enriched.push({
         id: item.id,
         fechaPublicacion: item.fechaPublicacion,
@@ -132,21 +141,70 @@ async function runMonitor(env: Env): Promise<void> {
         link: item.link,
         resumen,
         pdfUrl: pdfUrl || undefined,
-        creadoEn: createdAt
+        creadoEn: startedAt
       });
     }
+    stats.newEntries = enriched.length;
 
-    const merged = [...enriched, ...existing].slice(0, MAX_ENTRIES);
-    await saveEntries(env, merged);
-    await saveStatus(env, { lastRun: startedAt, newEntries: enriched.length, lastError: null });
+    // Retry earlier failures, newest first. The preview-document link is stable,
+    // so the (session-bound) PDF URL is re-resolved from it each time.
+    const toRetry = existing.filter((entry) => entry.resumen === SUMMARY_FAILED).slice(0, RETRY_PER_RUN);
+    for (const entry of toRetry) {
+      const descripcion = boardById.get(entry.id)?.descripcion ?? entry.procedimiento;
+      const { resumen, pdfUrl, error, fromPdf } = await summarizeDocument(env, entry.link, descripcion);
+      if (error) {
+        stats.aiFailures += 1;
+        lastError = error;
+        continue;
+      }
+      if (fromPdf) stats.fromPdf += 1;
+      entry.resumen = resumen;
+      if (pdfUrl) entry.pdfUrl = pdfUrl;
+      stats.retried += 1;
+    }
+
+    if (enriched.length > 0 || stats.retried > 0) {
+      const merged = [...enriched, ...existing].slice(0, MAX_ENTRIES);
+      await saveEntries(env, merged);
+    }
   } catch (error) {
-    await saveStatus(env, {
-      lastRun: startedAt,
-      newEntries: 0,
-      lastError: error instanceof Error ? error.message : "Unknown error"
-    });
+    lastError = error instanceof Error ? error.message : "Unknown error";
     console.error("runMonitor failed", error);
   }
+
+  const pending = (await loadEntries(env)).filter((entry) => entry.resumen === SUMMARY_FAILED).length;
+  const status: StatusInfo = { lastRun: startedAt, ...stats, pendingRetries: pending, lastError };
+  await saveStatus(env, status);
+  console.log("runMonitor done", JSON.stringify(status));
+  return status;
+}
+
+async function summarizeDocument(
+  env: Env,
+  link: string,
+  descripcion: string
+): Promise<{ resumen: string; pdfUrl: string | null; error: string | null; fromPdf: boolean }> {
+  const details = await fetchDocumentDetails(link);
+  let pdfText = "";
+  if (details.pdfUrl) {
+    pdfText = await tryExtractPdfText(details.pdfUrl, link, details.cookie);
+  }
+  const source = pdfText || `${details.title}\n${descripcion}`.trim();
+  const { resumen, error } = await summarizeText(env, source);
+  return { resumen, pdfUrl: details.pdfUrl, error, fromPdf: Boolean(pdfText) };
+}
+
+async function isAuthorized(request: Request, env: Env): Promise<boolean> {
+  const expected = env.ADMIN_TOKEN;
+  const header = request.headers.get("authorization") ?? "";
+  const provided = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (!expected || !provided) return false;
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(provided)),
+    crypto.subtle.digest("SHA-256", enc.encode(expected))
+  ]);
+  return crypto.subtle.timingSafeEqual(a, b);
 }
 
 async function loadEntries(env: Env): Promise<BoardEntry[]> {
@@ -167,6 +225,10 @@ async function saveEntries(env: Env, entries: BoardEntry[]): Promise<void> {
 type StatusInfo = {
   lastRun: string | null;
   newEntries: number;
+  retried?: number;
+  aiFailures?: number;
+  fromPdf?: number;
+  pendingRetries?: number;
   lastError: string | null;
 };
 
@@ -175,11 +237,7 @@ async function loadStatus(env: Env): Promise<StatusInfo> {
   if (!raw) return { lastRun: null, newEntries: 0, lastError: null };
   try {
     const parsed = JSON.parse(raw) as StatusInfo;
-    return {
-      lastRun: parsed.lastRun ?? null,
-      newEntries: Number.isFinite(parsed.newEntries) ? parsed.newEntries : 0,
-      lastError: parsed.lastError ?? null
-    };
+    return { ...parsed, lastRun: parsed.lastRun ?? null, lastError: parsed.lastError ?? null };
   } catch {
     return { lastRun: null, newEntries: 0, lastError: null };
   }
@@ -336,13 +394,13 @@ async function extractPdfText(buffer: ArrayBuffer): Promise<string> {
   return combined.length > PDF_TEXT_LIMIT ? combined.slice(0, PDF_TEXT_LIMIT) : combined;
 }
 
-async function summarizeText(env: Env, text: string): Promise<string> {
+async function summarizeText(env: Env, text: string): Promise<{ resumen: string; error: string | null }> {
   if (!text) {
-    return "Resumen no disponible por falta de contenido.";
+    return { resumen: "Resumen no disponible por falta de contenido.", error: null };
   }
 
   try {
-    const response = await env.AI.run("@cf/meta/llama-3-8b-instruct", {
+    const response = await env.AI.run(SUMMARY_MODEL, {
       messages: [
         {
           role: "system",
@@ -359,13 +417,15 @@ async function summarizeText(env: Env, text: string): Promise<string> {
 
     const output = (response as { response?: string }).response;
     if (output && output.trim()) {
-      return output.trim();
+      return { resumen: output.trim(), error: null };
     }
-  } catch {
-    return "Resumen no disponible por un error al procesar el documento.";
+    console.error("summarizeText: empty model response");
+    return { resumen: SUMMARY_FAILED, error: "Empty model response" };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("summarizeText failed", message);
+    return { resumen: SUMMARY_FAILED, error: `AI: ${message}` };
   }
-
-  return "Resumen no disponible por un error al procesar el documento.";
 }
 
 function jsonResponse(data: unknown): Response {
