@@ -165,7 +165,7 @@ Cloudflare has no spending cap, so the Worker stays inside the included allowanc
 - Public pages, API, feeds and archived files are served from the edge cache (query string
   ignored), so traffic causes few KV/R2 reads.
 - `[limits] cpu_ms = 15000` bounds any single request or cron run.
-- Preview images are rendered once per content (≈0.3–1 s CPU) and kept in R2 under `og/v1/<hash>.png`.
+- Preview images are rendered once per content (≈0.3–1 s CPU) and kept in R2 under `og/<version>/<hash>.png`.
 - Fetches to the council portal and the BOP are capped per run.
 
 ## Pages
@@ -230,6 +230,8 @@ procedure name plus the start of the summary (`descriptiveTitle`).
 
 Every page has its own 1200×630 `og:image` (`src/og.ts`): source and date, category, title and one
 key fact, in the site fonts (subset TTFs in `assets/fonts/`). Satori lays it out, resvg-wasm renders
-the PNG. `wrangler.toml` replaces two `process.env` reads in Satori at build time (`[define]`) instead of
-enabling `nodejs_compat`, which would make pdf.js take its Node code path. Bump `OG_VERSION` after a
+the PNG. Satori is made to run on Workers without `nodejs_compat` (which would make pdf.js take its
+Node code path): `[define]` in `wrangler.toml` replaces two `process.env` reads, and `[alias]` points
+Node's `fs`/`path` at an empty stub and `harfbuzzjs` at `src/shims/harfbuzz.js`, which hands HarfBuzz
+its bundled WebAssembly module. Bump `OG_VERSION` after a
 design change to redraw every image.

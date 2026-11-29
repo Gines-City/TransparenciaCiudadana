@@ -43,3 +43,9 @@ fallthrough = true
 [define]
 "process.env.SATORI_STANDALONE" = '"0"'
 "process.env.JEST_WORKER_ID" = '"build"'
+
+# harfbuzzjs (used by Satori) requires "fs" in a branch that only runs under Node.
+[alias]
+"fs" = "./src/shims/empty.js"
+"path" = "./src/shims/empty.js"
+"harfbuzzjs" = "./src/shims/harfbuzz.js"

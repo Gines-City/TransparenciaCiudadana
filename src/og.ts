@@ -17,7 +17,7 @@ export type OgCard = {
   detail?: string; // one key fact or a short summary
 };
 
-const OG_VERSION = "v1"; // bump when the design changes, so every image is redrawn
+const OG_VERSION = "v2"; // bump when the design changes, so every image is redrawn
 
 const C = {
   bg: "#f5f2eb",
