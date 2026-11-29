@@ -74,8 +74,19 @@ for path in sorted(glob.glob(os.path.join(src, "*.json"))):
         peer_pol[code[:2]] += amount
     peer_pop = peers["population"] or 1
 
+    # Festivities (programme 338): by spending chapter, and the comparison towns per resident.
+    fiestas = defaultdict(float)
+    for r in fun:
+        if r["prog"] == "338":
+            fiestas[r["cap"]] += r["importe"]
+
     section = {
         "estado": "avance" if (kind, year) in AVANCE else "definitivo",
+        "fiestas": {
+            "total": rnd(sum(fiestas.values())),
+            "capitulos": {k: rnd(v) for k, v in sorted(fiestas.items())},
+            "comparacionPorHabitante": rnd(peers["programas"].get("338", 0) / peer_pop),
+        },
         "total": rnd(sum(by_len[1].values())),
         "areas": {k: rnd(v) for k, v in by_len[1].items()},
         "politicas": {k: rnd(v) for k, v in by_len[2].items()},

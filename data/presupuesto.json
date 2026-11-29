@@ -62,6 +62,14 @@
      }
     },
     "estado": "definitivo",
+    "fiestas": {
+     "capitulos": {
+      "2": 287527.81,
+      "4": 43380.0
+     },
+     "comparacionPorHabitante": 15.05,
+     "total": 330907.81
+    },
     "gastos": {
      "1": {
       "definitivo": 5755655.89,
@@ -361,6 +369,14 @@
      }
     },
     "estado": "definitivo",
+    "fiestas": {
+     "capitulos": {
+      "2": 55121.96,
+      "4": 22963.47
+     },
+     "comparacionPorHabitante": 6.57,
+     "total": 78085.43
+    },
     "gastos": {
      "1": {
       "definitivo": 5331691.01,
@@ -627,6 +643,14 @@
      }
     },
     "estado": "definitivo",
+    "fiestas": {
+     "capitulos": {
+      "2": 236370.29,
+      "4": 18000.0
+     },
+     "comparacionPorHabitante": 12.98,
+     "total": 254370.29
+    },
     "gastos": {
      "1": 4932812.62,
      "2": 3066319.88,
@@ -737,6 +761,14 @@
      }
     },
     "estado": "definitivo",
+    "fiestas": {
+     "capitulos": {
+      "2": 183000.0,
+      "4": 11000.0
+     },
+     "comparacionPorHabitante": 12.34,
+     "total": 194000.0
+    },
     "gastos": {
      "1": 5170740.29,
      "2": 3168512.48,
@@ -868,6 +900,14 @@
      }
     },
     "estado": "definitivo",
+    "fiestas": {
+     "capitulos": {
+      "2": 527163.93,
+      "4": 28336.8
+     },
+     "comparacionPorHabitante": 21.92,
+     "total": 555500.73
+    },
     "gastos": {
      "1": {
       "definitivo": 6361339.93,
@@ -1147,6 +1187,14 @@
      }
     },
     "estado": "definitivo",
+    "fiestas": {
+     "capitulos": {
+      "2": 308000.0,
+      "4": 16000.0
+     },
+     "comparacionPorHabitante": 14.91,
+     "total": 324000.0
+    },
     "gastos": {
      "1": 5487846.58,
      "2": 3878125.61,
@@ -1279,6 +1327,14 @@
      }
     },
     "estado": "definitivo",
+    "fiestas": {
+     "capitulos": {
+      "2": 664386.83,
+      "4": 55809.09
+     },
+     "comparacionPorHabitante": 25.67,
+     "total": 720195.92
+    },
     "gastos": {
      "1": {
       "definitivo": 6988738.25,
@@ -1548,6 +1604,14 @@
      }
     },
     "estado": "definitivo",
+    "fiestas": {
+     "capitulos": {
+      "2": 454197.01,
+      "4": 30000.0
+     },
+     "comparacionPorHabitante": 16.68,
+     "total": 484197.01
+    },
     "gastos": {
      "1": 5802272.3,
      "2": 4429112.72,
@@ -1676,6 +1740,14 @@
      }
     },
     "estado": "definitivo",
+    "fiestas": {
+     "capitulos": {
+      "2": 814055.21,
+      "4": 53782.35
+     },
+     "comparacionPorHabitante": 25.7,
+     "total": 867837.56
+    },
     "gastos": {
      "1": {
       "definitivo": 7614919.84,
@@ -1951,6 +2023,14 @@
      }
     },
     "estado": "definitivo",
+    "fiestas": {
+     "capitulos": {
+      "2": 547260.36,
+      "4": 35000.0
+     },
+     "comparacionPorHabitante": 21.67,
+     "total": 582260.36
+    },
     "gastos": {
      "1": 6298499.44,
      "2": 5548980.3,
@@ -2079,6 +2159,15 @@
      }
     },
     "estado": "avance",
+    "fiestas": {
+     "capitulos": {
+      "2": 929819.47,
+      "4": 65282.8,
+      "6": 48339.5
+     },
+     "comparacionPorHabitante": 26.35,
+     "total": 1043441.77
+    },
     "gastos": {
      "1": {
       "definitivo": 7253360.45,
@@ -2352,6 +2441,14 @@
      }
     },
     "estado": "definitivo",
+    "fiestas": {
+     "capitulos": {
+      "2": 641000.0,
+      "4": 35000.0
+     },
+     "comparacionPorHabitante": 23.55,
+     "total": 676000.0
+    },
     "gastos": {
      "1": 6674147.36,
      "2": 4739550.5,
@@ -2459,6 +2556,14 @@
      }
     },
     "estado": "avance",
+    "fiestas": {
+     "capitulos": {
+      "2": 675763.35,
+      "4": 37000.0
+     },
+     "comparacionPorHabitante": 25.94,
+     "total": 712763.35
+    },
     "gastos": {
      "1": 6607874.73,
      "2": 5518247.86,

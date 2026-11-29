@@ -6,8 +6,11 @@ import { esc, fmt, layout, niceMax, roundedRight, roundedTop, tile, truncate } f
 
 type Amounts = Record<string, number>;
 
+type Fiestas = { total: number; capitulos: Amounts; comparacionPorHabitante: number };
+
 type Section = {
   estado: "definitivo" | "avance";
+  fiestas?: Fiestas;
   total: number;
   areas: Amounts;
   politicas: Amounts;
@@ -203,6 +206,8 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
         ${compareBars(`Gasto por habitante en ${year}, por política`, policyRows, "Gines", "Media de municipios similares")}
       </section>
 
+      ${fiestasPanel(data, year, navYears)}
+
       <section class="panel" aria-labelledby="b-plan">
         <h2 id="b-plan">Lo previsto y lo hecho</h2>
         <p>Por tipo de gasto: presupuesto inicial aprobado, presupuesto final tras las modificaciones del año, lo que se llegó a gastar (obligaciones reconocidas) y lo que se pagó dentro del año.</p>
@@ -262,6 +267,47 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
   });
 }
 
+// Festivities (programme 338 "Fiestas populares y festejos"): Carnaval, Feria, La Pará,
+// Navidad… The national data has no per-event split.
+function fiestasPanel(data: BudgetData, year: string, navYears: string[]): string {
+  const y = data.años[year];
+  const f = y.liquidacion?.fiestas;
+  if (!f) return "";
+  const pop = y.poblacion;
+  const initial = y.presupuesto?.fiestas?.total;
+  const culture = y.liquidacion?.politicas["33"] ?? 0;
+  const over = initial ? f.total / initial - 1 : null;
+  const goods = f.capitulos["2"] ?? 0;
+  const grants = f.capitulos["4"] ?? 0;
+  const nextYear = String(Number(navYears[navYears.length - 1]) + 1);
+  const years = [...navYears, ...(data.años[nextYear]?.presupuesto ? [nextYear] : [])];
+  const series = years.map((y2) => {
+    const yy = data.años[y2];
+    const spent = yy?.liquidacion?.fiestas?.total ?? 0;
+    const planned = yy?.presupuesto?.fiestas?.total ?? 0;
+    const future = Number(y2) > Number(navYears[navYears.length - 1]);
+    const label = yy?.liquidacion
+      ? y2 + (yy.liquidacion.estado === "avance" ? "*" : "")
+      : future
+        ? `${y2} (previsto)`
+        : `${y2} (sin cuentas)`;
+    return { label, planned, actual: spent };
+  });
+
+  return `<section class="panel" aria-labelledby="b-fiestas">
+        <h2 id="b-fiestas">Fiestas</h2>
+        <p>Carnaval, Feria, La Pará, Navidad y el resto de festejos se contabilizan en el programa <em>338 Fiestas populares y festejos</em>, igual en todos los municipios.</p>
+        <div class="tiles">
+          ${tile(eur(f.total), `gastado en fiestas en ${year}`, undefined, `${eur(f.total / pop)} por habitante; media de municipios similares: ${eur(f.comparacionPorHabitante)}`)}
+          ${over !== null ? tile(`${over >= 0 ? "+" : ""}${pct(over)}`, over >= 0 ? "por encima del presupuesto inicial" : "por debajo del presupuesto inicial", undefined, `Presupuestado: ${eur(initial!)}`) : ""}
+          ${culture ? tile(pct(f.total / culture), "de todo el gasto en cultura", undefined, `Cultura: ${eur(culture)}`) : ""}
+          ${tile(pct(f.total ? goods / f.total : 0), "en contrataciones y servicios", undefined, `${eur(goods)} en bienes y servicios; ${eur(grants)} en subvenciones a entidades`)}
+        </div>
+        ${pairedColumnsNamed("Fiestas: presupuesto inicial frente a gasto real", series, ["Presupuesto inicial", "Gastado"])}
+        <p class="note">No incluye el personal municipal, la Policía Local ni la limpieza durante los festejos, que se contabilizan en sus propios programas, así que el coste real es mayor. El Ministerio no desglosa por fiesta: el detalle por evento solo puede venir de los contratos de cada una.</p>
+      </section>`;
+}
+
 // ---------------------------------------------------------------------------
 // Charts
 
@@ -308,7 +354,11 @@ function columnSeries(title: string, data: { label: string; value: number }[]): 
 }
 
 function pairedColumns(title: string, data: { label: string; planned: number; actual: number }[]): string {
-  return columns(title, data.map((d) => ({ label: d.label, values: [d.planned, d.actual] })), ["Presupuestado (final)", "Ejecutado"]);
+  return pairedColumnsNamed(title, data, ["Presupuestado (final)", "Ejecutado"]);
+}
+
+function pairedColumnsNamed(title: string, data: { label: string; planned: number; actual: number }[], names: [string, string]): string {
+  return columns(title, data.map((d) => ({ label: d.label, values: [d.planned, d.actual] })), names);
 }
 
 // Vertical columns; with two series the first is drawn as an outline (planned) and the
@@ -345,7 +395,8 @@ function columns(title: string, data: { label: string; values: number[] }[], nam
         .join("");
       const tip = d.values.map((v, j) => `${names[j]}: ${eur(v)}`).join(" · ");
       const last = i === data.length - 1;
-      const labelValue = last ? `<text class="value" x="${x0 + groupW / 2}" y="${pad.top + plotH - (Math.max(...d.values) / max) * plotH - 6}" text-anchor="middle">${eurShort(d.values[d.values.length - 1])}</text>` : "";
+      const shown = [...d.values].reverse().find((v) => v > 0) ?? 0;
+      const labelValue = last && shown > 0 ? `<text class="value" x="${x0 + groupW / 2}" y="${pad.top + plotH - (Math.max(...d.values) / max) * plotH - 6}" text-anchor="middle">${eurShort(shown)}</text>` : "";
       return `<g class="mark"><title>${esc(d.label)}: ${esc(tip)}</title><rect class="hit" x="${pad.left + i * slot}" y="${pad.top}" width="${slot}" height="${plotH}" />${bars}${labelValue}<text class="axis" x="${x0 + groupW / 2}" y="${height - 8}" text-anchor="middle">${esc(d.label)}</text></g>`;
     })
     .join("");
