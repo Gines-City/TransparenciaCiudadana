@@ -2,8 +2,8 @@ import * as cheerio from "cheerio";
 import DOMMatrix from "dommatrix";
 import budgetData from "../data/presupuesto.json";
 import { renderBudgetPage, type BudgetData } from "./budget";
-import contractsData from "../data/contratos-menores.json";
-import { renderFiestasPage, type MinorContract } from "./fiestas";
+import { loadContracts, syncContracts } from "./contracts";
+import { renderFiestasPage } from "./fiestas";
 import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderHome, renderProceduresPage, toDocs, entryTitle } from "./pages";
 
 export type BoardEntry = {
@@ -101,7 +101,7 @@ const SITE_DESCRIPTION =
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|index\.html|procedimientos|plazos|presupuesto(?:\/\d{4})?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4})?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -128,7 +128,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     // Budget pages need no KV: the data is bundled (data/presupuesto.json, see tools/conprel).
     const budgetMatch = url.pathname.match(/^\/presupuesto(?:\/(\d{4}))?\/?$/);
     if (url.pathname === "/fiestas" || url.pathname === "/fiestas/") {
-      return htmlPage(renderFiestasPage(url.origin, budgetData as unknown as BudgetData, contractsData as unknown as MinorContract[]));
+      return htmlPage(renderFiestasPage(url.origin, budgetData as unknown as BudgetData, await loadContracts(env.TRANSPARENCIA_KV)));
     }
 
     if (budgetMatch) {
@@ -189,6 +189,21 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (url.pathname === "/api/bop") {
       const response = jsonResponse((await loadBop(env)).map((notice) => toPublicBop(notice, url.origin)));
       return withSecurityHeaders(response, "public, max-age=300, s-maxage=900, stale-while-revalidate=600");
+    }
+
+    if (url.pathname === "/admin/contratos") {
+      if (request.method !== "POST") {
+        return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      }
+      if (!(await isAuthorized(request, env))) {
+        return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      }
+      return withSecurityHeaders(jsonResponse(await runContractsSync(env)), "no-store");
+    }
+
+    if (url.pathname === "/api/contratos") {
+      const response = jsonResponse(await loadContracts(env.TRANSPARENCIA_KV));
+      return withSecurityHeaders(response, "public, max-age=3600");
     }
 
     if (url.pathname === "/admin/bop") {
@@ -252,6 +267,10 @@ export default {
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
     // The daily run also retries failed summaries (AI cost); the hourly runs only pick up
     // new notices and archive copies before the council removes them.
+    if (event.cron === CONTRACTS_CRON) {
+      ctx.waitUntil(runContractsSync(env));
+      return;
+    }
     if (event.cron === BOP_CRON) {
       ctx.waitUntil(syncBop(env));
       return;
@@ -420,6 +439,7 @@ function archiveUrl(origin: string, archivo: Extract<ArchiveRecord, { estado: "g
   return `${origin}/archivo/${archivo.clave.replace(/^documentos\//, "")}`;
 }
 
+const CONTRACT_ARCHIVE_PATH = /^\/archivo\/contratos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 const BOP_ARCHIVE_PATH = /^\/archivo\/bop\/(BOP-SE-\d{4}-\d{6})(?:\.([a-z0-9]{1,8}))?$/i;
 const ARCHIVE_PATH = /^\/archivo\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 
@@ -430,13 +450,14 @@ async function serveArchived(request: Request, env: Env, url: URL): Promise<Resp
     withSecurityHeaders(new Response("Documento no archivado", { status: 404 }), "public, max-age=300");
   const board = url.pathname.match(ARCHIVE_PATH);
   const bop = url.pathname.match(BOP_ARCHIVE_PATH);
-  const match = board ?? bop;
+  const contract = url.pathname.match(CONTRACT_ARCHIVE_PATH);
+  const match = board ?? bop ?? contract;
   if (!env.ARCHIVE || !match || (request.method !== "GET" && request.method !== "HEAD")) return notFound();
-  const id = board ? match[1].toLowerCase() : match[1].toUpperCase();
+  const id = bop ? match[1].toUpperCase() : match[1].toLowerCase();
   const ext = match[2]?.toLowerCase();
   // Board copies live under documentos/ and are served at /archivo/<id>; BOP copies under bop/.
-  const prefix = board ? "documentos/" : "bop/";
-  const publicPath = board ? "/archivo/" : "/archivo/bop/";
+  const prefix = board ? "documentos/" : bop ? "bop/" : "contratos/";
+  const publicPath = board ? "/archivo/" : bop ? "/archivo/bop/" : "/archivo/contratos/";
 
   const recordObject = await env.ARCHIVE.get(`${prefix}${id}.json`);
   if (!recordObject) return notFound();
@@ -1312,6 +1333,19 @@ function normalizeExpediente(value: string): string | null {
 // (one request per day; days without a bulletin answer 404). The notice search is
 // behind a reCAPTCHA and is not used. Gines notices are archived like board documents
 // and linked to board entries through shared expediente / resolution numbers.
+
+// Minor contracts from the e-office, weekly (Mondays 05:00 UTC). See src/contracts.ts.
+const CONTRACTS_CRON = "0 5 * * 1";
+
+function runContractsSync(env: Env) {
+  return syncContracts(env.TRANSPARENCIA_KV, {
+    userAgent: USER_AGENT,
+    fetchDocumentDetails,
+    downloadDocument,
+    extractPdfText,
+    archive: (base, source, html, download, fields) => storeArchive(env.ARCHIVE!, base, source, html, download, fields)
+  });
+}
 
 const BOP_BASE = "https://bopsevilla.dipusevilla.es";
 const BOP_CRON = "15 * * * *";

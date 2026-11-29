@@ -13,3 +13,14 @@ adjudicación contrato menor") as a document in its e-office transparency sectio
 
 Every step skips work already done, so it can be re-run to pick up new notices.
 Events are assigned at render time from the contract title (src/fiestas.ts, EVENTS).
+
+## Weekly update (in the Worker)
+
+`src/contracts.ts` runs every Monday at 05:00 UTC (cron `0 5 * * 1`) and on `POST /admin/contratos`:
+it walks the same section with one session (retrying if the portal answers with the wrong page),
+skips the walk when the section's document count hasn't changed, and for each new notice downloads
+the PDF, archives it in R2 (`contratos/<id>`, served at `/archivo/contratos/<id>.pdf`), extracts the
+text and parses it (a TypeScript port of `parse.py`, identical output on all existing notices).
+Contracts are stored in KV (`contratos`); `GET /api/contratos` returns them. Notices without a text
+layer (scans) or with an unknown layout are recorded in `contratosSync.noText` for manual review;
+the OCR step only exists in the offline tools. The status is in KV `contratosStatus`.
