@@ -22,8 +22,10 @@ it, and run their own instance for their town.
 How to check that what the site shows matches the sources. Every step uses public URLs only.
 
 **1. Which code is running.** The footer links to the exact commit deployed (also
-`GET /api/status` → `codigo.commit`). Deploys go through `npm run deploy` (`tools/deploy.mjs`), which
-refuses uncommitted changes or commits that are not on GitHub, so the linked commit is the code running.
+`GET /api/status` → `codigo.commit`). Every push to `main` is built and deployed by Cloudflare Workers Builds straight
+from GitHub with `npm run deploy` (`tools/deploy.mjs`), which stamps the commit being built. Run by
+hand, the same script refuses uncommitted changes or commits that are not on GitHub, so the linked
+commit is always the code running.
 
 **2. An archived copy is the council's document.** Each notice has a record next to its copy:
 
