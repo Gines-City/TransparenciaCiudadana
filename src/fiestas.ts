@@ -3,7 +3,7 @@
 // breakdown by event comes from the minor contracts the council publishes on its e-office
 // (src/contracts.ts; the instance's festivities are in its instancia.ts).
 
-import { type BudgetData, budgetYears, compareBars, eur, pairedColumnsNamed, pct, sum } from "./budget";
+import { type BudgetData, budgetYears, compareBars, eur, eurShort, pairedColumnsNamed, pct, sum } from "./budget";
 import { esc, fmt, layout, tile } from "./pages";
 import I from "@instancia/instancia";
 
@@ -65,7 +65,7 @@ export function renderFiestasPage(origin: string, data: BudgetData, contracts: M
         <h1>Fiestas</h1>
         <p class="lede">Cuánto cuestan las fiestas y festejos municipales: el total según las cuentas que el Ayuntamiento envía al Ministerio de Hacienda${I.contratosMenores ? " y, fiesta a fiesta, según los contratos que publica" : ""}.</p>
         <div class="tiles">
-          ${tile(eur(f.total), `gastado en fiestas en ${latest}`, undefined, `${eur(f.total / pop)} por habitante; media de municipios similares: ${eur(f.comparacionPorHabitante)}`)}
+          ${tile(eurShort(f.total), `gastado en fiestas en ${latest}`, undefined, `${eur(f.total / pop)} por habitante; media de municipios similares: ${eur(f.comparacionPorHabitante)}`)}
           ${over !== null ? tile(`${over >= 0 ? "+" : ""}${pct(over)}`, over >= 0 ? "por encima del presupuesto inicial" : "por debajo del presupuesto inicial", undefined, `Presupuestado: ${eur(initial!)}`) : ""}
           ${culture ? tile(pct(f.total / culture), "de todo el gasto en cultura", undefined, `Cultura: ${eur(culture)}`) : ""}
           ${tile(pct(f.total ? goods / f.total : 0), "en contrataciones y servicios", undefined, `${eur(goods)} en bienes y servicios; ${eur(grants)} en subvenciones a entidades`)}

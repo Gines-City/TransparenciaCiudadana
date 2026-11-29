@@ -85,6 +85,7 @@ export function layout(options: LayoutOptions): string {
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
     <header class="site-header">
+      ${I.aviso ? `<div class="test-banner" role="note"><div class="wrap">${esc(I.aviso)}</div></div>` : ""}
       <div class="wrap header-inner">
         <a class="brand" href="/">
           <span class="brand-mark" aria-hidden="true">TC</span>
@@ -93,7 +94,6 @@ export function layout(options: LayoutOptions): string {
         <nav class="site-nav" aria-label="Secciones">${nav}</nav>
       </div>
     </header>
-    ${I.aviso ? `<div class="test-banner" role="note"><div class="wrap">${esc(I.aviso)}</div></div>` : ""}
     <main id="contenido" class="wrap">
 ${body}
     </main>
