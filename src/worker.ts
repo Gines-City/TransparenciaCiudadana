@@ -10,6 +10,7 @@ type BoardEntry = {
   resumen: string;
   pdfUrl?: string;
   creadoEn: string;
+  intentos?: number;
 };
 
 type Env = {
@@ -30,6 +31,9 @@ const SUMMARY_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 // without blowing the Workers AI free daily allocation (10k neurons).
 const RETRY_PER_RUN = 15;
 const SUMMARY_FAILED = "Resumen no disponible por un error al procesar el documento.";
+const SUMMARY_NO_TEXT = "Resumen no disponible: no se pudo leer el texto del documento.";
+// After this many failed attempts an entry stops being retried.
+const MAX_ATTEMPTS = 3;
 const SITE_TITLE = "Transparencia Ciudadana - Gines";
 const SITE_DESCRIPTION =
   "Resúmenes claros y breves de documentos municipales para que la información pública sea comprensible y útil.";
@@ -114,8 +118,9 @@ export default {
 
 async function runMonitor(env: Env): Promise<StatusInfo> {
   const startedAt = new Date().toISOString();
-  const stats = { newEntries: 0, retried: 0, aiFailures: 0, fromPdf: 0 };
+  const stats = { newEntries: 0, retried: 0, failures: 0, fromPdf: 0 };
   let lastError: string | null = null;
+  let changed = false;
 
   try {
     const existing = await loadEntries(env);
@@ -127,9 +132,9 @@ async function runMonitor(env: Env): Promise<StatusInfo> {
 
     const enriched: BoardEntry[] = [];
     for (const item of newItems) {
-      const { resumen, pdfUrl, error, fromPdf } = await summarizeDocument(env, item.link, item.descripcion);
+      const { resumen, pdfUrl, error, fromPdf, failure } = await summarizeDocument(env, item.link, item.descripcion);
       if (error) {
-        stats.aiFailures += 1;
+        stats.failures += 1;
         lastError = error;
       }
       if (fromPdf) stats.fromPdf += 1;
@@ -141,29 +146,38 @@ async function runMonitor(env: Env): Promise<StatusInfo> {
         link: item.link,
         resumen,
         pdfUrl: pdfUrl || undefined,
-        creadoEn: startedAt
+        creadoEn: startedAt,
+        intentos: failure === "scan" ? MAX_ATTEMPTS : error && failure !== "ai" ? 1 : undefined
       });
     }
     stats.newEntries = enriched.length;
 
     // Retry earlier failures, newest first. The preview-document link is stable,
     // so the (session-bound) PDF URL is re-resolved from it each time.
-    const toRetry = existing.filter((entry) => entry.resumen === SUMMARY_FAILED).slice(0, RETRY_PER_RUN);
+    const toRetry = existing.filter(isRetryable).slice(0, RETRY_PER_RUN);
     for (const entry of toRetry) {
       const descripcion = boardById.get(entry.id)?.descripcion ?? entry.procedimiento;
-      const { resumen, pdfUrl, error, fromPdf } = await summarizeDocument(env, entry.link, descripcion);
+      const { resumen, pdfUrl, error, fromPdf, failure } = await summarizeDocument(env, entry.link, descripcion);
       if (error) {
-        stats.aiFailures += 1;
+        stats.failures += 1;
         lastError = error;
+        // AI errors (e.g. the daily neuron allowance running out) are transient: don't count them.
+        if (failure === "ai") continue;
+        // A scanned PDF will never have a text layer, so there is nothing to retry.
+        entry.intentos = failure === "scan" ? MAX_ATTEMPTS : (entry.intentos ?? 0) + 1;
+        if (entry.intentos >= MAX_ATTEMPTS) entry.resumen = resumen;
+        changed = true;
         continue;
       }
+      delete entry.intentos;
       if (fromPdf) stats.fromPdf += 1;
       entry.resumen = resumen;
       if (pdfUrl) entry.pdfUrl = pdfUrl;
       stats.retried += 1;
+      changed = true;
     }
 
-    if (enriched.length > 0 || stats.retried > 0) {
+    if (enriched.length > 0 || changed) {
       const merged = [...enriched, ...existing].slice(0, MAX_ENTRIES);
       await saveEntries(env, merged);
     }
@@ -172,26 +186,50 @@ async function runMonitor(env: Env): Promise<StatusInfo> {
     console.error("runMonitor failed", error);
   }
 
-  const pending = (await loadEntries(env)).filter((entry) => entry.resumen === SUMMARY_FAILED).length;
+  const pending = (await loadEntries(env)).filter(isRetryable).length;
   const status: StatusInfo = { lastRun: startedAt, ...stats, pendingRetries: pending, lastError };
   await saveStatus(env, status);
   console.log("runMonitor done", JSON.stringify(status));
   return status;
 }
 
+function isRetryable(entry: BoardEntry): boolean {
+  return entry.resumen === SUMMARY_FAILED && (entry.intentos ?? 0) < MAX_ATTEMPTS;
+}
+
 async function summarizeDocument(
   env: Env,
   link: string,
-  descripcion: string
-): Promise<{ resumen: string; pdfUrl: string | null; error: string | null; fromPdf: boolean }> {
+  _descripcion: string
+): Promise<{
+  resumen: string;
+  pdfUrl: string | null;
+  error: string | null;
+  fromPdf: boolean;
+  failure?: "unavailable" | "scan" | "ai";
+}> {
   const details = await fetchDocumentDetails(link);
-  let pdfText = "";
-  if (details.pdfUrl) {
-    pdfText = await tryExtractPdfText(details.pdfUrl, link, details.cookie);
+  if (!details.pdfUrl) {
+    const error = `No PDF link on ${link}: ${details.problem ?? "unknown"}`;
+    console.error(error);
+    return { resumen: SUMMARY_NO_TEXT, pdfUrl: null, error, fromPdf: false, failure: "unavailable" };
   }
-  const source = pdfText || `${details.title}\n${descripcion}`.trim();
-  const { resumen, error } = await summarizeText(env, source);
-  return { resumen, pdfUrl: details.pdfUrl, error, fromPdf: Boolean(pdfText) };
+  const { text, problem, scanned } = await tryExtractPdfText(details.pdfUrl, link, details.cookie);
+  if (!text) {
+    // Summarising only the title makes the model pad it out with invented filler,
+    // so keep the entry pending instead.
+    const error = `No PDF text for ${link}: ${problem ?? "empty"}`;
+    console.error(error);
+    return {
+      resumen: SUMMARY_NO_TEXT,
+      pdfUrl: details.pdfUrl,
+      error,
+      fromPdf: false,
+      failure: scanned ? "scan" : "unavailable"
+    };
+  }
+  const { resumen, error } = await summarizeText(env, text);
+  return { resumen, pdfUrl: details.pdfUrl, error, fromPdf: true, failure: error ? "ai" : undefined };
 }
 
 async function isAuthorized(request: Request, env: Env): Promise<boolean> {
@@ -226,7 +264,7 @@ type StatusInfo = {
   lastRun: string | null;
   newEntries: number;
   retried?: number;
-  aiFailures?: number;
+  failures?: number;
   fromPdf?: number;
   pendingRetries?: number;
   lastError: string | null;
@@ -308,7 +346,7 @@ async function fetchBoardEntries(): Promise<
 
 async function fetchDocumentDetails(
   link: string
-): Promise<{ title: string; pdfUrl: string | null; cookie: string | null }> {
+): Promise<{ title: string; pdfUrl: string | null; cookie: string | null; problem?: string }> {
   const response = await fetch(link, {
     headers: {
       "User-Agent": "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +https://example.com)"
@@ -316,7 +354,7 @@ async function fetchDocumentDetails(
   });
 
   if (!response.ok) {
-    return { title: "", pdfUrl: null, cookie: null };
+    return { title: "", pdfUrl: null, cookie: null, problem: `preview page HTTP ${response.status}` };
   }
 
   const cookie = extractSessionCookie(response.headers.get("set-cookie"));
@@ -333,14 +371,15 @@ async function fetchDocumentDetails(
   const pdfCandidate = downloadHref || iframeSrc;
   const pdfUrl = pdfCandidate ? new URL(pdfCandidate, link).toString() : null;
 
-  return { title, pdfUrl, cookie };
+  const problem = pdfUrl ? undefined : `no download link; h1="${title.slice(0, 80)}"`;
+  return { title, pdfUrl, cookie, problem };
 }
 
 async function tryExtractPdfText(
   pdfUrl: string,
   referer: string,
   cookie: string | null
-): Promise<string> {
+): Promise<{ text: string; problem?: string; scanned?: boolean }> {
   try {
     const headers: Record<string, string> = {
       "User-Agent": "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +https://example.com)",
@@ -350,18 +389,27 @@ async function tryExtractPdfText(
       headers.Cookie = cookie;
     }
 
-    const response = await fetch(pdfUrl, {
-      headers
-    });
-
+    const response = await fetch(pdfUrl, { headers });
+    const type = response.headers.get("content-type") ?? "";
     if (!response.ok) {
-      return "";
+      return { text: "", problem: `PDF HTTP ${response.status} (${type}), cookie=${Boolean(cookie)}` };
     }
 
     const buffer = await response.arrayBuffer();
-    return await extractPdfText(buffer);
-  } catch {
-    return "";
+    const magic = new TextDecoder().decode(new Uint8Array(buffer, 0, Math.min(5, buffer.byteLength)));
+    if (magic !== "%PDF-") {
+      const body = new TextDecoder().decode(buffer);
+      const heading = cleanText((body.match(/<(?:h1|title)[^>]*>([^<]*)/i) ?? [])[1] ?? "").slice(0, 100);
+      return {
+        text: "",
+        problem: `not a PDF: ${type}, ${buffer.byteLength}B, cookie=${Boolean(cookie)}, page="${heading}"`
+      };
+    }
+    const size = buffer.byteLength; // pdfjs detaches the buffer, so read the size first
+    const text = await extractPdfText(buffer);
+    return text ? { text } : { text: "", problem: `PDF has no text layer, likely a scan (${size}B)`, scanned: true };
+  } catch (error) {
+    return { text: "", problem: `exception: ${error instanceof Error ? error.message : String(error)}` };
   }
 }
 
@@ -370,9 +418,18 @@ async function extractPdfText(buffer: ArrayBuffer): Promise<string> {
     (globalThis as typeof globalThis & { DOMMatrix: typeof DOMMatrix }).DOMMatrix = DOMMatrix;
   }
 
+  // pdfjs v5 has no disableWorker option and Workers can't spawn a web worker.
+  // Exposing the worker module on globalThis makes pdfjs run it in-thread ("fake worker").
+  const scope = globalThis as typeof globalThis & { pdfjsWorker?: unknown };
+  if (!scope.pdfjsWorker) {
+    scope.pdfjsWorker = await import("pdfjs-dist/legacy/build/pdf.worker.mjs");
+  }
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const pdf = await getDocument({ data: buffer, disableWorker: true } as unknown as Parameters<typeof getDocument>[0])
-    .promise;
+  const pdf = await getDocument({
+    data: new Uint8Array(buffer),
+    useSystemFonts: false,
+    isEvalSupported: false
+  } as Parameters<typeof getDocument>[0]).promise;
   const pageCount = Math.min(pdf.numPages, PDF_PAGE_LIMIT);
   const chunks: string[] = [];
 
