@@ -153,3 +153,11 @@ previous year's accounts and the current year's budget):
 `fetch_all.sh` expects the venv at `$T/venv` and a cookie jar at `$T/hac/cj` under the work dir `$T`.
 Comparison group: municipalities of the province of Seville with 10,000–20,000 residents.
 Gines is missing from the published 2021 accounts and the 2019 budget; the page says so.
+
+## Open deadlines and next Pleno
+
+`src/deadlines.ts` reads the key facts extracted from each notice and parses Spanish dates
+deterministically (ranges, missing years, "hasta el…"). The home page shows the deadlines still
+open and the next Pleno (date, place, first agenda items); `/plazos` lists them all, plus the
+relative ones ("10 días hábiles"), which are shown without a computed end date because they
+usually count from an official publication elsewhere. Appeal deadlines are left out.

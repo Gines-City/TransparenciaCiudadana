@@ -1012,3 +1012,108 @@ details.event summary {
 .events-table th[scope="row"] {
   min-width: 120px;
 }
+
+/* Open deadlines and next Pleno */
+
+.civic {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 14px;
+  margin-bottom: 24px;
+  align-items: start;
+}
+
+.tiles-row {
+  margin-bottom: 28px;
+}
+
+.section-head a {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.deadlines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.deadline {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.deadline-when {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.deadline-when strong {
+  color: var(--accent-strong);
+}
+
+.deadline-when span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.deadline.is-urgent .deadline-when strong {
+  color: #9a3412;
+}
+
+.deadline.is-urgent .deadline-when::before {
+  content: "";
+  display: block;
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--highlight);
+  margin-bottom: 4px;
+}
+
+.deadline-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.deadline-what a {
+  font-weight: 700;
+}
+
+.deadline-what .muted {
+  font-size: 0.9rem;
+}
+
+.deadline-summary {
+  font-size: 0.9rem;
+}
+
+.pleno-card h2 {
+  font-size: 1.4rem;
+}
+
+.pleno-place {
+  font-weight: 700;
+}
+
+.agenda.compact {
+  font-size: 0.92rem;
+  gap: 4px;
+}
+
+@media (max-width: 860px) {
+  .civic {
+    grid-template-columns: 1fr;
+  }
+
+  .deadline {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

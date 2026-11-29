@@ -3,6 +3,7 @@
 // detail pages for a board entry (/p/<id>) and a BOP notice (/bop/<CVE>).
 
 import type { ArchiveRecord, BoardEntry, BopNotice } from "./worker";
+import { daysBetween, madridToday, nextPleno, openDeadlines, type Deadline, type PlenoInfo } from "./deadlines";
 
 export const SITE_NAME = "Transparencia Ciudadana";
 const TOWN = "Gines";
@@ -239,6 +240,11 @@ export function renderHome(origin: string, entries: BoardEntry[], bop: BopNotice
         <p class="eyebrow">Ayuntamiento de ${TOWN} · Tablón de anuncios y BOP de Sevilla</p>
         <h1>Lo que publica tu Ayuntamiento, explicado y guardado</h1>
         <p class="lede">Cada anuncio oficial, resumido en lenguaje claro, con sus datos clave, el orden del día cuando lo hay y una copia permanente del documento, aunque se retire del tablón.</p>
+      </section>
+
+      ${civicBlock(entries)}
+
+      <section class="tiles-row" aria-label="El sitio en cifras">
         <div class="tiles">
           ${tile(fmt(entries.length), "publicaciones del tablón")}
           ${tile(fmt(bop.length), "anuncios de Gines en el BOP")}
@@ -295,6 +301,114 @@ export function renderHome(origin: string, entries: BoardEntry[], bop: BopNotice
     active: "publicaciones",
     body,
     scripts: ["/app.js"]
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Open deadlines and the next Pleno (home page block, and /plazos)
+
+const WEEKDAY = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const SHORT = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", timeZone: "UTC" });
+
+function longDate(isoDate: string): string {
+  return WEEKDAY.format(new Date(`${isoDate}T12:00:00Z`));
+}
+
+function shortDate(isoDate: string): string {
+  return SHORT.format(new Date(`${isoDate}T12:00:00Z`));
+}
+
+function firstSentence(text: string, max = 150): string {
+  const sentence = text.split(/(?<=[.!?])\s/)[0] ?? text;
+  return truncate(sentence, max);
+}
+
+function deadlineStatus(d: Deadline, today: string): { text: string; urgent: boolean } {
+  if (d.start && d.start > today) return { text: `Abre el ${shortDate(d.start)}`, urgent: false };
+  const left = daysBetween(today, d.end!);
+  if (left === 0) return { text: "Último día: hoy", urgent: true };
+  if (left === 1) return { text: "Termina mañana", urgent: true };
+  return { text: `Quedan ${left} días`, urgent: left <= 3 };
+}
+
+function deadlineItem(d: Deadline, today: string): string {
+  const status = d.end ? deadlineStatus(d, today) : null;
+  const summary = hasSummary(d.entry) ? firstSentence(d.entry.resumen) : "";
+  return `<li class="deadline${status?.urgent ? " is-urgent" : ""}">
+      <div class="deadline-when">${
+        d.end
+          ? `<strong>${esc(status!.text)}</strong><span>${d.start && d.start <= today ? "hasta el " : "cierra el "}${esc(shortDate(d.end))}</span>`
+          : `<strong>${esc(d.relative ?? "")}</strong><span>desde su publicación oficial</span>`
+      }</div>
+      <div class="deadline-what">
+        <a href="/p/${encodeURIComponent(d.entry.id)}">${esc(entryTitle(d.entry))}</a>
+        <span class="muted">${esc(d.label)}: ${esc(d.text)}</span>
+        ${summary ? `<span class="deadline-summary">${esc(summary)}</span>` : ""}
+      </div>
+    </li>`;
+}
+
+function plenoCard(p: PlenoInfo | null): string {
+  if (!p) return "";
+  const items = p.puntos.slice(0, 5).map((x) => `<li value="${x.numero}">${esc(truncate(x.texto, 110))}</li>`).join("");
+  return `<section class="panel pleno-card" aria-labelledby="pleno-title">
+      <p class="eyebrow">${p.upcoming ? "Próximo Pleno" : "Último Pleno convocado"}</p>
+      <h2 id="pleno-title">${esc(longDate(p.date).replace(/^./, (c) => c.toUpperCase()))}${p.time ? `, ${esc(p.time)}&nbsp;h` : ""}</h2>
+      ${p.place ? `<p class="pleno-place">${esc(p.place)}</p>` : ""}
+      ${p.second ? `<p class="muted">Si no hay quórum, segunda convocatoria: ${esc(p.second)}.</p>` : ""}
+      ${items ? `<ol class="agenda compact">${items}</ol>` : ""}
+      <p><a class="button secondary" href="/p/${encodeURIComponent(p.entry.id)}">${p.puntos.length ? `Ver los ${fmt(p.puntos.length)} asuntos` : "Ver la convocatoria"}</a></p>
+      <p class="note">${p.upcoming ? "Las sesiones del Pleno son públicas: cualquier vecino puede asistir." : "Todavía no se ha publicado la convocatoria del siguiente Pleno."}</p>
+    </section>`;
+}
+
+function civicBlock(entries: BoardEntry[]): string {
+  const today = madridToday();
+  const { dated, relative } = openDeadlines(entries, today);
+  const pleno = nextPleno(entries, today);
+  const list = dated.slice(0, 5).map((d) => deadlineItem(d, today)).join("");
+  const more = dated.length + relative.length - Math.min(5, dated.length);
+  return `<div class="civic">
+      <section class="panel" aria-labelledby="deadlines-title">
+        <div class="section-head"><h2 id="deadlines-title">Plazos abiertos</h2><a href="/plazos">Ver todos</a></div>
+        <p class="muted">Solicitudes, inscripciones y convocatorias en las que todavía puedes participar.</p>
+        ${list ? `<ul class="deadlines">${list}</ul>` : `<p class="empty">Ahora mismo no hay plazos abiertos con fecha en los anuncios leídos.</p>`}
+        ${more > 0 ? `<p><a href="/plazos">${fmt(more)} más, incluidos los plazos que cuentan desde su publicación</a></p>` : ""}
+      </section>
+      ${plenoCard(pleno)}
+    </div>`;
+}
+
+export function renderDeadlinesPage(origin: string, entries: BoardEntry[]): string {
+  const today = madridToday();
+  const { dated, relative } = openDeadlines(entries, today);
+  const body = `
+      <nav class="crumbs" aria-label="Ruta"><a href="/">Publicaciones</a> <span aria-hidden="true">›</span> Plazos abiertos</nav>
+      <section class="intro">
+        <h1>Plazos abiertos</h1>
+        <p class="lede">Todo lo que todavía puedes solicitar, presentar o en lo que puedes inscribirte, según los anuncios del Ayuntamiento. Ordenado por la fecha de cierre.</p>
+      </section>
+      <section class="panel" aria-labelledby="pl-dated">
+        <h2 id="pl-dated">Con fecha de cierre</h2>
+        ${dated.length ? `<ul class="deadlines">${dated.map((d) => deadlineItem(d, today)).join("")}</ul>` : `<p class="empty">No hay plazos abiertos con fecha.</p>`}
+      </section>
+      ${
+        relative.length
+          ? `<section class="panel" aria-labelledby="pl-rel">
+        <h2 id="pl-rel">Plazos que cuentan desde su publicación</h2>
+        <p class="note">El anuncio da un plazo («10 días hábiles») que suele empezar a contar al día siguiente de su publicación oficial, a menudo en el BOP. Comprueba la fecha exacta en el documento.</p>
+        <ul class="deadlines">${relative.map((d) => deadlineItem(d, today)).join("")}</ul>
+      </section>`
+          : ""
+      }
+      <p class="note">Los plazos se leen automáticamente de cada anuncio y pueden contener errores: confirma siempre en el documento oficial antes de presentar nada. Solo aparecen los anuncios ya resumidos.</p>`;
+  return layout({
+    title: "Plazos abiertos",
+    description: "Solicitudes, inscripciones y convocatorias del Ayuntamiento de Gines que siguen abiertas.",
+    canonical: `${origin}/plazos`,
+    origin,
+    active: "publicaciones",
+    body
   });
 }
 

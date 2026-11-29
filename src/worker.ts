@@ -4,7 +4,7 @@ import budgetData from "../data/presupuesto.json";
 import { renderBudgetPage, type BudgetData } from "./budget";
 import contractsData from "../data/contratos-menores.json";
 import { renderFiestasPage, type MinorContract } from "./fiestas";
-import { buildProcedures, notFoundPage, renderBopPage, renderEntryPage, renderFiguresPage, renderHome, renderProceduresPage, toDocs, entryTitle } from "./pages";
+import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderHome, renderProceduresPage, toDocs, entryTitle } from "./pages";
 
 export type BoardEntry = {
   id: string;
@@ -101,7 +101,7 @@ const SITE_DESCRIPTION =
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|index\.html|procedimientos|presupuesto(?:\/\d{4})?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|index\.html|procedimientos|plazos|presupuesto(?:\/\d{4})?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -136,11 +136,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/presupuesto`), 404);
     }
 
-    if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/procedimientos" || url.pathname === "/cifras" || url.pathname.startsWith("/p/") || url.pathname.startsWith("/bop/")) {
+    if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/procedimientos" || url.pathname === "/plazos" || url.pathname === "/cifras" || url.pathname.startsWith("/p/") || url.pathname.startsWith("/bop/")) {
       const [entries, bop] = await Promise.all([loadEntries(env), loadBop(env)]);
       const docs = toDocs(entries, bop);
       const procedures = buildProcedures(docs);
       if (url.pathname === "/" || url.pathname === "/index.html") return htmlPage(renderHome(url.origin, entries, bop, procedures));
+      if (url.pathname === "/plazos") return htmlPage(renderDeadlinesPage(url.origin, entries));
       if (url.pathname === "/procedimientos") return htmlPage(renderProceduresPage(url.origin, procedures, docs));
       if (url.pathname === "/cifras") return htmlPage(renderFiguresPage(url.origin, entries, bop, procedures));
       if (url.pathname.startsWith("/p/")) {
