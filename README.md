@@ -53,3 +53,29 @@ See `PLAN.md` for the phased implementation plan.
 ## Updates
 
 Entries are refreshed by the scheduled cron job (daily). Data is exposed at `/api/entries` for the frontend only.
+
+## Archive
+
+The council removes notices from its board once their display period ends. Every
+document the Worker downloads is first copied to the R2 bucket `transparencia-archivo`
+(binding `ARCHIVE`), so it stays available afterwards:
+
+- `documentos/<id>.<ext>`: the file exactly as the portal served it
+- `documentos/<id>.json`: board fields, source URL, original filename, SHA-256, save time
+- `documentos/<id>.html`: the portal's preview page (Código CSV, official hash), kept as
+  provenance and **not** served publicly
+
+Copies are public at `https://transparencia.gines.city/archivo/<id>.<ext>` (record at
+`/archivo/<id>.json`), linked from each entry as "Copia archivada" (`copiaUrl` in
+`/api/entries`). They're sent with `X-Robots-Tag: noindex, noarchive` because many
+notices name private individuals; remove that header in `serveArchived` to let search
+engines index them.
+
+## Runs
+
+- `0 6 * * *`: full run (new notices, summary retries, archiving).
+- `30 * * * *`: new notices and archiving only (no summary retries, so no extra AI cost).
+- `POST /admin/run` with `Authorization: Bearer $ADMIN_TOKEN`: a full run on demand.
+
+Each run handles at most 22 documents, to stay under the Workers Free plan's 50
+subrequests per invocation. `/api/status` reports the last run's counts and error.

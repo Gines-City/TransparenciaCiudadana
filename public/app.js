@@ -202,6 +202,17 @@ function renderEntries() {
 
     actions.append(summaryLink, shareBtn, link);
 
+    // Our own copy, kept after the council removes the notice from its board.
+    if (entry.copiaUrl) {
+      const copy = document.createElement("a");
+      copy.href = entry.copiaUrl;
+      copy.target = "_blank";
+      copy.rel = "noopener";
+      copy.textContent = "Copia archivada";
+      copy.title = "Copia guardada por Transparencia Ciudadana";
+      actions.append(copy);
+    }
+
     card.append(header, meta, resumen, actions);
     cardsEl.appendChild(card);
   });

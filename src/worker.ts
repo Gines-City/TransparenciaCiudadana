@@ -11,11 +11,18 @@ type BoardEntry = {
   pdfUrl?: string;
   creadoEn: string;
   intentos?: number;
+  // Private archive copy in R2 (never exposed through the public API).
+  archivo?: ArchiveRecord;
 };
+
+type ArchiveRecord =
+  | { estado: "guardado"; clave: string; bytes: number; sha256: string; guardadoEn: string }
+  | { estado: "no disponible"; comprobadoEn: string };
 
 type Env = {
   TRANSPARENCIA_KV: KVNamespace;
   AI: Ai;
+  ARCHIVE?: R2Bucket;
   ADMIN_TOKEN?: string;
   ASSETS: Fetcher;
 };
@@ -34,6 +41,13 @@ const SUMMARY_FAILED = "Resumen no disponible por un error al procesar el docume
 const SUMMARY_NO_TEXT = "Resumen no disponible: no se pudo leer el texto del documento.";
 // After this many failed attempts an entry stops being retried.
 const MAX_ATTEMPTS = 3;
+// Each document costs up to 2 outgoing requests (preview page + file). The Workers
+// Free plan allows 50 subrequests per invocation; keep a margin for the board fetch.
+const DOCUMENTS_PER_RUN = 22;
+const FULL_RUN_CRON = "0 6 * * *";
+// Larger files are streamed straight to R2 instead of being held in memory.
+const MAX_BUFFERED_BYTES = 40 * 1024 * 1024;
+const USER_AGENT = "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +https://transparencia.gines.city/)";
 const SITE_TITLE = "Transparencia Ciudadana - Gines";
 const SITE_DESCRIPTION =
   "Resúmenes claros y breves de documentos municipales para que la información pública sea comprensible y útil.";
@@ -70,8 +84,12 @@ export default {
       return withSecurityHeaders(jsonResponse(status), "no-store");
     }
 
+    if (url.pathname.startsWith("/archivo/")) {
+      return serveArchived(request, env, url);
+    }
+
     if (url.pathname === "/api/entries") {
-      const response = jsonResponse(await loadEntries(env));
+      const response = jsonResponse((await loadEntries(env)).map((entry) => toPublicEntry(entry, url.origin)));
       return withSecurityHeaders(
         response,
         "public, max-age=300, s-maxage=900, stale-while-revalidate=600"
@@ -112,124 +130,440 @@ export default {
   },
 
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
-    ctx.waitUntil(runMonitor(env));
+    // The daily run also retries failed summaries (AI cost); the hourly runs only pick up
+    // new notices and archive copies before the council removes them.
+    ctx.waitUntil(runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }));
   }
 };
 
-async function runMonitor(env: Env): Promise<StatusInfo> {
+async function runMonitor(env: Env, options: { retrySummaries: boolean } = { retrySummaries: true }): Promise<StatusInfo> {
   const startedAt = new Date().toISOString();
-  const stats = { newEntries: 0, retried: 0, failures: 0, fromPdf: 0 };
+  let budget = DOCUMENTS_PER_RUN;
+  let existing: BoardEntry[] = [];
+  const enriched: BoardEntry[] = [];
+  const stats = { newEntries: 0, retried: 0, failures: 0, fromPdf: 0, archived: 0, archiveMissing: 0 };
   let lastError: string | null = null;
   let changed = false;
+  const touched = new Set<string>();
+
+  const recordArchive = (entry: BoardEntry, archivo: ArchiveRecord | undefined) => {
+    if (!archivo) return;
+    entry.archivo = archivo;
+    if (archivo.estado === "guardado") stats.archived += 1;
+    else stats.archiveMissing += 1;
+  };
 
   try {
-    const existing = await loadEntries(env);
+    existing = await loadEntries(env);
     const knownIds = new Set(existing.map((entry) => entry.id));
 
     const boardEntries = await fetchBoardEntries();
     const boardById = new Map(boardEntries.map((entry) => [entry.id, entry]));
-    const newItems = boardEntries.filter((entry) => !knownIds.has(entry.id)).slice(0, MAX_NEW_PER_RUN);
+    const newItems = boardEntries
+      .filter((entry) => !knownIds.has(entry.id))
+      .slice(0, Math.min(MAX_NEW_PER_RUN, budget));
+    budget -= newItems.length;
 
-    const enriched: BoardEntry[] = [];
     for (const item of newItems) {
-      const { resumen, pdfUrl, error, fromPdf, failure } = await summarizeDocument(env, item.link, item.descripcion);
-      if (error) {
-        stats.failures += 1;
-        lastError = error;
-      }
-      if (fromPdf) stats.fromPdf += 1;
-      enriched.push({
+      const entry: BoardEntry = {
         id: item.id,
         fechaPublicacion: item.fechaPublicacion,
         categoria: item.categoria,
         procedimiento: item.procedimiento,
         link: item.link,
-        resumen,
-        pdfUrl: pdfUrl || undefined,
-        creadoEn: startedAt,
-        intentos: failure === "scan" ? MAX_ATTEMPTS : error && failure !== "ai" ? 1 : undefined
-      });
+        resumen: SUMMARY_FAILED,
+        creadoEn: startedAt
+      };
+      const result = await processDocument(env, entry, item.descripcion, true);
+      recordArchive(entry, result.archivo);
+      if (result.error) {
+        stats.failures += 1;
+        lastError = result.error;
+      }
+      if (result.fromPdf) stats.fromPdf += 1;
+      entry.resumen = result.resumen;
+      if (result.pdfUrl) entry.pdfUrl = result.pdfUrl;
+      if (result.failure === "scan") entry.intentos = MAX_ATTEMPTS;
+      else if (result.error && result.failure !== "ai") entry.intentos = 1;
+      enriched.push(entry);
+      touched.add(entry.id);
     }
     stats.newEntries = enriched.length;
 
     // Retry earlier failures, newest first. The preview-document link is stable,
     // so the (session-bound) PDF URL is re-resolved from it each time.
-    const toRetry = existing.filter(isRetryable).slice(0, RETRY_PER_RUN);
+    const toRetry = options.retrySummaries
+      ? existing.filter(isRetryable).slice(0, Math.min(RETRY_PER_RUN, budget))
+      : [];
+    budget -= toRetry.length;
     for (const entry of toRetry) {
+      touched.add(entry.id);
       const descripcion = boardById.get(entry.id)?.descripcion ?? entry.procedimiento;
-      const { resumen, pdfUrl, error, fromPdf, failure } = await summarizeDocument(env, entry.link, descripcion);
-      if (error) {
+      const result = await processDocument(env, entry, descripcion, true);
+      recordArchive(entry, result.archivo);
+      changed = true;
+      if (result.error) {
         stats.failures += 1;
-        lastError = error;
+        lastError = result.error;
         // AI errors (e.g. the daily neuron allowance running out) are transient: don't count them.
-        if (failure === "ai") continue;
+        if (result.failure === "ai") continue;
         // A scanned PDF will never have a text layer, so there is nothing to retry.
-        entry.intentos = failure === "scan" ? MAX_ATTEMPTS : (entry.intentos ?? 0) + 1;
-        if (entry.intentos >= MAX_ATTEMPTS) entry.resumen = resumen;
-        changed = true;
+        entry.intentos = result.failure === "scan" ? MAX_ATTEMPTS : (entry.intentos ?? 0) + 1;
+        if (entry.intentos >= MAX_ATTEMPTS) entry.resumen = result.resumen;
         continue;
       }
       delete entry.intentos;
-      if (fromPdf) stats.fromPdf += 1;
-      entry.resumen = resumen;
-      if (pdfUrl) entry.pdfUrl = pdfUrl;
+      if (result.fromPdf) stats.fromPdf += 1;
+      entry.resumen = result.resumen;
+      if (result.pdfUrl) entry.pdfUrl = result.pdfUrl;
       stats.retried += 1;
-      changed = true;
     }
 
-    if (enriched.length > 0 || changed) {
-      const merged = [...enriched, ...existing].slice(0, MAX_ENTRIES);
-      await saveEntries(env, merged);
+    // Archive-only catch-up for entries that have no copy yet, newest first.
+    const toArchive = existing
+      .filter((entry) => !entry.archivo && !touched.has(entry.id))
+      .slice(0, Math.max(0, budget));
+    for (const entry of toArchive) {
+      const result = await processDocument(env, entry, "", false);
+      if (result.archivo) {
+        recordArchive(entry, result.archivo);
+        changed = true;
+      } else if (result.error) {
+        stats.failures += 1;
+        lastError = result.error;
+      }
     }
+
   } catch (error) {
     lastError = error instanceof Error ? error.message : "Unknown error";
     console.error("runMonitor failed", error);
   }
 
-  const pending = (await loadEntries(env)).filter(isRetryable).length;
-  const status: StatusInfo = { lastRun: startedAt, ...stats, pendingRetries: pending, lastError };
+  // Save whatever was done, even if the run stopped part-way.
+  if (enriched.length > 0 || changed) {
+    await saveEntries(env, [...enriched, ...existing].slice(0, MAX_ENTRIES));
+  }
+
+  const entries = await loadEntries(env);
+  const status: StatusInfo = {
+    lastRun: startedAt,
+    ...stats,
+    pendingRetries: entries.filter(isRetryable).length,
+    pendingArchive: entries.filter((entry) => !entry.archivo).length,
+    lastError
+  };
   await saveStatus(env, status);
   console.log("runMonitor done", JSON.stringify(status));
   return status;
+}
+
+// Public view of an entry: the internal archive record is replaced by a link to the copy.
+function toPublicEntry({ archivo, intentos: _intentos, ...entry }: BoardEntry, origin: string) {
+  return archivo?.estado === "guardado" ? { ...entry, copiaUrl: archiveUrl(origin, archivo) } : entry;
+}
+
+function archiveUrl(origin: string, archivo: Extract<ArchiveRecord, { estado: "guardado" }>): string {
+  return `${origin}/archivo/${archivo.clave.replace(/^documentos\//, "")}`;
+}
+
+const ARCHIVE_PATH = /^\/archivo\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
+
+// Public copies of archived documents: /archivo/<id>.<ext> (the file) or /archivo/<id>.json (its record).
+// The saved portal HTML is deliberately not served, so third-party markup never runs on this origin.
+async function serveArchived(request: Request, env: Env, url: URL): Promise<Response> {
+  const notFound = () =>
+    withSecurityHeaders(new Response("Documento no archivado", { status: 404 }), "public, max-age=300");
+  const match = url.pathname.match(ARCHIVE_PATH);
+  if (!env.ARCHIVE || !match || (request.method !== "GET" && request.method !== "HEAD")) return notFound();
+  const id = match[1].toLowerCase();
+  const ext = match[2]?.toLowerCase();
+
+  const recordObject = await env.ARCHIVE.get(`documentos/${id}.json`);
+  if (!recordObject) return notFound();
+  const recordText = await recordObject.text();
+  if (ext === "json") {
+    const response = new Response(recordText, {
+      headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" }
+    });
+    return withSecurityHeaders(response, "public, max-age=3600");
+  }
+
+  const record = JSON.parse(recordText) as {
+    archivo: string;
+    nombreOriginal: string | null;
+    titulo?: string;
+    fechaPublicacion?: string;
+  };
+  const fileExt = record.archivo.split(".").pop();
+  if (!ext || ext !== fileExt) {
+    return withSecurityHeaders(Response.redirect(`${url.origin}/archivo/${id}.${fileExt}`, 301), "public, max-age=86400");
+  }
+
+  const wantsRange = request.headers.has("range");
+  const object = await env.ARCHIVE.get(record.archivo, {
+    range: wantsRange ? request.headers : undefined,
+    onlyIf: request.headers
+  });
+  if (!object) return notFound();
+
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set("etag", object.httpEtag);
+  headers.set("accept-ranges", "bytes");
+  const name = downloadName(record, id, fileExt ?? "bin");
+  headers.set("content-disposition", `inline; filename="${name.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(name)}`);
+
+  if (!("body" in object)) {
+    // Conditional request matched (If-None-Match / If-Modified-Since).
+    return withSecurityHeaders(new Response(null, { status: 304, headers }), "public, max-age=31536000, immutable");
+  }
+  let status = 200;
+  if (wantsRange && object.range && "offset" in object.range) {
+    const start = object.range.offset ?? 0;
+    const end = start + (object.range.length ?? object.size - start) - 1;
+    headers.set("content-range", `bytes ${start}-${end}/${object.size}`);
+    headers.set("content-length", String(end - start + 1));
+    status = 206;
+  } else {
+    headers.set("content-length", String(object.size));
+  }
+  // Many notices name private individuals (e.g. applicant lists); keep the copies
+  // reachable by link but out of search engines.
+  headers.set("x-robots-tag", "noindex, noarchive");
+  const response = new Response(request.method === "HEAD" ? null : object.body, { status, headers });
+  // Archived files never change, so they can be cached for a long time.
+  return withSecurityHeaders(response, "public, max-age=31536000, immutable");
+}
+
+// The portal sends Latin-1 filenames, which arrive garbled (U+FFFD); fall back to date + title.
+function downloadName(
+  record: { nombreOriginal: string | null; titulo?: string; fechaPublicacion?: string },
+  id: string,
+  ext: string
+): string {
+  const original = record.nombreOriginal?.replace(/["\\\r\n]/g, "");
+  if (original && !original.includes("\uFFFD")) return original;
+  const date = record.fechaPublicacion?.split("/").reverse().join("-");
+  const title = record.titulo?.replace(/[\\/:*?"<>|\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+  return title ? `${date ? `${date} ` : ""}${title}.${ext}` : `${id}.${ext}`;
 }
 
 function isRetryable(entry: BoardEntry): boolean {
   return entry.resumen === SUMMARY_FAILED && (entry.intentos ?? 0) < MAX_ATTEMPTS;
 }
 
-async function summarizeDocument(
-  env: Env,
-  link: string,
-  _descripcion: string
-): Promise<{
+type ProcessResult = {
   resumen: string;
   pdfUrl: string | null;
   error: string | null;
   fromPdf: boolean;
   failure?: "unavailable" | "scan" | "ai";
-}> {
-  const details = await fetchDocumentDetails(link);
+  // Set when the archive state was settled this time (saved, or confirmed withdrawn).
+  archivo?: ArchiveRecord;
+};
+
+// Fetch a document once: archive a private copy (if not archived yet), then
+// optionally extract its text and summarise it.
+async function processDocument(
+  env: Env,
+  entry: BoardEntry,
+  _descripcion: string,
+  summarize: boolean
+): Promise<ProcessResult> {
+  const needsArchive = Boolean(env.ARCHIVE) && entry.archivo?.estado !== "guardado";
+  const details = await fetchDocumentDetails(entry.link);
   if (!details.pdfUrl) {
-    const error = `No PDF link on ${link}: ${details.problem ?? "unknown"}`;
+    const error = `No PDF link on ${entry.link}: ${details.problem ?? "unknown"}`;
     console.error(error);
-    return { resumen: SUMMARY_NO_TEXT, pdfUrl: null, error, fromPdf: false, failure: "unavailable" };
+    const withdrawn = details.withdrawn && needsArchive && !entry.archivo;
+    return {
+      resumen: SUMMARY_NO_TEXT,
+      pdfUrl: null,
+      error,
+      fromPdf: false,
+      failure: "unavailable",
+      archivo: withdrawn ? { estado: "no disponible", comprobadoEn: new Date().toISOString() } : undefined
+    };
   }
-  const { text, problem, scanned } = await tryExtractPdfText(details.pdfUrl, link, details.cookie);
+
+  const download = await downloadDocument(details.pdfUrl, entry.link, details.cookie);
+  if (!download.ok) {
+    const error = `Download failed for ${entry.link}: ${download.problem}`;
+    console.error(error);
+    return { resumen: SUMMARY_NO_TEXT, pdfUrl: details.pdfUrl, error, fromPdf: false, failure: "unavailable" };
+  }
+
+  let archivo: ArchiveRecord | undefined;
+  if (needsArchive) {
+    try {
+      archivo = await archiveDocument(env.ARCHIVE!, entry, details, download);
+    } catch (error) {
+      console.error(`Archive failed for ${entry.link}`, error instanceof Error ? error.message : error);
+    }
+  }
+
+  if (!summarize) {
+    return { resumen: entry.resumen, pdfUrl: details.pdfUrl, error: null, fromPdf: false, archivo };
+  }
+
+  if (!download.buffer || !download.isPdf) {
+    const error = `No PDF text for ${entry.link}: ${download.isPdf ? "too large to parse" : `not a PDF (${download.type})`}`;
+    console.error(error);
+    return { resumen: SUMMARY_NO_TEXT, pdfUrl: details.pdfUrl, error, fromPdf: false, failure: "scan", archivo };
+  }
+
+  let text = "";
+  let problem = "";
+  try {
+    text = await extractPdfText(download.buffer);
+  } catch (error) {
+    problem = `exception: ${error instanceof Error ? error.message : String(error)}`;
+  }
   if (!text) {
     // Summarising only the title makes the model pad it out with invented filler,
     // so keep the entry pending instead.
-    const error = `No PDF text for ${link}: ${problem ?? "empty"}`;
+    const error = `No PDF text for ${entry.link}: ${problem || `no text layer, likely a scan (${download.size}B)`}`;
     console.error(error);
     return {
       resumen: SUMMARY_NO_TEXT,
       pdfUrl: details.pdfUrl,
       error,
       fromPdf: false,
-      failure: scanned ? "scan" : "unavailable"
+      failure: problem ? "unavailable" : "scan",
+      archivo
     };
   }
   const { resumen, error } = await summarizeText(env, text);
-  return { resumen, pdfUrl: details.pdfUrl, error, fromPdf: true, failure: error ? "ai" : undefined };
+  return { resumen, pdfUrl: details.pdfUrl, error, fromPdf: true, failure: error ? "ai" : undefined, archivo };
+}
+
+type Download =
+  | { ok: false; problem: string }
+  | {
+      ok: true;
+      type: string;
+      filename: string | null;
+      isPdf: boolean;
+      size: number;
+      // Held in memory for small files; large ones are only streamed into the archive.
+      buffer: ArrayBuffer | null;
+      stream: ReadableStream | null;
+    };
+
+async function downloadDocument(url: string, referer: string, cookie: string | null): Promise<Download> {
+  try {
+    const headers: Record<string, string> = { "User-Agent": USER_AGENT, Referer: referer };
+    if (cookie) headers.Cookie = cookie;
+    const response = await fetch(url, { headers });
+    const type = response.headers.get("content-type") ?? "";
+    if (!response.ok) {
+      return { ok: false, problem: `HTTP ${response.status} (${type}), cookie=${Boolean(cookie)}` };
+    }
+    const filename = parseFilename(response.headers.get("content-disposition"));
+    const length = Number(response.headers.get("content-length") ?? "NaN");
+
+    if (Number.isFinite(length) && length > MAX_BUFFERED_BYTES && response.body) {
+      return { ok: true, type, filename, isPdf: /pdf/i.test(type), size: length, buffer: null, stream: response.body };
+    }
+
+    const buffer = await response.arrayBuffer();
+    const magic = new TextDecoder().decode(new Uint8Array(buffer, 0, Math.min(5, buffer.byteLength)));
+    if (magic !== "%PDF-" && /text\/html/i.test(type)) {
+      // The portal answers with an HTML error page when it throttles or the token is stale.
+      const body = new TextDecoder().decode(buffer);
+      const heading = cleanText((body.match(/<(?:h1|title)[^>]*>([^<]*)/i) ?? [])[1] ?? "").slice(0, 100);
+      return { ok: false, problem: `got HTML instead of a file: ${buffer.byteLength}B, page="${heading}"` };
+    }
+    return { ok: true, type, filename, isPdf: magic === "%PDF-", size: buffer.byteLength, buffer, stream: null };
+  } catch (error) {
+    return { ok: false, problem: `exception: ${error instanceof Error ? error.message : String(error)}` };
+  }
+}
+
+async function archiveDocument(
+  bucket: R2Bucket,
+  entry: BoardEntry,
+  details: { title: string; html: string },
+  download: Extract<Download, { ok: true }>
+): Promise<ArchiveRecord> {
+  const extension = fileExtension(download);
+  const key = `documentos/${entry.id}.${extension}`;
+  const savedAt = new Date().toISOString();
+  let sha256 = "";
+  if (download.buffer) {
+    // Hash and store a copy: pdfjs later detaches the original buffer.
+    const copy = download.buffer.slice(0);
+    sha256 = toHex(await crypto.subtle.digest("SHA-256", copy));
+    await bucket.put(key, copy, {
+      httpMetadata: { contentType: download.type || "application/octet-stream" },
+      customMetadata: { source: entry.link, sha256, savedAt }
+    });
+  } else if (download.stream) {
+    const digest = new crypto.DigestStream("SHA-256");
+    const [toBucket, toHash] = download.stream.tee();
+    const hashing = toHash.pipeTo(digest);
+    await bucket.put(key, toBucket, {
+      httpMetadata: { contentType: download.type || "application/octet-stream" }
+    });
+    await hashing;
+    sha256 = toHex(await digest.digest);
+  }
+
+  await bucket.put(`documentos/${entry.id}.html`, details.html, {
+    httpMetadata: { contentType: "text/html; charset=utf-8" },
+    customMetadata: { source: entry.link, savedAt }
+  });
+  const metadata = {
+    id: entry.id,
+    titulo: details.title,
+    fechaPublicacion: entry.fechaPublicacion,
+    categoria: entry.categoria,
+    procedimiento: entry.procedimiento,
+    enlace: entry.link,
+    archivo: key,
+    nombreOriginal: download.filename,
+    tipo: download.type,
+    bytes: download.size,
+    sha256,
+    guardadoEn: savedAt
+  };
+  await bucket.put(`documentos/${entry.id}.json`, JSON.stringify(metadata, null, 2), {
+    httpMetadata: { contentType: "application/json; charset=utf-8" }
+  });
+  console.log("archived", key, download.size);
+  return { estado: "guardado", clave: key, bytes: download.size, sha256, guardadoEn: savedAt };
+}
+
+function fileExtension(download: Extract<Download, { ok: true }>): string {
+  if (download.isPdf) return "pdf";
+  const fromName = download.filename?.match(/\.([a-z0-9]{1,8})$/i)?.[1];
+  if (fromName) return fromName.toLowerCase();
+  const fromType: Record<string, string> = {
+    "video/mp4": "mp4",
+    "audio/mpeg": "mp3",
+    "audio/mp4": "m4a",
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "application/zip": "zip"
+  };
+  return fromType[download.type.split(";")[0].trim().toLowerCase()] ?? "bin";
+}
+
+function parseFilename(disposition: string | null): string | null {
+  if (!disposition) return null;
+  const star = disposition.match(/filename\*=(?:UTF-8'')?([^;]+)/i);
+  if (star) {
+    try {
+      return decodeURIComponent(star[1].trim().replace(/^"|"$/g, ""));
+    } catch {
+      /* fall through */
+    }
+  }
+  return disposition.match(/filename="?([^";]+)"?/i)?.[1]?.trim() ?? null;
+}
+
+function toHex(buffer: ArrayBuffer): string {
+  return [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 async function isAuthorized(request: Request, env: Env): Promise<boolean> {
@@ -267,6 +601,9 @@ type StatusInfo = {
   failures?: number;
   fromPdf?: number;
   pendingRetries?: number;
+  archived?: number;
+  archiveMissing?: number;
+  pendingArchive?: number;
   lastError: string | null;
 };
 
@@ -297,7 +634,7 @@ async function fetchBoardEntries(): Promise<
 > {
   const response = await fetch(BOARD_URL, {
     headers: {
-      "User-Agent": "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +https://example.com)"
+      "User-Agent": USER_AGENT
     }
   });
 
@@ -346,15 +683,22 @@ async function fetchBoardEntries(): Promise<
 
 async function fetchDocumentDetails(
   link: string
-): Promise<{ title: string; pdfUrl: string | null; cookie: string | null; problem?: string }> {
+): Promise<{
+  title: string;
+  html: string;
+  pdfUrl: string | null;
+  cookie: string | null;
+  problem?: string;
+  withdrawn?: boolean;
+}> {
   const response = await fetch(link, {
     headers: {
-      "User-Agent": "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +https://example.com)"
+      "User-Agent": USER_AGENT
     }
   });
 
   if (!response.ok) {
-    return { title: "", pdfUrl: null, cookie: null, problem: `preview page HTTP ${response.status}` };
+    return { title: "", html: "", pdfUrl: null, cookie: null, problem: `preview page HTTP ${response.status}` };
   }
 
   const cookie = extractSessionCookie(response.headers.get("set-cookie"));
@@ -372,45 +716,9 @@ async function fetchDocumentDetails(
   const pdfUrl = pdfCandidate ? new URL(pdfCandidate, link).toString() : null;
 
   const problem = pdfUrl ? undefined : `no download link; h1="${title.slice(0, 80)}"`;
-  return { title, pdfUrl, cookie, problem };
-}
-
-async function tryExtractPdfText(
-  pdfUrl: string,
-  referer: string,
-  cookie: string | null
-): Promise<{ text: string; problem?: string; scanned?: boolean }> {
-  try {
-    const headers: Record<string, string> = {
-      "User-Agent": "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +https://example.com)",
-      Referer: referer
-    };
-    if (cookie) {
-      headers.Cookie = cookie;
-    }
-
-    const response = await fetch(pdfUrl, { headers });
-    const type = response.headers.get("content-type") ?? "";
-    if (!response.ok) {
-      return { text: "", problem: `PDF HTTP ${response.status} (${type}), cookie=${Boolean(cookie)}` };
-    }
-
-    const buffer = await response.arrayBuffer();
-    const magic = new TextDecoder().decode(new Uint8Array(buffer, 0, Math.min(5, buffer.byteLength)));
-    if (magic !== "%PDF-") {
-      const body = new TextDecoder().decode(buffer);
-      const heading = cleanText((body.match(/<(?:h1|title)[^>]*>([^<]*)/i) ?? [])[1] ?? "").slice(0, 100);
-      return {
-        text: "",
-        problem: `not a PDF: ${type}, ${buffer.byteLength}B, cookie=${Boolean(cookie)}, page="${heading}"`
-      };
-    }
-    const size = buffer.byteLength; // pdfjs detaches the buffer, so read the size first
-    const text = await extractPdfText(buffer);
-    return text ? { text } : { text: "", problem: `PDF has no text layer, likely a scan (${size}B)`, scanned: true };
-  } catch (error) {
-    return { text: "", problem: `exception: ${error instanceof Error ? error.message : String(error)}` };
-  }
+  // The portal shows this once a notice's display period is over; it doesn't come back.
+  const withdrawn = !pdfUrl && /deshabilitada/i.test(title);
+  return { title, html, pdfUrl, cookie, problem, withdrawn };
 }
 
 async function extractPdfText(buffer: ArrayBuffer): Promise<string> {
@@ -551,6 +859,7 @@ function renderSharePage(entry: BoardEntry | null, url: URL): string {
     : entry?.fechaPublicacion || "";
   const summary = entry?.resumen || "La publicación solicitada no existe o todavía no está disponible.";
   const sourceLink = entry?.link;
+  const copyLink = entry?.archivo?.estado === "guardado" ? archiveUrl(origin, entry.archivo) : null;
 
   return `<!doctype html>
 <html lang="es">
@@ -602,6 +911,7 @@ function renderSharePage(entry: BoardEntry | null, url: URL): string {
       <div class="card-actions share-actions">
         <a href="/" rel="noopener">Ver todas las publicaciones</a>
         ${sourceLink ? `<a href="${escapeHtml(sourceLink)}" target="_blank" rel="noopener noreferrer">Ver documento oficial</a>` : ""}
+        ${copyLink ? `<a href="${escapeHtml(copyLink)}" target="_blank" rel="noopener">Copia archivada</a>` : ""}
       </div>
     </main>
   </body>
