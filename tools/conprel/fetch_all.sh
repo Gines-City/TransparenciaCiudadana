@@ -1,14 +1,22 @@
 #!/bin/bash
 # Download each CONPREL database, extract one municipality + peers, delete the database.
-# Usage: fetch_all.sh <work dir> [<CONPREL code> <min-max residents>]   (default: Gines, 10000-20000)
+# Usage: fetch_all.sh <work dir> [<CONPREL code> <min-max residents> <first year> <last year>]
+#   defaults: Gines (41047AA000), 10000-20000, 2010 (first year of the current programme
+#   classification, Orden EHA/3565/2008), and the latest year the Ministry publishes.
+# Years already extracted in <work dir>/conprel_out are skipped, so it can be re-run to add years.
 set -u
 T=$1
 CODE=${2:-41047AA000}
 PEERS=${3:-10000-20000}
+FIRST=${4:-2010}
+LAST=${5:-$(date +%Y)}
 B=https://serviciostelematicosext.hacienda.gob.es/SGFAL/CONPREL
 mkdir -p $T/conprel_dl $T/conprel_out
 mkdir -p $T/hac; curl -s -A "Mozilla/5.0" -c $T/hac/cj -o /dev/null "$B/"
-for spec in Liquidaciones:2019 Liquidaciones:2020 Liquidaciones:2021 Liquidaciones:2022 Liquidaciones:2023 Liquidaciones:2024 Liquidaciones:2025 Presupuestos:2019 Presupuestos:2020 Presupuestos:2021 Presupuestos:2022 Presupuestos:2023 Presupuestos:2024 Presupuestos:2025 Presupuestos:2026; do
+SPECS=""
+for year in $(seq $FIRST $LAST); do SPECS="$SPECS Liquidaciones:$year Presupuestos:$((year + 1))"; done
+SPECS="Presupuestos:$FIRST$SPECS"
+for spec in $SPECS; do
   kind=${spec%%:*}; year=${spec#*:}
   out=$T/conprel_out/$kind$year.json
   [ -s "$out" ] && { echo "skip $kind $year"; continue; }

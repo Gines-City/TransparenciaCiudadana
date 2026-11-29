@@ -106,7 +106,9 @@ Then describe the town. Everything specific to one town lives in `instancias/<sl
   data gaps, mirror branch, and `indexable: false` + `aviso` for a test site (see `src/instance.ts`).
 - `presupuesto.json`: the budget data, built from CONPREL with the town's code and a peer group:
 
-      tools/conprel/fetch_all.sh /tmp/work <CONPREL code, e.g. 41047AA000> <min-max residents, e.g. 10000-20000>
+      tools/conprel/fetch_all.sh /tmp/work <CONPREL code, e.g. 41047AA000> <min-max residents, e.g. 10000-20000> [first year] [last year]
+      # years default to 2010 (first year of today's programme classification) to the current year;
+      # years already extracted are skipped, so re-running adds new or missing years only
       python3 -I tools/conprel/build.py /tmp/work/conprel_out instancias/<slug>/presupuesto.json \
         "Municipios de la provincia de Sevilla de 2.000 a 5.000 habitantes"
 
