@@ -7,7 +7,7 @@ import { ogKey, renderOgPng, type OgCard } from "./og";
 import { openDeadlines } from "./deadlines";
 import { sourceInfo } from "./version";
 import { renderDataPage, renderMethodPage } from "./method";
-import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
+import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
 import { loadContracts, syncContracts } from "./contracts";
 import { renderFiestasPage } from "./fiestas";
@@ -123,7 +123,9 @@ async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): P
   const version = env.CF_VERSION_METADATA?.id;
   const cacheable = Boolean(version) && request.method === "GET" && !request.headers.has("range") && CACHEABLE.test(url.pathname);
   if (!cacheable) return route(request, env, ctx);
-  const key = new Request(`${url.origin}${url.pathname}?v=${version}`, { method: "GET" });
+  // The lock version is in the key: after a removal or a restore, pages render afresh.
+  const locks = (await loadLockState(env.TRANSPARENCIA_KV)).v;
+  const key = new Request(`${url.origin}${url.pathname}?v=${version}&l=${locks}`, { method: "GET" });
   const hit = await caches.default.match(key);
   if (hit) return hit;
   const response = await route(request, env, ctx);
@@ -1649,14 +1651,6 @@ async function lockedArchiveResponse(env: Env, url: URL): Promise<Response | nul
   return withSecurityHeaders(response, "no-store");
 }
 
-// After a removal: drop this deployment's cached copies of the affected URLs (this location;
-// other locations expire within their cache time, and archive files check locks first).
-async function purgeCached(origin: string, paths: string[], env: Env): Promise<void> {
-  const version = env.CF_VERSION_METADATA?.id;
-  if (!version) return;
-  await Promise.all(paths.map((path) => caches.default.delete(new Request(`${origin}${path}?v=${version}`))));
-}
-
 async function handleRemovalRequest(request: Request, env: Env, url: URL): Promise<Response> {
   const page = (html: string, status: number) =>
     withSecurityHeaders(new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } }), "no-store");
@@ -1728,11 +1722,5 @@ async function handleAdminRemoval(request: Request, env: Env, url: URL, restore:
       await saveRequests(env.TRANSPARENCIA_KV, list.filter((r) => r.id !== body.solicitud));
     }
   }
-  const archive = tipo === "tablon" ? `/archivo/${id}` : tipo === "bop" ? `/archivo/bop/${id}` : `/archivo/contratos/${id}`;
-  await purgeCached(
-    url.origin,
-    [archive, `${archive}.pdf`, `${archive}.json`, tipo === "tablon" ? `/p/${id}` : `/bop/${id}`, "/", "/api/entries", "/api/bop", "/datos/manifiesto.json", "/feed.xml", "/atom.xml"],
-    env
-  );
   return withSecurityHeaders(jsonResponse({ ok: true, bloqueos: (await loadLocks(env.TRANSPARENCIA_KV, true)).length }), "no-store");
 }

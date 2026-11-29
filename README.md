@@ -134,8 +134,10 @@ public only as long as the official source publishes it.*
 - Requests: the form at `/retirada` (rate-limited, deleted once resolved). The operator reads them
   at `GET /admin/solicitudes` and acts with `POST /admin/retirar {tipo, id, alcance: "copia"|"todo",
   solicitud}`, `POST /admin/restaurar {tipo, id}` or `POST /admin/descartar {id}` (Bearer `ADMIN_TOKEN`).
-- Every lock is in KV `bloqueos`, checked before the edge cache on every archive request, and listed
-  publicly at `/retiradas` (date, document, reason; never who asked).
+- Every lock is in KV `bloqueos` with a version stamp: archive requests check it before the edge
+  cache, and the stamp is part of every page's cache key, so a removal or restore applies everywhere
+  within about a minute (KV propagation). Listed publicly at `/retiradas` (date, document, reason;
+  never who asked).
 - The AI prompt forbids names and ID numbers of private individuals in summaries and key facts.
 - Copies are also served with `noindex, noarchive`. The weekly mirrors never include the documents.
 

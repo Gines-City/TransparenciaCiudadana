@@ -62,28 +62,38 @@ export function lockDate(privacidad: Privacidad): string | null {
   return new Date(Date.parse(privacidad.retiradoEnSede) + GRACE_DAYS * 86400000).toISOString();
 }
 
-// KV "bloqueos": every lock (automatic and on request), read on each archive request,
-// so a lock applies at once and before any cache. Kept in memory for a minute per isolate.
+// KV "bloqueos": every lock (automatic and on request) with a version stamp. Archive requests
+// check it before the edge cache, and the version is part of every page's cache key, so a
+// change applies within about a minute everywhere (KV propagation, plus the short in-memory copy).
 const LOCKS_KEY = "bloqueos";
-let cached: { at: number; locks: Bloqueo[] } | null = null;
+const MEMORY_MS = 20000;
+type LockState = { v: string; locks: Bloqueo[] };
+let cached: { at: number; state: LockState } | null = null;
+
+export async function loadLockState(kv: KVNamespace, fresh = false): Promise<LockState> {
+  if (!fresh && cached && Date.now() - cached.at < MEMORY_MS) return cached.state;
+  const raw = await kv.get(LOCKS_KEY);
+  let state: LockState = { v: "0", locks: [] };
+  try {
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(parsed)) state = { v: "0", locks: parsed as Bloqueo[] };
+    else if (parsed && Array.isArray(parsed.locks)) state = parsed as LockState;
+  } catch {
+    // keep the empty state
+  }
+  cached = { at: Date.now(), state };
+  return state;
+}
 
 export async function loadLocks(kv: KVNamespace, fresh = false): Promise<Bloqueo[]> {
-  if (!fresh && cached && Date.now() - cached.at < 60000) return cached.locks;
-  const raw = await kv.get(LOCKS_KEY);
-  let locks: Bloqueo[] = [];
-  try {
-    locks = raw ? (JSON.parse(raw) as Bloqueo[]) : [];
-  } catch {
-    locks = [];
-  }
-  cached = { at: Date.now(), locks };
-  return locks;
+  return (await loadLockState(kv, fresh)).locks;
 }
 
 export async function saveLocks(kv: KVNamespace, locks: Bloqueo[]): Promise<void> {
   locks.sort((a, b) => b.fecha.localeCompare(a.fecha));
-  await kv.put(LOCKS_KEY, JSON.stringify(locks));
-  cached = { at: Date.now(), locks };
+  const state: LockState = { v: Date.now().toString(36), locks };
+  await kv.put(LOCKS_KEY, JSON.stringify(state));
+  cached = { at: Date.now(), state };
 }
 
 export function findLock(locks: Bloqueo[], tipo: Bloqueo["tipo"], id: string): Bloqueo | undefined {
