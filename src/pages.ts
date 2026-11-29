@@ -4,6 +4,7 @@
 
 import { COMMIT, LICENSE_NAME, REPO_URL } from "./version";
 import type { AiProvenance } from "./extract";
+import { type Bloqueo, GRACE_DAYS, lockDate, type Privacidad } from "./privacy";
 import { hbars, vcolumns } from "./charts";
 import type { ArchiveRecord, BoardEntry, BopNotice } from "./worker";
 import { daysBetween, madridToday, nextPleno, openDeadlines, type Deadline, type PlenoInfo } from "./deadlines";
@@ -106,6 +107,7 @@ ${body}
           }</li>
           <li><a href="/metodo">Método: cómo se hace y cómo comprobarlo</a></li>
           <li><a href="/datos">Datos abiertos</a></li>
+          <li><a href="/retirada">Datos personales y retiradas</a></li>
           <li><a href="https://ayuntamientodegines.sedelectronica.es/board/" rel="noopener noreferrer">Tablón oficial</a></li>
           <li><a href="https://bopsevilla.dipusevilla.es/" rel="noopener noreferrer">BOP de Sevilla</a></li>
         </ul>
@@ -183,7 +185,7 @@ export function toDocs(entries: BoardEntry[], bop: BopNotice[]): Doc[] {
       title: entryTitle(entry),
       page: `/p/${encodeURIComponent(entry.id)}`,
       official: entry.link,
-      copy: copyPath(entry.archivo),
+      copy: entry.bloqueo ? null : copyPath(entry.archivo),
       refs: refKeys(entry),
       hub: (entry.detalles?.puntos?.length ?? 0) >= 3
     })),
@@ -195,7 +197,7 @@ export function toDocs(entries: BoardEntry[], bop: BopNotice[]): Doc[] {
       title: notice.titulo,
       page: `/bop/${notice.cve}`,
       official: notice.url,
-      copy: copyPath(notice.archivo),
+      copy: notice.bloqueo ? null : copyPath(notice.archivo),
       refs: refKeys(notice),
       hub: false
     }))
@@ -450,7 +452,7 @@ export function renderEntryPage(
 ): string {
   if (!entry) return notFoundPage(origin, `${origin}/`);
   const title = entryTitle(entry);
-  const copy = copyPath(entry.archivo);
+  const copy = entry.bloqueo ? null : copyPath(entry.archivo);
   const { datos = [], puntos = [] } = entry.detalles ?? {};
   const related = proceduresOf(procedures, "tablon", entry.id);
   const docs = related.flatMap((p) => p.docs);
@@ -512,7 +514,7 @@ export function renderEntryPage(
         }
         ${agenda}
         ${procedurePanels(related, "tablon", entry.id)}
-        ${provenancePanel({ sourceName: "Tablón de anuncios de la sede electrónica", official: entry.link, archivo: entry.archivo, ia: entry.ia, aiUsed: hasSummary(entry), replicateId: entry.id })}
+        ${provenancePanel({ sourceName: "Tablón de anuncios de la sede electrónica", official: entry.link, archivo: entry.archivo, ia: entry.ia, aiUsed: hasSummary(entry), replicateId: entry.bloqueo ? undefined : entry.id, bloqueo: entry.bloqueo, privacidad: entry.privacidad, page: `${origin}/p/${encodeURIComponent(entry.id)}` })}
         <p class="note">Resumen y datos generados con ayuda de IA a partir del documento; pueden contener errores. El documento oficial es la referencia.</p>
       </article>`;
 
@@ -545,6 +547,9 @@ function provenancePanel(o: {
   ia?: AiProvenance;
   aiUsed: boolean;
   replicateId?: string;
+  bloqueo?: Bloqueo;
+  privacidad?: Privacidad;
+  page: string;
 }): string {
   const rows: string[] = [];
   rows.push(`<div><dt>Fuente</dt><dd>${esc(o.sourceName)}: <a href="${esc(o.official)}" rel="noopener noreferrer">documento oficial</a></dd></div>`);
@@ -553,7 +558,21 @@ function provenancePanel(o: {
     const copy = copyPath(a)!;
     const record = copy.replace(/\.[a-z0-9]+$/i, ".json");
     const saved = Number.isNaN(Date.parse(a.guardadoEn)) ? a.guardadoEn : savedFormat.format(new Date(a.guardadoEn));
-    rows.push(`<div><dt>Copia guardada</dt><dd>${esc(saved)} · ${fmt(a.bytes / 1024)} KB · <a href="${esc(copy)}">copia</a> · <a href="${esc(record)}">registro (JSON)</a></dd></div>`);
+    const when = (iso: string) => savedFormat.format(new Date(iso)).replace(/,? a las .*$/, "");
+    const access = o.bloqueo
+      ? `<strong>Ya no se publica</strong> desde el ${esc(when(o.bloqueo.fecha))}: ${
+          o.bloqueo.motivo === "datos personales" ? `contiene datos personales y el Ayuntamiento lo retiró de su sede hace más de ${GRACE_DAYS} días` : "se retiró a petición de una persona afectada"
+        }. Se conserva sin publicar (<a href="/retiradas">registro de retiradas</a>).`
+      : `<a href="${esc(copy)}">copia</a>`;
+    rows.push(`<div><dt>Copia guardada</dt><dd>${esc(saved)} · ${fmt(a.bytes / 1024)} KB · ${access} · <a href="${esc(record)}">registro (JSON)</a></dd></div>`);
+    if (!o.bloqueo && o.privacidad?.datosPersonales) {
+      const until = lockDate(o.privacidad);
+      rows.push(
+        `<div><dt>Datos personales</dt><dd>Este documento nombra a personas. Su copia se publica mientras el Ayuntamiento lo tenga en su sede${
+          until ? `; lo retiró, así que dejará de publicarse el ${esc(when(until))}` : ` y hasta ${GRACE_DAYS} días después`
+        }. <a href="/retirada?pagina=${encodeURIComponent(o.page)}">Pedir su retirada antes</a></dd></div>`
+      );
+    }
     if (a.sha256) rows.push(`<div><dt>Huella SHA-256</dt><dd><code class="hash">${esc(a.sha256)}</code><span class="note">Si descargas la copia, su huella debe ser esta (<code>sha256sum</code>). Es el mismo archivo que publicó el organismo.</span></dd></div>`);
   } else if (a?.estado === "no disponible") {
     rows.push(`<div><dt>Copia guardada</dt><dd>No: el documento ya no estaba disponible cuando intentamos guardarlo.</dd></div>`);
@@ -569,7 +588,7 @@ function provenancePanel(o: {
     );
   }
   rows.push(
-    `<div><dt>Compruébalo</dt><dd>${o.replicateId ? `<code>npm run replicar -- ${esc(o.replicateId)}</code> descarga la copia, comprueba la huella y repite la extracción con el mismo código. ` : ""}<a href="/metodo">Cómo se hace</a> · <a href="${REPO_URL}${COMMIT ? `/tree/${COMMIT}` : ""}" rel="noopener">código de esta versión</a></dd></div>`
+    `<div><dt>Compruébalo</dt><dd>${o.replicateId ? `<code>npm run replicar -- ${esc(o.replicateId)}</code> descarga la copia, comprueba la huella y repite la extracción con el mismo código. ` : ""}<a href="/metodo">Cómo se hace</a> · <a href="${REPO_URL}${COMMIT ? `/tree/${COMMIT}` : ""}" rel="noopener">código de esta versión</a> · <a href="/retirada?pagina=${encodeURIComponent(o.page)}">pedir su retirada</a></dd></div>`
   );
   return `<section class="panel provenance" aria-labelledby="prov-title"><h2 id="prov-title">Procedencia</h2><dl>${rows.join("")}</dl></section>`;
 }
@@ -579,7 +598,7 @@ function provenancePanel(o: {
 
 export function renderBopPage(origin: string, notice: BopNotice | null, procedures: Procedure[]): string {
   if (!notice) return notFoundPage(origin, `${origin}/`);
-  const copy = copyPath(notice.archivo);
+  const copy = notice.bloqueo ? null : copyPath(notice.archivo);
   const related = proceduresOf(procedures, "bop", notice.cve);
   const body = `
       <nav class="crumbs" aria-label="Ruta"><a href="/">Publicaciones</a> <span aria-hidden="true">›</span> Boletín Oficial de la Provincia</nav>
@@ -594,7 +613,7 @@ export function renderBopPage(origin: string, notice: BopNotice | null, procedur
           </div>
         </header>
         ${procedurePanels(related, "bop", notice.cve)}
-        ${provenancePanel({ sourceName: "Boletín Oficial de la Provincia de Sevilla", official: notice.url, archivo: notice.archivo, aiUsed: false, replicateId: notice.cve })}
+        ${provenancePanel({ sourceName: "Boletín Oficial de la Provincia de Sevilla", official: notice.url, archivo: notice.archivo, aiUsed: false, replicateId: notice.bloqueo ? undefined : notice.cve, bloqueo: notice.bloqueo, page: `${origin}/bop/${notice.cve}` })}
       </article>`;
   return layout({
     title: notice.titulo,

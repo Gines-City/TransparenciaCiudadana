@@ -110,7 +110,7 @@ export function itemsFrom(origin: string, entries: BoardEntry[], bop: BopNotice[
     list.push({ etiqueta: d.label, texto: d.text, inicio: d.start, fin: d.end, relativo: d.relative });
     deadlines.set(d.entry.id, list);
   }
-  const board = entries.map<FeedItem>((e) => ({
+  const board = entries.filter((e) => e.bloqueo?.alcance !== "todo").map<FeedItem>((e) => ({
     id: `${origin}/p/${encodeURIComponent(e.id)}`,
     url: `${origin}/p/${encodeURIComponent(e.id)}`,
     title: descriptiveTitle(e),
@@ -120,7 +120,7 @@ export function itemsFrom(origin: string, entries: BoardEntry[], bop: BopNotice[
     categoria: e.categoria,
     procedimiento: e.procedimiento,
     original: e.link,
-    copia: e.archivo?.estado === "guardado" ? copyUrl(origin, e.archivo.clave) : undefined,
+    copia: e.archivo?.estado === "guardado" && !e.bloqueo ? copyUrl(origin, e.archivo.clave) : undefined,
     datos: e.detalles?.datos,
     puntos: e.detalles?.puntos,
     expedientes: e.expedientes,
@@ -135,7 +135,7 @@ export function itemsFrom(origin: string, entries: BoardEntry[], bop: BopNotice[
     date: isoFromDmy(n.fecha) ?? n.creadoEn,
     source: "bop",
     original: n.url,
-    copia: n.archivo?.estado === "guardado" ? `${origin}/archivo/${n.archivo.clave}` : undefined,
+    copia: n.archivo?.estado === "guardado" && !n.bloqueo ? `${origin}/archivo/${n.archivo.clave}` : undefined,
     expedientes: n.expedientes,
     resoluciones: n.resoluciones
   }));

@@ -7,6 +7,8 @@ import { ogKey, renderOgPng, type OgCard } from "./og";
 import { openDeadlines } from "./deadlines";
 import { sourceInfo } from "./version";
 import { renderDataPage, renderMethodPage } from "./method";
+import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
+import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
 import { loadContracts, syncContracts } from "./contracts";
 import { renderFiestasPage } from "./fiestas";
 import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderHome, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
@@ -34,6 +36,10 @@ export type BoardEntry = {
   archivo?: ArchiveRecord;
   // Model and prompt version that wrote the summary (absent for summaries made before 2026-11-29).
   ia?: AiProvenance;
+  // Personal data found in the text, and when the council withdrew the notice (src/privacy.ts).
+  privacidad?: Privacidad;
+  // Attached when serving (from KV "bloqueos"), never stored with the entry.
+  bloqueo?: Bloqueo;
 };
 
 export type Detalles = {
@@ -56,6 +62,8 @@ export type BopNotice = {
   expedientes?: string[];
   resoluciones?: string[];
   intentos?: number;
+  // Attached when serving (from KV "bloqueos"), never stored with the notice.
+  bloqueo?: Bloqueo;
 };
 
 export type Refs = { expedientes: string[]; resoluciones: string[] };
@@ -106,6 +114,11 @@ const CACHEABLE = /^\/(|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
+  // A locked archive copy is answered before the cache, so a removal applies at once.
+  if (url.pathname.startsWith("/archivo/")) {
+    const locked = await lockedArchiveResponse(env, url);
+    if (locked) return locked;
+  }
   // Development (wrangler dev has no version metadata) always renders fresh.
   const version = env.CF_VERSION_METADATA?.id;
   const cacheable = Boolean(version) && request.method === "GET" && !request.headers.has("range") && CACHEABLE.test(url.pathname);
@@ -139,7 +152,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
 
     if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/procedimientos" || url.pathname === "/plazos" || url.pathname === "/cifras" || url.pathname.startsWith("/p/") || url.pathname.startsWith("/bop/")) {
-      const [entries, bop] = await Promise.all([loadEntries(env), loadBop(env)]);
+      const [entries, bop] = await Promise.all([loadPublicEntries(env), loadPublicBop(env)]);
       const docs = toDocs(entries, bop);
       const procedures = buildProcedures(docs);
       if (url.pathname === "/" || url.pathname === "/index.html") return htmlPage(renderHome(url.origin, entries, bop, procedures));
@@ -189,7 +202,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
 
     if (url.pathname === "/api/bop") {
-      const response = jsonResponse((await loadBop(env)).map((notice) => toPublicBop(notice, url.origin)));
+      const response = jsonResponse((await loadPublicBop(env)).map((notice) => toPublicBop(notice, url.origin)));
       return withSecurityHeaders(response, "public, max-age=300, s-maxage=900, stale-while-revalidate=600");
     }
 
@@ -219,7 +232,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
 
     if (url.pathname === "/api/entries") {
-      const response = jsonResponse((await loadEntries(env)).map((entry) => toPublicEntry(entry, url.origin)));
+      const response = jsonResponse((await loadPublicEntries(env)).map((entry) => toPublicEntry(entry, url.origin)));
       return withSecurityHeaders(
         response,
         "public, max-age=300, s-maxage=900, stale-while-revalidate=600"
@@ -236,7 +249,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (url.pathname === "/feeds" || url.pathname === "/feed.xml" || url.pathname === "/atom.xml" || feedMatch) {
     const topic = feedMatch ? topicBySlug(feedMatch[1]) : topicBySlug("todo")!;
     if (!topic) return withSecurityHeaders(new Response("Not found", { status: 404 }), "public, max-age=3600");
-    const [entries, bop, contracts] = await Promise.all([loadEntries(env), loadBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
+    const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
     const items = itemsFrom(url.origin, entries, bop, contracts);
     const feedCache = "public, max-age=900, s-maxage=900, stale-while-revalidate=600";
     if (url.pathname === "/feeds") return htmlPage(renderFeedsPage(url.origin, items));
@@ -255,8 +268,38 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
   if (url.pathname === "/metodo") return htmlPage(renderMethodPage(url.origin, await promptVersion()));
 
+  if (url.pathname === "/retirada") {
+    if (request.method === "POST") return handleRemovalRequest(request, env, url);
+    const pagina = url.searchParams.get("pagina") ?? "";
+    return withSecurityHeaders(
+      new Response(renderRemovalRequestPage(url.origin, { pagina: pagina.startsWith(url.origin) ? pagina : "" }), { headers: { "content-type": "text/html; charset=utf-8" } }),
+      "no-store"
+    );
+  }
+  if (url.pathname === "/retiradas") {
+    return withSecurityHeaders(
+      new Response(renderRemovalLogPage(url.origin, await loadLocks(env.TRANSPARENCIA_KV)), { headers: { "content-type": "text/html; charset=utf-8" } }),
+      "public, max-age=300"
+    );
+  }
+  if (url.pathname === "/admin/solicitudes" || url.pathname === "/admin/retirar" || url.pathname === "/admin/restaurar" || url.pathname === "/admin/descartar") {
+    if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+    // POST /admin/descartar {id}: close a request without removing anything (its data is deleted).
+    if (url.pathname === "/admin/descartar" && request.method === "POST") {
+      const { id } = (await request.json().catch(() => ({}))) as { id?: string };
+      const list = await loadRequests(env.TRANSPARENCIA_KV);
+      await saveRequests(env.TRANSPARENCIA_KV, list.filter((r) => r.id !== id));
+      return withSecurityHeaders(jsonResponse({ ok: true, pendientes: list.length - (list.some((r) => r.id === id) ? 1 : 0) }), "no-store");
+    }
+    if (url.pathname === "/admin/solicitudes") {
+      return withSecurityHeaders(jsonResponse({ solicitudes: await loadRequests(env.TRANSPARENCIA_KV), bloqueos: await loadLocks(env.TRANSPARENCIA_KV, true) }), "no-store");
+    }
+    if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+    return handleAdminRemoval(request, env, url, url.pathname === "/admin/restaurar");
+  }
+
   if (url.pathname === "/datos" || url.pathname === "/datos/manifiesto.json") {
-    const [entries, bop, contracts] = await Promise.all([loadEntries(env), loadBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
+    const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
     const manifest = await buildManifest(env, url.origin, entries, bop);
     if (url.pathname === "/datos") {
       return htmlPage(renderDataPage(url.origin, { tablon: entries.length, bop: bop.length, contratos: contracts.length, copias: manifest.archivos.length }));
@@ -401,6 +444,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
         setRefs(entry, result.refs);
         changed = true;
       }
+      if (result.privacidad) setPrivacy(entry, result.privacidad);
       if (result.archivo) {
         recordArchive(entry, result.archivo);
         changed = true;
@@ -414,7 +458,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
     // so it doesn't use the subrequest budget. AI only on the daily run.
     const toRedo = existing.filter((entry) => !touched.has(entry.id) && entry.archivo?.estado === "guardado");
     const withAi = options.retrySummaries ? toRedo.filter(needsRedo).slice(0, REDO_PER_RUN) : [];
-    const textOnly = toRedo.filter((entry) => !entry.resoluciones && !withAi.includes(entry)).slice(0, TEXT_SCAN_PER_RUN);
+    const textOnly = toRedo.filter((entry) => (!entry.resoluciones || !entry.privacidad) && !withAi.includes(entry)).slice(0, TEXT_SCAN_PER_RUN);
     // Once the AI fails (e.g. the daily budget is used up), the rest only get the cheap text scan.
     let aiAvailable = true;
     for (const entry of [...withAi, ...textOnly]) {
@@ -428,6 +472,12 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
       } else if (useAi) {
         stats.redone += 1;
       }
+    }
+
+    // Personal data: check whether flagged notices are still on the e-office, and lock the
+    // copies whose grace period after withdrawal is over (daily run only).
+    if (options.retrySummaries && (await applyPrivacyPolicy(env, existing, Math.min(WITHDRAWAL_CHECKS_PER_RUN, Math.max(0, budget))))) {
+      changed = true;
     }
 
   } catch (error) {
@@ -456,7 +506,10 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
 }
 
 // Public view of an entry: the internal archive record is replaced by a link to the copy.
-function toPublicEntry({ archivo, intentos: _intentos, ...entry }: BoardEntry, origin: string) {
+function toPublicEntry({ archivo, intentos: _intentos, bloqueo, ...entry }: BoardEntry, origin: string) {
+  if (bloqueo) {
+    return { ...entry, copiaRetirada: { fecha: bloqueo.fecha, motivo: bloqueo.motivo, alcance: bloqueo.alcance }, ...(archivo?.estado === "guardado" ? { huella: archivo.sha256 } : {}) };
+  }
   if (archivo?.estado === "guardado") return { ...entry, copiaUrl: archiveUrl(origin, archivo) };
   // Removed from the council's site before a copy could be saved.
   return archivo?.estado === "no disponible" ? { ...entry, retirado: true } : entry;
@@ -490,7 +543,11 @@ async function serveArchived(request: Request, env: Env, url: URL): Promise<Resp
   if (!recordObject) return notFound();
   const recordText = await recordObject.text();
   if (ext === "json") {
-    const response = new Response(recordText, {
+    const lock = findLock(await loadLocks(env.TRANSPARENCIA_KV), board ? "tablon" : bop ? "bop" : "contrato", id);
+    const body = lock
+      ? JSON.stringify({ ...JSON.parse(recordText), accesoPublico: { retirada: lock.fecha, motivo: lock.motivo } }, null, 2)
+      : recordText;
+    const response = new Response(body, {
       headers: { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" }
     });
     return withSecurityHeaders(response, "public, max-age=3600");
@@ -570,6 +627,7 @@ type ProcessResult = {
   detalles?: Detalles;
   refs?: Refs;
   ia?: AiProvenance;
+  privacidad?: Privacidad;
   // Set when the archive state was settled this time (saved, or confirmed withdrawn).
   archivo?: ArchiveRecord;
 };
@@ -616,8 +674,8 @@ async function processDocument(
 
   if (!summarize) {
     // No AI here, but the case-file numbers are cheap to pick up for cross-links.
-    const refs = download.buffer && download.isPdf ? await refsFromPdf(download.buffer) : undefined;
-    return { resumen: entry.resumen, pdfUrl: details.pdfUrl, error: null, fromPdf: false, archivo, refs };
+    const facts = download.buffer && download.isPdf ? await textFacts(download.buffer, privacyContext(entry)) : undefined;
+    return { resumen: entry.resumen, pdfUrl: details.pdfUrl, error: null, fromPdf: false, archivo, refs: facts?.refs, privacidad: facts?.privacidad };
   }
 
   if (!download.buffer || !download.isPdf) {
@@ -654,6 +712,7 @@ async function processDocument(
     detalles,
     ia,
     refs: findReferences(text),
+    privacidad: detectPersonalData(text, privacyContext(entry)),
     pdfUrl: details.pdfUrl,
     error,
     fromPdf: true,
@@ -663,8 +722,13 @@ async function processDocument(
 }
 
 async function refsFromPdf(buffer: ArrayBuffer): Promise<Refs | undefined> {
+  return (await textFacts(buffer, ""))?.refs;
+}
+
+async function textFacts(buffer: ArrayBuffer, context: string): Promise<{ refs: Refs; privacidad: Privacidad } | undefined> {
   try {
-    return findReferences(await extractPdfText(buffer));
+    const text = await extractPdfText(buffer);
+    return { refs: findReferences(text), privacidad: detectPersonalData(text, context) };
   } catch {
     return undefined;
   }
@@ -686,6 +750,7 @@ async function reprocessFromArchive(env: Env, entry: BoardEntry, useAi: boolean)
     return `PDF text: ${error instanceof Error ? error.message : String(error)}`;
   }
   setRefs(entry, findReferences(text));
+  setPrivacy(entry, detectPersonalData(text, privacyContext(entry)));
   if (!useAi || !text) return null;
   const { resumen, titulo, detalles, ia, error } = await summarizeText(env, text, entry.procedimiento);
   if (error) return error;
@@ -711,7 +776,16 @@ function applyResult(entry: BoardEntry, result: ProcessResult): void {
   if (result.titulo) entry.titulo = result.titulo;
   if (result.ia) entry.ia = result.ia;
   if (result.refs) setRefs(entry, result.refs);
+  if (result.privacidad) setPrivacy(entry, result.privacidad);
 }
+
+// New detection results keep what is known about the notice's withdrawal.
+function setPrivacy(entry: BoardEntry, found: Privacidad): void {
+  const { retiradoEnSede, comprobadoEn } = entry.privacidad ?? {};
+  entry.privacidad = { ...found, ...(retiradoEnSede ? { retiradoEnSede } : {}), ...(comprobadoEn ? { comprobadoEn } : {}) };
+}
+
+const privacyContext = (entry: BoardEntry) => `${entry.categoria} ${entry.procedimiento} ${entry.titulo ?? ""}`;
 
 function setRefs(target: { expedientes?: string[]; resoluciones?: string[] }, refs: Refs): void {
   target.expedientes = refs.expedientes;
@@ -1133,7 +1207,8 @@ async function loadBop(env: Env): Promise<BopNotice[]> {
   return Array.isArray(parsed) ? parsed : [];
 }
 
-function toPublicBop({ archivo, intentos: _intentos, ...notice }: BopNotice, origin: string) {
+function toPublicBop({ archivo, intentos: _intentos, bloqueo, ...notice }: BopNotice, origin: string) {
+  if (bloqueo) return { ...notice, copiaRetirada: { fecha: bloqueo.fecha, motivo: bloqueo.motivo, alcance: bloqueo.alcance }, ...(archivo?.estado === "guardado" ? { huella: archivo.sha256 } : {}) };
   return archivo?.estado === "guardado"
     ? { ...notice, copiaUrl: `${origin}/archivo/${archivo.clave}` }
     : notice;
@@ -1289,8 +1364,9 @@ function addDays(isoDate: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-function jsonResponse(data: unknown): Response {
+function jsonResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data, null, 2), {
+    status,
     headers: {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*"
@@ -1361,7 +1437,7 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
   const provisional = liq && (liq as { estado?: string }).estado === "avance" ? " (datos provisionales)" : "";
   switch (path) {
     case "home": {
-      const [entries, bop] = await Promise.all([loadEntries(env), loadBop(env)]);
+      const [entries, bop] = await Promise.all([loadPublicEntries(env), loadPublicBop(env)]);
       return {
         eyebrow: "Ayuntamiento de Gines · tablón y BOP de Sevilla",
         title: "Lo que publica tu Ayuntamiento, explicado y guardado",
@@ -1369,7 +1445,7 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
       };
     }
     case "plazos": {
-      const { dated, relative } = openDeadlines(await loadEntries(env));
+      const { dated, relative } = openDeadlines(await loadPublicEntries(env));
       const n = dated.length + relative.length;
       const next = dated[0];
       return {
@@ -1404,7 +1480,7 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
       return { eyebrow: "Suscríbete", title: "Canales por tema: recibe solo lo que te interesa", detail: `RSS y JSON Feed: ${TOPICS.filter((t) => t.slug !== "todo").map((t) => t.name.toLowerCase()).slice(2, 8).join(", ")}…` };
   }
   if (path.startsWith("p/")) {
-    const entry = (await loadEntries(env)).find((e) => e.id === path.slice(2));
+    const entry = (await loadPublicEntries(env)).find((e) => e.id === path.slice(2));
     if (!entry) return null;
     const datos = entry.detalles?.datos ?? [];
     const fact = datos.find((d) => /plazo|inscripci|solicitud|primera convocatoria|fecha/i.test(d.etiqueta)) ?? datos[0];
@@ -1433,7 +1509,7 @@ function formatDay(isoDate: string): string {
 // mirrors) can check that a copy is unchanged. Board and BOP records live in KV; minor
 // contract copies are listed from R2, whose objects carry the same fields as metadata.
 async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bop: BopNotice[]) {
-  type Item = { tipo: "tablon" | "bop" | "contrato"; id: string; copia: string; registro: string; origen: string | null; sha256: string | null; bytes: number | null; guardadoEn: string | null };
+  type Item = { tipo: "tablon" | "bop" | "contrato"; id: string; copia: string | null; registro: string; origen: string | null; sha256: string | null; bytes: number | null; guardadoEn: string | null; retirada?: { fecha: string; motivo: string } };
   const item = (tipo: Item["tipo"], id: string, clave: string, origen: string | null, a: { sha256?: string; bytes?: number; guardadoEn?: string }): Item => {
     const copia = `${origin}/archivo/${clave.replace(/^documentos\//, "")}`;
     return { tipo, id, copia, registro: copia.replace(/\.[a-z0-9]+$/i, ".json"), origen, sha256: a.sha256 || null, bytes: a.bytes ?? null, guardadoEn: a.guardadoEn ?? null };
@@ -1454,6 +1530,12 @@ async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bo
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
   }
+  // Locked copies keep their record and hash; only the file link goes.
+  const locks = await loadLocks(env.TRANSPARENCIA_KV);
+  for (const a of archivos) {
+    const lock = findLock(locks, a.tipo, a.id);
+    if (lock) Object.assign(a, { copia: null, retirada: { fecha: lock.fecha, motivo: lock.motivo } });
+  }
   archivos.sort((a, b) => (b.guardadoEn ?? "").localeCompare(a.guardadoEn ?? ""));
   return {
     descripcion: "Copias archivadas por Transparencia Ciudadana: cada archivo tal como lo publicó el organismo, con su origen y su huella SHA-256.",
@@ -1463,4 +1545,194 @@ async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bo
     total: archivos.length,
     archivos
   };
+}
+
+// ---------------------------------------------------------------------------------------
+// Personal data policy (src/privacy.ts)
+
+async function applyPrivacyPolicy(env: Env, entries: BoardEntry[], maxChecks: number): Promise<boolean> {
+  const now = Date.now();
+  let changed = false;
+  const due = entries
+    .filter(
+      (e) =>
+        e.privacidad?.datosPersonales &&
+        e.archivo?.estado === "guardado" &&
+        !e.privacidad.retiradoEnSede &&
+        (!e.privacidad.comprobadoEn || now - Date.parse(e.privacidad.comprobadoEn) > RECHECK_DAYS * 86400000)
+    )
+    .sort((a, b) => dateValueOf(a.fechaPublicacion) - dateValueOf(b.fechaPublicacion))
+    .slice(0, maxChecks);
+  for (const entry of due) {
+    try {
+      const details = await fetchDocumentDetails(entry.link);
+      if (details.problem && !details.withdrawn) continue; // portal error: try again another day
+      const checked = new Date().toISOString();
+      entry.privacidad = { ...entry.privacidad!, comprobadoEn: checked, ...(details.withdrawn ? { retiradoEnSede: checked } : {}) };
+      changed = true;
+    } catch (error) {
+      console.error("privacy check failed", entry.id, error);
+    }
+  }
+
+  const locks = await loadLocks(env.TRANSPARENCIA_KV, true);
+  let added = 0;
+  for (const entry of entries) {
+    if (!graceOver(entry.privacidad, now) || findLock(locks, "tablon", entry.id)) continue;
+    locks.push({ tipo: "tablon", id: entry.id, motivo: "datos personales", alcance: "copia", fecha: new Date(now).toISOString(), titulo: descriptiveTitle(entry) });
+    added += 1;
+  }
+  if (added) await saveLocks(env.TRANSPARENCIA_KV, locks);
+  return changed;
+}
+
+function dateValueOf(dmy: string): number {
+  const [d, m, y] = dmy.split("/").map(Number);
+  return Date.UTC(y || 1970, (m || 1) - 1, d || 1);
+}
+
+// Entries and notices as the public sees them: with their lock, and with everything but the
+// date and procedure removed when a removal covered the whole page.
+async function loadPublicEntries(env: Env): Promise<BoardEntry[]> {
+  const [entries, locks] = await Promise.all([loadEntries(env), loadLocks(env.TRANSPARENCIA_KV)]);
+  return entries.map((entry) => {
+    const lock = findLock(locks, "tablon", entry.id);
+    if (!lock) return entry;
+    if (lock.alcance === "copia") return { ...entry, bloqueo: lock };
+    return {
+      id: entry.id,
+      fechaPublicacion: entry.fechaPublicacion,
+      categoria: entry.categoria,
+      procedimiento: entry.procedimiento,
+      link: entry.link,
+      resumen: "",
+      titulo: "Documento retirado a petición",
+      creadoEn: entry.creadoEn,
+      archivo: entry.archivo,
+      bloqueo: lock
+    };
+  });
+}
+
+async function loadPublicBop(env: Env): Promise<BopNotice[]> {
+  const [notices, locks] = await Promise.all([loadBop(env), loadLocks(env.TRANSPARENCIA_KV)]);
+  return notices.map((notice) => {
+    const lock = findLock(locks, "bop", notice.cve);
+    return lock ? { ...notice, bloqueo: lock } : notice;
+  });
+}
+
+// Which archive file a path names: kind, id and R2 prefix.
+function archiveTarget(pathname: string): { tipo: Bloqueo["tipo"]; id: string; prefix: string; ext?: string } | null {
+  const board = pathname.match(ARCHIVE_PATH);
+  if (board) return { tipo: "tablon", id: board[1].toLowerCase(), prefix: "documentos/", ext: board[2]?.toLowerCase() };
+  const bop = pathname.match(BOP_ARCHIVE_PATH);
+  if (bop) return { tipo: "bop", id: bop[1].toUpperCase(), prefix: "bop/", ext: bop[2]?.toLowerCase() };
+  const contract = pathname.match(CONTRACT_ARCHIVE_PATH);
+  if (contract) return { tipo: "contrato", id: contract[1].toLowerCase(), prefix: "contratos/", ext: contract[2]?.toLowerCase() };
+  return null;
+}
+
+// A locked copy: 410 Gone with an explanation; its record (.json) is still served.
+async function lockedArchiveResponse(env: Env, url: URL): Promise<Response | null> {
+  const target = archiveTarget(url.pathname);
+  if (!target || target.ext === "json") return null;
+  const lock = findLock(await loadLocks(env.TRANSPARENCIA_KV), target.tipo, target.id);
+  if (!lock) return null;
+  const record = env.ARCHIVE ? await env.ARCHIVE.get(`${target.prefix}${target.id}.json`) : null;
+  const sha = record ? ((JSON.parse(await record.text()) as { sha256?: string }).sha256 ?? null) : null;
+  const recordUrl = url.pathname.replace(/\.[a-z0-9]+$/i, "") + ".json";
+  const response = new Response(removalTombstone(url.origin, lock, sha, recordUrl), {
+    status: 410,
+    headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" }
+  });
+  return withSecurityHeaders(response, "no-store");
+}
+
+// After a removal: drop this deployment's cached copies of the affected URLs (this location;
+// other locations expire within their cache time, and archive files check locks first).
+async function purgeCached(origin: string, paths: string[], env: Env): Promise<void> {
+  const version = env.CF_VERSION_METADATA?.id;
+  if (!version) return;
+  await Promise.all(paths.map((path) => caches.default.delete(new Request(`${origin}${path}?v=${version}`))));
+}
+
+async function handleRemovalRequest(request: Request, env: Env, url: URL): Promise<Response> {
+  const page = (html: string, status: number) =>
+    withSecurityHeaders(new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } }), "no-store");
+  const form = await request.formData().catch(() => null);
+  const field = (name: string, max: number) => String(form?.get(name) ?? "").trim().slice(0, max);
+  const pagina = field("pagina", 300);
+  if (field("web", 200)) return page(renderRemovalRequestPage(url.origin, { mensaje: "Solicitud recibida." }), 200); // honeypot
+  const contacto = field("contacto", 200);
+  const explicacion = field("explicacion", 2000);
+  if (!pagina || !explicacion || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contacto)) {
+    return page(renderRemovalRequestPage(url.origin, { pagina, error: "Faltan datos: indica la página, explica el motivo y deja un correo válido." }), 400);
+  }
+  if (!(await allowRequest(env.TRANSPARENCIA_KV, request.headers.get("cf-connecting-ip") ?? "unknown"))) {
+    return page(renderRemovalRequestPage(url.origin, { pagina, error: "Has enviado varias solicitudes hoy. Inténtalo mañana." }), 429);
+  }
+  const list = await loadRequests(env.TRANSPARENCIA_KV);
+  const solicitud: Solicitud = {
+    id: crypto.randomUUID(),
+    fecha: new Date().toISOString(),
+    pagina,
+    motivo: field("motivo", 80),
+    explicacion,
+    contacto,
+    estado: "pendiente"
+  };
+  await saveRequests(env.TRANSPARENCIA_KV, [solicitud, ...list]);
+  return page(renderRemovalRequestPage(url.origin, { mensaje: "Solicitud recibida. Te responderemos por correo en un plazo máximo de un mes." }), 200);
+}
+
+// POST /admin/retirar {tipo, id, alcance?, nota?, solicitud?}: remove a copy (or the whole page)
+// on request. POST /admin/restaurar {tipo, id}: undo it. Both Bearer ADMIN_TOKEN.
+async function handleAdminRemoval(request: Request, env: Env, url: URL, restore: boolean): Promise<Response> {
+  const body = (await request.json().catch(() => ({}))) as { tipo?: string; id?: string; alcance?: string; nota?: string; solicitud?: string };
+  const tipo = body.tipo as Bloqueo["tipo"];
+  if (!["tablon", "bop", "contrato"].includes(tipo) || !body.id) {
+    return withSecurityHeaders(jsonResponse({ error: "tipo (tablon|bop|contrato) e id son obligatorios" }, 400), "no-store");
+  }
+  const id = tipo === "bop" ? body.id.toUpperCase() : body.id.toLowerCase();
+  const locks = await loadLocks(env.TRANSPARENCIA_KV, true);
+  const existing = findLock(locks, tipo, id);
+  if (restore) {
+    if (!existing) return withSecurityHeaders(jsonResponse({ error: "no está retirado" }, 404), "no-store");
+    await saveLocks(env.TRANSPARENCIA_KV, locks.filter((l) => l !== existing));
+  } else {
+    let titulo = id;
+    if (tipo === "tablon") {
+      const entry = (await loadEntries(env)).find((e) => e.id === id);
+      if (!entry) return withSecurityHeaders(jsonResponse({ error: "anuncio no encontrado" }, 404), "no-store");
+      titulo = descriptiveTitle(entry);
+    } else if (tipo === "bop") {
+      const notice = (await loadBop(env)).find((n) => n.cve === id);
+      if (!notice) return withSecurityHeaders(jsonResponse({ error: "anuncio del BOP no encontrado" }, 404), "no-store");
+      titulo = notice.titulo;
+    } else {
+      titulo = (await loadContracts(env.TRANSPARENCIA_KV)).find((c) => c.id === id)?.titulo ?? "Contrato menor";
+    }
+    const lock: Bloqueo = {
+      tipo,
+      id,
+      motivo: "a petición",
+      alcance: body.alcance === "todo" && tipo === "tablon" ? "todo" : "copia",
+      fecha: new Date().toISOString(),
+      titulo,
+      ...(body.nota ? { nota: String(body.nota).slice(0, 300) } : {})
+    };
+    await saveLocks(env.TRANSPARENCIA_KV, [...locks.filter((l) => l !== existing), lock]);
+    if (body.solicitud) {
+      const list = await loadRequests(env.TRANSPARENCIA_KV);
+      await saveRequests(env.TRANSPARENCIA_KV, list.filter((r) => r.id !== body.solicitud));
+    }
+  }
+  const archive = tipo === "tablon" ? `/archivo/${id}` : tipo === "bop" ? `/archivo/bop/${id}` : `/archivo/contratos/${id}`;
+  await purgeCached(
+    url.origin,
+    [archive, `${archive}.pdf`, `${archive}.json`, tipo === "tablon" ? `/p/${id}` : `/bop/${id}`, "/", "/api/entries", "/api/bop", "/datos/manifiesto.json", "/feed.xml", "/atom.xml"],
+    env
+  );
+  return withSecurityHeaders(jsonResponse({ ok: true, bloqueos: (await loadLocks(env.TRANSPARENCIA_KV, true)).length }), "no-store");
 }

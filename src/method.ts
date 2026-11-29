@@ -29,7 +29,7 @@ export function renderMethodPage(origin: string, prompt: string): string {
       <section class="panel" aria-labelledby="m-copia">
         <h2 id="m-copia">La copia de cada documento</h2>
         <p>Cada documento se descarga una vez y se guarda tal cual, sin modificarlo, junto con un registro: de qué dirección se descargó, cuándo, su tamaño y su huella SHA-256. La huella es como una huella dactilar del archivo: si cambiara un solo byte, sería otra. Por eso cualquiera puede comprobar que la copia es la que publicó el organismo, incluso cuando el Ayuntamiento la ha retirado ya de su sede. ${code("src/worker.ts", "Código")}</p>
-        <p class="note">Muchos anuncios nombran a personas (listas de admitidos, nombramientos). Las copias se sirven con una indicación para que los buscadores no las indexen.</p>
+        <p class="note">Muchos anuncios nombran a personas (listas de admitidos, nombramientos). Sus copias no se indexan en buscadores y solo se publican mientras el Ayuntamiento tenga el anuncio en su sede, más 30 días; después se conservan sin publicar y su huella sigue siendo pública. Los resúmenes no nombran a particulares. <a href="/retirada">Política y solicitudes de retirada</a> · <a href="/retiradas">registro de retiradas</a>.</p>
       </section>
 
       <section class="panel" aria-labelledby="m-ia">

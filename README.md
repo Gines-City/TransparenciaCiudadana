@@ -118,9 +118,26 @@ Then adapt the town. For now this means editing a few constants (a single config
 The crons fill the site over the first hours. If you publish a modified version, keep the footer's
 source link pointing at your fork (AGPL section 13).
 
-**Personal data.** Council notices often name people (admitted candidates, appointments,
-notifications). Archived copies are served with `noindex` so search engines don't index them.
-Whoever runs an instance is responsible for how long it keeps them and for handling removal requests.
+**Personal data.** Many council notices name people (admitted candidates, appointments,
+election officials). `src/privacy.ts` applies one rule: *a copy that names private individuals is
+public only as long as the official source publishes it.*
+
+- Detection, whenever a document's text is read: masked or full ID numbers in the text (the legal
+  format for naming people in public notices, e.g. `**1234***`), or a kind of notice that always
+  identifies people (cemetery, elections, Juzgado de Paz, appointments, notifications). Bases and
+  application forms, which only describe future lists, are not flagged. Stored as `privacidad`.
+- The daily run rechecks up to 10 flagged notices on the e-office; when one shows as withdrawn
+  ("deshabilitada"), its copy stops being served `GRACE_DAYS` (30) days later. It is kept in R2,
+  not deleted; its SHA-256 stays in the record, the page and `/datos/manifiesto.json`.
+- BOP notices are not locked automatically (the bulletin keeps them online), nor are contracts
+  (the awardee must be published by law); both can be removed on request.
+- Requests: the form at `/retirada` (rate-limited, deleted once resolved). The operator reads them
+  at `GET /admin/solicitudes` and acts with `POST /admin/retirar {tipo, id, alcance: "copia"|"todo",
+  solicitud}`, `POST /admin/restaurar {tipo, id}` or `POST /admin/descartar {id}` (Bearer `ADMIN_TOKEN`).
+- Every lock is in KV `bloqueos`, checked before the edge cache on every archive request, and listed
+  publicly at `/retiradas` (date, document, reason; never who asked).
+- The AI prompt forbids names and ID numbers of private individuals in summaries and key facts.
+- Copies are also served with `noindex, noarchive`. The weekly mirrors never include the documents.
 
 ## Archive
 
