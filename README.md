@@ -69,7 +69,7 @@ explains the method for non-programmers.
   the version is a hash of the prompt and schema, `promptVersion()`).
 
 **5. Budget and festivities figures** (`/presupuesto`, `/fiestas`) come from the Ministry of Finance's
-CONPREL database. Rebuild `data/presupuesto.json` from the Ministry's downloads with the steps in
+CONPREL database. Rebuild `instancias/<slug>/presupuesto.json` from the Ministry's downloads with the steps in
 [Budget](#budget-presupuesto); from the same Ministry files the result is identical apart from the
 `generado` date (provisional years, marked as such on the site, change when the Ministry revises them).
 
@@ -99,18 +99,25 @@ Gestiona (`<ayuntamiento>.sedelectronica.es`).
     npx wrangler r2 bucket create <your-archive-bucket>   # and its name in wrangler.toml
     npx wrangler secret put ADMIN_TOKEN                   # protects the /admin/* endpoints
 
-Then adapt the town. For now this means editing a few constants (a single config file is planned):
+Then describe the town. Everything specific to one town lives in `instancias/<slug>/`:
 
-| What | Where |
-|---|---|
-| Worker name, domain (`routes`), KV id, R2 bucket | `wrangler.toml` |
-| E-office board URL | `BOARD_URL` in `src/worker.ts` |
-| E-office base for minor contracts | `SEDE` in `src/contracts.ts` |
-| Town name in the BOP and the bulletin site | `BOP_TOWN`, `BOP_BASE` in `src/worker.ts` (Sevilla's BOP; other provinces need their own reader) |
-| Town name shown on the site, prompt wording | `TOWN` in `src/pages.ts`, `EXTRACTION_PROMPT` in `src/worker.ts` |
-| Budget data | `tools/conprel` with the town's CONPREL code (`GINES` in `extract.py`) |
-| Local festivities | `src/events.ts` |
-| Source code link in the footer | `REPO_URL` in `src/version.ts` (your fork) |
+- `instancia.ts`: name, e-office, provincial bulletin (only Sevilla's reader exists so far),
+  path to the minor-contracts category or `null`, PDF footer address, local festivities, known
+  data gaps, mirror branch, and `indexable: false` + `aviso` for a test site (see `src/instance.ts`).
+- `presupuesto.json`: the budget data, built from CONPREL with the town's code and a peer group:
+
+      tools/conprel/fetch_all.sh /tmp/work 41006AA000 2000-5000
+      python3 -I tools/conprel/build.py /tmp/work/conprel_out instancias/<slug>/presupuesto.json \
+        "Municipios de la provincia de Sevilla de 2.000 a 5.000 habitantes"
+
+Each instance has its own wrangler config (copy `wrangler.alcolea.toml`): Worker name, address, KV
+namespace, R2 bucket, the `@instancia/*` aliases pointing at its folder, and its share of the daily
+Workers AI allowance (`AI_DAILY_NEURONS`; instances on one account must add up to less than 10,000).
+
+    npm run deploy -- --config wrangler.<slug>.toml
+
+Running instances: Gines (`wrangler.toml`, https://transparencia.gines.city) and a test site for
+Alcolea del Río (`wrangler.alcolea.toml`, https://transparencia-alcolea.flama.workers.dev).
 
     npm run dev       # local, with remote bindings: npx wrangler dev --remote
     npm run deploy    # stamped with the current commit
@@ -235,13 +242,13 @@ never serves stale markup.
 ## Budget (`/presupuesto`)
 
 Data from the Ministry of Finance's CONPREL database (budgets and final accounts of every local
-entity), bundled as `data/presupuesto.json`. To refresh it (each autumn the Ministry publishes the
+entity), bundled as `instancias/<slug>/presupuesto.json`. To refresh it (each autumn the Ministry publishes the
 previous year's accounts and the current year's budget):
 
     python3 -m venv /tmp/venv && /tmp/venv/bin/pip install access-parser
     # edit the year list in tools/conprel/fetch_all.sh and AVANCE in tools/conprel/build.py
     tools/conprel/fetch_all.sh /tmp/conprel        # downloads ~50 MB per year, ~1 min each to extract
-    python3 -I tools/conprel/build.py /tmp/conprel/conprel_out data/presupuesto.json
+    python3 -I tools/conprel/build.py /tmp/conprel/conprel_out instancias/gines/presupuesto.json
 
 `fetch_all.sh` expects the venv at `$T/venv` and a cookie jar at `$T/hac/cj` under the work dir `$T`.
 Comparison group: municipalities of the province of Seville with 10,000–20,000 residents.

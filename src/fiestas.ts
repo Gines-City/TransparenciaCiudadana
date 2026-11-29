@@ -1,13 +1,13 @@
 // /fiestas: how much the town spends on festivities. Totals come from the budget data
-// (programme 338 "Fiestas populares y festejos", data/presupuesto.json); the breakdown
-// by event comes from the minor contracts the council publishes on its e-office
-// (data/contratos-menores.json, built by tools/contratos).
+// (programme 338 "Fiestas populares y festejos", instancias/<slug>/presupuesto.json); the
+// breakdown by event comes from the minor contracts the council publishes on its e-office
+// (src/contracts.ts; the instance's festivities are in its instancia.ts).
 
 import { type BudgetData, budgetYears, compareBars, eur, pairedColumnsNamed, pct, sum } from "./budget";
 import { esc, fmt, layout, tile } from "./pages";
-import { EVENTS } from "./events";
+import I from "@instancia/instancia";
 
-export { EVENTS };
+export const EVENTS = I.eventos;
 
 export type MinorContract = {
   id: string;
@@ -63,7 +63,7 @@ export function renderFiestasPage(origin: string, data: BudgetData, contracts: M
       <section class="intro">
         <p class="eyebrow">Ayuntamiento de ${esc(data.entidad.nombre)} · fiestas populares y festejos</p>
         <h1>Fiestas</h1>
-        <p class="lede">Cuánto cuestan el Carnaval, la Feria, La Pará, la Navidad y el resto de festejos municipales: el total según las cuentas que el Ayuntamiento envía al Ministerio de Hacienda y, fiesta a fiesta, según los contratos que publica.</p>
+        <p class="lede">Cuánto cuestan las fiestas y festejos municipales: el total según las cuentas que el Ayuntamiento envía al Ministerio de Hacienda${I.contratosMenores ? " y, fiesta a fiesta, según los contratos que publica" : ""}.</p>
         <div class="tiles">
           ${tile(eur(f.total), `gastado en fiestas en ${latest}`, undefined, `${eur(f.total / pop)} por habitante; media de municipios similares: ${eur(f.comparacionPorHabitante)}`)}
           ${over !== null ? tile(`${over >= 0 ? "+" : ""}${pct(over)}`, over >= 0 ? "por encima del presupuesto inicial" : "por debajo del presupuesto inicial", undefined, `Presupuestado: ${eur(initial!)}`) : ""}
@@ -81,7 +81,7 @@ export function renderFiestasPage(origin: string, data: BudgetData, contracts: M
 
       <section class="panel" aria-labelledby="f-peers">
         <h2 id="f-peers">Comparado con municipios similares</h2>
-        <p>Gasto en fiestas por habitante cada año. La marca negra es la media de los municipios de la provincia de Sevilla de 10.000 a 20.000 habitantes.</p>
+        <p>Gasto en fiestas por habitante cada año. La marca negra es la media de los ${esc(peerGroup(data))}.</p>
         ${compareBars("Gasto en fiestas por habitante", perResident, data.entidad.nombre, "Media de municipios similares")}
       </section>
 
@@ -92,7 +92,11 @@ export function renderFiestasPage(origin: string, data: BudgetData, contracts: M
         <ul class="method">
           <li>El total es el programa <em>338 Fiestas populares y festejos</em> de las cuentas que el Ayuntamiento remite al Ministerio de Hacienda (gasto comprometido, obligaciones reconocidas). Ver <a href="/presupuesto">Presupuesto</a>.</li>
           <li>No incluye el personal municipal, la Policía Local ni la limpieza durante los festejos, que se contabilizan en sus propios programas, así que el coste real es mayor.</li>
-          <li>El Ministerio no desglosa por fiesta. El detalle por evento sale de los contratos menores que el Ayuntamiento publica en su sede electrónica, clasificados por el título de cada contrato. Los contratos grandes (licitaciones, en la Plataforma de Contratación del Sector Público) y las subvenciones a entidades no están ahí.</li>
+          <li>${
+            I.contratosMenores
+              ? "El Ministerio no desglosa por fiesta. El detalle por evento sale de los contratos menores que el Ayuntamiento publica en su sede electrónica, clasificados por el título de cada contrato. Los contratos grandes (licitaciones, en la Plataforma de Contratación del Sector Público) y las subvenciones a entidades no están ahí."
+              : "El Ministerio no desglosa por fiesta, y el portal de transparencia de la sede electrónica no tiene contratos menores publicados, así que este sitio no puede saber cuánto cuesta cada fiesta."
+          }</li>
         </ul>
       </section>`;
 
@@ -110,7 +114,16 @@ function yearOf(c: MinorContract): string | null {
   return c.año ?? c.fecha?.slice(0, 4) ?? null;
 }
 
+// "Municipios de la provincia de Sevilla de 10.000 a 20.000 habitantes con datos ese año" → lowercase phrase.
+function peerGroup(data: BudgetData): string {
+  const definition = (data.comparacion as { definicion?: string } | null)?.definicion ?? "municipios similares";
+  return definition.charAt(0).toLowerCase() + definition.slice(1).replace(/ con datos ese año$/, "");
+}
+
 function renderEvents(contracts: MinorContract[]): string {
+  if (!I.contratosMenores) {
+    return `<section class="panel" aria-labelledby="f-events"><h2 id="f-events">Fiesta a fiesta</h2><p>El portal de transparencia de la sede electrónica del Ayuntamiento no tiene contratos menores publicados, así que este sitio no puede desglosar el gasto por fiesta. (Pueden estar en su perfil del contratante, en la Plataforma de Contratación del Sector Público, que este sitio aún no lee.)</p></section>`;
+  }
   const dated = contracts.filter((c) => yearOf(c));
   const festive = dated
     .map((c) => ({ ...c, evento: eventOf(c) }))

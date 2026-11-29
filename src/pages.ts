@@ -2,6 +2,7 @@
 // the site reads as one product: Publicaciones (/), Procedimientos, Cifras, and the
 // detail pages for a board entry (/p/<id>) and a BOP notice (/bop/<CVE>).
 
+import I from "@instancia/instancia";
 import { COMMIT, LICENSE_NAME, REPO_URL } from "./version";
 import type { AiProvenance } from "./extract";
 import { type Bloqueo, GRACE_DAYS, lockDate, type Privacidad } from "./privacy";
@@ -10,7 +11,9 @@ import type { ArchiveRecord, BoardEntry, BopNotice } from "./worker";
 import { daysBetween, madridToday, nextPleno, openDeadlines, type Deadline, type PlenoInfo } from "./deadlines";
 
 export const SITE_NAME = "Transparencia Ciudadana";
-const TOWN = "Gines";
+const TOWN = I.municipio;
+// "El Ayuntamiento de <town> convoca…" → "convoca…", for titles built from summaries.
+const LEAD_PREFIX = new RegExp(`^(?:El|La)\\s+(?:Ayuntamiento|Alcald[ií]a)(?:\\s+de\\s+${TOWN.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&")})?\\s+`, "i");
 const NO_SUMMARY_PREFIX = "Resumen no disponible";
 
 // ---------------------------------------------------------------------------
@@ -90,14 +93,15 @@ export function layout(options: LayoutOptions): string {
         <nav class="site-nav" aria-label="Secciones">${nav}</nav>
       </div>
     </header>
+    ${I.aviso ? `<div class="test-banner" role="note"><div class="wrap">${esc(I.aviso)}</div></div>` : ""}
     <main id="contenido" class="wrap">
 ${body}
     </main>
     <footer class="site-footer">
       <div class="wrap footer-grid">
         <div>
-          <p><strong>${SITE_NAME}</strong> explica lo que publica el Ayuntamiento de ${TOWN} en su tablón de anuncios y en el Boletín Oficial de la Provincia de Sevilla, y guarda una copia de cada documento.</p>
-          <p class="muted">Sitio independiente: no es una web oficial del Ayuntamiento de ${TOWN}. Los resúmenes se generan con ayuda de IA y pueden contener errores; el documento original es siempre la referencia.</p>
+          <p><strong>${SITE_NAME}</strong> explica lo que publica el ${I.ayuntamiento} en su tablón de anuncios y en el ${I.boletin.nombreLargo}, y guarda una copia de cada documento.</p>
+          <p class="muted">Sitio independiente: no es una web oficial del ${I.ayuntamiento}. Los resúmenes se generan con ayuda de IA y pueden contener errores; el documento original es siempre la referencia.</p>
           <p class="muted">El código es abierto y cualquiera puede ejecutar su propia copia. Los datos derivados se publican bajo <a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>.</p>
         </div>
         <ul class="footer-links">
@@ -108,8 +112,8 @@ ${body}
           <li><a href="/metodo">Método: cómo se hace y cómo comprobarlo</a></li>
           <li><a href="/datos">Datos abiertos</a></li>
           <li><a href="/retirada">Datos personales y retiradas</a></li>
-          <li><a href="https://ayuntamientodegines.sedelectronica.es/board/" rel="noopener noreferrer">Tablón oficial</a></li>
-          <li><a href="https://bopsevilla.dipusevilla.es/" rel="noopener noreferrer">BOP de Sevilla</a></li>
+          <li><a href="${I.sede}/board/" rel="noopener noreferrer">Tablón oficial</a></li>
+          <li><a href="${I.boletin.url}/" rel="noopener noreferrer">${I.boletin.nombre}</a></li>
         </ul>
       </div>
     </footer>
@@ -159,7 +163,7 @@ export function entryTitle(entry: BoardEntry): string {
 // gave no title, the procedure name ("Fiestas") plus the start of the summary.
 export function descriptiveTitle(entry: BoardEntry, max = 110): string {
   if (entry.titulo || !hasSummary(entry)) return entryTitle(entry);
-  const lead = entry.resumen.replace(/^(?:El|La)\s+(?:Ayuntamiento|Alcald[ií]a)(?:\s+de\s+Gines)?\s+/i, "");
+  const lead = entry.resumen.replace(LEAD_PREFIX, "");
   const text = `${entryTitle(entry)}: ${lead.charAt(0).toLowerCase()}${lead.slice(1)}`;
   if (text.length <= max) return text.replace(/\.$/, "");
   const cut = text.slice(0, max);
@@ -264,7 +268,7 @@ export function renderHome(origin: string, entries: BoardEntry[], bop: BopNotice
     bop.filter((n) => n.archivo?.estado === "guardado").length;
   const body = `
       <section class="intro">
-        <p class="eyebrow">Ayuntamiento de ${TOWN} · Tablón de anuncios y BOP de Sevilla</p>
+        <p class="eyebrow">${I.ayuntamiento} · Tablón de anuncios y ${I.boletin.nombre}</p>
         <h1>Lo que publica tu Ayuntamiento, explicado y guardado</h1>
         <p class="lede">Cada anuncio oficial, resumido en lenguaje claro, con sus datos clave, el orden del día cuando lo hay y una copia permanente del documento, aunque se retire del tablón.</p>
       </section>
@@ -274,7 +278,7 @@ export function renderHome(origin: string, entries: BoardEntry[], bop: BopNotice
       <section class="tiles-row" aria-label="El sitio en cifras">
         <div class="tiles">
           ${tile(fmt(entries.length), "publicaciones del tablón")}
-          ${tile(fmt(bop.length), "anuncios de Gines en el BOP")}
+          ${tile(fmt(bop.length), `anuncios de ${TOWN} en el BOP`)}
           ${tile(fmt(copies), "documentos con copia archivada")}
           ${tile(fmt(procedures.length), "procedimientos enlazados", "/procedimientos")}
         </div>
@@ -322,7 +326,7 @@ export function renderHome(origin: string, entries: BoardEntry[], bop: BopNotice
   return layout({
     title: SITE_NAME,
     description:
-      "Resúmenes claros de los anuncios del Ayuntamiento de Gines y del BOP de Sevilla, con sus datos clave y una copia de cada documento.",
+      `Resúmenes claros de los anuncios del ${I.ayuntamiento} y del ${I.boletin.nombre}, con sus datos clave y una copia de cada documento.`,
     canonical: `${origin}/`,
     origin,
     active: "publicaciones",
@@ -431,7 +435,7 @@ export function renderDeadlinesPage(origin: string, entries: BoardEntry[]): stri
       <p class="note">Los plazos se leen automáticamente de cada anuncio y pueden contener errores: confirma siempre en el documento oficial antes de presentar nada. Solo aparecen los anuncios ya resumidos.</p>`;
   return layout({
     title: "Plazos abiertos",
-    description: "Solicitudes, inscripciones y convocatorias del Ayuntamiento de Gines que siguen abiertas.",
+    description: `Solicitudes, inscripciones y convocatorias del ${I.ayuntamiento} que siguen abiertas.`,
     canonical: `${origin}/plazos`,
     origin,
     active: "publicaciones",
@@ -606,18 +610,18 @@ export function renderBopPage(origin: string, notice: BopNotice | null, procedur
         <header class="doc-head">
           <div class="doc-meta">${sourceChip("bop")}<span>${esc(notice.fecha)}</span><span>BOP núm. ${esc(notice.boletin)}</span><span>${esc(notice.cve)}</span></div>
           <h1>${esc(notice.titulo)}</h1>
-          <p class="lede muted">Anuncio del Ayuntamiento de ${TOWN} publicado en el Boletín Oficial de la Provincia de Sevilla.</p>
+          <p class="lede muted">Anuncio del ${I.ayuntamiento} publicado en el ${I.boletin.nombreLargo}.</p>
           <div class="actions">
             <a class="button" href="${esc(notice.url)}" target="_blank" rel="noopener noreferrer">Ver en el BOP</a>
             ${copy ? `<a class="button secondary" href="${esc(copy)}" target="_blank" rel="noopener">Copia archivada</a>` : ""}
           </div>
         </header>
         ${procedurePanels(related, "bop", notice.cve)}
-        ${provenancePanel({ sourceName: "Boletín Oficial de la Provincia de Sevilla", official: notice.url, archivo: notice.archivo, aiUsed: false, replicateId: notice.bloqueo ? undefined : notice.cve, bloqueo: notice.bloqueo, page: `${origin}/bop/${notice.cve}` })}
+        ${provenancePanel({ sourceName: I.boletin.nombreLargo, official: notice.url, archivo: notice.archivo, aiUsed: false, replicateId: notice.bloqueo ? undefined : notice.cve, bloqueo: notice.bloqueo, page: `${origin}/bop/${notice.cve}` })}
       </article>`;
   return layout({
     title: notice.titulo,
-    description: `BOP de Sevilla núm. ${notice.boletin}, ${notice.fecha}: ${notice.titulo}`,
+    description: `${I.boletin.nombre} núm. ${notice.boletin}, ${notice.fecha}: ${notice.titulo}`,
     canonical: `${origin}/bop/${notice.cve}`,
     ogImage: `bop/${notice.cve}`,
     origin,
@@ -654,7 +658,7 @@ export function renderProceduresPage(origin: string, procedures: Procedure[], do
       <section class="stack" aria-labelledby="p-all"><h2 id="p-all">Todos los procedimientos</h2>${list}</section>`;
   return layout({
     title: "Procedimientos",
-    description: "Documentos del Ayuntamiento de Gines agrupados por expediente, con el tiempo que tarda cada procedimiento.",
+    description: `Documentos del ${I.ayuntamiento} agrupados por expediente, con el tiempo que tarda cada procedimiento.`,
     canonical: `${origin}/procedimientos`,
     origin,
     active: "procedimientos",
@@ -730,7 +734,7 @@ export function renderFiguresPage(origin: string, entries: BoardEntry[], bop: Bo
 
   const body = `
       <section class="intro">
-        <p class="eyebrow">Tablón de anuncios y BOP de Sevilla · últimos 12 meses</p>
+        <p class="eyebrow">Tablón de anuncios y ${I.boletin.nombre} · últimos 12 meses</p>
         <h1>Cifras</h1>
         <p class="lede">Qué publica el Ayuntamiento, cuánto, y qué pasa con esos documentos. Todo se calcula a partir de las publicaciones recogidas por este sitio; cada cifra explica de dónde sale.</p>
       </section>
@@ -739,12 +743,12 @@ export function renderFiguresPage(origin: string, entries: BoardEntry[], bop: Bo
         <h2 id="fig-publish">Publicaciones</h2>
         <div class="tiles">
           ${tile(fmt(entries.length), "anuncios en el tablón")}
-          ${tile(fmt(bop.length), "anuncios de Gines en el BOP")}
+          ${tile(fmt(bop.length), `anuncios de ${TOWN} en el BOP`)}
           ${tile(pct(summarized, entries.length), "con resumen legible", undefined, `${fmt(summarized)} de ${fmt(entries.length)}; el resto son escaneos o documentos retirados`)}
         </div>
         ${columnChart("Anuncios en el tablón por mes", months, "anuncios")}
         <p class="note">Hasta noviembre de 2026 el sitio solo conservaba las 200 publicaciones más recientes, así que los meses anteriores están incompletos.</p>
-        ${bopMonths.length ? columnChart("Anuncios de Gines en el BOP por mes", bopMonths, "anuncios") : ""}
+        ${bopMonths.length ? columnChart(`Anuncios de ${TOWN} en el BOP por mes`, bopMonths, "anuncios") : ""}
         ${barList("Anuncios del tablón por categoría", categories, "anuncios")}
       </section>
 
@@ -783,7 +787,7 @@ export function renderFiguresPage(origin: string, entries: BoardEntry[], bop: Bo
       </section>`;
   return layout({
     title: "Cifras",
-    description: "Cifras sobre lo que publica el Ayuntamiento de Gines: anuncios por mes y categoría, documentos retirados, resoluciones y plenos.",
+    description: `Cifras sobre lo que publica el ${I.ayuntamiento}: anuncios por mes y categoría, documentos retirados, resoluciones y plenos.`,
     canonical: `${origin}/cifras`,
     origin,
     active: "cifras",

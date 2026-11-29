@@ -1,5 +1,5 @@
 // /presupuesto: what the council planned to spend, what it actually spent and where the
-// money came from, from the Ministry of Finance's CONPREL data (data/presupuesto.json,
+// money came from, from the Ministry of Finance's CONPREL data (instancias/<slug>/presupuesto.json,
 // built by tools/conprel). Compared per resident with similar municipalities.
 
 import { esc, fmt, layout, niceMax, tile } from "./pages";
@@ -266,8 +266,8 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
       <section class="panel" aria-labelledby="b-where">
         <h2 id="b-where">En qué se gasta</h2>
         <p>Gasto realizado en ${year} por política, en euros por habitante. La marca negra es la media de los municipios de comparación. Abajo se explica qué incluye cada política.</p>
-        ${(liq.politicas["21"] ?? 0) / pop > 50 && (liq.politicasCapitulos?.["21"]?.["1"] ?? 0) / (liq.politicas["21"] || 1) > 0.9 ? `<p class="note"><strong>Ojo con «Pensiones»:</strong> en Gines recoge la cotización a la Seguridad Social de toda la plantilla municipal, no pensiones. Ver la explicación abajo.</p>` : ""}
-        ${compareBars(`Gasto por habitante en ${year}, por política`, policyRows, "Gines", "Media de municipios similares")}
+        ${(liq.politicas["21"] ?? 0) / pop > 50 && (liq.politicasCapitulos?.["21"]?.["1"] ?? 0) / (liq.politicas["21"] || 1) > 0.9 ? `<p class="note"><strong>Ojo con «Pensiones»:</strong> en ${esc(data.entidad.nombre)} recoge la cotización a la Seguridad Social de toda la plantilla municipal, no pensiones. Ver la explicación abajo.</p>` : ""}
+        ${compareBars(`Gasto por habitante en ${year}, por política`, policyRows, data.entidad.nombre, "Media de municipios similares")}
         ${policyGuide(data, liq, policies.map(([code]) => code))}
       </section>
 
@@ -302,7 +302,7 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
       <section class="panel" aria-labelledby="b-income">
         <h2 id="b-income">De dónde sale el dinero</h2>
         <p>Ingresos reconocidos en ${year} por tipo, en euros por habitante, con la media de los municipios de comparación.</p>
-        ${compareBars(`Ingresos por habitante en ${year}`, incomeRows, "Gines", "Media de municipios similares")}
+        ${compareBars(`Ingresos por habitante en ${year}`, incomeRows, data.entidad.nombre, "Media de municipios similares")}
         ${economicGuide(data, "I", liq.ingresos, liq.ingresosConceptos ?? {}, INCOME_INFO, data.capitulosIngreso, "¿Qué es cada tipo de ingreso?", (c) => c.derechos, "Debajo de cada uno, los conceptos que más ingresaron ese año.")}
         ${remanente ? `<p>Al cerrar ${year}, el <strong>remanente de tesorería para gastos generales</strong> (el ahorro acumulado que el Ayuntamiento puede usar en gastos sin destino fijo) era de <strong>${eur(remanente.importe)}</strong>${liquid ? `, con ${eur(liquid.importe)} en fondos líquidos` : ""}.</p>` : ""}
       </section>
@@ -339,7 +339,7 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
 }
 
 // What each policy covers: our plain description, then the official sub-programmes in
-// which Gines actually spent money that year (names from the national classification).
+// which the council actually spent money that year (names from the national classification).
 function policyGuide(data: BudgetData, liq: Liquidacion, codes: string[]): string {
   const items = codes
     .map((code) => {
@@ -352,7 +352,7 @@ function policyGuide(data: BudgetData, liq: Liquidacion, codes: string[]): strin
             .map(([g, amount]) => `${esc(cleanName(data.programas[g] ?? g))} <span class="ref">${g} · ${eur(amount)}</span>`)
             .join("; ")}${groups.length > 6 ? `; y ${groups.length - 6} más` : ""}</span>`
         : "";
-      const note = code === "21" ? pensionsNote(liq) : "";
+      const note = code === "21" ? pensionsNote(liq, data.entidad.nombre) : "";
       return `<div><dt>${esc(data.programas[code] ?? code)} <span class="ref">${code}</span></dt><dd>${esc(POLICY_INFO[code] ?? "")}${note}${sub ? `<br />${sub}` : ""}</dd></div>`;
     })
     .join("");
@@ -399,13 +399,13 @@ function economicGuide<T>(
   </details>`;
 }
 
-// Gines records its employer Social Security contributions for all staff under 211.
-function pensionsNote(liq: Liquidacion): string {
+// Some councils (Gines) record the employer Social Security contributions for all staff under 211.
+function pensionsNote(liq: Liquidacion, name: string): string {
   const total = liq.politicas["21"] ?? 0;
   const staff = liq.politicasCapitulos?.["21"]?.["1"] ?? 0;
   const ss = liq.seguridadSocial ?? 0;
   if (!total || staff / total < 0.9 || !ss) return "";
-  return ` <strong>En Gines no son pensiones:</strong> el ${pct(Math.min(1, ss / total))} de esta partida es la cotización a la Seguridad Social que paga el Ayuntamiento por toda su plantilla (${eur(ss)}). Otros municipios reparten ese coste entre cada servicio, así que esta barra sale mucho mayor que la media y el resto de políticas, algo más baratas.`;
+  return ` <strong>En ${esc(name)} no son pensiones:</strong> el ${pct(Math.min(1, ss / total))} de esta partida es la cotización a la Seguridad Social que paga el Ayuntamiento por toda su plantilla (${eur(ss)}). Otros municipios reparten ese coste entre cada servicio, así que esta barra sale mucho mayor que la media y el resto de políticas, algo más baratas.`;
 }
 
 function cleanName(name: string): string {

@@ -3,6 +3,7 @@
 // Each image is rendered once and kept in R2 under a hash of its content, so a page whose
 // title or figures change gets a new image and an unchanged one is never redrawn.
 
+import I from "@instancia/instancia";
 import satori from "satori";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm";
@@ -59,7 +60,7 @@ function card(c: OgCard, host: string): Node {
       h("div", { display: "flex", alignItems: "center", gap: 18 }, [
         h("div", { display: "flex", alignItems: "center", justifyContent: "center", width: 54, height: 54, borderRadius: 14, background: C.accent, color: "#fff", fontWeight: 700, fontSize: 24 }, "TC"),
         h("div", { display: "flex", flexDirection: "column", lineHeight: 1.15 }, [
-          h("div", { display: "flex", fontWeight: 700, color: C.ink }, "Transparencia Ciudadana · Gines"),
+          h("div", { display: "flex", fontWeight: 700, color: C.ink }, `Transparencia Ciudadana · ${I.municipio}`),
           h("div", { display: "flex", fontSize: 22, color: C.muted }, "Iniciativa ciudadana, no es una web oficial")
         ])
       ]),

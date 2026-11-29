@@ -1,0 +1,43 @@
+// What makes one instance different from another: the town, its e-office, its provincial
+// bulletin, its local festivities. Each instance has a folder instancias/<slug>/ with an
+// instancia.ts exporting an Instancia and its budget data (presupuesto.json); wrangler.toml
+// points the "@instancia" alias at that folder for each environment.
+
+export type Evento = { name: string; pattern: RegExp };
+
+export type Instancia = {
+  slug: string;
+  municipio: string; // "Gines"
+  ayuntamiento: string; // "Ayuntamiento de Gines"
+  provincia: string; // "Sevilla"
+  // Public address of the site (also the default for links built outside a request).
+  sitio: string;
+  // Gestiona e-office of the council, without a trailing slash.
+  sede: string;
+  // Provincial bulletin. Only the Sevilla reader exists so far (src/worker.ts, syncBop).
+  boletin: {
+    lector: "sevilla";
+    nombre: string; // "BOP de Sevilla"
+    nombreLargo: string; // "Boletín Oficial de la Provincia de Sevilla"
+    url: string;
+    municipio: string; // the town as the bulletin lists it, lowercase
+    desde: string; // first day to read (ISO date)
+  };
+  // Path to the minor-contracts category in the e-office transparency section (labels as
+  // shown, matched by prefix), or null when the council publishes none there.
+  contratosMenores: string[] | null;
+  // The council's postal address as it appears in PDF footers, to drop footer lines.
+  direccion: RegExp;
+  // Other footer and letterhead lines of minor-contract notices.
+  ruidoContratos: RegExp;
+  // Festivities, recognised from contract titles; checked in order, the first match wins.
+  eventos: Evento[];
+  // Known gaps of this instance's data, shown on /metodo.
+  limites: string[];
+  // Branch of the repository that receives the weekly copy of the open data
+  // (.github/workflows/datos.yml), or null if this instance is not mirrored.
+  espejo: string | null;
+  // false for test instances: every response says noindex, and pages show a banner.
+  indexable: boolean;
+  aviso?: string;
+};

@@ -2,6 +2,8 @@
 // here links to the code that does it, at the commit that is running.
 
 import { esc, layout } from "./pages";
+import I from "@instancia/instancia";
+import budget from "@instancia/presupuesto.json";
 import { COMMIT, REPO_URL } from "./version";
 import { SUMMARY_MODEL } from "./extract";
 
@@ -19,9 +21,13 @@ export function renderMethodPage(origin: string, prompt: string): string {
         <h2 id="m-fuentes">Las fuentes</h2>
         <dl class="method-list">
           <div><dt>Tablón de anuncios</dt><dd>La sede electrónica del Ayuntamiento. Se revisa cada hora (a y media); los resúmenes pendientes se repiten cada día a las 7:00. ${code("src/worker.ts", "Código")}</dd></div>
-          <div><dt>BOP de Sevilla</dt><dd>La página de cada boletín diario de la Diputación; se guardan los anuncios del Ayuntamiento de Gines. Cada hora. ${code("src/worker.ts", "Código")}</dd></div>
+          <div><dt>${esc(I.boletin.nombre)}</dt><dd>La página de cada boletín diario de la Diputación; se guardan los anuncios del ${esc(I.ayuntamiento)}. Cada hora. ${code("src/worker.ts", "Código")}</dd></div>
           <div><dt>Presupuesto y fiestas</dt><dd>La base de datos CONPREL del Ministerio de Hacienda: presupuestos y liquidaciones que cada ayuntamiento envía al Ministerio. Se actualiza una vez al año. ${code("tools/conprel/build.py", "Código")}</dd></div>
-          <div><dt>Contratos menores</dt><dd>Los anuncios de adjudicación de la sección de transparencia de la sede electrónica (6.3.1). Cada lunes. ${code("src/contracts.ts", "Código")}</dd></div>
+          ${
+            I.contratosMenores
+              ? `<div><dt>Contratos menores</dt><dd>Los anuncios de adjudicación de la sección de transparencia de la sede electrónica (${esc(I.contratosMenores[I.contratosMenores.length - 1].replace(/\.$/, ""))}). Cada lunes. ${code("src/contracts.ts", "Código")}</dd></div>`
+              : `<div><dt>Contratos menores</dt><dd>El portal de transparencia de la sede electrónica no tiene contratos menores publicados, así que este sitio no los muestra.</dd></div>`
+          }
         </dl>
         <p class="note">Las horas son de Madrid en invierno. Las peticiones a cada organismo están limitadas para no sobrecargar sus servidores.</p>
       </section>
@@ -64,7 +70,7 @@ export function renderMethodPage(origin: string, prompt: string): string {
           <li><strong>La versión.</strong> El pie de cada página enlaza al código exacto que está funcionando. Cada cambio publicado en GitHub se despliega solo, desde GitHub.</li>
           <li><strong>Una copia.</strong> En la ficha de cada documento, «Procedencia» muestra su huella. Descarga la copia y calcula la suya (<code>sha256sum archivo.pdf</code> en Linux o macOS, <code>Get-FileHash</code> en Windows): deben coincidir.</li>
           <li><strong>La extracción.</strong> Con el código descargado, <code>npm run replicar -- &lt;id&gt;</code> baja la copia, comprueba la huella y repite con el mismo programa la lectura del texto, el orden del día y los números de expediente, y los compara con lo publicado. Con <code>--ia</code> guarda la petición exacta que se hizo al modelo.</li>
-          <li><strong>Los datos.</strong> Todo está en <a href="/datos">datos abiertos</a>, con una lista de cada copia y su huella. Cada semana los datos y las huellas se copian fuera de Cloudflare, en GitHub y en el Internet Archive.</li>
+          <li><strong>Los datos.</strong> Todo está en <a href="/datos">datos abiertos</a>, con una lista de cada copia y su huella.${I.espejo ? " Cada semana los datos y las huellas se copian fuera de Cloudflare, en GitHub y en el Internet Archive." : ""}</li>
           <li><strong>El presupuesto y los contratos.</strong> Se pueden reconstruir desde las fuentes oficiales con los pasos de la <a href="${REPO_URL}#replicar" rel="noopener">guía para replicar</a>.</li>
         </ol>
       </section>
@@ -74,10 +80,9 @@ export function renderMethodPage(origin: string, prompt: string): string {
         <ul>
           <li>Los documentos escaneados no tienen texto: no se resumen, pero se guarda su copia.</li>
           <li>Los PDF del BOP anteriores al otoño de 2026 son imágenes, así que sus números de expediente no se leen y no se enlazan.</li>
-          <li>Hasta noviembre de 2026 el sitio solo conservaba las 200 publicaciones más recientes del tablón; las anteriores no tienen copia.</li>
-          <li>Los anuncios de contratos menores de 2024 a 2026 no publican el importe, y en la sede apenas hay anuncios de 2021 a 2023.</li>
-          <li>El Ayuntamiento no figura en la liquidación de 2021 ni en el presupuesto de 2019 publicados por el Ministerio; las cuentas del último año son provisionales.</li>
-          <li>Los temas de los canales y las fiestas de cada contrato se asignan por reglas sobre el título y pueden fallar en casos raros.</li>
+          ${I.limites.map((l) => `<li>${esc(l)}</li>`).join("")}
+          ${budgetGaps()}
+          <li>Los temas de los canales${I.contratosMenores ? " y las fiestas de cada contrato" : ""} se asignan por reglas sobre el título y pueden fallar en casos raros.</li>
         </ul>
         <p>¿Has encontrado un error? <a href="${REPO_URL}/issues" rel="noopener">Abre una incidencia</a> con la dirección de la página y lo que esperabas ver.</p>
       </section>`;
@@ -98,7 +103,7 @@ export function renderDataPage(origin: string, counts: { tablon: number; bop: nu
       <section class="intro">
         <p class="eyebrow">Datos abiertos</p>
         <h1>Datos</h1>
-        <p class="lede">Todo lo que muestra el sitio, en formatos que se pueden descargar y reutilizar, con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>: cita «Transparencia Ciudadana Gines» y el organismo que publicó el documento original.</p>
+        <p class="lede">Todo lo que muestra el sitio, en formatos que se pueden descargar y reutilizar, con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>: cita «Transparencia Ciudadana ${esc(I.municipio)}» y el organismo que publicó el documento original.</p>
       </section>
       <section class="panel" aria-labelledby="d-sets">
         <h2 id="d-sets">Conjuntos de datos</h2>
@@ -112,16 +117,20 @@ export function renderDataPage(origin: string, counts: { tablon: number; bop: nu
             ${row("Canales por tema", "/feeds", "RSS y JSON Feed, con datos estructurados para programas", "cada hora")}
           </tbody>
         </table></div>
-        <p class="note">El presupuesto procede del Ministerio de Hacienda (CONPREL) y está en el código: <a href="${REPO_URL}/blob/${COMMIT ?? "main"}/data/presupuesto.json" rel="noopener">data/presupuesto.json</a>. Cada copia archivada se descarga en <code>/archivo/&lt;id&gt;.pdf</code> y su registro en <code>/archivo/&lt;id&gt;.json</code>.</p>
+        <p class="note">El presupuesto procede del Ministerio de Hacienda (CONPREL) y está en el código: <a href="${REPO_URL}/blob/${COMMIT ?? "main"}/instancias/${I.slug}/presupuesto.json" rel="noopener">instancias/${esc(I.slug)}/presupuesto.json</a>. Cada copia archivada se descarga en <code>/archivo/&lt;id&gt;.pdf</code> y su registro en <code>/archivo/&lt;id&gt;.json</code>.</p>
       </section>
       <section class="panel" aria-labelledby="d-mirror">
         <h2 id="d-mirror">Copias fuera de este sitio</h2>
-        <p>Para que los datos no dependan de este sitio ni de un único proveedor, cada semana se copian a dos lugares independientes:</p>
+        ${
+          I.espejo
+            ? `<p>Para que los datos no dependan de este sitio ni de un único proveedor, cada semana se copian a dos lugares independientes:</p>
         <ul>
-          <li><a href="${REPO_URL}/tree/datos" rel="noopener">La rama <code>datos</code> del repositorio en GitHub</a>: una instantánea semanal de todos los conjuntos y del manifiesto. El historial de git permite ver qué cambió y cuándo.</li>
+          <li><a href="${REPO_URL}/tree/${I.espejo}" rel="noopener">La rama <code>${esc(I.espejo)}</code> del repositorio en GitHub</a>: una instantánea semanal de todos los conjuntos y del manifiesto. El historial de git permite ver qué cambió y cuándo.</li>
           <li><a href="https://web.archive.org/web/*/${origin}/datos/*" rel="noopener">El Internet Archive</a>: los conjuntos de datos y el manifiesto, guardados cada semana.</li>
         </ul>
-        <p class="note">Las copias de los documentos no se replican en público porque muchas nombran a personas, pero sus huellas sí: con el manifiesto de cualquier semana se puede comprobar que una copia no ha cambiado desde entonces.</p>
+        <p class="note">Las copias de los documentos no se replican en público porque muchas nombran a personas, pero sus huellas sí: con el manifiesto de cualquier semana se puede comprobar que una copia no ha cambiado desde entonces.</p>`
+            : `<p>Esta instancia todavía no se copia fuera de este sitio. Puedes descargar los conjuntos de datos y el manifiesto y guardarlos tú.</p>`
+        }
       </section>`;
   return layout({
     title: "Datos abiertos",
@@ -130,4 +139,21 @@ export function renderDataPage(origin: string, counts: { tablon: number; bop: nu
     origin,
     body
   });
+}
+
+// Years the Ministry's databases don't include this council, and whether the latest is provisional.
+function budgetGaps(): string {
+  const data = budget as unknown as { faltan?: { liquidaciones: number[]; presupuestos: number[] }; años: Record<string, { liquidacion?: { estado?: string } }> };
+  const list = (years: number[]) => (years.length > 1 ? `${years.slice(0, -1).join(", ")} y ${years[years.length - 1]}` : String(years[0]));
+  const missing = [
+    data.faltan?.liquidaciones.length ? `la liquidación de ${list(data.faltan.liquidaciones)}` : "",
+    data.faltan?.presupuestos.length ? `el presupuesto de ${list(data.faltan.presupuestos)}` : ""
+  ].filter(Boolean);
+  const latest = Object.keys(data.años).filter((y) => data.años[y].liquidacion).sort().pop();
+  const provisional = latest && data.años[latest].liquidacion?.estado === "avance";
+  const parts = [
+    missing.length ? `El Ayuntamiento no figura en ${missing.join(" ni en ")} publicados por el Ministerio.` : "",
+    provisional ? `Las cuentas de ${latest} son provisionales.` : ""
+  ].filter(Boolean);
+  return parts.length ? `<li>${esc(parts.join(" "))}</li>` : "";
 }

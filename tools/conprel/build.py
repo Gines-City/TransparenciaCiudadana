@@ -1,6 +1,8 @@
-"""Build data/presupuesto.json from the per-year CONPREL extracts (tools/conprel/extract.py).
+"""Build an instance's presupuesto.json from the per-year CONPREL extracts (tools/conprel/extract.py).
 
-Usage: python3 -I tools/conprel/build.py <extracts dir> data/presupuesto.json
+Usage: python3 -I tools/conprel/build.py <extracts dir> instancias/<slug>/presupuesto.json ["<peer group>"]
+  peer group: how the comparison towns are described, default
+  "Municipios de la provincia de Sevilla de 10.000 a 20.000 habitantes" (must match fetch_all.sh).
 
 Amounts are euros. In the final accounts (Liquidaciones):
   - spending by programme ("funcional") is obligaciones reconocidas (committed spending);
@@ -13,6 +15,7 @@ from collections import defaultdict
 from datetime import date
 
 src, out = sys.argv[1], sys.argv[2]
+PEER_GROUP = sys.argv[3] if len(sys.argv) > 3 else "Municipios de la provincia de Sevilla de 10.000 a 20.000 habitantes"
 
 # Years whose files were published as "datos avance" (provisional) at build time.
 AVANCE = {("Liquidaciones", 2025), ("Presupuestos", 2026)}
@@ -141,7 +144,7 @@ for path in sorted(glob.glob(os.path.join(src, "*.json"))):
         section["ingresos"] = {k[1:]: rnd(amount(r)) for k, r in chapters.items() if k[0] == "I"}
         y["presupuesto"] = section
     data["comparacion"] = {
-        "definicion": "Municipios de la provincia de Sevilla de 10.000 a 20.000 habitantes con datos ese año",
+        "definicion": f"{PEER_GROUP} con datos ese año",
         "municipios": peers["names"],
     }
 

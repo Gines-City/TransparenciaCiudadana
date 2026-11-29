@@ -9,7 +9,7 @@ adjudicación contrato menor") as a document in its e-office transparency sectio
     node tools/contratos/texts.mjs /tmp/cm/pdf /tmp/cm/texts.jsonl     # text layer, reading order
     pip install rapidocr onnxruntime pillow                            # once
     python3 -I tools/contratos/ocr.py /tmp/cm/pdf /tmp/cm/texts.jsonl /tmp/cm/ocr  # scans (needs pdftoppm)
-    python3 -I tools/contratos/parse.py /tmp/cm/texts.jsonl /tmp/cm/list.json data/contratos-menores.json
+    python3 -I tools/contratos/parse.py /tmp/cm/texts.jsonl /tmp/cm/list.json instancias/gines/contratos-menores.json
 
 Every step skips work already done, so it can be re-run to pick up new notices.
 Events are assigned at render time from the contract title (src/fiestas.ts, EVENTS).

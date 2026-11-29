@@ -3,6 +3,7 @@
 // (agenda items, case-file and resolution numbers). Keep it free of Worker-only APIs.
 
 import DOMMatrix from "dommatrix";
+import I from "@instancia/instancia";
 import type { Detalles, Punto, Refs } from "./worker";
 
 export const PDF_TEXT_LIMIT = 20000;
@@ -69,7 +70,7 @@ export function pageToText(items: { str?: string; transform?: number[] }[]): str
     .join("\n");
 }
 
-export const EXTRACTION_PROMPT = `Extraes la información clave de documentos del Ayuntamiento de Gines para que cualquier vecino los entienda. Responde solo con JSON.
+export const EXTRACTION_PROMPT = `Extraes la información clave de documentos del ${I.ayuntamiento} para que cualquier vecino los entienda. Responde solo con JSON.
 - "titulo": un título descriptivo de 4 a 12 palabras que diga de qué trata el documento, sin fecha ni nombre del Ayuntamiento (por ejemplo "Convocatoria del Pleno ordinario de diciembre", "Bases del concurso de fotografía del Mercado Medieval", "Lista definitiva de admitidos para la plaza de Administrativo").
 - "resumen": 1 o 2 frases en español claro: qué es y qué supone para el vecino. No repitas los datos ni los puntos.
 - "datos": hechos concretos que aparezcan en el texto y sean útiles para el vecino: fecha y hora, lugar, plazo para presentar solicitudes o alegaciones, importes, requisitos, a quién va dirigido. Cada etiqueta es texto normal en español, corto, con espacios y mayúscula inicial, y dice qué es el dato ("Fecha y hora", "Lugar", "Plazo de solicitudes", "Premios"); no repitas etiquetas. Pon fecha y hora juntas en un mismo dato. Si hay primera y segunda convocatoria, usa las etiquetas "Primera convocatoria" y "Segunda convocatoria". Como máximo 6. No incluyas la fecha del propio documento, resolución o informe, ni plazos legales internos, teléfonos, direcciones del Ayuntamiento, códigos de validación, hashes, firmas ni fechas de firma. Si no hay, devuelve [].
@@ -190,7 +191,8 @@ export function normalizeExtraction(value: unknown, text: string): { resumen: st
 // "PRIMERO.-", "SEGUNDO:" ... in front of resolution items, redundant with the number.
 export const ORDINAL_PREFIX = /^(?:primero|segundo|tercero|cuarto|quinto|sexto|s[eé]ptimo|octavo|noveno|d[eé]cimo(?:\s*\S+?)?|und[eé]cimo|duod[eé]cimo)\s*[.:]?\s*[-–]?\s*/i;
 
-export const FOOTER_LINE = /^(calle conde de ofalia|documento firmado|c[oó]d\. validaci[oó]n|verificaci[oó]n:|p[aá]gina \d+ de \d+)/i;
+export const FOOTER_LINE = /^(documento firmado|c[oó]d\. validaci[oó]n|verificaci[oó]n:|p[aá]gina \d+ de \d+)/i;
+const COUNCIL_LINE = new RegExp(`^${I.ayuntamiento.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&")}$`, "i");
 export const SECTION_LINE = /^([A-Z])\)\s+(.+)$/;
 export const ITEM_LINE = /^(\d{1,3})\s*[.)-]\s+(.+)$/;
 
@@ -212,8 +214,8 @@ export function parseNumberedList(text: string): Map<number, { texto: string; ap
     const line = lines[i];
     if (!line) continue;
     // The page footer starts with the council's name on its own line, followed by its address.
-    const footerName = /^ayuntamiento de gines$/i.test(line) && /^calle conde de ofalia/i.test(lines[i + 1] ?? "");
-    if (footerName || FOOTER_LINE.test(line)) {
+    const footerName = COUNCIL_LINE.test(line) && I.direccion.test(lines[i + 1] ?? "");
+    if (footerName || FOOTER_LINE.test(line) || I.direccion.test(line)) {
       open = null;
       continue;
     }

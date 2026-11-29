@@ -6,10 +6,11 @@
 // The section is an Apache Wicket page: links are session-bound "?x=" tokens, so one cookie
 // jar is kept for the whole walk. The list is ordered oldest first and shows ten at a time.
 
+import I from "@instancia/instancia";
 import type { MinorContract } from "./fiestas";
 
-const SEDE = "https://ayuntamientodegines.sedelectronica.es";
-const PATH = ["6. INFORMACI", "6.3.", "6.3.1."];
+const SEDE = I.sede;
+const PATH = I.contratosMenores ?? [];
 const MAX_PAGES = 400;
 // New notices processed per run (2 requests each); the rest wait for the next run.
 const MAX_NEW_PER_RUN = 80;
@@ -126,7 +127,7 @@ async function pageThrough(session: Session, url: string, first: string): Promis
 // ---------------------------------------------------------------------------
 // Parsing (TypeScript port of tools/contratos/parse.py)
 
-const NOISE = /(Excmo\.?\s*Ayto\.?.*|www\.gines\.es|AYUNTAMIENTO DE GINES|Cód\. Validación.*|Verificación:.*|Documento firmado.*|Página \d+ de \d+|Calle Conde de Ofalia.*)/gi;
+const NOISE = I.ruidoContratos;
 
 const OLD_LABELS: [string, RegExp][] = [
   ["expediente", /REFERENCIA\s*\/?\s*N[ÚU]MERO\s+DE(?:\s+EXPEDIENTE)?/],

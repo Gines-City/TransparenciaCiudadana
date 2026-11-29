@@ -1,5 +1,5 @@
 """Parse minor-contract award notices ("ANUNCIO WEB DE TRANSPARENCIA Y ADJUDICACIÓN CONTRATO
-MENOR") into data/contratos-menores.json.
+MENOR") into instancias/gines/contratos-menores.json.
 Usage: parse.py <texts.jsonl> <list.json> <out.json>
 texts.jsonl: {id, text} per document (PDF text layer, or OCR for scans; the last line per id wins
 when it has text)."""

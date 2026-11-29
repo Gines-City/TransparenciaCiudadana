@@ -1,0 +1,10 @@
+// The instance a build is for. The bundler resolves "@instancia" through the [alias] of the
+// wrangler config being deployed (wrangler.toml: Gines; wrangler.<slug>.toml: other towns).
+declare module "@instancia/instancia" {
+  const instancia: import("./instance").Instancia;
+  export default instancia;
+}
+declare module "@instancia/presupuesto.json" {
+  const data: unknown;
+  export default data;
+}

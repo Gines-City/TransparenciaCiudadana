@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import { type AiProvenance, cleanText, EXTRACTION_PROMPT, promptVersion, EXTRACTION_SCHEMA, extractPdfText, findReferences, normalizeExtraction, safeJson, SUMMARY_MODEL } from "./extract";
-import budgetData from "../data/presupuesto.json";
+import budgetData from "@instancia/presupuesto.json";
+import I from "@instancia/instancia";
 import { eur, renderBudgetPage, type BudgetData } from "./budget";
 import { itemsFrom, jsonFeedItem, renderAtom, renderFeedsPage, renderJsonFeed, renderRss, topicBySlug, topicItems, TOPICS } from "./feeds";
 import { ogKey, renderOgPng, type OgCard } from "./og";
@@ -50,7 +51,7 @@ export type Detalles = {
 
 export type Punto = { numero: number; apartado?: string; texto: string; expediente?: string };
 
-// A Gines notice in the Boletín Oficial de la Provincia de Sevilla.
+// A notice of the town in its provincial bulletin (Boletín Oficial de la Provincia).
 export type BopNotice = {
   cve: string;
   fecha: string;
@@ -87,9 +88,11 @@ type Env = {
   NOTIFY_FROM?: string;
   // Public address of this instance, for links built outside a request (scheduled runs).
   SITE_URL?: string;
+  // Daily Workers AI limit for this instance (see aiBudgetAllows).
+  AI_DAILY_NEURONS?: string;
 };
 
-const BOARD_URL = "https://ayuntamientodegines.sedelectronica.es/board/";
+const BOARD_URL = `${I.sede}/board/`;
 // Kept for the figures and procedures; the board itself only lists recent notices.
 const MAX_ENTRIES = 1000;
 const MAX_NEW_PER_RUN = 10;
@@ -112,7 +115,7 @@ const DOCUMENTS_PER_RUN = 22;
 const FULL_RUN_CRON = "0 6 * * *";
 // Larger files are streamed straight to R2 instead of being held in memory.
 const MAX_BUFFERED_BYTES = 40 * 1024 * 1024;
-const USER_AGENT = "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +https://transparencia.gines.city/)";
+const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.sitio}/)`;
 
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
@@ -149,7 +152,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
         "public, max-age=300, s-maxage=900, stale-while-revalidate=600"
       );
 
-    // Budget pages need no KV: the data is bundled (data/presupuesto.json, see tools/conprel).
+    // Budget pages need no KV: the data is bundled (instancias/<slug>/presupuesto.json, see tools/conprel).
     const budgetMatch = url.pathname.match(/^\/presupuesto(?:\/(\d{4}))?\/?$/);
     if (url.pathname === "/fiestas" || url.pathname === "/fiestas/") {
       return htmlPage(renderFiestasPage(url.origin, budgetData as unknown as BudgetData, await loadContracts(env.TRANSPARENCIA_KV)));
@@ -276,6 +279,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     return withSecurityHeaders(new Response(renderRss(url.origin, topic, selected), { headers: { "content-type": "application/rss+xml; charset=utf-8" } }), feedCache);
   }
 
+  if (url.pathname === "/robots.txt") {
+    const body = I.indexable ? `User-agent: *\nDisallow: /admin/\n` : "User-agent: *\nDisallow: /\n";
+    return withSecurityHeaders(new Response(body, { headers: { "content-type": "text/plain; charset=utf-8" } }), "public, max-age=86400");
+  }
+
   if (url.pathname === "/metodo") return htmlPage(renderMethodPage(url.origin, await promptVersion()));
 
   if (url.pathname === "/retirada") {
@@ -354,7 +362,7 @@ export default {
     // After every run, new publications go to the webhooks (src/notify.ts).
     const then = (job: Promise<unknown>) =>
       ctx.waitUntil(job.catch((error) => console.error("scheduled job failed", error)).then(() => runNotifications(env)));
-    if (event.cron === CONTRACTS_CRON) return then(runContractsSync(env));
+    if (event.cron === CONTRACTS_CRON) return I.contratosMenores ? then(runContractsSync(env)) : undefined;
     if (event.cron === BOP_CRON) return then(syncBop(env));
     then(runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }));
   }
@@ -1146,7 +1154,9 @@ async function summarizeText(env: Env, text: string, title: string): Promise<Ext
 // --- Workers AI spending guard -------------------------------------------------------
 // The account gets 10,000 free neurons per day (reset at 00:00 UTC). On Workers Paid,
 // usage above that is billed, so the site stops calling the model well before it.
-const AI_DAILY_NEURONS = 8000;
+// Per instance (var AI_DAILY_NEURONS): instances on one account share the 10,000 free neurons a day,
+// so their limits must add up to less than that.
+const AI_DAILY_NEURONS_DEFAULT = 8000;
 // @cf/meta/llama-3.3-70b-instruct-fp8-fast: neurons per token, from its published price.
 const NEURONS_PER_INPUT_TOKEN = 26668 / 1e6;
 const NEURONS_PER_OUTPUT_TOKEN = 204805 / 1e6;
@@ -1164,7 +1174,7 @@ async function aiNeuronsToday(env: Env): Promise<number> {
 }
 
 async function aiBudgetAllows(env: Env): Promise<boolean> {
-  return (await aiNeuronsToday(env)) + MAX_NEURONS_PER_CALL <= AI_DAILY_NEURONS;
+  return (await aiNeuronsToday(env)) + MAX_NEURONS_PER_CALL <= Number(env.AI_DAILY_NEURONS ?? AI_DAILY_NEURONS_DEFAULT);
 }
 
 async function recordAiUsage(env: Env, usage: AiUsage | undefined): Promise<void> {
@@ -1189,11 +1199,11 @@ function runContractsSync(env: Env) {
   });
 }
 
-const BOP_BASE = "https://bopsevilla.dipusevilla.es";
+const BOP_BASE = I.boletin.url;
 const BOP_CRON = "15 * * * *";
-const BOP_TOWN = "gines";
+const BOP_TOWN = I.boletin.municipio;
 // The oldest board entries are from June 2026.
-const BOP_START = "2026-06-01";
+const BOP_START = I.boletin.desde;
 // Runs on its own cron, so it has its own 50-subrequest allowance.
 const BOP_REQUESTS_PER_RUN = 44;
 // Bulletin pages read per run while catching up, leaving room to archive what they list.
@@ -1399,6 +1409,8 @@ function withSecurityHeaders(response: Response, cacheControl?: string): Respons
   if (cacheControl) {
     headers.set("cache-control", cacheControl);
   }
+  // Test instances stay out of search engines entirely.
+  if (!I.indexable) headers.set("x-robots-tag", "noindex, nofollow, noarchive");
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
@@ -1450,7 +1462,7 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
     case "home": {
       const [entries, bop] = await Promise.all([loadPublicEntries(env), loadPublicBop(env)]);
       return {
-        eyebrow: "Ayuntamiento de Gines · tablón y BOP de Sevilla",
+        eyebrow: `${I.ayuntamiento} · tablón y ${I.boletin.nombre}`,
         title: "Lo que publica tu Ayuntamiento, explicado y guardado",
         detail: `${entries.length.toLocaleString("es-ES")} anuncios del tablón y ${bop.length.toLocaleString("es-ES")} del BOP, con sus datos clave y una copia de cada documento.`
       };
@@ -1460,17 +1472,17 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
       const n = dated.length + relative.length;
       const next = dated[0];
       return {
-        eyebrow: "Ayuntamiento de Gines · plazos abiertos",
+        eyebrow: `${I.ayuntamiento} · plazos abiertos`,
         title: n ? `${n} ${n === 1 ? "plazo abierto" : "plazos abiertos"} para participar` : "Plazos abiertos",
         detail: next ? `El próximo cierra el ${formatDay(next.end!)}: ${entryTitle(next.entry)}.` : "Solicitudes, inscripciones y convocatorias en las que todavía puedes participar."
       };
     }
     case "procedimientos":
-      return { eyebrow: "Ayuntamiento de Gines · seguimiento", title: "Cuánto tarda cada asunto, de la convocatoria a la resolución", detail: "Documentos del tablón y del BOP agrupados por expediente, con el tiempo entre el primero y el último." };
+      return { eyebrow: `${I.ayuntamiento} · seguimiento`, title: "Cuánto tarda cada asunto, de la convocatoria a la resolución", detail: "Documentos del tablón y del BOP agrupados por expediente, con el tiempo entre el primero y el último." };
     case "presupuesto":
       return liq
         ? {
-            eyebrow: `Ayuntamiento de Gines · cuentas de ${lastYear}`,
+            eyebrow: `${I.ayuntamiento} · cuentas de ${lastYear}`,
             title: "Presupuesto y gasto: en qué se va el dinero del municipio",
             detail: `${eur(liq.total)} gastados en ${lastYear}${provisional}, ${Math.round(liq.total / pop).toLocaleString("es-ES")} € por habitante, comparado con municipios similares.`
           }
@@ -1479,14 +1491,14 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
       const f = (liq as unknown as { fiestas?: { total: number; comparacionPorHabitante: number } })?.fiestas;
       return f && lastYear
         ? {
-            eyebrow: `Ayuntamiento de Gines · fiestas ${lastYear}`,
-            title: "Cuánto cuestan el Carnaval, la Feria, La Pará y la Navidad",
+            eyebrow: `${I.ayuntamiento} · fiestas ${lastYear}`,
+            title: `Cuánto gasta el Ayuntamiento de ${I.municipio} en fiestas`,
             detail: `${eur(f.total)} en fiestas en ${lastYear}${provisional}: ${Math.round(f.total / pop)} € por habitante, frente a ${Math.round(f.comparacionPorHabitante)} € de media en municipios similares.`
           }
         : null;
     }
     case "cifras":
-      return { eyebrow: "Ayuntamiento de Gines · últimos 12 meses", title: "Qué publica el Ayuntamiento, cuánto y qué pasa con esos documentos", detail: "Anuncios por mes y por tema, documentos retirados, Pleno y tiempos de cada procedimiento." };
+      return { eyebrow: `${I.ayuntamiento} · últimos 12 meses`, title: "Qué publica el Ayuntamiento, cuánto y qué pasa con esos documentos", detail: "Anuncios por mes y por tema, documentos retirados, Pleno y tiempos de cada procedimiento." };
     case "feeds":
       return { eyebrow: "Suscríbete", title: "Canales por tema: recibe solo lo que te interesa", detail: `RSS y JSON Feed: ${TOPICS.filter((t) => t.slug !== "todo").map((t) => t.name.toLowerCase()).slice(2, 8).join(", ")}…` };
   }
@@ -1507,7 +1519,7 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
   if (path.startsWith("bop/")) {
     const notice = (await loadBop(env)).find((n) => n.cve === path.slice(4).toUpperCase());
     if (!notice) return null;
-    return { eyebrow: `BOP de Sevilla · ${notice.fecha}`, tag: /^\d+$/.test(notice.boletin) ? `BOP núm. ${notice.boletin}` : notice.boletin, title: notice.titulo, detail: "Anuncio del Ayuntamiento de Gines en el Boletín Oficial de la Provincia de Sevilla." };
+    return { eyebrow: `${I.boletin.nombre} · ${notice.fecha}`, tag: /^\d+$/.test(notice.boletin) ? `BOP núm. ${notice.boletin}` : notice.boletin, title: notice.titulo, detail: `Anuncio del ${I.ayuntamiento} en el ${I.boletin.nombreLargo}.` };
   }
   return null;
 }
@@ -1743,7 +1755,7 @@ const REMINDER_DAYS = 20; // removal requests must be answered within a month
 
 async function runNotifications(env: Env): Promise<void> {
   try {
-    const origin = (env.SITE_URL ?? "https://transparencia.gines.city").replace(/\/$/, "");
+    const origin = (env.SITE_URL ?? I.sitio).replace(/\/$/, "");
     const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
     // Notices still waiting for their summary go out once they have it (or it is given up).
     const ready = entries.filter((e) => !(e.resumen === SUMMARY_FAILED && (e.intentos ?? 0) < MAX_ATTEMPTS));

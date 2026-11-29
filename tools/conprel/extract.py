@@ -1,13 +1,16 @@
-"""Extract Gines and a peer group from one CONPREL Access database.
-Usage: extract2.py <db.accdb> <year> <Liquidaciones|Presupuestos> <out.json>
-Peers: main municipal entities (codbdgel ...AA000) in the province of Seville (41)
-with 10,000-20,000 residents. Uses the consolidated tables (*_cons)."""
+"""Extract one municipality and its peer group from one CONPREL Access database.
+Usage: extract.py <db.accdb> <year> <Liquidaciones|Presupuestos> <out.json> [<code> <min-max residents>]
+  code: the entity's CONPREL code (default 41047AA000, Gines); its first two digits are the province.
+  Peers: main municipal entities (codbdgel ...AA000) of the same province with min-max residents
+  (default 10000-20000). Uses the consolidated tables (*_cons)."""
 import json, sys, time
 from collections import defaultdict
 from access_parser import AccessParser
 
 db_path, year, kind, out = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
-GINES = "41047AA000"
+GINES = sys.argv[5] if len(sys.argv) > 5 else "41047AA000"
+PEER_MIN, PEER_MAX = (map(float, sys.argv[6].split("-")) if len(sys.argv) > 6 else (10000, 20000))
+PROVINCE = GINES[:2]
 db = AccessParser(db_path)
 t0 = time.time()
 
@@ -24,8 +27,11 @@ inv = db.parse_table("tb_inventario")
 entities = {}
 for i in range(len(inv["id"])):
     entities[inv["id"][i]] = {"code": strip(inv["codbdgel"][i]), "name": strip(inv["nombreente"][i]), "pop": num(inv["poblacion"][i])}
-gines_id = next(k for k, e in entities.items() if e["code"] == GINES)
-peers = {k for k, e in entities.items() if e["code"].startswith("41") and e["code"].endswith("AA000") and not e["name"].lower().startswith(("o. aut", "o.aut", "organismo")) and 10000 <= e["pop"] <= 20000 and k != gines_id}
+gines_id = next((k for k, e in entities.items() if e["code"] == GINES), None)
+if gines_id is None:
+    print(f"{GINES} not in this database ({year} {kind})", file=sys.stderr)
+    sys.exit(3)
+peers = {k for k, e in entities.items() if e["code"].startswith(PROVINCE) and e["code"].endswith("AA000") and not e["name"].lower().startswith(("o. aut", "o.aut", "organismo")) and PEER_MIN <= e["pop"] <= PEER_MAX and k != gines_id}
 print(year, kind, "gines", entities[gines_id], "peers", len(peers), file=sys.stderr)
 
 tables = set(db.catalog.keys())

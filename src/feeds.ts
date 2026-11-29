@@ -8,6 +8,7 @@
 //   /feeds/<topic>.json     JSON Feed 1.1 (https://jsonfeed.org/version/1.1)
 //   /feed.xml, /atom.xml    everything (kept for existing subscribers)
 
+import I from "@instancia/instancia";
 import type { BoardEntry, BopNotice } from "./worker";
 import type { MinorContract } from "./fiestas";
 import { descriptiveTitle, esc, layout } from "./pages";
@@ -45,9 +46,9 @@ const text = (item: FeedItem) => `${item.categoria ?? ""} ${item.procedimiento ?
 const about = (pattern: RegExp) => (item: FeedItem) => item.source !== "contrato" && pattern.test(text(item));
 
 export const TOPICS: Topic[] = [
-  { slug: "todo", name: "Todo", description: "Todo lo que se publica: tablón de anuncios, BOP de Sevilla y contratos menores.", match: () => true },
+  { slug: "todo", name: "Todo", description: `Todo lo que se publica: tablón de anuncios, ${I.boletin.nombre}${I.contratosMenores ? " y contratos menores" : ""}.`, match: () => true },
   { slug: "tablon", name: "Tablón de anuncios", description: "Cada anuncio del tablón de la sede electrónica.", match: (i) => i.source === "tablon" },
-  { slug: "bop", name: "BOP de Sevilla", description: "Anuncios del Ayuntamiento de Gines en el Boletín Oficial de la Provincia.", match: (i) => i.source === "bop" },
+  { slug: "bop", name: I.boletin.nombre, description: `Anuncios del ${I.ayuntamiento} en el ${I.boletin.nombreLargo}.`, match: (i) => i.source === "bop" },
   { slug: "plazos", name: "Plazos para participar", description: "Anuncios con un plazo para presentar solicitudes, inscribirse o alegar.", match: (i) => (i.plazos?.length ?? 0) > 0 },
   {
     slug: "pleno",
@@ -85,7 +86,10 @@ export const TOPICS: Topic[] = [
     description: "Cursos, concursos, actividades culturales y deportivas y fiestas.",
     match: about(/actividades o cursos|fiesta|cultura|deport|concurso|carnaval|feria|navidad|cabalgata/i)
   },
-  { slug: "contratos", name: "Contratos menores", description: "Contratos menores adjudicados, según los anuncios de la sede electrónica (se revisa cada lunes).", match: (i) => i.source === "contrato" }
+  // Only for instances whose e-office publishes minor contracts.
+  ...(I.contratosMenores
+    ? [{ slug: "contratos", name: "Contratos menores", description: "Contratos menores adjudicados, según los anuncios de la sede electrónica (se revisa cada lunes).", match: (i: FeedItem) => i.source === "contrato" }]
+    : [])
 ];
 
 export function topicBySlug(slug: string): Topic | undefined {
@@ -132,7 +136,7 @@ export function itemsFrom(origin: string, entries: BoardEntry[], bop: BopNotice[
     id: `${origin}/bop/${n.cve}`,
     url: `${origin}/bop/${n.cve}`,
     title: n.titulo,
-    summary: `Anuncio del Ayuntamiento de Gines en el BOP de Sevilla (${n.boletin}).`,
+    summary: `Anuncio del ${I.ayuntamiento} en el ${I.boletin.nombre} (${n.boletin}).`,
     date: isoFromDmy(n.fecha) ?? n.creadoEn,
     source: "bop",
     original: n.url,
@@ -207,7 +211,7 @@ ${tagsOf(i).map((t) => `      <category>${xml(t)}</category>`).join("\n")}
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>${xml(`${topic.name} · Transparencia Ciudadana Gines`)}</title>
+    <title>${xml(`${topic.name} · Transparencia Ciudadana ${I.municipio}`)}</title>
     <link>${origin}/feeds</link>
     <atom:link href="${xml(self)}" rel="self" type="application/rss+xml" />
     <description>${xml(topic.description)}</description>
@@ -235,7 +239,7 @@ ${tagsOf(i).map((t) => `    <category term="${xml(t)}" />`).join("\n")}
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="es">
-  <title>${xml(`${topic.name} · Transparencia Ciudadana Gines`)}</title>
+  <title>${xml(`${topic.name} · Transparencia Ciudadana ${I.municipio}`)}</title>
   <subtitle>${xml(topic.description)}</subtitle>
   <link href="${origin}/feeds" />
   <link rel="self" href="${origin}/atom.xml" />
@@ -279,7 +283,7 @@ export function renderJsonFeed(origin: string, topic: Topic, items: FeedItem[]):
   return JSON.stringify(
     {
       version: "https://jsonfeed.org/version/1.1",
-      title: `${topic.name} · Transparencia Ciudadana Gines`,
+      title: `${topic.name} · Transparencia Ciudadana ${I.municipio}`,
       description: topic.description,
       home_page_url: `${origin}/feeds`,
       feed_url: `${origin}/feeds/${topic.slug}.json`,
@@ -321,7 +325,7 @@ export function renderFeedsPage(origin: string, items: FeedItem[]): string {
       </section>`;
   return layout({
     title: "Canales por tema",
-    description: "Canales RSS y JSON por tema de lo que publica el Ayuntamiento de Gines: plazos, Pleno, empleo, subvenciones, urbanismo, contratos…",
+    description: `Canales RSS y JSON por tema de lo que publica el ${I.ayuntamiento}: plazos, Pleno, empleo, subvenciones, urbanismo, contratos…`,
     canonical: `${origin}/feeds`,
     origin,
     active: "feeds",
