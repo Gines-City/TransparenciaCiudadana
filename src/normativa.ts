@@ -15,6 +15,7 @@ import { FULL_PAGE_MAX_NEURONS, OCR_MODEL, scanPages, transcribePage } from "./o
 // Bump when the text processing changes: documents are re-read from their archived copy.
 export const NORMATIVA_VERSION = 1;
 const NEW_PER_RUN = 2;
+const BOP_PER_RUN = 3;
 const REDO_PER_RUN = 2;
 const OCR_PAGES_PER_RUN = 3;
 const LIST_EVERY_DAYS = 7;
@@ -34,14 +35,22 @@ export type Norma = {
   boletin?: string; // "BOP de Sevilla n.º 254, 3 de noviembre de 2022"
   articulos: number;
   lectura: { ocr: boolean; paginas: number; pendientes?: number; aviso?: string };
+  // Every publication of this regulation (initial and final approval, amendments), in the
+  // e-office and the BOP; the text shown is the most complete one.
+  publicaciones?: Publicacion[];
   version: number;
   actualizado: string;
 };
 
 export type NormaTexto = Regulation & { citas: { norma: string; url: string }[] };
 
-type Listed = { id: string; link: string; seccion: string; estado: Norma["estado"] };
-type SyncState = { listado?: Listed[]; listadoEn?: string; ocr?: Record<string, { textos: string[]; total: number }>; fallos?: Record<string, number> };
+export type Publicacion = { titulo: string; enlace: string; fuente: string; boletin?: string; estado: Norma["estado"] };
+
+type Listed = { id: string; link: string; seccion: string; estado: Norma["estado"]; boletin?: string };
+type SyncState = { listado?: Listed[]; listadoEn?: string; ocr?: Record<string, { textos: string[]; total: number }>; fallos?: Record<string, number>; bop?: Record<string, number> };
+
+// A BOP notice as stored by the BOP sync (src/worker.ts).
+export type BopRef = { cve: string; fecha: string; boletin: string; titulo: string; url: string; metadato?: string; archivo?: { estado: string; clave?: string } };
 
 export type NormativaDeps = {
   userAgent: string;
@@ -49,6 +58,7 @@ export type NormativaDeps = {
   downloadDocument: (url: string, referer: string, cookie: string | null) => Promise<{ ok: false; problem: string } | { ok: true; isPdf: boolean; buffer: ArrayBuffer | null; type: string; filename: string | null; size: number; stream: ReadableStream | null }>;
   archive: (base: string, source: string, html: string, download: any, fields: Record<string, unknown>) => Promise<{ estado: string; clave?: string }>;
   readArchive: (key: string) => Promise<ArrayBuffer | null>;
+  loadBop: () => Promise<BopRef[]>;
   extractPdfPages: (buffer: ArrayBuffer, limits: { pages?: number; tight?: boolean }) => Promise<string[]>;
   ai: Ai;
   aiBudgetAllows: (need: number) => Promise<boolean>;
@@ -81,6 +91,23 @@ function shortSlug(title: string, taken: Set<string>): string {
   let slug = base || "norma";
   for (let n = 2; taken.has(slug); n += 1) slug = `${base}-${n}`;
   return slug;
+}
+
+// Regulation notices in the BOP: by the bulletin's category (since 2023) or by the title.
+const BOP_CATEGORIES = /^(?:Fiscales|Municipales y Reguladoras|Reglamentos)$/i;
+export const isRegulationNotice = (n: BopRef) =>
+  (n.metadato ? BOP_CATEGORIES.test(n.metadato) : false) ||
+  (/\b(?:ordenanzas?|reglamento|estatutos)\b/i.test(n.titulo) && !/padr[óo]n|calendario|cobranza|matr[íi]cula|liquidaci[óo]n|delegaci[óo]n/i.test(n.titulo));
+const isInitial = (title: string) => /aprobaci[óo]n\s+inicial|aprobada?\s+inicialmente|informaci[óo]n\s+p[úu]blica|exposici[óo]n\s+(?:al\s+)?p[úu]blic/i.test(title);
+
+// Publications of the same regulation share this key: its title without the words that vary
+// between notices ("municipal", "reguladora de la", "del Ayuntamiento de Gines").
+export function claveOf(title: string): string {
+  const town = slugOf(I.municipio);
+  return slugOf(title)
+    .split("-")
+    .filter((w) => w.length > 2 && !["municipal", "municipales", "reguladora", "reguladoras", "del", "las", "los", "por", "para", "ayuntamiento", town, "texto", "integro", "modificacion", "aprobacion", "definitiva", "inicial"].includes(w))
+    .join("-");
 }
 
 export function tipoOf(title: string): Tipo {
@@ -132,7 +159,7 @@ async function respace(deps: NormativaDeps, runs: string[]): Promise<string[] | 
 
 async function build(deps: NormativaDeps, pages: string[], listed: Listed, tituloSede: string, ocr: boolean, taken: Set<string>, previous?: Norma): Promise<{ norma: Norma; texto: NormaTexto }> {
   const raw = pages.join("\n");
-  const boletin = bulletinOf(raw);
+  const boletin = listed.boletin ?? bulletinOf(raw);
   const shifted = hasShiftedText(raw);
   const text = await repairShifted(isolateNotice(stripFurniture(raw), I.municipio), shifted ? (runs) => respace(deps, runs) : undefined);
   const regulation = parseRegulation(text);
@@ -180,9 +207,31 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
   let redone = 0;
   let ocrPages = 0;
   let lastError: string | null = null;
+  const pubOf = (n: Norma): Publicacion => ({ titulo: n.tituloSede, enlace: n.enlace, fuente: n.seccion, boletin: n.boletin, estado: n.estado });
+  // Another publication of a regulation already here joins it; its text replaces the current
+  // one only if it is more complete (an amendment has fewer articles than the full text).
   const save = async (norma: Norma, texto: NormaTexto) => {
-    await kv.put(`norma:${norma.id}`, JSON.stringify(texto));
-    byId.set(norma.id, norma);
+    const clave = claveOf(norma.titulo);
+    const same = clave.length > 8 ? [...byId.values()].find((n) => n.id !== norma.id && claveOf(n.titulo) === clave) : undefined;
+    if (!same) {
+      norma.publicaciones = [pubOf(norma)];
+      await kv.put(`norma:${norma.id}`, JSON.stringify(texto));
+      byId.set(norma.id, norma);
+      return;
+    }
+    const pubs = [...(same.publicaciones ?? [pubOf(same)]).filter((p) => p.enlace !== norma.enlace), pubOf(norma)];
+    if (norma.articulos > same.articulos || (!same.articulos && norma.lectura.paginas > same.lectura.paginas)) {
+      await kv.put(`norma:${same.id}`, JSON.stringify(texto));
+      Object.assign(same, { titulo: norma.titulo, tipo: norma.tipo, articulos: norma.articulos, lectura: norma.lectura, enlace: norma.enlace, copia: norma.copia, boletin: norma.boletin, seccion: norma.seccion, tituloSede: norma.tituloSede });
+    }
+    same.publicaciones = pubs;
+    // In force once any publication is not a draft.
+    same.estado = pubs.some((p) => p.estado === "Publicada") ? "Publicada" : "En tramitación";
+    same.actualizado = new Date().toISOString();
+    if (byId.has(norma.id) && norma.id !== same.id) {
+      byId.delete(norma.id);
+      await kv.delete(`norma:${norma.id}`);
+    }
   };
 
   try {
@@ -229,6 +278,27 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
       added += 1;
     }
 
+    // 2b. Regulation notices in the BOP archive (src/worker.ts reads the bulletin back to 2022).
+    state.bop ??= {};
+    let fromBop = 0;
+    for (const n of (await deps.loadBop()).filter(isRegulationNotice)) {
+      if (fromBop >= BOP_PER_RUN) break;
+      if (state.bop[n.cve] !== undefined || byId.has(n.cve) || n.archivo?.estado !== "guardado" || !n.archivo.clave?.endsWith(".pdf")) continue;
+      const buffer = await deps.readArchive(n.archivo.clave);
+      if (!buffer) continue;
+      const pages = await deps.extractPdfPages(buffer, { pages: 400, tight: true });
+      const listed: Listed = { id: n.cve, link: n.url, seccion: "BOP de Sevilla", estado: isInitial(n.titulo) ? "En tramitación" : "Publicada", boletin: `BOP de Sevilla n.º ${n.boletin}, ${n.fecha}` };
+      state.bop[n.cve] = 1;
+      // Scanned notices are left out for now (their text would need OCR of every page).
+      if (pages.every((p) => p.replace(/\s+/g, "").length < 40)) continue;
+      const { norma, texto } = await build(deps, pages, listed, n.titulo, false, taken);
+      norma.copia = n.archivo.clave;
+      // A notice without the regulation's text (an announcement, a delegation) is not one.
+      if (!norma.articulos && !texto.titulo) continue;
+      await save(norma, texto);
+      fromBop += 1;
+    }
+
     // 3. Scanned documents: a few pages per run, within the AI budget.
     for (const [id, progress] of Object.entries(state.ocr)) {
       if (ocrPages >= OCR_PAGES_PER_RUN) break;
@@ -271,7 +341,7 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
   const list = [...byId.values()].sort((a, b) => a.titulo.localeCompare(b.titulo, "es"));
   await kv.put("normativa", JSON.stringify(list));
   await kv.put("normativaSync", JSON.stringify(state));
-  const status = { lastRun: startedAt, listed: state.listado?.length ?? 0, normas: list.length, added, redone, ocrPages, ocrPending: Object.keys(state.ocr).length, lastError, ocrModel: OCR_MODEL };
+  const status = { lastRun: startedAt, listed: state.listado?.length ?? 0, normas: list.length, added, fromBop: Object.keys(state.bop ?? {}).length, redone, ocrPages, ocrPending: Object.keys(state.ocr).length, lastError, ocrModel: OCR_MODEL };
   await kv.put("normativaStatus", JSON.stringify(status));
   console.log("syncNormativa", JSON.stringify(status));
   return status;

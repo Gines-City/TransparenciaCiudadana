@@ -22,6 +22,9 @@ export type Instancia = {
     url: string;
     municipio: string; // the town as the bulletin lists it, lowercase
     desde: string; // first day to read (ISO date)
+    // Earliest day of the archive to read backwards from "desde", with the leftover requests of
+    // each run (the BOP de Sevilla's current site starts on 2022-12-01).
+    historico?: string;
   };
   // Path to the minor-contracts category in the e-office transparency section (labels as
   // shown, matched by prefix), or null when the council publishes none there.

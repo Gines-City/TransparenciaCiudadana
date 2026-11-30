@@ -130,6 +130,9 @@ export function renderNormaPage(origin: string, n: Norma, t: NormaTexto): string
         ${t.bloques.map(blockHtml).join("\n      ")}
       </article>
       ${t.anuncio.length ? `<section class="panel"><details><summary>Texto del anuncio de publicación</summary>${t.anuncio.map(paragraph).join("")}</details></section>` : ""}
+      ${(n.publicaciones?.length ?? 0) > 1 ? `<section class="panel"><h2>Publicaciones</h2><p>El texto de arriba es el de la publicación más completa (<a href="${esc(n.enlace)}" rel="noopener noreferrer">documento oficial</a>).</p><ul class="norm-pubs">${n.publicaciones!
+        .map((p) => `<li><a href="${esc(p.enlace)}" rel="noopener noreferrer">${esc(p.titulo)}</a> <span class="search-meta">${[esc(p.boletin ?? p.fuente), p.estado === "En tramitación" ? "en tramitación" : ""].filter(Boolean).join(" · ")}</span></li>`)
+        .join("")}</ul></section>` : ""}
       ${t.citas.length ? `<section class="panel"><h2>Leyes que cita</h2><ul class="norm-laws">${t.citas.map((c) => `<li><a href="${esc(c.url)}" rel="noopener">${esc(c.norma)}</a></li>`).join("")}</ul><p class="note">Enlaces al texto consolidado en el BOE.</p></section>` : ""}
       <p class="note">Texto leído automáticamente del documento oficial (${esc(n.seccion)} del portal de transparencia). Si algo no cuadra, el documento oficial es la referencia.</p>`;
   return layout({

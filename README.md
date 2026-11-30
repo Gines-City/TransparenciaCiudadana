@@ -244,6 +244,13 @@ their numbers are read with OCR (`src/ocr.ts`), for new notices when archived an
 three per hourly run from the archived copy, within the daily AI budget. `lectura` records when
 a notice was read and whether the text came from a scan.
 
+Besides moving forward, each run reads the archive backwards with the requests it has left, from
+`boletin.desde` down to `boletin.historico` (2022-12-01, where the bulletin's current site starts;
+older bulletins are in a separate digitised archive). Bulletins before 2023 name the advertiser
+"Ayuntamiento de Gines". Each notice keeps the bulletin's category (`metadato`, since 2023). Only
+items published in the last 30 days go to Telegram and webhooks, so the backfill never reaches
+subscribers as news, and only this year's scanned notices are read with OCR.
+
 `GET /api/bop` lists the notices; `POST /admin/bop` (Bearer `ADMIN_TOKEN`) runs a sync.
 
 ## Cost guardrails (Workers Paid, $5/month)
@@ -408,8 +415,14 @@ Pages: `/normativa` (by type, with a search box) and `/normativa/<slug>` (index,
 official document and archived copy, `Legislation` JSON-LD, canonical URL); `/api/normativa`;
 every regulation and article is in the search (`tipo=norma`); `/sitemap.xml` lists the regulations
 and Pleno sessions. The hourly run reads two new documents and three scanned pages; the listing
-is refreshed weekly (`POST /admin/normativa?listar` now). The tax ordinances in force are only in
-the BOP, not in the e-office, so they are not here yet.
+is refreshed weekly (`POST /admin/normativa?listar` now).
+
+The BOP is the second source (the tax ordinances are only there): regulation notices in the BOP
+archive (by the bulletin's category "Fiscales", "Municipales y Reguladoras", "Reglamentos", or
+before 2023 by title) are read from their archived PDF, three per run. Publications of the same
+regulation (same title once "municipal", "reguladora de la", "de Gines"… are dropped) become one
+page with a list of its publications; the text shown is the most complete one, so an amendment
+with a few articles does not replace the full text. Scanned BOP notices are left out for now.
 
 ## Search (`/buscar`, `src/search.ts`)
 

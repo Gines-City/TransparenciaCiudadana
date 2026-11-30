@@ -25,7 +25,7 @@ import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
 import { buildIndex, search, type Kind } from "./search";
 import { renderSearchPage } from "./searchPage";
 import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr";
-import { loadNormaTexto, loadNormativa, syncNormativa } from "./normativa";
+import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
 import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
 import { extractPdfPages } from "./extract";
 import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
@@ -81,6 +81,8 @@ export type BopNotice = {
   expedientes?: string[];
   resoluciones?: string[];
   intentos?: number;
+  // The bulletin's category of the notice (absent before 2023).
+  metadato?: string;
   // Set once the archived copy was read for its numbers (ocr: the text came from a scan).
   lectura?: { fecha: string; ocr: boolean };
   // Attached when serving (from KV "bloqueos"), never stored with the notice.
@@ -1522,6 +1524,7 @@ function runNormativa(env: Env, options: { forceList?: boolean } = {}) {
     downloadDocument,
     archive: (base, source, html, download, fields) => storeArchive(env.ARCHIVE!, base, source, html, download, fields),
     readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null,
+    loadBop: async () => (await loadBop(env)) as BopRef[],
     extractPdfPages,
     ai: env.AI,
     aiBudgetAllows: (need) => aiBudgetAllows(env, need),
@@ -1552,7 +1555,8 @@ const BOP_REQUESTS_PER_RUN = 44;
 const BOP_DAYS_PER_RUN = 12;
 const BOP_MAX_ATTEMPTS = 3;
 
-type BopSyncState = { cursor: string };
+// atras: the next day to read backwards (down to I.boletin.historico).
+type BopSyncState = { cursor: string; atras?: string };
 type BopStatus = {
   lastRun: string;
   cursor: string;
@@ -1632,7 +1636,28 @@ async function syncBop(env: Env): Promise<BopStatus> {
         archived += 1;
       }
     }
-    // 3. Numbers of older image-only notices, read with OCR (a few per run, within the AI budget).
+    // 3. The archive backwards, day by day down to I.boletin.historico, with the requests left.
+    const from = I.boletin.historico;
+    if (from) {
+      state.atras ??= addDays(BOP_START, -1);
+      while (state.atras >= from && budget > 0) {
+        budget -= 1;
+        const day = await fetchBopDay(state.atras);
+        if (day.status !== 404 && !day.items) {
+          lastError = `BOP ${state.atras}: HTTP ${day.status}`;
+          break;
+        }
+        for (const item of day.items ?? []) {
+          if (known.has(item.cve)) continue;
+          known.add(item.cve);
+          notices.push({ ...item, creadoEn: startedAt });
+          found += 1;
+        }
+        state.atras = addDays(state.atras, -1);
+      }
+    }
+
+    // 4. Numbers of older image-only notices, read with OCR (a few per run, within the AI budget).
     const read = await readOldBopScans(env, notices);
     if (read) console.log("BOP numbers read from scans", read);
   } catch (error) {
@@ -1671,7 +1696,8 @@ async function fetchBopDay(
   const boletin = (html.match(/BOP\s+núm\.\s*(\d+)/) ?? [])[1] ?? "";
   const items: Omit<BopNotice, "creadoEn">[] = [];
   for (const block of html.split('<li class="elementoListado').slice(1)) {
-    const town = cleanText((block.match(/campo_1">[\s\S]*?<div class="container">([^<]*)</) ?? [])[1] ?? "");
+    // Older bulletins (2022-2023) name the advertiser "Ayuntamiento de Gines".
+    const town = cleanText((block.match(/campo_1">[\s\S]*?<div class="container">([^<]*)</) ?? [])[1] ?? "").replace(/^ayuntamiento de\s+/i, "");
     if (town.toLowerCase() !== BOP_TOWN) continue;
     const href = (block.match(/<a href="([^"]+)"[^>]*class="enlace_elemento"/) ?? [])[1];
     const cve = cleanText((block.match(/campo_3">([^<]*)</) ?? [])[1] ?? "");
@@ -1689,6 +1715,9 @@ async function archiveBopNotice(env: Env, notice: BopNotice): Promise<string | n
   const html = await page.text();
   const href = (html.match(/href="([^"]*Documentos-Anuncios-en-PDF\/[^"]+\.pdf)"/i) ?? [])[1];
   if (!href) return `BOP ${notice.cve}: no PDF link`;
+  // The bulletin's own category ("Fiscales", "Reglamentos", "Empleados y Cargos Electos"), since 2023.
+  const metadato = cleanText((html.match(/Metadato:\s*<\/[^>]+>\s*(?:<[^>]+>\s*)*([^<]+)</) ?? [])[1] ?? "");
+  if (metadato) notice.metadato = decodeEntities(metadato);
   notice.pdfUrl = new URL(href, BOP_BASE).toString();
 
   const download = await downloadDocument(notice.pdfUrl, notice.url, null);
@@ -1721,7 +1750,10 @@ const BOP_OCR_PER_RUN = 3;
 async function readOldBopScans(env: Env, notices: BopNotice[]): Promise<number> {
   if (!env.ARCHIVE) return 0;
   let done = 0;
-  const todo = notices.filter((n) => n.archivo?.estado === "guardado" && n.archivo.clave.endsWith(".pdf") && !n.lectura && !n.expedientes?.length && !n.resoluciones?.length);
+  // Only this year's: the backfilled archive (2022-2025) has a text layer, and an old scan's
+  // numbers are not worth the AI budget.
+  const recent = (n: BopNotice) => n.fecha.slice(-4) >= String(new Date().getUTCFullYear());
+  const todo = notices.filter((n) => recent(n) && n.archivo?.estado === "guardado" && n.archivo.clave.endsWith(".pdf") && !n.lectura && !n.expedientes?.length && !n.resoluciones?.length);
   for (const notice of todo.slice(0, BOP_OCR_PER_RUN)) {
     const object = await env.ARCHIVE.get((notice.archivo as { clave: string }).clave);
     if (!object) continue;
@@ -2164,7 +2196,10 @@ async function runNotifications(env: Env): Promise<void> {
     const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
     // Notices still waiting for their summary go out once they have it (or it is given up).
     const ready = entries.filter((e) => !(e.resumen === SUMMARY_FAILED && (e.intentos ?? 0) < MAX_ATTEMPTS));
-    const items = itemsFrom(origin, ready, bop, contracts);
+    // Only what was published in the last 30 days goes out: the BOP archive read backwards
+    // (2022-2026) must not reach subscribers as news.
+    const recentSince = new Date(Date.now() - 30 * 86400000).toISOString();
+    const items = itemsFrom(origin, ready, bop, contracts).filter((i) => i.date >= recentSince);
     const result = await deliverNew(env.TRANSPARENCIA_KV, items, jsonFeedItem);
     if (result.envios) console.log("webhooks", result);
     const telegram = await runTelegram(env, origin, items);

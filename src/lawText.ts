@@ -83,7 +83,7 @@ export function isolateNotice(text: string, town: string): string {
 }
 
 // Page furniture of the council's own PDFs (e-office footers, validation codes).
-const FURNITURE = /^(?:Cód\.? Validación:.*|Verificación:.*|Documento firmado electrónicamente.*|P[áa]gina \d+ de \d+|Ayuntamiento de [A-ZÁÉÍÓÚ][\wáéíóú]+$|Calle .{5,80}Tfno\..*|HASH:.*|Fecha Firma:.*|Número: \d{4}-\d+ Fecha: .*)$/i;
+const FURNITURE = /^(?:P[áa]gina \d+ de un total de \d+|Cód\.? Validación:.*|Verificación:.*|Documento firmado electrónicamente.*|P[áa]gina \d+ de \d+|Ayuntamiento de [A-ZÁÉÍÓÚ][\wáéíóú]+$|Calle .{5,80}Tfno\..*|HASH:.*|Fecha Firma:.*|Número: \d{4}-\d+ Fecha: .*)$/i;
 
 export function stripFurniture(text: string): string {
   return text

@@ -16,7 +16,8 @@ const instancia: Instancia = {
     nombreLargo: "Boletín Oficial de la Provincia de Sevilla",
     url: "https://bopsevilla.dipusevilla.es",
     municipio: "gines",
-    desde: "2026-06-01"
+    desde: "2026-06-01",
+    historico: "2022-12-01"
   },
   contratosMenores: ["6. INFORMACI", "6.3.", "6.3.1."],
   actasPleno: ["1. INSTITUCIONAL", "1.5.", "1.5.1.", "1.5.1.2."],
