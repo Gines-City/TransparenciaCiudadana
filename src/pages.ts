@@ -26,7 +26,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "publicaciones" | "procedimientos" | "presupuesto" | "fiestas" | "cifras" | "feeds";
+  active?: "publicaciones" | "procedimientos" | "pleno" | "presupuesto" | "fiestas" | "cifras" | "feeds";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
@@ -42,6 +42,7 @@ export function layout(options: LayoutOptions): string {
   const nav = [
     ["publicaciones", "/", "Publicaciones"],
     ["procedimientos", "/procedimientos", "Procedimientos"],
+    ...(I.actasPleno ? [["pleno", "/pleno", "Pleno"]] : []),
     ["presupuesto", "/presupuesto", "Presupuesto"],
     ["fiestas", "/fiestas", "Fiestas"],
     ["cifras", "/cifras", "Cifras"]

@@ -324,3 +324,31 @@ Verifying a delivery in Node:
 
     const expected = "sha256=" + crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
     if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(req.headers["x-transparencia-firma"]))) reject();
+
+## Pleno minutes (`/pleno`)
+
+What the Pleno decides and how each group votes, read from the minutes (actas) the council
+publishes in its e-office transparency section (`actasPleno` path in the instance config; for
+Gines `1.5.1. PLENO → 1.5.1.2. ACTAS`, 82 documents since June 2019).
+
+`src/pleno.ts` reads each minutes text (all pages, `src/extract.ts`) with fixed rules, no AI:
+date, kind and length of the session, attendance (by group, and the "quince miembros de los
+diecisiete" count), each agenda item with its kind (motion, proposal, report…), who proposed it,
+its result and the vote of each group with seats ("a favor del Grupo PSOE (11) y del Grupo Popular
+(2)…"), and the "Ruegos y preguntas" of the opposition, attributed to councillor and group. Figures
+are approximate (summarised minutes, several templates over the years) and every session links to
+its minutes; videos, scans and certificates of recordings are skipped.
+
+Rebuilding everything from the e-office:
+
+    python3 -I tools/sede/descargar.py <sede> "1. INSTITUCIONAL|1.5.|1.5.1.|1.5.1.2." /tmp/actas
+    npm run textos -- /tmp/actas                              # text of every PDF, all pages
+    npm run plenos -- /tmp/actas instancias/<slug>/plenos.json # parse; prints one line per session
+    npm run plenos -- /tmp/actas --detalle 2026-0011           # one session in full
+    npx wrangler kv key put --remote --namespace-id <id> plenos --path instancias/<slug>/plenos.json
+
+`tools/sede/descargar.py` downloads any transparency category (budgets, Junta de Gobierno,
+ordinances…), not only minutes. In the Worker, `src/plenoSync.ts` runs every Monday at 05:45 UTC
+(and on `POST /admin/plenos`): it lists the category, archives and parses up to two new minutes per
+run (parsing a long PDF is CPU-heavy) and archives copies of seeded ones in R2 under `actas/`,
+served at `/archivo/actas/<id>.pdf`. `/api/plenos` returns all sessions as JSON.

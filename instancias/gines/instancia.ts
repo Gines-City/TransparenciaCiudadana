@@ -19,6 +19,7 @@ const instancia: Instancia = {
     desde: "2026-06-01"
   },
   contratosMenores: ["6. INFORMACI", "6.3.", "6.3.1."],
+  actasPleno: ["1. INSTITUCIONAL", "1.5.", "1.5.1.", "1.5.1.2."],
   direccion: /^calle conde de ofalia/i,
   ruidoContratos: /(Excmo\.?\s*Ayto\.?.*|www\.gines\.es|AYUNTAMIENTO DE GINES|Cód\. Validación.*|Verificación:.*|Documento firmado.*|Página \d+ de \d+|Calle Conde de Ofalia.*)/gi,
   // Words that are also place or school names (Rocío, Belén, Reyes) need their festive context.

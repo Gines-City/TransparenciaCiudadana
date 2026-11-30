@@ -13,7 +13,8 @@ export type AiProvenance = { modelo: string; prompt: string; generadoEn: string 
 
 export const SUMMARY_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
-export async function extractPdfText(buffer: ArrayBuffer): Promise<string> {
+// Text of the first pages in reading order. Notices are short; Pleno minutes need all pages.
+export async function extractPdfText(buffer: ArrayBuffer, limits: { pages?: number; chars?: number } = {}): Promise<string> {
   if (!("DOMMatrix" in globalThis)) {
     (globalThis as typeof globalThis & { DOMMatrix: typeof DOMMatrix }).DOMMatrix = DOMMatrix;
   }
@@ -30,7 +31,7 @@ export async function extractPdfText(buffer: ArrayBuffer): Promise<string> {
     useSystemFonts: false,
     isEvalSupported: false
   } as Parameters<typeof getDocument>[0]).promise;
-  const pageCount = Math.min(pdf.numPages, PDF_PAGE_LIMIT);
+  const pageCount = Math.min(pdf.numPages, limits.pages ?? PDF_PAGE_LIMIT);
   const pages: string[] = [];
 
   for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
@@ -40,7 +41,8 @@ export async function extractPdfText(buffer: ArrayBuffer): Promise<string> {
   }
 
   const combined = pages.join("\n\n").trim();
-  return combined.length > PDF_TEXT_LIMIT ? combined.slice(0, PDF_TEXT_LIMIT) : combined;
+  const maxChars = limits.chars ?? PDF_TEXT_LIMIT;
+  return combined.length > maxChars ? combined.slice(0, maxChars) : combined;
 }
 
 // Rebuild reading order from text positions: the order of runs inside a PDF often

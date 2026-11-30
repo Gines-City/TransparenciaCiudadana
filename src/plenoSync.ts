@@ -1,0 +1,101 @@
+// Weekly update of the Pleno minutes (actas) from the e-office transparency category in the
+// instance config (actasPleno): new minutes are downloaded, archived in R2 under actas/<id>,
+// read (all pages) and parsed with src/pleno.ts. Parsing a long PDF is CPU-heavy, so a run
+// handles a few new minutes, and archives a few copies of minutes loaded from the seed.
+// KV: "plenos" (sessions), "plenosSync" ({count, omitidos}), "plenosStatus".
+
+import I from "@instancia/instancia";
+import { listCategory, Session } from "./contracts";
+import { isMinutes, parseSession, type Sesion } from "./pleno";
+
+export type SesionPublicada = Sesion & { enlace: string; titulo: string; copia?: string };
+
+const NEW_PER_RUN = 2;
+const COPIES_PER_RUN = 6;
+
+type Deps = {
+  userAgent: string;
+  fetchDocumentDetails: (link: string) => Promise<{ title: string; html: string; pdfUrl: string | null; cookie: string | null; problem?: string }>;
+  downloadDocument: (url: string, referer: string, cookie: string | null) => Promise<
+    { ok: false; problem: string } | { ok: true; isPdf: boolean; buffer: ArrayBuffer | null; type: string; filename: string | null; size: number; stream: ReadableStream | null }
+  >;
+  archive: (base: string, source: string, html: string, download: any, fields: Record<string, unknown>) => Promise<{ estado: string; clave?: string }>;
+  extractPdfText: (buffer: ArrayBuffer, limits?: { pages?: number; chars?: number }) => Promise<string>;
+};
+
+export async function loadSessions(kv: KVNamespace): Promise<SesionPublicada[]> {
+  const raw = await kv.get("plenos");
+  try {
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+// The same minutes are sometimes published twice (and as a censored copy): one per date+number.
+export function dedupe(list: SesionPublicada[]): SesionPublicada[] {
+  const seen = new Map<string, SesionPublicada>();
+  for (const s of list) {
+    const key = `${s.fecha}|${s.numero}`;
+    const prev = seen.get(key);
+    if (!prev || (/censurad/i.test(prev.titulo) && !/censurad/i.test(s.titulo))) seen.set(key, s);
+  }
+  return [...seen.values()].sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""));
+}
+
+export async function syncPlenos(kv: KVNamespace, deps: Deps) {
+  const startedAt = new Date().toISOString();
+  if (!I.actasPleno) return { lastRun: startedAt, skipped: "no actasPleno in the instance config" };
+  const sessions = await loadSessions(kv);
+  const state = (JSON.parse((await kv.get("plenosSync")) ?? "{}") as { count?: number; omitidos?: string[] }) ?? {};
+  const omitted = new Set(state.omitidos ?? []);
+  const known = new Set(sessions.map((s) => s.id));
+  let added = 0;
+  let copies = 0;
+  let lastError: string | null = null;
+  let count = state.count ?? null;
+  try {
+    const pendingCopies = sessions.filter((s) => !s.copia).length;
+    const listing = await listCategory(new Session(deps.userAgent), I.actasPleno, { lastCount: pendingCopies ? undefined : state.count });
+    count = listing.count;
+    const linkOf = (id: string) => listing.links.find((l) => l.endsWith(id));
+    // 1. New minutes: archive, read and parse.
+    for (const link of listing.links) {
+      if (added >= NEW_PER_RUN) break;
+      const id = link.slice(-36);
+      if (known.has(id) || omitted.has(id)) continue;
+      const details = await deps.fetchDocumentDetails(link);
+      if (!details.pdfUrl) { lastError = `${id}: ${details.problem ?? "no download link"}`; continue; }
+      const download = await deps.downloadDocument(details.pdfUrl, link, details.cookie);
+      if (!download.ok || !download.isPdf || !download.buffer) { omitted.add(id); continue; } // videos, too large
+      const buffer = download.buffer.slice(0);
+      const text = await deps.extractPdfText(download.buffer, { pages: 400, chars: 2_000_000 });
+      const record = await deps.archive(`actas/${id}`, link, details.html, { ...download, buffer }, { id, titulo: details.title, enlace: link });
+      if (!text || !isMinutes(text)) { omitted.add(id); continue; } // scans, certificates of recordings
+      sessions.push({ ...parseSession(text, id, details.title), enlace: link, titulo: details.title, copia: record.clave });
+      known.add(id);
+      added += 1;
+    }
+    // 2. Copies of minutes that came from the seed (no parsing).
+    for (const s of sessions) {
+      if (copies >= COPIES_PER_RUN) break;
+      if (s.copia) continue;
+      const link = linkOf(s.id) ?? s.enlace;
+      const details = await deps.fetchDocumentDetails(link);
+      if (!details.pdfUrl) continue;
+      const download = await deps.downloadDocument(details.pdfUrl, link, details.cookie);
+      if (!download.ok || !download.isPdf) continue;
+      const record = await deps.archive(`actas/${s.id}`, link, details.html, download, { id: s.id, titulo: s.titulo, enlace: link });
+      if (record.clave) s.copia = record.clave;
+      copies += 1;
+    }
+  } catch (error) {
+    lastError = error instanceof Error ? error.message : String(error);
+  }
+  await kv.put("plenos", JSON.stringify(dedupe(sessions)));
+  await kv.put("plenosSync", JSON.stringify({ count, omitidos: [...omitted] }));
+  const status = { lastRun: startedAt, listed: count, sessions: dedupe(sessions).length, added, copies, lastError };
+  await kv.put("plenosStatus", JSON.stringify(status));
+  return status;
+}

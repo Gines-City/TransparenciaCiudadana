@@ -26,6 +26,8 @@ export type Instancia = {
   // Path to the minor-contracts category in the e-office transparency section (labels as
   // shown, matched by prefix), or null when the council publishes none there.
   contratosMenores: string[] | null;
+  // Path to the Pleno minutes (actas) category, or null. Read by src/plenoSync.ts.
+  actasPleno: string[] | null;
   // The council's postal address as it appears in PDF footers, to drop footer lines.
   direccion: RegExp;
   // Other footer and letterhead lines of minor-contract notices.

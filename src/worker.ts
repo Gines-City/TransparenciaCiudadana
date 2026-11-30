@@ -8,6 +8,8 @@ import { ogKey, renderOgPng, type OgCard } from "./og";
 import { openDeadlines } from "./deadlines";
 import { sourceInfo } from "./version";
 import { renderDataPage, renderMethodPage } from "./method";
+import { dedupe, loadSessions, syncPlenos } from "./plenoSync";
+import { renderPlenoPage, renderSessionPage } from "./plenoPages";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
 import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
@@ -120,7 +122,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4})?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|pleno|pleno\/[\w-]+|api\/plenos|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4})?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -219,6 +221,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return withSecurityHeaders(response, "public, max-age=300, s-maxage=900, stale-while-revalidate=600");
     }
 
+    if (url.pathname === "/admin/plenos") {
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      return withSecurityHeaders(jsonResponse(await runPlenosSync(env)), "no-store");
+    }
+
     if (url.pathname === "/admin/contratos") {
       if (request.method !== "POST") {
         return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
@@ -285,6 +293,17 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   }
 
   if (url.pathname === "/metodo") return htmlPage(renderMethodPage(url.origin, await promptVersion()));
+
+  // Pleno minutes: /pleno, /pleno/<date>[-<acta number>], /api/plenos.
+  if (I.actasPleno && (url.pathname === "/pleno" || url.pathname.startsWith("/pleno/") || url.pathname === "/api/plenos")) {
+    const sessions = dedupe(await loadSessions(env.TRANSPARENCIA_KV));
+    if (url.pathname === "/api/plenos") return withSecurityHeaders(jsonResponse(sessions), "public, max-age=900, s-maxage=900");
+    if (url.pathname === "/pleno") return htmlPage(renderPlenoPage(url.origin, sessions));
+    const key = url.pathname.slice("/pleno/".length);
+    const [date, extra] = [key.slice(0, 10), key.slice(11)];
+    const session = sessions.find((s) => s.fecha === date && (!extra || s.numero === extra || s.id.startsWith(extra)));
+    return session ? htmlPage(renderSessionPage(url.origin, session, url.pathname)) : htmlPage(notFoundPage(url.origin, `${url.origin}/pleno`), 404);
+  }
 
   if (url.pathname === "/retirada") {
     if (request.method === "POST") return handleRemovalRequest(request, env, url);
@@ -363,6 +382,7 @@ export default {
     const then = (job: Promise<unknown>) =>
       ctx.waitUntil(job.catch((error) => console.error("scheduled job failed", error)).then(() => runNotifications(env)));
     if (event.cron === CONTRACTS_CRON) return I.contratosMenores ? then(runContractsSync(env)) : undefined;
+    if (event.cron === PLENOS_CRON) return I.actasPleno ? then(runPlenosSync(env)) : undefined;
     if (event.cron === BOP_CRON) return then(syncBop(env));
     then(runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }));
   }
@@ -538,6 +558,7 @@ function archiveUrl(origin: string, archivo: Extract<ArchiveRecord, { estado: "g
   return `${origin}/archivo/${archivo.clave.replace(/^documentos\//, "")}`;
 }
 
+const ACTA_ARCHIVE_PATH = /^\/archivo\/actas\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 const CONTRACT_ARCHIVE_PATH = /^\/archivo\/contratos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 const BOP_ARCHIVE_PATH = /^\/archivo\/bop\/(BOP-SE-\d{4}-\d{6})(?:\.([a-z0-9]{1,8}))?$/i;
 const ARCHIVE_PATH = /^\/archivo\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
@@ -550,13 +571,14 @@ async function serveArchived(request: Request, env: Env, url: URL): Promise<Resp
   const board = url.pathname.match(ARCHIVE_PATH);
   const bop = url.pathname.match(BOP_ARCHIVE_PATH);
   const contract = url.pathname.match(CONTRACT_ARCHIVE_PATH);
-  const match = board ?? bop ?? contract;
+  const acta = url.pathname.match(ACTA_ARCHIVE_PATH);
+  const match = board ?? bop ?? contract ?? acta;
   if (!env.ARCHIVE || !match || (request.method !== "GET" && request.method !== "HEAD")) return notFound();
   const id = bop ? match[1].toUpperCase() : match[1].toLowerCase();
   const ext = match[2]?.toLowerCase();
   // Board copies live under documentos/ and are served at /archivo/<id>; BOP copies under bop/.
-  const prefix = board ? "documentos/" : bop ? "bop/" : "contratos/";
-  const publicPath = board ? "/archivo/" : bop ? "/archivo/bop/" : "/archivo/contratos/";
+  const prefix = board ? "documentos/" : bop ? "bop/" : acta ? "actas/" : "contratos/";
+  const publicPath = board ? "/archivo/" : bop ? "/archivo/bop/" : acta ? "/archivo/actas/" : "/archivo/contratos/";
 
   const recordObject = await env.ARCHIVE.get(`${prefix}${id}.json`);
   if (!recordObject) return notFound();
@@ -1189,6 +1211,19 @@ async function recordAiUsage(env: Env, usage: AiUsage | undefined): Promise<void
 // The model sometimes writes labels like JSON keys: "FechaDeLaSesión", "fecha_2".
 const CONTRACTS_CRON = "0 5 * * 1";
 
+// Pleno minutes (src/plenoSync.ts): Mondays, after the contracts.
+const PLENOS_CRON = "45 5 * * 1";
+
+function runPlenosSync(env: Env) {
+  return syncPlenos(env.TRANSPARENCIA_KV, {
+    userAgent: USER_AGENT,
+    fetchDocumentDetails,
+    downloadDocument,
+    extractPdfText,
+    archive: (base, source, html, download, fields) => storeArchive(env.ARCHIVE!, base, source, html, download, fields)
+  });
+}
+
 function runContractsSync(env: Env) {
   return syncContracts(env.TRANSPARENCIA_KV, {
     userAgent: USER_AGENT,
@@ -1477,6 +1512,10 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
         detail: next ? `El próximo cierra el ${formatDay(next.end!)}: ${entryTitle(next.entry)}.` : "Solicitudes, inscripciones y convocatorias en las que todavía puedes participar."
       };
     }
+    case "pleno":
+      return I.actasPleno
+        ? { eyebrow: `${I.ayuntamiento} · Pleno municipal`, title: "Qué decide el Pleno y cómo vota cada grupo", detail: "Acuerdos, votaciones por grupo, mociones y ruegos y preguntas de la oposición, leídos de las actas." }
+        : null;
     case "procedimientos":
       return { eyebrow: `${I.ayuntamiento} · seguimiento`, title: "Cuánto tarda cada asunto, de la convocatoria a la resolución", detail: "Documentos del tablón y del BOP agrupados por expediente, con el tiempo entre el primero y el último." };
     case "presupuesto":
@@ -1532,7 +1571,7 @@ function formatDay(isoDate: string): string {
 // mirrors) can check that a copy is unchanged. Board and BOP records live in KV; minor
 // contract copies are listed from R2, whose objects carry the same fields as metadata.
 async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bop: BopNotice[]) {
-  type Item = { tipo: "tablon" | "bop" | "contrato"; id: string; copia: string | null; registro: string; origen: string | null; sha256: string | null; bytes: number | null; guardadoEn: string | null; retirada?: { fecha: string; motivo: string } };
+  type Item = { tipo: "tablon" | "bop" | "contrato" | "acta"; id: string; copia: string | null; registro: string; origen: string | null; sha256: string | null; bytes: number | null; guardadoEn: string | null; retirada?: { fecha: string; motivo: string } };
   const item = (tipo: Item["tipo"], id: string, clave: string, origen: string | null, a: { sha256?: string; bytes?: number; guardadoEn?: string }): Item => {
     const copia = `${origin}/archivo/${clave.replace(/^documentos\//, "")}`;
     return { tipo, id, copia, registro: copia.replace(/\.[a-z0-9]+$/i, ".json"), origen, sha256: a.sha256 || null, bytes: a.bytes ?? null, guardadoEn: a.guardadoEn ?? null };
@@ -1540,15 +1579,16 @@ async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bo
   const archivos: Item[] = [];
   for (const e of entries) if (e.archivo?.estado === "guardado") archivos.push(item("tablon", e.id, e.archivo.clave, e.link, e.archivo));
   for (const n of bop) if (n.archivo?.estado === "guardado") archivos.push(item("bop", n.cve, n.archivo.clave, n.url, n.archivo));
-  if (env.ARCHIVE) {
+  for (const [listPrefix, tipo] of [["contratos/", "contrato"], ["actas/", "acta"]] as const) {
+    if (!env.ARCHIVE) break;
     let cursor: string | undefined;
     do {
-      const page = await env.ARCHIVE.list({ prefix: "contratos/", cursor, include: ["customMetadata"] });
+      const page = await env.ARCHIVE.list({ prefix: listPrefix, cursor, include: ["customMetadata"] });
       for (const object of page.objects) {
         if (/\.(json|html)$/.test(object.key)) continue;
         const meta = object.customMetadata ?? {};
-        const id = object.key.replace(/^contratos\//, "").replace(/\.[a-z0-9]+$/i, "");
-        archivos.push(item("contrato", id, object.key, meta.source ?? null, { sha256: meta.sha256, bytes: object.size, guardadoEn: meta.savedAt }));
+        const id = object.key.replace(/^(?:contratos|actas)\//, "").replace(/\.[a-z0-9]+$/i, "");
+        archivos.push(item(tipo, id, object.key, meta.source ?? null, { sha256: meta.sha256, bytes: object.size, guardadoEn: meta.savedAt }));
       }
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
@@ -1556,7 +1596,7 @@ async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bo
   // Locked copies keep their record and hash; only the file link goes.
   const locks = await loadLocks(env.TRANSPARENCIA_KV);
   for (const a of archivos) {
-    const lock = findLock(locks, a.tipo, a.id);
+    const lock = a.tipo === "acta" ? undefined : findLock(locks, a.tipo, a.id);
     if (lock) Object.assign(a, { copia: null, retirada: { fecha: lock.fecha, motivo: lock.motivo } });
   }
   archivos.sort((a, b) => (b.guardadoEn ?? "").localeCompare(a.guardadoEn ?? ""));

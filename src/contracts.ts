@@ -38,7 +38,8 @@ type Deps = {
 // ---------------------------------------------------------------------------
 // Listing
 
-class Session {
+// A browsing session on the e-office (Wicket keeps the navigation state in cookies).
+export class Session {
   private cookies = new Map<string, string>();
   private userAgent: string;
   constructor(userAgent: string) {
@@ -89,7 +90,10 @@ function countFor(page: string, label: string): number | null {
 }
 
 // Every preview-document link in the category, oldest first.
-async function listNotices(session: Session, expected: { known: number; lastCount?: number }): Promise<{ links: string[]; count: number | null; skipped: boolean }> {
+// Every preview-document link of one transparency category (path of labels, by prefix).
+// With lastCount, the walk is skipped when the category still holds that many documents.
+export async function listCategory(session: Session, path: string[], expected: { lastCount?: number }): Promise<{ links: string[]; count: number | null; skipped: boolean }> {
+  const PATH = path;
   let { url, text } = await session.get(`${SEDE}/transparency/`);
   for (const [i, label] of PATH.entries()) {
     const href = linkFor(text, label);
@@ -243,10 +247,10 @@ export async function syncContracts(kv: KVNamespace, deps: Deps): Promise<Contra
 
   try {
     // The portal sometimes answers a section click with the wrong page: retry with a fresh session.
-    let listing: Awaited<ReturnType<typeof listNotices>> | null = null;
+    let listing: Awaited<ReturnType<typeof listCategory>> | null = null;
     for (let attempt = 1; !listing; attempt += 1) {
       try {
-        listing = await listNotices(new Session(deps.userAgent), { known: known.size, lastCount: pending.length ? undefined : state.count });
+        listing = await listCategory(new Session(deps.userAgent), PATH, { lastCount: pending.length ? undefined : state.count });
       } catch (error) {
         if (attempt >= 3) throw error;
         await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));

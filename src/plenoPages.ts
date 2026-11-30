@@ -1,0 +1,195 @@
+// /pleno and /pleno/<date>: what the Pleno decides and how each group votes, from the
+// minutes (src/pleno.ts). All figures are read automatically from the text of each acta;
+// every session links to its minutes so any figure can be checked.
+
+import { esc, fmt, layout, tile } from "./pages";
+import { governmentOf } from "./government";
+import type { Punto, Voto } from "./pleno";
+import type { SesionPublicada } from "./plenoSync";
+
+const ELECTIONS = [2015, 2019, 2023, 2027, 2031];
+const dayFmt = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeZone: "UTC" });
+const day = (iso: string | null) => (iso ? dayFmt.format(new Date(`${iso}T00:00:00Z`)) : "fecha no leída");
+
+// Council term of a date: from the June of an election year to the next one.
+function termOf(iso: string | null): string {
+  if (!iso) return "?";
+  const [y, m] = iso.split("-").map(Number);
+  const start = [...ELECTIONS].reverse().find((e) => y > e || (y === e && m >= 6)) ?? ELECTIONS[0];
+  return `${start}–${start + 4}`;
+}
+
+const seats = (list: Voto[]) => list.reduce((s, v) => s + v.concejales, 0);
+const decided = (p: Punto) => p.resultado === "aprobado" || p.resultado === "rechazado";
+const resultLabel = { aprobado: "Aprobado", rechazado: "Rechazado", enterado: "Información", retirado: "Retirado" } as const;
+
+function positionOf(p: Punto, group: string): "favor" | "contra" | "abstencion" | null {
+  if (p.aFavor.some((v) => v.grupo === group)) return "favor";
+  if (p.enContra.some((v) => v.grupo === group)) return "contra";
+  if (p.abstencion.some((v) => v.grupo === group)) return "abstencion";
+  return null;
+}
+
+const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)} %` : "—");
+
+export function renderPlenoPage(origin: string, sessions: SesionPublicada[]): string {
+  const list = [...sessions].sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""));
+  const items = list.flatMap((s) => s.puntos.map((p) => ({ s, p })));
+  const voted = items.filter(({ p }) => decided(p) && (p.unanimidad || p.aFavor.length));
+  const unanimous = voted.filter(({ p }) => p.unanimidad).length;
+  const motions = items.filter(({ p }) => p.tipo === "mocion");
+  const governing = list.map((s) => s.presidente && Object.entries(s.grupos).find(([, l]) => l.includes(s.presidente!))?.[0]).find(Boolean) ?? "PSOE";
+  const terms = [...new Set(list.map((s) => termOf(s.fecha)))].sort().reverse();
+  const groups = [...new Set(items.flatMap(({ p }) => [...p.aFavor, ...p.enContra, ...p.abstencion].map((v) => v.grupo)))];
+
+  // Motions by group and term.
+  const motionRows = terms
+    .flatMap((term) => {
+      const inTerm = motions.filter(({ s }) => termOf(s.fecha) === term);
+      const by = [...new Set(inTerm.map(({ p }) => p.proponente ?? "Sin identificar"))];
+      return by.map((g) => {
+        const own = inTerm.filter(({ p }) => (p.proponente ?? "Sin identificar") === g);
+        const ok = own.filter(({ p }) => p.resultado === "aprobado").length;
+        const ko = own.filter(({ p }) => p.resultado === "rechazado").length;
+        return `<tr><td>${term}</td><th scope="row">${esc(g)}</th><td>${own.length}</td><td>${ok}</td><td>${ko}</td><td>${pct(ok, ok + ko)}</td></tr>`;
+      });
+    })
+    .join("");
+
+  // Questions and requests by group and term.
+  const qRows = terms
+    .flatMap((term) => {
+      const inTerm = list.filter((s) => termOf(s.fecha) === term);
+      const ordinary = inTerm.filter((s) => s.tipo === "ordinaria").length;
+      const qs = inTerm.flatMap((s) => s.intervenciones);
+      const by = [...new Set(qs.map((q) => q.grupo ?? "?"))].sort((a, b) => qs.filter((q) => q.grupo === b).length - qs.filter((q) => q.grupo === a).length);
+      return by.map((g) => {
+        const own = qs.filter((q) => (q.grupo ?? "?") === g);
+        return `<tr><td>${term}</td><th scope="row">${esc(g)}</th><td>${own.filter((q) => q.tipo === "pregunta").length}</td><td>${own.filter((q) => q.tipo === "ruego").length}</td><td>${own.filter((q) => q.reiterada).length}</td><td>${ordinary}</td></tr>`;
+      });
+    })
+    .join("");
+
+  // How each group votes on decided items, and how often it votes like the governing group.
+  const voteRows = groups
+    .map((g) => {
+      const mine = voted.filter(({ p }) => positionOf(p, g));
+      if (mine.length < 3) return "";
+      const favor = mine.filter(({ p }) => positionOf(p, g) === "favor").length;
+      const contra = mine.filter(({ p }) => positionOf(p, g) === "contra").length;
+      const abst = mine.filter(({ p }) => positionOf(p, g) === "abstencion").length;
+      const same = g === governing ? null : mine.filter(({ p }) => positionOf(p, governing) && positionOf(p, governing) === positionOf(p, g)).length;
+      const both = mine.filter(({ p }) => positionOf(p, governing)).length;
+      return `<tr><th scope="row">${esc(g)}</th><td>${mine.length}</td><td>${pct(favor, mine.length)}</td><td>${pct(abst, mine.length)}</td><td>${pct(contra, mine.length)}</td><td>${same === null ? "—" : pct(same, both)}</td></tr>`;
+    })
+    .join("");
+
+  const withCount = list.filter((s) => s.asistencia);
+  const attendance = withCount.length ? withCount.reduce((s, x) => s + x.asistencia!.presentes / x.asistencia!.total, 0) / withCount.length : 0;
+
+  const sessionRows = list
+    .map((s) => {
+      const ok = s.puntos.filter((p) => p.resultado === "aprobado").length;
+      return `<tr><td><a href="/pleno/${s.fecha}${list.filter((x) => x.fecha === s.fecha).length > 1 ? `-${s.numero ?? s.id.slice(0, 8)}` : ""}">${esc(day(s.fecha))}</a></td><td>${esc(s.tipo ?? "—")}</td><td>${s.puntos.length}</td><td>${ok}</td><td>${s.intervenciones.length}</td><td>${s.asistencia ? `${s.asistencia.presentes}/${s.asistencia.total}` : "—"}</td></tr>`;
+    })
+    .join("");
+
+  const first = list[list.length - 1]?.fecha;
+  const body = `
+      <section class="intro">
+        <p class="eyebrow">Pleno municipal · actas desde ${esc(day(first ?? null))}</p>
+        <h1>Qué decide el Pleno y cómo vota cada grupo</h1>
+        <p class="lede">Cada sesión del Pleno, sus acuerdos, la votación de cada grupo y los ruegos y preguntas de la oposición, leídos de las actas que el Ayuntamiento publica en su portal de transparencia.</p>
+        <div class="tiles">
+          ${tile(fmt(list.length), "sesiones con acta legible")}
+          ${tile(fmt(voted.length), "acuerdos votados", undefined, `${pct(unanimous, voted.length)} por unanimidad`)}
+          ${tile(fmt(motions.length), "mociones de los grupos", undefined, `${motions.filter(({ p }) => p.resultado === "aprobado").length} aprobadas`)}
+          ${tile(fmt(list.reduce((s, x) => s + x.intervenciones.length, 0)), "ruegos y preguntas de la oposición")}
+        </div>
+        <p class="note"><strong>Lectura automática:</strong> las cifras salen del texto de cada acta con reglas fijas, sin IA, y pueden contener errores (actas escaneadas o con formatos distintos). Cada sesión enlaza a su acta para comprobarlo. Las actas en vídeo y las escaneadas no se pueden leer.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="pl-mociones">
+        <h2 id="pl-mociones">Mociones por grupo</h2>
+        <p>Propuestas que cada grupo lleva al Pleno y cuántas salen adelante. El grupo de gobierno (${esc(governing)}) tiene mayoría absoluta, así que una moción de la oposición solo prospera si la apoya o se abstiene.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de mociones por grupo"><table class="budget-table data-table pleno-table">
+          <thead><tr><th scope="col">Mandato</th><th scope="col">Grupo</th><th scope="col">Mociones</th><th scope="col">Aprobadas</th><th scope="col">Rechazadas</th><th scope="col">Éxito</th></tr></thead>
+          <tbody>${motionRows}</tbody></table></div>
+      </section>
+
+      <section class="panel" aria-labelledby="pl-preguntas">
+        <h2 id="pl-preguntas">Ruegos y preguntas de la oposición</h2>
+        <p>Lo que cada grupo pregunta o pide al gobierno municipal en el último punto de cada pleno ordinario. «Reiteradas» son las que el acta recoge como repetidas de otra sesión: una pista de preguntas sin responder.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de ruegos y preguntas"><table class="budget-table data-table pleno-table">
+          <thead><tr><th scope="col">Mandato</th><th scope="col">Grupo</th><th scope="col">Preguntas</th><th scope="col">Ruegos</th><th scope="col">Reiteradas</th><th scope="col">Plenos ordinarios</th></tr></thead>
+          <tbody>${qRows}</tbody></table></div>
+        <p class="note">Se cuentan las frases del acta en que un concejal de la oposición pregunta o ruega; el acta las resume, así que es una cuenta aproximada. Las respuestas del gobierno no se cuentan.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="pl-votos">
+        <h2 id="pl-votos">Cómo vota cada grupo</h2>
+        <p>En los acuerdos que se votaron, qué hizo cada grupo, y con qué frecuencia votó lo mismo que el grupo de gobierno.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de votaciones por grupo"><table class="budget-table data-table pleno-table">
+          <thead><tr><th scope="col">Grupo</th><th scope="col">Votaciones</th><th scope="col">A favor</th><th scope="col">Abstención</th><th scope="col">En contra</th><th scope="col">Igual que ${esc(governing)}</th></tr></thead>
+          <tbody>${voteRows}</tbody></table></div>
+        ${withCount.length ? `<p class="note">Asistencia media: ${pct(attendance, 1)} de los concejales, en las ${withCount.length} sesiones cuya acta indica cuántos asistieron.</p>` : ""}
+      </section>
+
+      <section class="panel" aria-labelledby="pl-sesiones">
+        <h2 id="pl-sesiones">Sesiones</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de sesiones"><table class="budget-table data-table pleno-table">
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Tipo</th><th scope="col">Puntos</th><th scope="col">Aprobados</th><th scope="col">Ruegos y preguntas</th><th scope="col">Asistencia</th></tr></thead>
+          <tbody>${sessionRows}</tbody></table></div>
+      </section>`;
+  return layout({
+    title: "Pleno",
+    description: "Acuerdos del Pleno, votaciones de cada grupo, mociones y ruegos y preguntas de la oposición, leídos de las actas.",
+    canonical: `${origin}/pleno`,
+    origin,
+    active: "pleno",
+    body
+  });
+}
+
+function votesCell(list: Voto[]): string {
+  return list.length ? list.map((v) => `${esc(v.grupo)} (${v.concejales})`).join(", ") : "—";
+}
+
+export function renderSessionPage(origin: string, s: SesionPublicada, path: string): string {
+  const rows = s.puntos
+    .map(
+      (p) => `<tr><td>${p.numero}</td><th scope="row">${esc(p.titulo)}${p.proponente ? ` <span class="ref">${esc(p.proponente)}</span>` : ""}</th><td>${p.resultado ? resultLabel[p.resultado] : "—"}${p.unanimidad ? " (unanimidad)" : ""}</td><td>${p.unanimidad ? "Todos" : votesCell(p.aFavor)}</td><td>${votesCell(p.abstencion)}</td><td>${votesCell(p.enContra)}</td></tr>`
+    )
+    .join("");
+  const questions = s.intervenciones
+    .map((q) => `<li><strong>${esc(q.concejal)}</strong> <span class="ref">${esc(q.grupo ?? "")} · ${q.tipo}${q.reiterada ? " · reiterada" : ""}</span><br />${esc(q.texto)}</li>`)
+    .join("");
+  const copy = s.copia ? `/archivo/${s.copia.replace(/^documentos\//, "")}` : null;
+  const body = `
+      <nav class="crumbs" aria-label="Ruta"><a href="/pleno">Pleno</a> <span aria-hidden="true">›</span> ${esc(day(s.fecha))}</nav>
+      <section class="intro">
+        <p class="eyebrow">Sesión ${esc(s.tipo ?? "")}${s.numero ? ` · acta ${esc(s.numero)}` : ""}</p>
+        <h1>Pleno del ${esc(day(s.fecha))}</h1>
+        <p class="lede">${s.asistencia ? `Asistieron ${s.asistencia.presentes} de ${s.asistencia.total} concejales. ` : ""}${s.horario ? `De ${esc(s.horario.inicio)} a ${esc(s.horario.fin)}. ` : ""}${s.fecha && governmentOf(Number(s.fecha.slice(0, 4))) ? `Alcaldía: ${esc(governmentOf(Number(s.fecha.slice(0, 4))))}.` : ""}</p>
+        <div class="actions">
+          <a class="button" href="${esc(s.enlace)}" rel="noopener noreferrer">Acta oficial</a>
+          ${copy ? `<a class="button secondary" href="${esc(copy)}">Copia archivada</a>` : ""}
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="se-puntos">
+        <h2 id="se-puntos">Orden del día y votaciones</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de puntos y votaciones"><table class="budget-table data-table pleno-table">
+          <thead><tr><th scope="col">Nº</th><th scope="col">Asunto</th><th scope="col">Resultado</th><th scope="col">A favor</th><th scope="col">Abstención</th><th scope="col">En contra</th></tr></thead>
+          <tbody>${rows}</tbody></table></div>
+        <p class="note">Leído automáticamente del acta; si algo no cuadra, el acta oficial es la referencia.</p>
+      </section>
+      ${questions ? `<section class="panel" aria-labelledby="se-preguntas"><h2 id="se-preguntas">Ruegos y preguntas</h2><ul class="question-list">${questions}</ul></section>` : ""}`;
+  return layout({
+    title: `Pleno del ${day(s.fecha)}`,
+    description: `Acuerdos, votaciones y ruegos y preguntas del Pleno del ${day(s.fecha)}.`,
+    canonical: `${origin}${path}`,
+    origin,
+    active: "pleno",
+    body
+  });
+}

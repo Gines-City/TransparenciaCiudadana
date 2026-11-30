@@ -1633,6 +1633,27 @@ code.hash {
 .gs-31{grid-column:span 31}.gs-32{grid-column:span 32}.gs-33{grid-column:span 33}.gs-34{grid-column:span 34}.gs-35{grid-column:span 35}.gs-36{grid-column:span 36}.gs-37{grid-column:span 37}.gs-38{grid-column:span 38}.gs-39{grid-column:span 39}.gs-40{grid-column:span 40}
 
 
+/* Pleno */
+
+.pleno-table th,
+.pleno-table td {
+  text-align: left;
+  white-space: normal;
+}
+
+.question-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.question-list li {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
 /* Bar lengths (generated): w- width, h- height, l- left, b- bottom offset. */
 .w-0{width:0%}.h-0{height:0%}.l-0{left:0%}.b-0{bottom:0%}
 .w-1{width:1%}.h-1{height:1%}.l-1{left:1%}.b-1{bottom:1%}
