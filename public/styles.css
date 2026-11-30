@@ -722,9 +722,6 @@ a.tile:hover {
     gap: 2px;
   }
 
-  .site-header {
-    position: static;
-  }
 }
 
 .panel .procedure + .procedure {
@@ -2156,4 +2153,113 @@ code.hash {
 
 .norm-laws {
   columns: 2 300px;
+}
+
+/* Back to the top of long pages (public/ui.js shows it after scrolling). */
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+.to-top {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.to-top.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.to-top:hover {
+  background: var(--accent-strong);
+}
+
+.to-top:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  outline: 3px solid var(--highlight);
+}
+
+/* The search icon replaces the search box on small screens. */
+.search-icon {
+  display: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+/* Anchored content clears the sticky header. */
+[id] {
+  scroll-margin-top: 80px;
+}
+
+@media (max-width: 700px) {
+  /* A compact sticky header: one row with the logo, the menu and a search icon. */
+  .header-inner {
+    flex-wrap: nowrap;
+    min-height: 56px;
+    gap: 6px;
+  }
+
+  .brand-text {
+    display: none;
+  }
+
+  .site-nav {
+    flex-wrap: nowrap;
+    gap: 0;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .site-nav a,
+  .nav-more summary {
+    padding: 8px 8px;
+    font-size: 0.95rem;
+  }
+
+  .site-search {
+    display: none;
+  }
+
+  .search-icon {
+    display: grid;
+    flex: 0 0 auto;
+  }
+
+  [id] {
+    scroll-margin-top: 68px;
+  }
+}
+
+@media (max-width: 360px) {
+  .site-nav a,
+  .nav-more summary {
+    padding: 8px 5px;
+    font-size: 0.9rem;
+  }
 }

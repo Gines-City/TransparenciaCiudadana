@@ -101,7 +101,7 @@ export function layout(options: LayoutOptions): string {
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}" />
   </head>
-  <body>
+  <body id="arriba">
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
     <header class="site-header">
       ${I.aviso ? `<div class="test-banner" role="note"><div class="wrap">${esc(I.aviso)}</div></div>` : ""}
@@ -111,6 +111,7 @@ export function layout(options: LayoutOptions): string {
           <span class="brand-text"><strong>${SITE_NAME}</strong><small>${TOWN}</small></span>
         </a>
         <nav class="site-nav" aria-label="Secciones">${nav}</nav>
+        <a class="search-icon" href="/buscar" aria-label="Buscar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></a>
         <form class="site-search" action="/buscar" method="get" role="search" aria-label="Buscar en el sitio">
           <input type="search" name="q" placeholder="Buscar…" aria-label="Buscar" autocomplete="off" />
         </form>
@@ -140,6 +141,8 @@ ${body}
         </ul>
       </div>
     </footer>
+    <a class="to-top" href="#arriba" aria-label="Volver arriba"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 14l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <script src="/ui.js?v=${ASSET_VERSION}" type="module"></script>
     ${(options.scripts ?? []).map((src) => `<script src="${src}?v=${ASSET_VERSION}" type="module"></script>`).join("")}
   </body>
 </html>`;
