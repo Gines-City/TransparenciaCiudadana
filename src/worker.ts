@@ -14,7 +14,7 @@ import { renderCompaniesPage, renderCompanyPage } from "./companies";
 import { governmentOf } from "./government";
 import { renderYearPage } from "./yearPage";
 import { dedupe, loadSessions, syncPlenos } from "./plenoSync";
-import { renderPlenoPage, renderSessionPage } from "./plenoPages";
+import { renderPlenoPage, renderSessionPage, sessionHref } from "./plenoPages";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
 import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
@@ -25,6 +25,9 @@ import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
 import { buildIndex, search, type Kind } from "./search";
 import { renderSearchPage } from "./searchPage";
 import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr";
+import { loadNormaTexto, loadNormativa, syncNormativa } from "./normativa";
+import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
+import { extractPdfPages } from "./extract";
 import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
 
 export type BoardEntry = {
@@ -138,7 +141,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -283,7 +286,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (url.pathname === "/buscar" || url.pathname === "/api/buscar") {
       const q = (url.searchParams.get("q") ?? "").trim();
       const tipo = url.searchParams.get("tipo");
-      const kind = (["anuncio", "pleno", "contrato", "empresa"] as const).find((k) => k === tipo) ?? null;
+      const kind = (["norma", "anuncio", "pleno", "contrato", "empresa"] as const).find((k) => k === tipo) ?? null;
       const results = q ? search(await searchIndex(env, url.origin), q, { kind: kind ?? undefined, limit: kind ? 100 : 200 }) : null;
       if (url.pathname === "/api/buscar") {
         const hits = (results?.hits ?? []).map(({ score: _s, ...h }) => ({ ...h, url: new URL(h.url, url.origin).toString() }));
@@ -306,6 +309,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       const origin = (env.SITE_URL ?? I.sitio).replace(/\/$/, "");
       const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
       return withSecurityHeaders(jsonResponse(await runTelegram(env, origin, itemsFrom(origin, entries, bop, contracts), { force: true })), "no-store");
+    }
+
+    if (url.pathname === "/admin/normativa") {
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      return withSecurityHeaders(jsonResponse(await runNormativa(env, { forceList: url.searchParams.has("listar") })), "no-store");
     }
 
     if (url.pathname === "/admin/contratos/revisar") {
@@ -381,8 +390,32 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     return withSecurityHeaders(new Response(renderRss(url.origin, topic, selected), { headers: { "content-type": "application/rss+xml; charset=utf-8" } }), feedCache);
   }
 
+  // Regulations (src/normativa.ts): the index and one page per regulation.
+  if (url.pathname === "/normativa" || url.pathname === "/api/normativa") {
+    const normas = await loadNormativa(env.TRANSPARENCIA_KV);
+    if (url.pathname === "/api/normativa") return withSecurityHeaders(jsonResponse(normas), "public, max-age=3600");
+    return htmlPage(renderNormativaIndex(url.origin, normas));
+  }
+  const normaMatch = url.pathname.match(/^\/normativa\/([a-z0-9-]+)$/);
+  if (normaMatch) {
+    const norma = (await loadNormativa(env.TRANSPARENCIA_KV)).find((n) => n.slug === normaMatch[1]);
+    const texto = norma ? await loadNormaTexto(env.TRANSPARENCIA_KV, norma.id) : null;
+    if (!norma || !texto) return htmlPage(notFoundPage(url.origin, `${url.origin}/normativa`), 404);
+    return htmlPage(renderNormaPage(url.origin, norma, texto));
+  }
+
+  // Sitemap: the sections, every regulation and every Pleno session.
+  if (url.pathname === "/sitemap.xml") {
+    const [normas, sessions] = await Promise.all([loadNormativa(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV)]);
+    const all = dedupe(sessions);
+    const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/publicaciones", "/plazos", "/fiestas", "/cifras", "/datos", "/metodo", "/feeds",
+      ...normas.map((n) => `/normativa/${n.slug}`), ...all.map((s) => sessionHref(s, all))];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${url.origin}${p}</loc></url>`).join("\n")}\n</urlset>\n`;
+    return withSecurityHeaders(new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } }), "public, max-age=3600");
+  }
+
   if (url.pathname === "/robots.txt") {
-    const body = I.indexable ? `User-agent: *\nDisallow: /admin/\nDisallow: /buscar\nDisallow: /api/buscar\n` : "User-agent: *\nDisallow: /\n";
+    const body = I.indexable ? `User-agent: *\nDisallow: /admin/\nDisallow: /buscar\nDisallow: /api/buscar\nSitemap: ${url.origin}/sitemap.xml\n` : "User-agent: *\nDisallow: /\n";
     return withSecurityHeaders(new Response(body, { headers: { "content-type": "text/plain; charset=utf-8" } }), "public, max-age=86400");
   }
 
@@ -478,6 +511,8 @@ export default {
     if (event.cron === CONTRACTS_CRON) return I.contratosMenores ? then(runContractsSync(env).then(() => retryUnparsedContracts(env))) : undefined;
     if (event.cron === PLENOS_CRON) return then((I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(() => archiveAnnexes(env)));
     if (event.cron === BOP_CRON) return then(syncBop(env));
+    // Regulations: hourly, in their own waitUntil (the listing itself is refreshed weekly).
+    if (I.normativa?.length && env.ARCHIVE) ctx.waitUntil(runNormativa(env).catch((error) => console.error("normativa failed", error)));
     // Contract copies run in their own waitUntil: the board run must not wait for them.
     // The daily run also retries the ids that failed 3 times.
     ctx.waitUntil(
@@ -1479,6 +1514,22 @@ async function retryUnparsedContracts(env: Env, limit = 20) {
   return result;
 }
 
+// Regulations: a couple of documents and a few scanned pages per hourly run (src/normativa.ts).
+function runNormativa(env: Env, options: { forceList?: boolean } = {}) {
+  return syncNormativa(env.TRANSPARENCIA_KV, {
+    userAgent: USER_AGENT,
+    fetchDocumentDetails,
+    downloadDocument,
+    archive: (base, source, html, download, fields) => storeArchive(env.ARCHIVE!, base, source, html, download, fields),
+    readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null,
+    extractPdfPages,
+    ai: env.AI,
+    aiBudgetAllows: (need) => aiBudgetAllows(env, need),
+    recordAiUsage: (usage, kind) => (kind === "ocr" ? recordAiUsage(env, usage, OCR_NEURONS, 1400) : recordAiUsage(env, usage)),
+    respaceModel: SUMMARY_MODEL
+  }, options);
+}
+
 function runContractsSync(env: Env) {
   return syncContracts(env.TRANSPARENCIA_KV, {
     userAgent: USER_AGENT,
@@ -2094,8 +2145,9 @@ const REMINDER_DAYS = 20; // removal requests must be answered within a month
 let searchCache: { at: number; origin: string; docs: ReturnType<typeof buildIndex> } | null = null;
 async function searchIndex(env: Env, origin: string) {
   if (searchCache && searchCache.origin === origin && Date.now() - searchCache.at < 600000) return searchCache.docs;
-  const [entries, bop, contracts, sessions] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV)]);
-  const docs = buildIndex(itemsFrom(origin, entries, bop, contracts), dedupe(sessions), contracts);
+  const [entries, bop, contracts, sessions, normativa] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV), loadNormativa(env.TRANSPARENCIA_KV)]);
+  const normas = (await Promise.all(normativa.map(async (norma) => ({ norma, texto: await loadNormaTexto(env.TRANSPARENCIA_KV, norma.id) })))).filter((x): x is { norma: typeof x.norma; texto: NonNullable<typeof x.texto> } => Boolean(x.texto));
+  const docs = buildIndex(itemsFrom(origin, entries, bop, contracts), dedupe(sessions), contracts, normas);
   searchCache = { at: Date.now(), origin, docs };
   return docs;
 }

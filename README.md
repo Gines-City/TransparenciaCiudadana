@@ -383,6 +383,34 @@ Verifying a delivery in Node:
     const expected = "sha256=" + crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
     if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(req.headers["x-transparencia-firma"]))) reject();
 
+## Regulations (`/normativa`, `src/normativa.ts`, `src/lawText.ts`)
+
+Ordinances, regulations, statutes and bases from the e-office sections in the instance config
+(`normativa`: 2.1 drafts, 2.2 ordinances and regulations, 2.3 other provisions, 7.3 urban
+planning). Each document is archived in R2 (`normativa/<id>`) and its text read:
+
+- **Text**: all pages, with runs joined without a space when they touch (`extractPdfText` with
+  `tight`, so justified lines don't split words). Scanned documents are transcribed page by page
+  with `@cf/qwen/qwen3.8-27b` (`transcribePage` in `src/ocr.ts`), three pages per run within the
+  daily AI budget.
+- **Repairs**: some BOP pages print with a font shifted 29 code points and no spaces; those runs
+  are decoded and a text model puts the spaces back (accepted only if it changed nothing else).
+- **Notice**: a page of the provincial bulletin is cut to the town's notice (from the line with the
+  town's name to the notice reference "36W-6907"); page headers and e-office footers are dropped.
+- **Structure**: the agreement around the regulation is kept apart; the regulation is split into
+  preamble, titles, chapters, sections, articles, bases, provisions and annexes, each with a stable
+  anchor (`#articulo-12`, `#disposicion-final-primera`). An index printed at the start is dropped.
+- **Laws cited** ("Ley 39/2015, de 1 de octubre") link to their consolidated text in the BOE through
+  the European Legislation Identifier built from the number and date (`/eli/es/l/2015/10/01/39`;
+  Andalusian laws as `es-an`).
+
+Pages: `/normativa` (by type, with a search box) and `/normativa/<slug>` (index, full text,
+official document and archived copy, `Legislation` JSON-LD, canonical URL); `/api/normativa`;
+every regulation and article is in the search (`tipo=norma`); `/sitemap.xml` lists the regulations
+and Pleno sessions. The hourly run reads two new documents and three scanned pages; the listing
+is refreshed weekly (`POST /admin/normativa?listar` now). The tax ordinances in force are only in
+the BOP, not in the e-office, so they are not here yet.
+
 ## Search (`/buscar`, `src/search.ts`)
 
 Word search over what the site publishes: board and BOP notices (title, summary, key facts,

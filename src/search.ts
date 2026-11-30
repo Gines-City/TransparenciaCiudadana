@@ -13,8 +13,9 @@ import type { FeedItem } from "./feeds";
 import type { MinorContract } from "./fiestas";
 import { sessionHref } from "./plenoPages";
 import type { SesionPublicada } from "./plenoSync";
+import type { Norma, NormaTexto } from "./normativa";
 
-export type Kind = "anuncio" | "pleno" | "contrato" | "empresa";
+export type Kind = "norma" | "anuncio" | "pleno" | "contrato" | "empresa";
 export type Hit = { kind: Kind; title: string; url: string; date: string | null; text: string; meta: string; score: number };
 
 type Doc = {
@@ -98,8 +99,27 @@ const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR",
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("es-ES")} ${n === 1 ? one : many}`;
 const dmy = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
 
-export function buildIndex(items: FeedItem[], sessions: SesionPublicada[], contracts: MinorContract[]): Doc[] {
+export function buildIndex(items: FeedItem[], sessions: SesionPublicada[], contracts: MinorContract[], normas: { norma: Norma; texto: NormaTexto }[] = []): Doc[] {
   const docs: Doc[] = [];
+  // Regulations: the regulation itself and each of its articles (full text: they name no one).
+  for (const { norma, texto } of normas) {
+    const url = `/normativa/${norma.slug}`;
+    docs.push({ kind: "norma", title: norma.titulo, url, date: null, text: `${norma.tipo}${norma.articulos ? ` · ${norma.articulos} artículos` : ""}`, meta: norma.tipo, refs: [], fields: [field(norma.titulo, 4)] });
+    for (const b of texto.bloques) {
+      if (b.tipo !== "articulo" && b.tipo !== "disposicion" && b.tipo !== "anexo") continue;
+      const body = b.parrafos.join(" ");
+      docs.push({
+        kind: "norma",
+        title: `${b.etiqueta}${b.titulo ? `. ${b.titulo}` : ""}`,
+        url: `${url}#${b.ancla}`,
+        date: null,
+        text: body.slice(0, 400),
+        meta: norma.titulo,
+        refs: [],
+        fields: [field(b.titulo, 3), field(body, 1), field(norma.titulo, 1)]
+      });
+    }
+  }
   for (const i of items) {
     if (i.source === "contrato") continue; // indexed from the contracts, with their company page
     docs.push({
@@ -187,7 +207,7 @@ export function buildIndex(items: FeedItem[], sessions: SesionPublicada[], contr
 export type Results = { query: string; total: number; hits: Hit[]; counts: Record<Kind, number> };
 
 export function search(docs: Doc[], query: string, options: { kind?: Kind; limit?: number } = {}): Results {
-  const counts: Record<Kind, number> = { anuncio: 0, pleno: 0, contrato: 0, empresa: 0 };
+  const counts: Record<Kind, number> = { norma: 0, anuncio: 0, pleno: 0, contrato: 0, empresa: 0 };
   const q = query.trim().slice(0, 200);
   const refs = [...q.matchAll(REF)].map((m) => refKey(m[1]));
   const words = tokens(q.replace(REF, " "));

@@ -15,7 +15,18 @@ export type AiProvenance = { modelo: string; prompt: string; generadoEn: string;
 export const SUMMARY_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 // Text of the first pages in reading order. Notices are short; Pleno minutes need all pages.
-export async function extractPdfText(buffer: ArrayBuffer, limits: { pages?: number; chars?: number } = {}): Promise<string> {
+// tight: join runs on a line without a space when they touch (justified text split into runs
+// mid-word: "apro badas"); used for regulations, whose full text is shown. Off by default, as
+// the notice, contract and Pleno parsers were tuned on the spaced output.
+export async function extractPdfText(buffer: ArrayBuffer, limits: { pages?: number; chars?: number; tight?: boolean } = {}): Promise<string> {
+  const pages = await extractPdfPages(buffer, limits);
+  const combined = pages.join("\n\n").trim();
+  const maxChars = limits.chars ?? PDF_TEXT_LIMIT;
+  return combined.length > maxChars ? combined.slice(0, maxChars) : combined;
+}
+
+// The text of each page (empty for a scanned page), and the page count of the document.
+export async function extractPdfPages(buffer: ArrayBuffer, limits: { pages?: number; tight?: boolean } = {}): Promise<string[]> {
   if (!("DOMMatrix" in globalThis)) {
     (globalThis as typeof globalThis & { DOMMatrix: typeof DOMMatrix }).DOMMatrix = DOMMatrix;
   }
@@ -38,24 +49,21 @@ export async function extractPdfText(buffer: ArrayBuffer, limits: { pages?: numb
   for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
-    pages.push(pageToText(content.items as { str?: string; transform?: number[] }[]));
+    pages.push(pageToText(content.items as { str?: string; transform?: number[]; width?: number }[], limits.tight));
   }
-
-  const combined = pages.join("\n\n").trim();
-  const maxChars = limits.chars ?? PDF_TEXT_LIMIT;
-  return combined.length > maxChars ? combined.slice(0, maxChars) : combined;
+  return pages;
 }
 
 // Rebuild reading order from text positions: the order of runs inside a PDF often
 // differs from the visual order (justified lines, page breaks), which scrambles lists.
 // Rotated runs (the vertical validation stamp in the margin) are dropped unless a page
 // has nothing else.
-export function pageToText(items: { str?: string; transform?: number[] }[]): string {
+export function pageToText(items: { str?: string; transform?: number[]; width?: number }[], tight = false): string {
   const runs = items
     .filter((item) => typeof item.str === "string" && item.str.trim() && Array.isArray(item.transform))
     .map((item) => {
       const [a, b, c, d, x, y] = item.transform!;
-      return { text: item.str!, x, y, height: Math.abs(d) || Math.abs(a) || 10, upright: Math.abs(b) < 1e-3 && Math.abs(c) < 1e-3 };
+      return { text: item.str!, x, y, width: item.width ?? 0, height: Math.abs(d) || Math.abs(a) || 10, upright: Math.abs(b) < 1e-3 && Math.abs(c) < 1e-3 };
     });
   const upright = runs.filter((run) => run.upright);
   if (upright.length === 0) return cleanText(runs.map((run) => run.text).join(" "));
@@ -67,8 +75,19 @@ export function pageToText(items: { str?: string; transform?: number[] }[]): str
     if (line && Math.abs(line.y - run.y) <= Math.max(2, run.height * 0.4)) line.runs.push(run);
     else lines.push({ y: run.y, runs: [run] });
   }
+  const join = (list: typeof upright) =>
+    tight
+      ? list.reduce((out, run, i) => {
+          if (i === 0) return run.text;
+          const prev = list[i - 1];
+          const gap = run.x - (prev.x + prev.width);
+          // A space when the runs are apart (or the width is unknown) or one already has it.
+          const space = !prev.width || gap > run.height * 0.12 || /\s$/.test(prev.text) || /^\s/.test(run.text);
+          return out + (space ? " " : "") + run.text;
+        }, "")
+      : list.map((run) => run.text).join(" ");
   return lines
-    .map((line) => cleanText(line.runs.sort((p, q) => p.x - q.x).map((run) => run.text).join(" ")))
+    .map((line) => cleanText(join(line.runs.sort((p, q) => p.x - q.x))))
     .filter(Boolean)
     .join("\n");
 }

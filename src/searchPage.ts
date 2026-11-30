@@ -6,6 +6,7 @@ import { esc, layout, truncate } from "./pages";
 import { highlightRanges, type Hit, type Kind, type Results } from "./search";
 
 const KINDS: { kind: Kind; label: string; one: string }[] = [
+  { kind: "norma", label: "Normativa", one: "norma" },
   { kind: "empresa", label: "Empresas", one: "empresa" },
   { kind: "anuncio", label: "Anuncios", one: "anuncio" },
   { kind: "pleno", label: "Pleno", one: "asunto del Pleno" },
@@ -112,7 +113,7 @@ export function renderSearchPage(origin: string, results: Results | null, kind: 
       <section class="intro">
         <p class="eyebrow">Buscar</p>
         <h1>Busca en lo publicado</h1>
-        <p class="lede">Anuncios del tablón y del ${esc(I.boletin.nombre)}, asuntos y preguntas del Pleno, contratos y empresas.</p>
+        <p class="lede">Normativa municipal artículo por artículo, anuncios del tablón y del ${esc(I.boletin.nombre)}, asuntos y preguntas del Pleno, contratos y empresas.</p>
       </section>
       ${form}
       ${body}

@@ -26,7 +26,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "buscar" | "hoy" | "anios" | "empresas" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "presupuesto" | "fiestas" | "cifras" | "feeds" | "datos" | "metodo";
+  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "presupuesto" | "fiestas" | "cifras" | "feeds" | "datos" | "metodo";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
@@ -35,6 +35,8 @@ type LayoutOptions = {
   scripts?: string[];
   // Kept out of search engines (e.g. search results).
   noindex?: boolean;
+  // Structured data for search engines (schema.org), as JSON-LD.
+  jsonLd?: unknown;
 };
 
 export function layout(options: LayoutOptions): string {
@@ -51,6 +53,7 @@ export function layout(options: LayoutOptions): string {
   ];
   const more = [
     ["publicaciones", "/publicaciones", "Publicaciones"],
+    ...(I.normativa?.length ? [["normativa", "/normativa", "Normativa"]] : []),
     ["plazos", "/plazos", "Plazos abiertos"],
     ["empresas", "/empresas", "Empresas"],
     ["procedimientos", "/procedimientos", "Procedimientos"],
@@ -71,6 +74,7 @@ export function layout(options: LayoutOptions): string {
     <title>${esc(fullTitle)}</title>
     <meta name="description" content="${esc(truncate(description, 200))}" />
     ${options.noindex ? '<meta name="robots" content="noindex, follow" />' : ""}
+    ${options.jsonLd ? `<script type="application/ld+json">${JSON.stringify(options.jsonLd).replace(/</g, "\\u003c")}</script>` : ""}
     <link rel="canonical" href="${esc(canonical)}" />
     <meta property="og:title" content="${esc(fullTitle)}" />
     <meta property="og:description" content="${esc(truncate(description, 200))}" />

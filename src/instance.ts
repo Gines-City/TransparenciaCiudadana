@@ -31,6 +31,9 @@ export type Instancia = {
   // Public Telegram channel (@handle without the @) for the daily digest (src/telegram.ts); the
   // bot token is the TELEGRAM_BOT_TOKEN secret. Omit it for no channel.
   telegram?: string;
+  // Sections of the e-office transparency portal with regulations (src/normativa.ts): name, path
+  // of labels (matched by prefix) and whether they hold drafts still in progress.
+  normativa?: { nombre: string; ruta: string[]; estado?: "Publicada" | "En tramitación" }[];
   // The council's postal address as it appears in PDF footers, to drop footer lines.
   direccion: RegExp;
   // Other footer and letterhead lines of minor-contract notices.

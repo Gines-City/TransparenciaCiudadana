@@ -2047,3 +2047,113 @@ code.hash {
 .party-badge.p-ind {
   background: #6b665e;
 }
+
+/* Regulations (/normativa). */
+.norm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.norm-list a {
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+.norm-list p {
+  margin: 2px 0 0;
+}
+
+.tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.tag-pending {
+  color: var(--bop);
+  background: var(--bop-soft);
+}
+
+.note-panel p {
+  margin: 0 0 6px;
+}
+
+.norm-toc summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.norm-toc ol {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  columns: 2 320px;
+  column-gap: 32px;
+}
+
+.norm-toc li {
+  break-inside: avoid;
+  padding: 2px 0;
+}
+
+.norm-toc .toc-titulo,
+.norm-toc .toc-anexo,
+.norm-toc .toc-preambulo {
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.norm-toc .toc-capitulo {
+  font-weight: 700;
+  padding-left: 8px;
+}
+
+.norm-toc .toc-seccion,
+.norm-toc .toc-articulo,
+.norm-toc .toc-disposicion {
+  padding-left: 16px;
+}
+
+.norm-text {
+  max-width: 78ch;
+  line-height: 1.65;
+}
+
+.norm-block {
+  scroll-margin-top: 90px;
+}
+
+.norm-block h2,
+.norm-block h3 {
+  margin-top: 1.6em;
+}
+
+.norm-block h4 {
+  margin: 1.4em 0 0.4em;
+  font-size: 1.02rem;
+}
+
+.norm-anchor {
+  color: var(--accent-strong);
+  text-decoration: none;
+}
+
+.norm-anchor:hover {
+  text-decoration: underline;
+}
+
+.norm-block:target {
+  background: var(--accent-soft);
+  border-radius: var(--radius-small);
+  box-shadow: 0 0 0 8px var(--accent-soft);
+}
+
+.norm-laws {
+  columns: 2 300px;
+}

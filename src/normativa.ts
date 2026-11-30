@@ -1,0 +1,278 @@
+// Municipal regulations (ordenanzas, reglamentos, estatutos, bases) from the e-office
+// transparency sections in the instance config (normativa): each document is archived in R2
+// under normativa/<id>, its text read (OCR page by page for scans), cut out of the bulletin
+// page and split into articles (src/lawText.ts). KV: "normativa" (index), "norma:<id>"
+// (structure), "normativaSync" (listing and OCR progress).
+//
+// Parsing a long PDF is CPU-heavy: a run reads a couple of documents and a few scanned pages;
+// the listing is refreshed weekly.
+
+import I from "@instancia/instancia";
+import { listCategory, Session } from "./contracts";
+import { citations, hasShiftedText, isolateNotice, parseRegulation, repairShifted, stripFurniture, type Regulation } from "./lawText";
+import { FULL_PAGE_MAX_NEURONS, OCR_MODEL, scanPages, transcribePage } from "./ocr";
+
+// Bump when the text processing changes: documents are re-read from their archived copy.
+export const NORMATIVA_VERSION = 1;
+const NEW_PER_RUN = 2;
+const REDO_PER_RUN = 2;
+const OCR_PAGES_PER_RUN = 3;
+const LIST_EVERY_DAYS = 7;
+
+export type Tipo = "Ordenanza fiscal" | "Ordenanza" | "Reglamento" | "Estatutos" | "Bases" | "Otras disposiciones";
+
+export type Norma = {
+  id: string;
+  slug: string;
+  titulo: string;
+  tituloSede: string;
+  tipo: Tipo;
+  estado: "Publicada" | "En tramitación";
+  seccion: string;
+  enlace: string;
+  copia?: string;
+  boletin?: string; // "BOP de Sevilla n.º 254, 3 de noviembre de 2022"
+  articulos: number;
+  lectura: { ocr: boolean; paginas: number; pendientes?: number; aviso?: string };
+  version: number;
+  actualizado: string;
+};
+
+export type NormaTexto = Regulation & { citas: { norma: string; url: string }[] };
+
+type Listed = { id: string; link: string; seccion: string; estado: Norma["estado"] };
+type SyncState = { listado?: Listed[]; listadoEn?: string; ocr?: Record<string, { textos: string[]; total: number }>; fallos?: Record<string, number> };
+
+export type NormativaDeps = {
+  userAgent: string;
+  fetchDocumentDetails: (link: string) => Promise<{ title: string; html: string; pdfUrl: string | null; cookie: string | null; problem?: string }>;
+  downloadDocument: (url: string, referer: string, cookie: string | null) => Promise<{ ok: false; problem: string } | { ok: true; isPdf: boolean; buffer: ArrayBuffer | null; type: string; filename: string | null; size: number; stream: ReadableStream | null }>;
+  archive: (base: string, source: string, html: string, download: any, fields: Record<string, unknown>) => Promise<{ estado: string; clave?: string }>;
+  readArchive: (key: string) => Promise<ArrayBuffer | null>;
+  extractPdfPages: (buffer: ArrayBuffer, limits: { pages?: number; tight?: boolean }) => Promise<string[]>;
+  ai: Ai;
+  aiBudgetAllows: (need: number) => Promise<boolean>;
+  recordAiUsage: (usage: { prompt_tokens?: number; completion_tokens?: number; neurons?: number } | undefined, kind: "ocr" | "text") => Promise<void>;
+  respaceModel: string;
+};
+
+export async function loadNormativa(kv: KVNamespace): Promise<Norma[]> {
+  try {
+    const parsed = JSON.parse((await kv.get("normativa")) ?? "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function loadNormaTexto(kv: KVNamespace, id: string): Promise<NormaTexto | null> {
+  const raw = await kv.get(`norma:${id}`);
+  return raw ? (JSON.parse(raw) as NormaTexto) : null;
+}
+
+// ---------------------------------------------------------------------------------------
+
+const slugOf = (s: string) =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function shortSlug(title: string, taken: Set<string>): string {
+  let base = slugOf(title.replace(/\b(?:del|de la|de los|de las|del ayuntamiento de \w+|municipal(?:es)?)\b/gi, " "));
+  if (base.length > 80) base = base.slice(0, 80).replace(/-[^-]*$/, "");
+  let slug = base || "norma";
+  for (let n = 2; taken.has(slug); n += 1) slug = `${base}-${n}`;
+  return slug;
+}
+
+export function tipoOf(title: string): Tipo {
+  if (/ordenanza\s+fiscal|\btasa\b|\bimpuesto\b|precio p[úu]blico/i.test(title)) return "Ordenanza fiscal";
+  if (/ordenanza/i.test(title)) return "Ordenanza";
+  if (/reglamento/i.test(title)) return "Reglamento";
+  if (/estatutos?/i.test(title)) return "Estatutos";
+  if (/\bbases\b/i.test(title)) return "Bases";
+  return "Otras disposiciones";
+}
+
+// The e-office titles are often just "ANUNCIO APROBACIÓN DEFINITIVA": tidy them as a fallback.
+function cleanSedeTitle(title: string): string {
+  const t = title
+    .replace(/^(?:BOP\s+|ANUNCIO\s+(?:DE\s+)?|EDICTO\s+|Anuncio Portal Transparencia\s+)+/i, "")
+    .replace(/,?\s*BOP\b.*$/i, "")
+    .replace(/[.\s]+$/, "")
+    .trim();
+  const lower = t === t.toUpperCase() ? t.toLowerCase() : t;
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
+const MONTHS = "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre";
+function bulletinOf(text: string): string | undefined {
+  const m = text.match(new RegExp(`Bolet[íi]n Oficial de la provincia de (\\w+)\\.? N[úu]mero (\\d+)\\s+\\w+ (\\d{1,2} de (?:${MONTHS}) de \\d{4})`, "i"));
+  return m ? `BOP de ${m[1]} n.º ${m[2]}, ${m[3]}` : undefined;
+}
+
+// The text model puts back the spaces of runs printed with a shifted font (lawText.ts checks
+// that it changed nothing else).
+async function respace(deps: NormativaDeps, runs: string[]): Promise<string[] | null> {
+  if (!runs.length || !(await deps.aiBudgetAllows(2000))) return null;
+  const response = (await deps.ai.run(deps.respaceModel as Parameters<Ai["run"]>[0], {
+    messages: [
+      { role: "system", content: "Recibes fragmentos de texto en español a los que les faltan los espacios entre palabras. Devuelve cada fragmento con los espacios en su sitio, sin cambiar, añadir ni quitar ninguna letra, número o signo. Responde solo con un array JSON de cadenas, en el mismo orden." },
+      { role: "user", content: JSON.stringify(runs.slice(0, 200)) }
+    ],
+    max_tokens: 4000
+  } as never)) as { response?: string | string[]; usage?: { prompt_tokens?: number; completion_tokens?: number } };
+  await deps.recordAiUsage(response.usage, "text");
+  const raw = typeof response.response === "string" ? response.response : JSON.stringify(response.response ?? []);
+  try {
+    const parsed = JSON.parse(raw.slice(raw.indexOf("["), raw.lastIndexOf("]") + 1));
+    return Array.isArray(parsed) ? parsed.map(String) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function build(deps: NormativaDeps, pages: string[], listed: Listed, tituloSede: string, ocr: boolean, taken: Set<string>, previous?: Norma): Promise<{ norma: Norma; texto: NormaTexto }> {
+  const raw = pages.join("\n");
+  const boletin = bulletinOf(raw);
+  const shifted = hasShiftedText(raw);
+  const text = await repairShifted(isolateNotice(stripFurniture(raw), I.municipio), shifted ? (runs) => respace(deps, runs) : undefined);
+  const regulation = parseRegulation(text);
+  const titulo = regulation.titulo ?? cleanSedeTitle(tituloSede);
+  // A regulation with no recognisable structure is shown as full text.
+  if (!regulation.bloques.length) regulation.bloques.push({ tipo: "preambulo", etiqueta: "Texto", titulo: null, ancla: "texto", parrafos: regulation.anuncio.splice(0) });
+  const lost = /\b(?:conra|esablec|presene|arculo|ámbio)\w*/i.test(text);
+  const seen = new Set<string>();
+  const citas = citations(text).filter((c) => !seen.has(c.url) && seen.add(c.url)).map(({ norma, url }) => ({ norma, url }));
+  const norma: Norma = {
+    id: listed.id,
+    slug: previous?.slug ?? shortSlug(titulo, taken),
+    titulo,
+    tituloSede,
+    tipo: tipoOf(`${titulo} ${tituloSede}`),
+    estado: listed.estado,
+    seccion: listed.seccion,
+    enlace: listed.link,
+    copia: previous?.copia,
+    boletin,
+    articulos: regulation.bloques.filter((b) => b.tipo === "articulo").length,
+    lectura: {
+      ocr,
+      paginas: pages.length,
+      ...(lost ? { aviso: "El PDF publicado ha perdido algunas letras (un error de su tipografía): el texto puede tener palabras incompletas." } : shifted ? { aviso: "Parte del PDF usa una tipografía defectuosa; se ha reconstruido el texto." } : {})
+    },
+    version: NORMATIVA_VERSION,
+    actualizado: new Date().toISOString()
+  };
+  taken.add(norma.slug);
+  return { norma, texto: { ...regulation, citas } };
+}
+
+export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, options: { forceList?: boolean } = {}) {
+  const startedAt = new Date().toISOString();
+  const sections = I.normativa ?? [];
+  if (!sections.length) return { lastRun: startedAt, skipped: "no normativa in the instance config" };
+  const index = await loadNormativa(kv);
+  const state = (JSON.parse((await kv.get("normativaSync")) ?? "{}") as SyncState) ?? {};
+  state.ocr ??= {};
+  state.fallos ??= {};
+  const taken = new Set(index.map((n) => n.slug));
+  const byId = new Map(index.map((n) => [n.id, n]));
+  let added = 0;
+  let redone = 0;
+  let ocrPages = 0;
+  let lastError: string | null = null;
+  const save = async (norma: Norma, texto: NormaTexto) => {
+    await kv.put(`norma:${norma.id}`, JSON.stringify(texto));
+    byId.set(norma.id, norma);
+  };
+
+  try {
+    // 1. The listing of every section, weekly.
+    const stale = !state.listadoEn || Date.now() - Date.parse(state.listadoEn) > LIST_EVERY_DAYS * 86400000;
+    if (options.forceList || stale || !state.listado?.length) {
+      const listado: Listed[] = [];
+      for (const s of sections) {
+        const listing = await listCategory(new Session(deps.userAgent), s.ruta, {});
+        for (const link of listing.links) listado.push({ id: link.slice(-36), link, seccion: s.nombre, estado: s.estado ?? "Publicada" });
+      }
+      state.listado = listado;
+      state.listadoEn = startedAt;
+    }
+
+    // 2. New documents: archive, read, parse (scans wait for OCR).
+    for (const listed of state.listado ?? []) {
+      if (added >= NEW_PER_RUN) break;
+      if (byId.has(listed.id) || state.ocr[listed.id] || (state.fallos[listed.id] ?? 0) >= 3) continue;
+      const details = await deps.fetchDocumentDetails(listed.link);
+      const download = details.pdfUrl ? await deps.downloadDocument(details.pdfUrl, listed.link, details.cookie) : null;
+      if (!download?.ok || !download.isPdf || !download.buffer) {
+        state.fallos[listed.id] = (state.fallos[listed.id] ?? 0) + 1;
+        lastError = `${listed.id}: ${details.problem ?? (download && !download.ok ? download.problem : "not a PDF")}`;
+        continue;
+      }
+      const buffer = download.buffer.slice(0);
+      const record = await deps.archive(`normativa/${listed.id}`, listed.link, details.html, { ...download, buffer: buffer.slice(0) }, { id: listed.id, titulo: details.title, enlace: listed.link });
+      const pages = await deps.extractPdfPages(download.buffer, { pages: 400, tight: true });
+      const scanned = pages.length > 0 && pages.every((p) => p.replace(/\s+/g, "").length < 40);
+      if (scanned) {
+        const total = scanPages(buffer, 400).length;
+        if (total) state.ocr[listed.id] = { textos: [], total };
+        // The placeholder keeps the document listed while it is read.
+        const { norma, texto } = await build(deps, [], listed, details.title, true, taken);
+        norma.copia = record.clave;
+        norma.lectura.pendientes = total;
+        await save(norma, texto);
+      } else {
+        const { norma, texto } = await build(deps, pages, listed, details.title, false, taken);
+        norma.copia = record.clave;
+        await save(norma, texto);
+      }
+      added += 1;
+    }
+
+    // 3. Scanned documents: a few pages per run, within the AI budget.
+    for (const [id, progress] of Object.entries(state.ocr)) {
+      if (ocrPages >= OCR_PAGES_PER_RUN) break;
+      const norma = byId.get(id);
+      const buffer = norma?.copia ? await deps.readArchive(norma.copia) : null;
+      if (!norma || !buffer) continue;
+      while (progress.textos.length < progress.total && ocrPages < OCR_PAGES_PER_RUN) {
+        if (!(await deps.aiBudgetAllows(FULL_PAGE_MAX_NEURONS))) break;
+        const [page] = scanPages(buffer, 1, progress.textos.length);
+        if (!page) break;
+        const result = await transcribePage(deps.ai, page);
+        await deps.recordAiUsage(result.usage, "ocr");
+        progress.textos.push(result.text);
+        ocrPages += 1;
+      }
+      const listed = (state.listado ?? []).find((l) => l.id === id) ?? { id, link: norma.enlace, seccion: norma.seccion, estado: norma.estado };
+      const { norma: built, texto } = await build(deps, progress.textos, listed, norma.tituloSede, true, taken, norma);
+      built.copia = norma.copia;
+      if (progress.textos.length < progress.total) built.lectura.pendientes = progress.total - progress.textos.length;
+      else delete state.ocr[id];
+      await save(built, texto);
+    }
+
+    // 4. Documents read by an older version: again from the archived copy.
+    for (const norma of [...byId.values()].filter((n) => n.version < NORMATIVA_VERSION && !n.lectura.ocr).slice(0, REDO_PER_RUN)) {
+      const buffer = norma.copia ? await deps.readArchive(norma.copia) : null;
+      if (!buffer) continue;
+      const listed = (state.listado ?? []).find((l) => l.id === norma.id) ?? { id: norma.id, link: norma.enlace, seccion: norma.seccion, estado: norma.estado };
+      const pages = await deps.extractPdfPages(buffer, { pages: 400, tight: true });
+      const { norma: built, texto } = await build(deps, pages, listed, norma.tituloSede, false, taken, norma);
+      built.copia = norma.copia;
+      await save(built, texto);
+      redone += 1;
+    }
+  } catch (error) {
+    lastError = error instanceof Error ? error.message : String(error);
+    console.error("syncNormativa failed", error);
+  }
+
+  const list = [...byId.values()].sort((a, b) => a.titulo.localeCompare(b.titulo, "es"));
+  await kv.put("normativa", JSON.stringify(list));
+  await kv.put("normativaSync", JSON.stringify(state));
+  const status = { lastRun: startedAt, listed: state.listado?.length ?? 0, normas: list.length, added, redone, ocrPages, ocrPending: Object.keys(state.ocr).length, lastError, ocrModel: OCR_MODEL };
+  await kv.put("normativaStatus", JSON.stringify(status));
+  console.log("syncNormativa", JSON.stringify(status));
+  return status;
+}

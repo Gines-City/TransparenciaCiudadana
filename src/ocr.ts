@@ -29,7 +29,7 @@ export type ScanPage = { bytes: Uint8Array; width: number; height: number };
 const latin1 = new TextDecoder("latin1");
 
 // The JPEG page images of a PDF, in file order (which is page order for scanner output).
-export function scanPages(buffer: ArrayBuffer, max = OCR_PAGES): ScanPage[] {
+export function scanPages(buffer: ArrayBuffer, max = OCR_PAGES, skip = 0): ScanPage[] {
   const bytes = new Uint8Array(buffer);
   const text = latin1.decode(bytes); // one char per byte, so indexes match
   const pages: ScanPage[] = [];
@@ -47,6 +47,10 @@ export function scanPages(buffer: ArrayBuffer, max = OCR_PAGES): ScanPage[] {
     if (!direct) while (end > start && (bytes[end - 1] === 0x0a || bytes[end - 1] === 0x0d)) end -= 1;
     const jpeg = bytes.subarray(start, end);
     if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) continue;
+    if (skip > 0) {
+      skip -= 1;
+      continue;
+    }
     pages.push({ bytes: jpeg, width, height });
     if (pages.length >= max) break;
   }
@@ -57,6 +61,25 @@ function dataUri(bytes: Uint8Array): string {
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return `data:image/jpeg;base64,${btoa(binary)}`;
+}
+
+// Regulations are shown in full, so their scanned pages are transcribed whole, one per call.
+const FULL_PAGE_PROMPT = `Esta imagen es una página escaneada de una norma municipal (ordenanza, reglamento, estatutos) publicada por un ayuntamiento español.
+Transcribe todo su texto literalmente, en orden de lectura, sin resumir, traducir, corregir ni comentar.
+Mantén una línea por párrafo, encabezado o elemento de lista, y conserva la numeración ("Artículo 5.", "a)", "1.").
+Omite sellos, firmas, números de página, encabezados y pies de página repetidos y códigos de verificación.
+Si algo no se lee, escribe [ilegible]. Responde solo con la transcripción.`;
+export const FULL_PAGE_MAX_NEURONS = 1400;
+
+export async function transcribePage(ai: Ai, page: ScanPage): Promise<OcrResult> {
+  const response = (await ai.run(OCR_MODEL as Parameters<Ai["run"]>[0], {
+    messages: [{ role: "user", content: [{ type: "text", text: FULL_PAGE_PROMPT }, { type: "image_url", image_url: { url: dataUri(page.bytes) } }] }],
+    max_completion_tokens: 3500,
+    reasoning_effort: "low",
+    temperature: 0
+  } as never)) as { response?: string; choices?: { message?: { content?: string } }[]; usage?: OcrResult["usage"] };
+  const text = (response.choices?.[0]?.message?.content ?? response.response ?? "").trim();
+  return { text: text.replace(/^```\w*\n?|```$/g, "").trim(), usage: response.usage };
 }
 
 export type OcrResult = { text: string; usage?: { prompt_tokens?: number; completion_tokens?: number } };
