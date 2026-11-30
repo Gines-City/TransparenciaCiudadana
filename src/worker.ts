@@ -22,6 +22,8 @@ import { loadContracts, syncContracts } from "./contracts";
 import { renderFiestasPage } from "./fiestas";
 import { runTelegram, testTelegram } from "./telegram";
 import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
+import { buildIndex, search, type Kind } from "./search";
+import { renderSearchPage } from "./searchPage";
 import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
 
 export type BoardEntry = {
@@ -269,7 +271,20 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
 
     if (url.pathname === "/telegram/webhook" && request.method === "POST") {
-      return withSecurityHeaders(await handleTelegramWebhook(request, env, url.origin, () => loadFeedItems(env, url.origin)), "no-store");
+      const find = async (q: string) => search(await searchIndex(env, url.origin), q, { limit: 8 });
+      return withSecurityHeaders(await handleTelegramWebhook(request, env, url.origin, () => loadFeedItems(env, url.origin), find), "no-store");
+    }
+
+    if (url.pathname === "/buscar" || url.pathname === "/api/buscar") {
+      const q = (url.searchParams.get("q") ?? "").trim();
+      const tipo = url.searchParams.get("tipo");
+      const kind = (["anuncio", "pleno", "contrato", "empresa"] as const).find((k) => k === tipo) ?? null;
+      const results = q ? search(await searchIndex(env, url.origin), q, { kind: kind ?? undefined, limit: kind ? 100 : 200 }) : null;
+      if (url.pathname === "/api/buscar") {
+        const hits = (results?.hits ?? []).map(({ score: _s, ...h }) => ({ ...h, url: new URL(h.url, url.origin).toString() }));
+        return withSecurityHeaders(jsonResponse({ q, total: results?.total ?? 0, porTipo: results?.counts ?? {}, resultados: hits }), "public, max-age=300");
+      }
+      return htmlPage(renderSearchPage(url.origin, results, kind as Kind | null));
     }
 
     if (url.pathname === "/admin/telegram/configurar") {
@@ -356,7 +371,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   }
 
   if (url.pathname === "/robots.txt") {
-    const body = I.indexable ? `User-agent: *\nDisallow: /admin/\n` : "User-agent: *\nDisallow: /\n";
+    const body = I.indexable ? `User-agent: *\nDisallow: /admin/\nDisallow: /buscar\nDisallow: /api/buscar\n` : "User-agent: *\nDisallow: /\n";
     return withSecurityHeaders(new Response(body, { headers: { "content-type": "text/plain; charset=utf-8" } }), "public, max-age=86400");
   }
 
@@ -1967,6 +1982,17 @@ async function handleAdminRemoval(request: Request, env: Env, url: URL, restore:
 // Notifications (src/notify.ts)
 
 const REMINDER_DAYS = 20; // removal requests must be answered within a month
+
+// The search index (src/search.ts), rebuilt at most every 10 minutes per isolate: building it
+// takes ~30 ms, a search ~3 ms.
+let searchCache: { at: number; origin: string; docs: ReturnType<typeof buildIndex> } | null = null;
+async function searchIndex(env: Env, origin: string) {
+  if (searchCache && searchCache.origin === origin && Date.now() - searchCache.at < 600000) return searchCache.docs;
+  const [entries, bop, contracts, sessions] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV)]);
+  const docs = buildIndex(itemsFrom(origin, entries, bop, contracts), dedupe(sessions), contracts);
+  searchCache = { at: Date.now(), origin, docs };
+  return docs;
+}
 
 // What the feeds publish (withdrawn notices excluded), for the Telegram bot.
 async function loadFeedItems(env: Env, origin: string) {

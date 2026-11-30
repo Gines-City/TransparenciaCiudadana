@@ -1903,3 +1903,106 @@ code.hash {
   font-weight: 700;
   margin: 12px 0;
 }
+
+/* Search: the box in the header and /buscar. */
+.site-search input {
+  font: inherit;
+  width: 160px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  transition: width 0.15s ease;
+}
+
+.site-search input:focus {
+  width: 220px;
+  border-color: var(--accent);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+@media (max-width: 700px) {
+  .site-search {
+    flex: 1 1 100%;
+    padding-bottom: 10px;
+  }
+
+  .site-search input,
+  .site-search input:focus {
+    width: 100%;
+  }
+}
+
+.search-form .button {
+  min-height: 40px;
+}
+
+.search-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 16px;
+}
+
+.search-tabs a {
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.search-tabs a span {
+  font-weight: 400;
+  margin-left: 4px;
+}
+
+.search-tabs a[aria-current="page"],
+.search-tabs a:hover {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+}
+
+.search-hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.search-hit > a {
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+.search-hit p {
+  margin: 2px 0 0;
+}
+
+.search-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.search-hit mark {
+  background: var(--highlight);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+.search-section {
+  margin-bottom: 14px;
+}

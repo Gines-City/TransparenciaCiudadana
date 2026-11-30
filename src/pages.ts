@@ -26,13 +26,15 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "hoy" | "anios" | "empresas" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "presupuesto" | "fiestas" | "cifras" | "feeds" | "datos" | "metodo";
+  active?: "buscar" | "hoy" | "anios" | "empresas" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "presupuesto" | "fiestas" | "cifras" | "feeds" | "datos" | "metodo";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
   ogType?: "website" | "article";
   publishedIso?: string | null;
   scripts?: string[];
+  // Kept out of search engines (e.g. search results).
+  noindex?: boolean;
 };
 
 export function layout(options: LayoutOptions): string {
@@ -68,6 +70,7 @@ export function layout(options: LayoutOptions): string {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${esc(fullTitle)}</title>
     <meta name="description" content="${esc(truncate(description, 200))}" />
+    ${options.noindex ? '<meta name="robots" content="noindex, follow" />' : ""}
     <link rel="canonical" href="${esc(canonical)}" />
     <meta property="og:title" content="${esc(fullTitle)}" />
     <meta property="og:description" content="${esc(truncate(description, 200))}" />
@@ -103,6 +106,9 @@ export function layout(options: LayoutOptions): string {
           <span class="brand-text"><strong>${SITE_NAME}</strong><small>${TOWN}</small></span>
         </a>
         <nav class="site-nav" aria-label="Secciones">${nav}</nav>
+        <form class="site-search" action="/buscar" method="get" role="search" aria-label="Buscar en el sitio">
+          <input type="search" name="q" placeholder="Buscar…" aria-label="Buscar" autocomplete="off" />
+        </form>
       </div>
     </header>
     <main id="contenido" class="wrap">

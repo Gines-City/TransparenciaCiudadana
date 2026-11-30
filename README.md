@@ -367,6 +367,22 @@ Verifying a delivery in Node:
     const expected = "sha256=" + crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
     if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(req.headers["x-transparencia-firma"]))) reject();
 
+## Search (`/buscar`, `src/search.ts`)
+
+Word search over what the site publishes: board and BOP notices (title, summary, key facts,
+agenda), Pleno items and questions, minor contracts and companies. Not the full text of the PDFs:
+many notices name private individuals, and the site should not become a way to look people up.
+Accents, case and plural endings are ignored, a few synonyms are expanded (ayuda ↔ subvención,
+basura ↔ residuos…) at half weight, and every word must match. A case file (`938/2026`), decree
+(`2026-3595`) or BOP CVE finds its documents directly. The index (~2,700 items) is built in
+~30 ms and cached for 10 minutes; a search takes ~3 ms.
+
+    GET /buscar?q=piscina[&tipo=anuncio|pleno|contrato|empresa]   page (noindex)
+    GET /api/buscar?q=piscina                                      JSON
+
+The header has a search box on every page, and the Telegram bot answers `/buscar <words>` (or
+any plain message) with the top 8 results.
+
 ## Telegram channel (`src/telegram.ts`)
 
 Every morning from 08:00 (Madrid), the channel set as `telegram` in the instance config gets a
