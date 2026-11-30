@@ -275,7 +275,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (url.pathname === "/admin/telegram/configurar") {
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
-      return withSecurityHeaders(jsonResponse(await setupTelegram(env, url.origin, () => telegramIcon(env, url.origin), true)), "no-store");
+      return withSecurityHeaders(jsonResponse(await setupTelegram(env, url.origin, true)), "no-store");
     }
 
     if (url.pathname === "/admin/telegram/probar" || url.pathname === "/admin/telegram/enviar") {
@@ -1336,8 +1336,23 @@ async function archiveMissingContracts(env: Env, { limit = CONTRACT_COPIES_PER_R
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
 
-  const state = JSON.parse((await env.TRANSPARENCIA_KV.get("contratosCopias")) ?? "{}") as { fallos?: Record<string, number> };
+  const state = JSON.parse((await env.TRANSPARENCIA_KV.get("contratosCopias")) ?? "{}") as { fallos?: Record<string, number>; problemas?: Record<string, string> };
   const failures = state.fallos ?? {};
+  const problems = state.problemas ?? {};
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  // The portal throttles bursts (it answers with an HTML page instead of the file): a pause
+  // between notices, and one retry after a longer one.
+  const copy = async (contract: (typeof todo)[number]) => {
+    const details = await fetchDocumentDetails(contract.url);
+    const download = details.pdfUrl ? await downloadDocument(details.pdfUrl, contract.url, details.cookie) : null;
+    if (!download?.ok || !download.isPdf) throw new Error(details.problem ?? (download?.ok ? "no es un PDF" : download?.problem ?? "sin enlace"));
+    await storeArchive(env.ARCHIVE!, `contratos/${contract.id}`, contract.url, details.html, download, {
+      id: contract.id,
+      titulo: contract.titulo,
+      fechaPublicacion: contract.fecha,
+      enlace: contract.url
+    });
+  };
   const todo = (await loadContracts(env.TRANSPARENCIA_KV)).filter((c) => !archived.has(c.id));
   result.missing = todo.length;
   let inARow = 0;
@@ -1345,28 +1360,26 @@ async function archiveMissingContracts(env: Env, { limit = CONTRACT_COPIES_PER_R
     if (result.archived.length + result.failed.length >= limit) break;
     if (!retryFailed && (failures[contract.id] ?? 0) >= CONTRACT_COPY_MAX_FAILURES) continue;
     if (inARow >= CONTRACT_COPY_FAILURES_IN_A_ROW) break;
+    if (result.archived.length + result.failed.length) await pause(1500);
     try {
-      const details = await fetchDocumentDetails(contract.url);
-      const download = details.pdfUrl ? await downloadDocument(details.pdfUrl, contract.url, details.cookie) : null;
-      if (!download?.ok || !download.isPdf) throw new Error(details.problem ?? (download?.ok ? "no es un PDF" : download?.problem ?? "sin enlace"));
-      await storeArchive(env.ARCHIVE, `contratos/${contract.id}`, contract.url, details.html, download, {
-        id: contract.id,
-        titulo: contract.titulo,
-        fechaPublicacion: contract.fecha,
-        enlace: contract.url
+      await copy(contract).catch(async () => {
+        await pause(10000);
+        await copy(contract);
       });
       delete failures[contract.id];
+      delete problems[contract.id];
       result.archived.push(contract.id);
       inARow = 0;
     } catch (error) {
       console.error("contract copy failed", contract.id, error);
       failures[contract.id] = (failures[contract.id] ?? 0) + 1;
+      problems[contract.id] = (error instanceof Error ? error.message : String(error)).slice(0, 200);
       result.failed.push(contract.id);
       inARow += 1;
     }
   }
   result.missing -= result.archived.length;
-  await env.TRANSPARENCIA_KV.put("contratosCopias", JSON.stringify({ fallos: failures, ultimaEjecucion: new Date().toISOString(), faltan: result.missing }));
+  await env.TRANSPARENCIA_KV.put("contratosCopias", JSON.stringify({ fallos: failures, problemas: problems, ultimaEjecucion: new Date().toISOString(), faltan: result.missing }));
   console.log("archiveMissingContracts", JSON.stringify(result));
   return result;
 }
@@ -1961,11 +1974,6 @@ async function loadFeedItems(env: Env, origin: string) {
   return itemsFrom(origin, entries, bop, contracts);
 }
 
-async function telegramIcon(env: Env, origin: string): Promise<Blob | null> {
-  const response = await env.ASSETS.fetch(new Request(`${origin}/telegram/icono.png`));
-  return response.ok ? await response.blob() : null;
-}
-
 async function runNotifications(env: Env): Promise<void> {
   try {
     const origin = (env.SITE_URL ?? I.sitio).replace(/\/$/, "");
@@ -1977,7 +1985,7 @@ async function runNotifications(env: Env): Promise<void> {
     if (result.envios) console.log("webhooks", result);
     const telegram = await runTelegram(env, origin, items);
     if (telegram.estado !== "en cola") console.log("telegram", JSON.stringify(telegram));
-    const setup = await setupTelegram(env, origin, () => telegramIcon(env, origin));
+    const setup = await setupTelegram(env, origin);
     if (setup.estado !== "ya aplicado" && setup.estado !== "sin configurar") console.log("telegram setup", JSON.stringify(setup));
 
     // A reminder for removal requests still open after REMINDER_DAYS.

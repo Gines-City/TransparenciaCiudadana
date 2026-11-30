@@ -11,6 +11,7 @@ import I from "@instancia/instancia";
 import { madridToday } from "./deadlines";
 import type { FeedItem } from "./feeds";
 import { api, clip, esc, lines, type TelegramEnv } from "./telegram";
+import icon from "../public/telegram/icono.png";
 
 // Bump to apply changes to the texts or the picture.
 const SETUP_VERSION = 1;
@@ -66,7 +67,7 @@ async function setChatPhoto(env: TelegramEnv, photo: Blob) {
 
 // Applies the presentation if this version wasn't applied yet (or force). Each step is
 // independent; failed ones are retried on the next run.
-export async function setupTelegram(env: TelegramEnv, origin: string, icon: () => Promise<Blob | null>, force = false) {
+export async function setupTelegram(env: TelegramEnv, origin: string, force = false) {
   if (!I.telegram || !env.TELEGRAM_BOT_TOKEN) return { estado: "sin configurar" };
   const config = JSON.parse((await env.TRANSPARENCIA_KV.get(CONFIG_KEY)) ?? "{}") as Config;
   if (!force && config.version === SETUP_VERSION) return { estado: "ya aplicado", version: SETUP_VERSION };
@@ -97,9 +98,7 @@ export async function setupTelegram(env: TelegramEnv, origin: string, icon: () =
     })
   );
   await step("foto del canal", async () => {
-    const photo = await icon();
-    if (!photo) throw new Error("no se encontró public/telegram/icono.png");
-    await setChatPhoto(env, photo);
+    await setChatPhoto(env, new Blob([icon], { type: "image/png" }));
   });
   // The welcome post is sent and pinned once; later versions edit it in place.
   await step("mensaje de bienvenida", async () => {

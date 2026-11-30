@@ -35,7 +35,7 @@ binding = "CF_VERSION_METADATA"
 # Fonts for the preview images (src/og.ts) are bundled as binary data.
 [[rules]]
 type = "Data"
-globs = ["**/*.ttf"]
+globs = ["**/*.ttf", "**/*.png"]
 fallthrough = true
 
 # Satori (src/og.ts) reads these at load time; replace them at build time instead of
