@@ -7,6 +7,7 @@ import I from "@instancia/instancia";
 import budget from "@instancia/presupuesto.json";
 import { governmentSource, hasGovernment } from "./government";
 import { COMMIT, REPO_URL } from "./version";
+import { OCR_MODEL } from "./ocr";
 import { SUMMARY_MODEL } from "./extract";
 
 const code = (path: string, label: string) => `<a href="${REPO_URL}/blob/${COMMIT ?? "main"}/${path}" rel="noopener">${esc(label)}</a>`;
@@ -23,7 +24,8 @@ export function renderMethodPage(origin: string, prompt: string): string {
         <h2 id="m-fuentes">Las fuentes</h2>
         <dl class="method-list">
           <div><dt>Tablón de anuncios</dt><dd>La sede electrónica del Ayuntamiento. Se revisa cada hora (a y media); los resúmenes pendientes se repiten cada día a las 7:00. ${code("src/worker.ts", "Código")}</dd></div>
-          <div><dt>${esc(I.boletin.nombre)}</dt><dd>La página de cada boletín diario de la Diputación; se guardan los anuncios del ${esc(I.ayuntamiento)}. Cada hora. ${code("src/worker.ts", "Código")}</dd></div>
+          <div><dt>${esc(I.boletin.nombre)}</dt><dd>La página de cada boletín diario de la Diputación; se guardan los anuncios del ${esc(I.ayuntamiento)} con la categoría que les da el propio boletín. Cada hora${I.boletin.historico ? `; además, cada hora se leen hacia atrás los boletines anteriores, hasta el ${esc(I.boletin.historico.split("-").reverse().join("/"))}, cuando empieza el archivo en línea del boletín` : ""}. ${code("src/worker.ts", "Código")}</dd></div>
+          ${I.normativa?.length ? `<div><dt>Normativa</dt><dd>Las ordenanzas, reglamentos, estatutos y bases de las secciones de normativa del portal de transparencia (${I.normativa.map((s) => esc(s.nombre.toLowerCase())).join(", ")}) y los anuncios de ordenanzas y reglamentos del ${esc(I.boletin.nombre)}, donde están las ordenanzas fiscales. Cada documento se guarda y su texto se divide en artículos con reglas fijas; las publicaciones de una misma norma se juntan en una página. Cada hora, unos pocos documentos. ${code("src/normativa.ts", "Código")}</dd></div>` : ""}
           ${hasGovernment ? `<div><dt>Alcaldes y partidos</dt><dd>${governmentSource()} Se usan para indicar quién gobernaba cada año en las páginas de presupuesto y fiestas; si ves un error, corrígelo en Wikipedia. ${code("tools/gobierno/wikipedia.py", "Código")}</dd></div>` : ""}
           <div><dt>Logotipos de los partidos</dt><dd>Los archivos de dominio público de <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> (PSOE, PP, Vox, Ciudadanos, Izquierda Unida). Son marcas registradas de sus partidos y se muestran solo para identificarlos, todos igual. Los grupos sin logotipo libre llevan sus iniciales. ${code("src/parties.ts", "Código")}</dd></div>
           ${annexYears.length ? `<div><dt>Plantilla, inversiones y deuda</dt><dd>Los anexos del presupuesto de ${annexYears[0]} a ${annexYears[annexYears.length - 1]} publicados en la sede electrónica (plantilla de personal, anexo de inversiones y estado de la deuda), leídos con reglas fijas; cada cifra enlaza a su documento y a una copia archivada. ${code("tools/sede/anexos.py", "Código")}</dd></div>` : ""}
@@ -31,7 +33,7 @@ export function renderMethodPage(origin: string, prompt: string): string {
           <div><dt>Presupuesto y fiestas</dt><dd>La base de datos CONPREL del Ministerio de Hacienda: presupuestos y liquidaciones que cada ayuntamiento envía al Ministerio. Se actualiza una vez al año. ${code("tools/conprel/build.py", "Código")}</dd></div>
           ${
             I.contratosMenores
-              ? `<div><dt>Contratos menores</dt><dd>Los anuncios de adjudicación de la sección de transparencia de la sede electrónica (${esc(I.contratosMenores[I.contratosMenores.length - 1].replace(/\.$/, ""))}). Cada lunes. ${code("src/contracts.ts", "Código")}</dd></div>`
+              ? `<div><dt>Contratos menores</dt><dd>Los anuncios de adjudicación de la sección de transparencia de la sede electrónica (${esc(I.contratosMenores[I.contratosMenores.length - 1].replace(/\.$/, ""))}), y los decretos de adjudicación que se publican en la misma sección. Cada lunes; los que no se pudieron leer se reintentan cada día. ${code("src/contracts.ts", "Código")}</dd></div>`
               : `<div><dt>Contratos menores</dt><dd>El portal de transparencia de la sede electrónica no tiene contratos menores publicados, así que este sitio no los muestra.</dd></div>`
           }
         </dl>
@@ -56,6 +58,12 @@ export function renderMethodPage(origin: string, prompt: string): string {
               <li>Si el documento tiene o no un orden del día.</li>
             </ul>
             <p class="note">Modelo <code>${esc(SUMMARY_MODEL.replace(/^@cf\//, ""))}</code> (Meta Llama 3.3, de pesos abiertos) en Cloudflare Workers AI. ${code("src/extract.ts", "Las instrucciones exactas")}, versión <code>${esc(prompt)}</code>. Cada resumen guarda qué modelo y qué versión lo escribió. Puede equivocarse: el documento oficial es siempre la referencia.</p>
+            <h3>Lee la IA</h3>
+            <ul>
+              <li>Los documentos escaneados, que no tienen texto: un modelo de visión (<code>${esc(OCR_MODEL.replace(/^@cf\//, ""))}</code>, de pesos abiertos) transcribe las dos primeras páginas de un anuncio, o todas las de una norma. El resumen se hace con lo que lee, y la procedencia de cada documento lo indica. ${code("src/ocr.ts", "Código")}</li>
+              <li>Algunas páginas del BOP usan una tipografía defectuosa que pierde los espacios: el texto se descifra con una regla fija y el modelo de texto vuelve a poner los espacios; si cambiara cualquier letra, se descarta su respuesta.</li>
+            </ul>
+            <p class="note">La IA se limita a un presupuesto diario dentro del uso gratuito de Cloudflare: si se agota, lo pendiente sigue al día siguiente.</p>
           </div>
           <div>
             <h3>No lo escribe la IA</h3>
@@ -63,11 +71,23 @@ export function renderMethodPage(origin: string, prompt: string): string {
               <li>El texto de cada punto del orden del día: se copia literalmente del PDF.</li>
               <li>Los números de expediente y de resolución, y los enlaces entre documentos que comparten número (${code("src/pages.ts", "procedimientos")}).</li>
               <li>Las fechas de los plazos: se leen del texto de los datos clave con reglas fijas (${code("src/deadlines.ts", "código")}).</li>
-              <li>Todas las cifras del presupuesto, las fiestas y los contratos.</li>
+              <li>Todas las cifras del presupuesto, las fiestas y los contratos, y las <a href="/empresas/senales">señales en los contratos menores</a>.</li>
+              <li>El texto de cada norma y su división en títulos, capítulos y artículos: se copia del documento oficial. Las leyes que cita enlazan a su texto en el BOE a partir del número y la fecha de la cita.</li>
+              <li>Lo que pasa en cada Pleno: votaciones, grupos y preguntas se leen de las actas con reglas fijas.</li>
+              <li>La búsqueda: compara palabras, sin IA.</li>
             </ul>
             <p class="note">Estas partes dan siempre el mismo resultado con el mismo documento.</p>
           </div>
         </div>
+      </section>
+
+      <section class="panel" aria-labelledby="m-usar">
+        <h2 id="m-usar">Búsqueda, avisos y señales</h2>
+        <dl class="method-list">
+          <div><dt>Búsqueda</dt><dd>Busca en los títulos, resúmenes, datos clave y órdenes del día de los anuncios, en los asuntos y preguntas del Pleno, en los contratos, las empresas y el texto completo de la normativa. No busca en el texto completo de los anuncios: muchos nombran a particulares y el sitio no sirve para buscar personas. Ignora tildes y plurales y entiende algunos sinónimos. ${code("src/search.ts", "Código")}</dd></div>
+          ${I.telegram ? `<div><dt>Telegram</dt><dd>El canal <a href="https://t.me/${esc(I.telegram)}" rel="noopener">@${esc(I.telegram)}</a> publica cada mañana un resumen de lo publicado el día anterior y avisa de los plazos que terminan en tres días; el bot responde a <code>/hoy</code>, <code>/plazos</code> y <code>/buscar</code>. Solo publica lo de los últimos 30 días. ${code("src/telegram.ts", "Código")}</dd></div>` : ""}
+          ${I.contratosMenores ? `<div><dt>Señales en los contratos</dt><dd>Contratos junto al límite legal, varios seguidos a la misma empresa, sumas anuales por encima del límite y concentración, calculados con los importes publicados. Son hechos de los datos, no irregularidades, y solo nombran a empresas. <a href="/empresas/senales">Ver las señales</a> · ${code("src/signals.ts", "código")}</dd></div>` : ""}
+        </dl>
       </section>
 
       <section class="panel" aria-labelledby="m-comprobar">
@@ -85,7 +105,9 @@ export function renderMethodPage(origin: string, prompt: string): string {
         <h2 id="m-limites">Límites conocidos</h2>
         <ul>
           <li>Los documentos escaneados no tienen texto: un modelo de visión lee sus dos primeras páginas y el resumen se hace con lo que lee, así que puede tener errores de lectura (lo indica la procedencia de cada anuncio). Los escaneados en blanco y negro de fax todavía no se leen.</li>
-          <li>Los PDF del BOP anteriores al otoño de 2026 son imágenes, así que sus números de expediente no se leen y no se enlazan.</li>
+          <li>Algunos PDF del BOP son imágenes: los de este año se leen con el modelo de visión para sacar sus números de expediente; los anteriores, no, y no se enlazan.</li>
+          ${I.normativa?.length ? `<li>La normativa se divide en artículos automáticamente y puede fallar con formatos poco habituales; los anuncios del BOP escaneados aún no se leen, y las normas publicadas antes del ${esc((I.boletin.historico ?? "").split("-").reverse().join("/"))} que no se han modificado desde entonces solo aparecen si están en el portal de transparencia.</li>` : ""}
+          ${I.contratosMenores ? `<li>De los decretos de adjudicación solo se lee el año: su fecha está en el margen del documento.</li>` : ""}
           ${I.limites.map((l) => `<li>${esc(l)}</li>`).join("")}
           ${budgetGaps()}
           <li>Los temas de los canales${I.contratosMenores ? " y las fiestas de cada contrato" : ""} se asignan por reglas sobre el título y pueden fallar en casos raros.</li>
@@ -119,6 +141,8 @@ export function renderDataPage(origin: string, counts: { tablon: number; bop: nu
             ${row("Tablón de anuncios", "/api/entries", `${counts.tablon.toLocaleString("es-ES")} anuncios: resumen, datos clave, orden del día, expedientes, enlace al original y a la copia`, "cada hora")}
             ${row("BOP de Sevilla", "/api/bop", `${counts.bop.toLocaleString("es-ES")} anuncios del Ayuntamiento en el boletín provincial`, "cada hora")}
             ${row("Contratos menores", "/api/contratos", `${counts.contratos.toLocaleString("es-ES")} contratos: objeto, adjudicatario, importe si se publicó, fecha`, "cada lunes")}
+            ${I.normativa?.length ? row("Normativa", "/api/normativa", "Ordenanzas, reglamentos y otras normas: tipo, estado, publicaciones, artículos y enlace al documento oficial; el texto de cada una en su página", "cada hora") : ""}
+            ${I.actasPleno ? row("Pleno", "/api/plenos", "Sesiones: asistencia por grupo, puntos del orden del día con su votación, mociones, ruegos y preguntas", "cada lunes") : ""}
             ${row("Manifiesto de copias", "/datos/manifiesto.json", `${counts.copias.toLocaleString("es-ES")} copias archivadas, cada una con su origen, fecha y huella SHA-256`, "cada hora")}
             ${row("Canales por tema", "/feeds", "RSS y JSON Feed, con datos estructurados para programas", "cada hora")}
           </tbody>
