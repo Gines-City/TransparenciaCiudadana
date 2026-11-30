@@ -18,7 +18,7 @@ id = "511fdcdbf79b44a082bba99888f59ac4"
 directory = "./public"
 
 [triggers]
-crons = ["0 6 * * *", "30 * * * *", "15 * * * *", "0 5 * * 1", "45 5 * * 1"]
+crons = ["0 6 * * *", "30 * * * *", "15 * * * *", "0 5 * * 1", "45 5 * * 1", "40 * * * *"]
 
 [[r2_buckets]]
 binding = "ARCHIVE"

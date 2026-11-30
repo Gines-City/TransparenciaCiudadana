@@ -513,8 +513,8 @@ export default {
     if (event.cron === CONTRACTS_CRON) return I.contratosMenores ? then(runContractsSync(env).then(() => retryUnparsedContracts(env))) : undefined;
     if (event.cron === PLENOS_CRON) return then((I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(() => archiveAnnexes(env)));
     if (event.cron === BOP_CRON) return then(syncBop(env));
-    // Regulations: hourly, in their own waitUntil (the listing itself is refreshed weekly).
-    if (I.normativa?.length && env.ARCHIVE) ctx.waitUntil(runNormativa(env).catch((error) => console.error("normativa failed", error)));
+    // Regulations on their own cron: reading long PDFs needs this invocation's whole CPU allowance.
+    if (event.cron === NORMATIVA_CRON) return I.normativa?.length && env.ARCHIVE ? void ctx.waitUntil(runNormativa(env).catch((error) => console.error("normativa failed", error))) : undefined;
     // Contract copies run in their own waitUntil: the board run must not wait for them.
     // The daily run also retries the ids that failed 3 times.
     ctx.waitUntil(
@@ -1518,7 +1518,8 @@ async function retryUnparsedContracts(env: Env, limit = 20) {
   return result;
 }
 
-// Regulations: a couple of documents and a few scanned pages per hourly run (src/normativa.ts).
+// Regulations: a few documents and scanned pages per hourly run, on their own cron (src/normativa.ts).
+const NORMATIVA_CRON = "40 * * * *";
 function runNormativa(env: Env, options: { forceList?: boolean } = {}) {
   return syncNormativa(env.TRANSPARENCIA_KV, {
     userAgent: USER_AGENT,

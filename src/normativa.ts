@@ -19,6 +19,8 @@ const BOP_PER_RUN = 3;
 const REDO_PER_RUN = 2;
 const OCR_PAGES_PER_RUN = 3;
 const LIST_EVERY_DAYS = 7;
+// Stop starting new documents after this long, so the run saves its progress well within limits.
+const RUN_BUDGET_MS = 60_000;
 
 export type Tipo = "Ordenanza fiscal" | "Ordenanza" | "Reglamento" | "Estatutos" | "Bases" | "Otras disposiciones";
 
@@ -211,6 +213,8 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
   let redone = 0;
   let ocrPages = 0;
   let lastError: string | null = null;
+  const t0 = Date.now();
+  const timeLeft = () => Date.now() - t0 < RUN_BUDGET_MS;
   const pubOf = (n: Norma): Publicacion => ({ titulo: n.tituloSede, enlace: n.enlace, fuente: n.seccion, boletin: n.boletin, estado: n.estado });
   // Another publication of a regulation already here joins it; its text replaces the current
   // one only if it is more complete (an amendment has fewer articles than the full text).
@@ -253,7 +257,7 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
 
     // 2. New documents: archive, read, parse (scans wait for OCR).
     for (const listed of state.listado ?? []) {
-      if (added >= NEW_PER_RUN) break;
+      if (added >= NEW_PER_RUN || !timeLeft()) break;
       if (byId.has(listed.id) || state.ocr[listed.id] || (state.fallos[listed.id] ?? 0) >= 3) continue;
       const details = await deps.fetchDocumentDetails(listed.link);
       const download = details.pdfUrl ? await deps.downloadDocument(details.pdfUrl, listed.link, details.cookie) : null;
@@ -288,7 +292,7 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
     state.bop ??= {};
     let fromBop = 0;
     for (const n of (await deps.loadBop()).filter(isRegulationNotice)) {
-      if (fromBop >= BOP_PER_RUN) break;
+      if (fromBop >= BOP_PER_RUN || !timeLeft()) break;
       if (state.bop[n.cve] !== undefined || byId.has(n.cve) || n.archivo?.estado !== "guardado" || !n.archivo.clave?.endsWith(".pdf")) continue;
       const buffer = await deps.readArchive(n.archivo.clave);
       if (!buffer) continue;
@@ -307,7 +311,7 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
 
     // 3. Scanned documents: a few pages per run, within the AI budget.
     for (const [id, progress] of Object.entries(state.ocr)) {
-      if (ocrPages >= OCR_PAGES_PER_RUN) break;
+      if (ocrPages >= OCR_PAGES_PER_RUN || !timeLeft()) break;
       const norma = byId.get(id);
       const buffer = norma?.copia ? await deps.readArchive(norma.copia) : null;
       if (!norma || !buffer) continue;
@@ -330,6 +334,7 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
 
     // 4. Documents read by an older version: again from the archived copy.
     for (const norma of [...byId.values()].filter((n) => n.version < NORMATIVA_VERSION && !n.lectura.ocr && n.seccion !== "BOP de Sevilla").slice(0, REDO_PER_RUN)) {
+      if (!timeLeft()) break;
       const buffer = norma.copia ? await deps.readArchive(norma.copia) : null;
       if (!buffer) continue;
       const listed = (state.listado ?? []).find((l) => l.id === norma.id) ?? { id: norma.id, link: norma.enlace, seccion: norma.seccion, estado: norma.estado };
