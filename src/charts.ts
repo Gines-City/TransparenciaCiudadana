@@ -56,6 +56,8 @@ export type ColumnOptions = {
   table: string;
   valueFormat?: (v: number) => string; // value written above a bar (default: format)
   labelIndexes?: number[]; // columns whose value is written above the bar (default: the last)
+  // Labelled spans under the columns (e.g. who governed): column indexes, inclusive.
+  bands?: { start: number; end: number; label: string; title: string }[];
 };
 
 // Vertical columns over time. Axis labels are thinned to fit, counting back from the
@@ -100,5 +102,10 @@ export function vcolumns(title: string, data: ColumnDatum[], o: ColumnOptions): 
   const legend = two
     ? `<ul class="legend" aria-hidden="true"><li><span class="key key-outline"></span>${escape(o.names[0])}</li><li><span class="key key-bar"></span>${escape(o.names[1])}</li></ul>`
     : "";
-  return `<figure class="chart"><figcaption>${escape(title)}</figcaption>${legend}<div class="vchart" aria-hidden="true"><div class="vchart-axis"><span class="at-top">${escape(o.axisFormat(max))}</span><span class="at-mid">${escape(o.axisFormat(max / 2))}</span><span class="at-base">${escape(o.axisFormat(0))}</span></div><ol class="vchart-cols${two ? " paired" : ""}">${cols}</ol></div>${o.table}</figure>`;
+  const bands = o.bands?.some((b) => b.label)
+    ? `<ol class="vchart-bands">${o.bands
+        .map((b) => `<li class="gs-${Math.min(40, b.end - b.start + 1)}${b.label ? "" : " is-empty"}"${b.title ? ` title="${escape(b.title)}"` : ""}><span>${escape(b.label)}</span></li>`)
+        .join("")}</ol>`
+    : "";
+  return `<figure class="chart"><figcaption>${escape(title)}</figcaption>${legend}<div class="vchart" aria-hidden="true"><div class="vchart-axis"><span class="at-top">${escape(o.axisFormat(max))}</span><span class="at-mid">${escape(o.axisFormat(max / 2))}</span><span class="at-base">${escape(o.axisFormat(0))}</span></div><ol class="vchart-cols${two ? " paired" : ""}">${cols}</ol>${bands}</div>${o.table}</figure>`;
 }

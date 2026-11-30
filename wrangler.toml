@@ -49,6 +49,7 @@ fallthrough = true
 # The instance this build is for (instancias/<slug>/): config and budget data.
 "@instancia/instancia" = "./instancias/gines/instancia.ts"
 "@instancia/presupuesto.json" = "./instancias/gines/presupuesto.json"
+"@instancia/gobierno.json" = "./instancias/gines/gobierno.json"
 "fs" = "./src/shims/empty.js"
 "path" = "./src/shims/empty.js"
 "harfbuzzjs" = "./src/shims/harfbuzz.js"

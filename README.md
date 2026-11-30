@@ -112,9 +112,17 @@ Then describe the town. Everything specific to one town lives in `instancias/<sl
       python3 -I tools/conprel/build.py /tmp/work/conprel_out instancias/<slug>/presupuesto.json \
         "Municipios de la provincia de Sevilla de 2.000 a 5.000 habitantes"
 
+- `gobierno.json`: who governed each year (mayor and party), shown on the budget and fiestas pages:
+
+      python3 -I tools/gobierno/wikipedia.py "<Spanish Wikipedia article>" instancias/<slug>/gobierno.json
+
+  It reads the `{{Alcaldes_España}}` template most municipality articles carry and records the article
+  revision (credit: Wikipedia, CC BY-SA 4.0). Check the result; an instance without it uses
+  `{"mandatos": []}` and shows nothing.
+
 Each instance has its own wrangler config: copy `wrangler.toml` to `wrangler.<slug>.toml` and change
 the Worker name, the address (`routes`, or `workers_dev = true` for a test site), the KV namespace, the
-R2 bucket, the two `@instancia/*` aliases (pointing at `instancias/<slug>/`), `SITE_URL`, and its share of
+R2 bucket, the three `@instancia/*` aliases (pointing at `instancias/<slug>/`), `SITE_URL`, and its share of
 the daily Workers AI allowance (`AI_DAILY_NEURONS`; instances on one account must add up to less than
 10,000, the free allowance).
 

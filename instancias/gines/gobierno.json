@@ -1,0 +1,168 @@
+{
+ "fuente": {
+  "nombre": "Wikipedia",
+  "articulo": "Gines",
+  "url": "https://es.wikipedia.org/w/index.php?title=Gines&oldid=175345023",
+  "revision": 175345023,
+  "licencia": "CC BY-SA 4.0",
+  "obtenido": "2026-11-30"
+ },
+ "mandatos": [
+  {
+   "desde": 1979,
+   "hasta": 1983,
+   "alcaldes": [
+    {
+     "nombre": "José Antonio Cabrera Pérez",
+     "partido": "Independiente",
+     "desde": 1979,
+     "hasta": 1983
+    }
+   ]
+  },
+  {
+   "desde": 1983,
+   "hasta": 1987,
+   "alcaldes": [
+    {
+     "nombre": "José Antonio Cabrera Pérez",
+     "partido": "Independiente",
+     "desde": 1983,
+     "hasta": 1987
+    }
+   ]
+  },
+  {
+   "desde": 1987,
+   "hasta": 1991,
+   "alcaldes": [
+    {
+     "nombre": "Manuel Camino Míguez",
+     "partido": "Independiente",
+     "desde": 1987,
+     "hasta": 1991
+    }
+   ]
+  },
+  {
+   "desde": 1991,
+   "hasta": 1995,
+   "alcaldes": [
+    {
+     "nombre": "Manuel Camino Míguez",
+     "partido": "Independiente",
+     "desde": 1991,
+     "hasta": 1995
+    }
+   ]
+  },
+  {
+   "desde": 1995,
+   "hasta": 1999,
+   "alcaldes": [
+    {
+     "nombre": "Manuel Camino Míguez",
+     "partido": "Independiente",
+     "desde": 1995,
+     "hasta": 1999
+    }
+   ]
+  },
+  {
+   "desde": 1999,
+   "hasta": 2003,
+   "alcaldes": [
+    {
+     "nombre": "Francisco Muñoz Quirós",
+     "partido": "PSOE",
+     "desde": 1999,
+     "hasta": 2002
+    },
+    {
+     "nombre": "Francisco González Cabrera",
+     "partido": "PP",
+     "desde": 2002,
+     "hasta": 2003
+    }
+   ]
+  },
+  {
+   "desde": 2003,
+   "hasta": 2007,
+   "alcaldes": [
+    {
+     "nombre": "Francisco González Cabrera",
+     "partido": "PP",
+     "desde": 2003,
+     "hasta": 2007
+    }
+   ]
+  },
+  {
+   "desde": 2007,
+   "hasta": 2011,
+   "alcaldes": [
+    {
+     "nombre": "Manuel Camino Payán",
+     "partido": "PSOE",
+     "desde": 2007,
+     "hasta": 2011
+    }
+   ]
+  },
+  {
+   "desde": 2011,
+   "hasta": 2015,
+   "alcaldes": [
+    {
+     "nombre": "Manuel Camino Payán",
+     "partido": "PSOE",
+     "desde": 2011,
+     "hasta": 2015
+    }
+   ]
+  },
+  {
+   "desde": 2015,
+   "hasta": 2019,
+   "alcaldes": [
+    {
+     "nombre": "Manuel Camino Payán",
+     "partido": "PSOE",
+     "desde": 2015,
+     "hasta": 2015
+    },
+    {
+     "nombre": "Romualdo Garrido Sánchez",
+     "partido": "PSOE",
+     "desde": 2016,
+     "hasta": 2019
+    }
+   ]
+  },
+  {
+   "desde": 2019,
+   "hasta": 2023,
+   "alcaldes": [
+    {
+     "nombre": "Romualdo Garrido Sánchez",
+     "partido": "PSOE",
+     "desde": 2019,
+     "hasta": 2023
+    }
+   ]
+  },
+  {
+   "desde": 2023,
+   "hasta": 2027,
+   "alcaldes": [
+    {
+     "nombre": "Romualdo Garrido Sánchez",
+     "partido": "PSOE",
+     "desde": 2023,
+     "hasta": 2027
+    }
+   ]
+  }
+ ]
+}

@@ -6,6 +6,7 @@
 import { type BudgetData, budgetYears, compareBars, eur, eurShort, pairedColumnsNamed, pct, sum } from "./budget";
 import { esc, fmt, layout, tile } from "./pages";
 import I from "@instancia/instancia";
+import { governmentOf } from "./government";
 
 export const EVENTS = I.eventos;
 
@@ -56,7 +57,8 @@ export function renderFiestasPage(origin: string, data: BudgetData, contracts: M
     .map((y2) => {
       const yy = data.años[y2];
       const ff = yy.liquidacion!.fiestas!;
-      return { label: y2, value: ff.total / yy.poblacion, peer: ff.comparacionPorHabitante, detail: `${eur(ff.total)} en total` };
+      const mayor = governmentOf(Number(y2));
+      return { label: y2, value: ff.total / yy.poblacion, peer: ff.comparacionPorHabitante, detail: `${eur(ff.total)} en total${mayor ? `; alcaldía: ${mayor}` : ""}` };
     });
 
   const body = `

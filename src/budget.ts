@@ -4,6 +4,7 @@
 
 import { esc, fmt, layout, niceMax, tile } from "./pages";
 import { hbars, vcolumns } from "./charts";
+import { governmentBands, governmentOf, governmentSource, hasGovernment } from "./government";
 
 type Amounts = Record<string, number>;
 
@@ -141,7 +142,7 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
   const yearNav = `<nav class="year-nav" aria-label="Año">${navYears
     .map((y2) =>
       years.includes(y2)
-        ? `<a href="/presupuesto/${y2}"${y2 === year ? ' aria-current="page"' : ""}>${y2}</a>`
+        ? `<a href="/presupuesto/${y2}"${y2 === year ? ' aria-current="page"' : ""}${hasGovernment ? ` title="Alcaldía: ${esc(governmentOf(Number(y2)))}"` : ""}>${y2}</a>`
         : `<span class="year-missing" title="Sin datos en el Ministerio">${y2}</span>`
     )
     .join("")}</nav>`;
@@ -253,6 +254,7 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
         <h1>Presupuesto y gasto</h1>
         <p class="lede">Lo que el Ayuntamiento presupuestó, lo que de verdad gastó y de dónde salió el dinero, según las cuentas que envía cada año al Ministerio de Hacienda. Para dar contexto, cada cifra por habitante se compara con la media de ${esc(String(liq.comparacion.municipios))} municipios parecidos de la provincia.</p>
         ${yearNav}
+        ${hasGovernment && governmentOf(Number(year)) ? `<p class="government"><strong>Alcaldía en ${year}:</strong> ${esc(governmentOf(Number(year)))}. <span class="muted">${governmentSource()}</span></p>` : ""}
         ${provisional}
         ${missingNote}
         <div class="tiles">
@@ -449,14 +451,16 @@ export function pairedColumnsNamed(title: string, data: { label: string; planned
 
 // Vertical columns; with two series the first is drawn as an outline (planned) and the
 // second filled (actual), so the pair is told apart by shape as well as by label.
+// Year charts: one column per year, with who governed as bands under the axis.
 export function columns(title: string, data: { label: string; values: number[] }[], names: string[]): string {
   if (!data.length) return "";
+  const year = (label: string) => Number(label.match(/^(\d{4})/)?.[1]);
   const table = `<details class="chart-table"><summary>Ver datos</summary><div class="table-scroll" tabindex="0" role="region" aria-label="${esc(title)}: datos"><table><caption class="sr-only">${esc(title)}</caption><thead><tr><th scope="col">Año</th>${names
     .map((name) => `<th scope="col">${esc(name)}</th>`)
-    .join("")}</tr></thead><tbody>${data
-    .map((d) => `<tr><td>${esc(d.label)}</td>${d.values.map((v) => `<td>${eur(v)}</td>`).join("")}</tr>`)
-    .join("")}</tbody></table></div></details>`;
-  return vcolumns(title, data, { names, format: eur, valueFormat: eurShort, axisFormat: eurShort, niceMax, table });
+    .join("")}${hasGovernment ? `<th scope="col">Alcaldía</th>` : ""}</tr></thead><tbody>${data
+    .map((d) => `<tr><td>${esc(d.label)}</td>${d.values.map((v) => `<td>${eur(v)}</td>`).join("")}${hasGovernment ? `<td>${esc(governmentOf(year(d.label)))}</td>` : ""}</tr>`)
+    .join("")}</tbody></table></div>${hasGovernment ? `<p class="note">${governmentSource()}</p>` : ""}</details>`;
+  return vcolumns(title, data, { names, format: eur, valueFormat: eurShort, axisFormat: eurShort, niceMax, table, bands: governmentBands(data.map((d) => d.label)) });
 }
 
 function meter(rate: number): string {

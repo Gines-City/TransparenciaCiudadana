@@ -1580,6 +1580,59 @@ code.hash {
   padding: 8px 0;
 }
 
+/* Who governed (src/government.ts) */
+
+.government {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.government .muted {
+  font-size: 0.82rem;
+}
+
+.vchart-bands {
+  grid-column: 2;
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0 2px;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.vchart-bands li {
+  min-width: 0;
+  border-top: 2px solid #b9b2a5;
+  padding-top: 2px;
+  text-align: center;
+}
+
+.vchart-bands li:nth-child(even) {
+  border-top-color: var(--ink);
+}
+
+.vchart-bands li.is-empty {
+  border-top-color: transparent;
+}
+
+.vchart-bands span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Band spans (generated) */
+.gs-1{grid-column:span 1}.gs-2{grid-column:span 2}.gs-3{grid-column:span 3}.gs-4{grid-column:span 4}.gs-5{grid-column:span 5}.gs-6{grid-column:span 6}.gs-7{grid-column:span 7}.gs-8{grid-column:span 8}.gs-9{grid-column:span 9}.gs-10{grid-column:span 10}
+.gs-11{grid-column:span 11}.gs-12{grid-column:span 12}.gs-13{grid-column:span 13}.gs-14{grid-column:span 14}.gs-15{grid-column:span 15}.gs-16{grid-column:span 16}.gs-17{grid-column:span 17}.gs-18{grid-column:span 18}.gs-19{grid-column:span 19}.gs-20{grid-column:span 20}
+.gs-21{grid-column:span 21}.gs-22{grid-column:span 22}.gs-23{grid-column:span 23}.gs-24{grid-column:span 24}.gs-25{grid-column:span 25}.gs-26{grid-column:span 26}.gs-27{grid-column:span 27}.gs-28{grid-column:span 28}.gs-29{grid-column:span 29}.gs-30{grid-column:span 30}
+.gs-31{grid-column:span 31}.gs-32{grid-column:span 32}.gs-33{grid-column:span 33}.gs-34{grid-column:span 34}.gs-35{grid-column:span 35}.gs-36{grid-column:span 36}.gs-37{grid-column:span 37}.gs-38{grid-column:span 38}.gs-39{grid-column:span 39}.gs-40{grid-column:span 40}
+
+
 /* Bar lengths (generated): w- width, h- height, l- left, b- bottom offset. */
 .w-0{width:0%}.h-0{height:0%}.l-0{left:0%}.b-0{bottom:0%}
 .w-1{width:1%}.h-1{height:1%}.l-1{left:1%}.b-1{bottom:1%}

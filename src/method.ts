@@ -4,6 +4,7 @@
 import { esc, layout } from "./pages";
 import I from "@instancia/instancia";
 import budget from "@instancia/presupuesto.json";
+import { governmentSource, hasGovernment } from "./government";
 import { COMMIT, REPO_URL } from "./version";
 import { SUMMARY_MODEL } from "./extract";
 
@@ -22,6 +23,7 @@ export function renderMethodPage(origin: string, prompt: string): string {
         <dl class="method-list">
           <div><dt>Tablón de anuncios</dt><dd>La sede electrónica del Ayuntamiento. Se revisa cada hora (a y media); los resúmenes pendientes se repiten cada día a las 7:00. ${code("src/worker.ts", "Código")}</dd></div>
           <div><dt>${esc(I.boletin.nombre)}</dt><dd>La página de cada boletín diario de la Diputación; se guardan los anuncios del ${esc(I.ayuntamiento)}. Cada hora. ${code("src/worker.ts", "Código")}</dd></div>
+          ${hasGovernment ? `<div><dt>Alcaldes y partidos</dt><dd>${governmentSource()} Se usan para indicar quién gobernaba cada año en las páginas de presupuesto y fiestas; si ves un error, corrígelo en Wikipedia. ${code("tools/gobierno/wikipedia.py", "Código")}</dd></div>` : ""}
           <div><dt>Presupuesto y fiestas</dt><dd>La base de datos CONPREL del Ministerio de Hacienda: presupuestos y liquidaciones que cada ayuntamiento envía al Ministerio. Se actualiza una vez al año. ${code("tools/conprel/build.py", "Código")}</dd></div>
           ${
             I.contratosMenores
@@ -117,6 +119,7 @@ export function renderDataPage(origin: string, counts: { tablon: number; bop: nu
             ${row("Canales por tema", "/feeds", "RSS y JSON Feed, con datos estructurados para programas", "cada hora")}
           </tbody>
         </table></div>
+        ${hasGovernment ? `<p class="note">Quién gobernaba cada año: <a href="${REPO_URL}/blob/${COMMIT ?? "main"}/instancias/${I.slug}/gobierno.json" rel="noopener">instancias/${esc(I.slug)}/gobierno.json</a>. ${governmentSource()}</p>` : ""}
         <p class="note">El presupuesto procede del Ministerio de Hacienda (CONPREL) y está en el código: <a href="${REPO_URL}/blob/${COMMIT ?? "main"}/instancias/${I.slug}/presupuesto.json" rel="noopener">instancias/${esc(I.slug)}/presupuesto.json</a>. Cada copia archivada se descarga en <code>/archivo/&lt;id&gt;.pdf</code> y su registro en <code>/archivo/&lt;id&gt;.json</code>.</p>
       </section>
       <section class="panel" aria-labelledby="d-mirror">
