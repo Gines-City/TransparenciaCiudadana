@@ -28,7 +28,7 @@ import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr"
 import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
 import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
 import { extractPdfPages } from "./extract";
-import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
+import { esc, buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
 
 export type BoardEntry = {
   id: string;
@@ -311,6 +311,18 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       const origin = (env.SITE_URL ?? I.sitio).replace(/\/$/, "");
       const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
       return withSecurityHeaders(jsonResponse(await runTelegram(env, origin, itemsFrom(origin, entries, bop, contracts), { force: true })), "no-store");
+    }
+
+    // The admin page (public/admin.js asks for the token and reads /admin/estado).
+    if (url.pathname === "/admin" || url.pathname === "/admin/") {
+      const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Estado · ${esc(I.municipio)}</title><link rel="stylesheet" href="/styles.css" /><link rel="stylesheet" href="/admin.css" /></head><body><main class="wrap admin"><h1>Estado del sitio</h1><form id="login" class="filters"><label class="field field-grow"><span>Token de administración</span><input type="password" id="token" autocomplete="current-password" required /></label><button class="button" type="submit">Entrar</button></form><p id="msg" class="muted" aria-live="polite"></p><div id="estado"></div></main><script src="/admin.js" type="module"></script></body></html>`;
+      return withSecurityHeaders(new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } }), "no-store");
+    }
+
+    // Everything the scheduled jobs record, in one place: progress, backlogs, last errors.
+    if (url.pathname === "/admin/estado") {
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      return withSecurityHeaders(jsonResponse(await adminState(env)), "no-store");
     }
 
     if (url.pathname === "/admin/normativa") {
@@ -1524,6 +1536,70 @@ async function retryUnparsedContracts(env: Env, limit = 20) {
   await kv.put("contratosRevision", JSON.stringify(tries));
   console.log("retryUnparsedContracts", JSON.stringify(result));
   return result;
+}
+
+async function adminState(env: Env) {
+  const kv = env.TRANSPARENCIA_KV;
+  const get = async (key: string) => {
+    const raw = await kv.get(key);
+    try {
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return raw;
+    }
+  };
+  const [status, bopStatus, bopSync, contratosStatus, contratosSync, copias, revision, plenosStatus, normativaStatus, normativaSync, telegram, telegramConfig, normas, bop, contracts, hooks, neurons] = await Promise.all([
+    get("status"), get("bopStatus"), get("bopSync"), get("contratosStatus"), get("contratosSync"), get("contratosCopias"), get("contratosRevision"), get("plenosStatus"),
+    get("normativaStatus"), get("normativaSync"), get("telegram"), get("telegramConfig"), loadNormativa(kv), loadBop(env), loadContracts(kv), loadWebhooks(kv), aiNeuronsToday(env)
+  ]);
+  const ocr = Object.entries((normativaSync?.ocr ?? {}) as Record<string, { textos: string[]; total: number }>).map(([id, p]) => ({
+    id,
+    titulo: normas.find((n) => n.id === id)?.titulo ?? id,
+    leidas: p.textos.length,
+    total: p.total
+  }));
+  const historico = I.boletin.historico;
+  return {
+    generado: new Date().toISOString(),
+    codigo: sourceInfo(),
+    ia: { neuronasHoy: neurons, limiteDiario: Number(env.AI_DAILY_NEURONS ?? AI_DAILY_NEURONS_DEFAULT), gratisDiario: 10000 },
+    tablon: status,
+    bop: {
+      ...bopStatus,
+      anuncios: bop.length,
+      haciaAtras: historico
+        ? (() => {
+            const start = Date.parse(addDays(BOP_START, -1));
+            const end = Date.parse(historico);
+            const at = bopSync?.atras ? Date.parse(bopSync.atras) : start;
+            return { leidoHasta: bopSync?.atras ?? null, objetivo: historico, progreso: Math.max(0, Math.min(1, (start - at) / Math.max(1, start - end))) };
+          })()
+        : null,
+      porCategoria: Object.fromEntries(Object.entries(bop.reduce((acc: Record<string, number>, n) => ((acc[n.metadato ?? "sin categoría"] = (acc[n.metadato ?? "sin categoría"] ?? 0) + 1), acc), {})).sort((a, b) => b[1] - a[1]))
+    },
+    contratos: {
+      ...contratosStatus,
+      enLista: contracts.length,
+      sinLeer: (contratosSync?.noText ?? []).length,
+      copiasPendientes: copias?.faltan ?? null,
+      copiasFallidas: Object.keys(copias?.fallos ?? {}).length,
+      ultimasCopias: copias?.ultimaEjecucion ?? null,
+      revision
+    },
+    pleno: plenosStatus,
+    normativa: {
+      ...normativaStatus,
+      normas: normas.length,
+      articulos: normas.reduce((s, n) => s + n.articulos, 0),
+      porTipo: normas.reduce((acc: Record<string, number>, n) => ((acc[n.tipo] = (acc[n.tipo] ?? 0) + 1), acc), {}),
+      ocrPendiente: ocr,
+      paginasOcrPendientes: ocr.reduce((s, o) => s + o.total - o.leidas, 0),
+      descartados: Object.keys(normativaSync?.fallos ?? {}).length,
+      listadoEn: normativaSync?.listadoEn ?? null
+    },
+    telegram: telegram ? { canal: I.telegram ? `@${I.telegram}` : null, ultimoResumen: telegram.ultimoResumen ?? null, enCola: (telegram.cola ?? []).length, ultimoError: telegram.ultimoError ?? null, presentacion: telegramConfig } : null,
+    webhooks: hooks.map((h) => ({ url: h.url.replace(/^(https?:\/\/[^/]+).*/, "$1/…"), temas: h.temas, ultimoEstado: h.ultimoEstado ?? null, fallos: h.fallos }))
+  };
 }
 
 // Regulations: a few documents and scanned pages per hourly run, on their own cron (src/normativa.ts).

@@ -1,0 +1,12 @@
+.admin { padding-top: 24px; padding-bottom: 48px; }
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.admin-card h2 { margin-top: 0; font-size: 1.15rem; }
+.admin-card dl { margin: 0; display: grid; gap: 6px; }
+.admin-card dl div { display: grid; grid-template-columns: 11em 1fr; gap: 8px; }
+.admin-card dt { color: var(--muted); font-size: 0.9rem; }
+.admin-card dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.admin-error { margin: 10px 0 0; padding: 8px 10px; border-radius: var(--radius-small); background: var(--bop-soft); color: var(--bop); font-size: 0.9rem; overflow-wrap: anywhere; }
+.admin-bar { height: 10px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+.admin-bar span { display: block; height: 100%; background: var(--accent); }
+.admin-list { margin: 0; padding-left: 1.1em; font-weight: 400; }
+.admin-json { white-space: pre-wrap; font-size: 0.8rem; max-height: 60vh; overflow: auto; }

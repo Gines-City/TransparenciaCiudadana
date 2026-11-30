@@ -424,6 +424,16 @@ regulation (same title once "municipal", "reguladora de la", "de Gines"… are d
 page with a list of its publications; the text shown is the most complete one, so an amendment
 with a few articles does not replace the full text. Scanned BOP notices are left out for now.
 
+## Admin status (`/admin`)
+
+`/admin` is a page that asks for `ADMIN_TOKEN` once (kept in the tab's session storage) and shows
+what every scheduled job has recorded: AI neurons used today against the daily limit, board,
+BOP (with the progress of the archive read backwards and notices by category), regulations
+(documents, articles, scans still being read page by page, discarded documents), contracts
+(copies pending and failed, notices not parsed), Pleno, Telegram and webhooks, refreshed every
+minute. The same data is `GET /admin/estado` (Bearer `ADMIN_TOKEN`). The token is a Worker
+secret and can't be read back: to change it, `npx wrangler secret put ADMIN_TOKEN`.
+
 ## Search (`/buscar`, `src/search.ts`)
 
 Word search over what the site publishes: board and BOP notices (title, summary, key facts,
