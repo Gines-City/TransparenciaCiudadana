@@ -1,0 +1,54 @@
+# History of the council's tenders from PLACSP's yearly archives (tools/placsp/backfill.sh),
+# run by hand: the archives are large and downloading them from GitHub is much faster than
+# from a home connection. The result is committed to main, which deploys the site.
+name: Licitaciones, histórico (PLACSP)
+
+on:
+  workflow_dispatch:
+    inputs:
+      desde:
+        description: "Primer año"
+        required: true
+        default: "2018"
+      hasta:
+        description: "Último año"
+        required: true
+        default: "2026"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: licitaciones
+  cancel-in-progress: false
+
+jobs:
+  historico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Leer los archivos anuales
+        env:
+          DESDE: ${{ inputs.desde }}
+          HASTA: ${{ inputs.hasta }}
+        run: |
+          [[ "$DESDE" =~ ^20[0-9]{2}$ && "$HASTA" =~ ^20[0-9]{2}$ ]] || { echo "años no válidos"; exit 1; }
+          tools/placsp/backfill.sh "$DESDE" "$HASTA"
+
+      - name: Guardar
+        run: |
+          if git diff --quiet instancias/gines/licitaciones.json; then
+            echo "Sin cambios"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add instancias/gines/licitaciones.json
+          git commit -m "Licitaciones: histórico desde la Plataforma de Contratación ($DESDE-$HASTA)"
+          git pull --rebase
+          git push
+        env:
+          DESDE: ${{ inputs.desde }}
+          HASTA: ${{ inputs.hasta }}
