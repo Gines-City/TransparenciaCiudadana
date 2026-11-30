@@ -45,6 +45,8 @@ export type MajorContract = {
   objeto: string;
   fecha: string;
   fechaNota?: string;
+  fechaPrecision?: "año"; // only the file's year is known
+  lote?: number;
   tipo: "gasto" | "ingreso";
   adjudicatario: string | null;
   nif: string | null;
@@ -53,9 +55,18 @@ export type MajorContract = {
   importeConIva: number | null;
   periodo?: "año";
   nota?: string;
-  lectura: "texto" | "ocr";
+  lectura: "texto" | "ocr"; // text layer, or a scan read with OCR
+  comprobadoEnImagen?: string[];
+  sumaErronea?: boolean; // the document's own net + VAT does not match its total
+  ivaParcial?: boolean;
 };
 export const majorContracts: MajorContract[] = ((mayores as { contratos?: MajorContract[] })?.contratos ?? []).slice().sort((a, b) => b.fecha.localeCompare(a.fecha));
+// One company may be written differently in two contracts: the NIF joins them (the newest
+// contract's spelling names the group).
+const nifKey = new Map<string, string>();
+for (const m of majorContracts) if (m.nif && m.adjudicatario && !nifKey.has(m.nif)) nifKey.set(m.nif, companyKey(m.adjudicatario));
+const majorKey = (m: MajorContract) => (m.nif && nifKey.get(m.nif)) || companyKey(m.adjudicatario ?? "");
+
 // What the council pays: with VAT when the contract states it (else the amount, VAT-exempt).
 export const majorPaid = (c: MajorContract) => c.importeConIva ?? c.importe;
 
@@ -81,7 +92,7 @@ export function buildCompanies(all: MinorContract[]): { companies: Company[]; ot
   const majorGroups = new Map<string, MajorContract[]>();
   for (const m of majorContracts) {
     if (!m.adjudicatario) continue;
-    const key = companyKey(m.adjudicatario);
+    const key = majorKey(m);
     majorGroups.set(key, [...(majorGroups.get(key) ?? []), m]);
     if (!groups.has(key)) groups.set(key, []);
   }
@@ -138,10 +149,11 @@ function pricedYears(all: MinorContract[], years: string[]) {
 const yearList = (ys: string[]) => (ys.length > 2 && Number(ys[ys.length - 1]) - Number(ys[0]) === ys.length - 1 ? `${ys[0]} a ${ys[ys.length - 1]}` : ys.join(", "));
 
 const MAJOR_NOTE =
-  "No son todos los contratos mayores: solo los que la sede publica con el contrato firmado y legible. Más de la mitad de sus documentos son escaneos o pliegos, que no dicen quién ganó ni por cuánto.";
+  "Son los contratos firmados que la sede publica en su sección de contratos, de 2019 a 2025: no necesariamente todos los que el Ayuntamiento ha firmado. Los publicados como imagen escaneada se han leído con reconocimiento de texto (OCR) y cada importe se ha comprobado con su suma de IVA; dos contratos suman mal en el propio documento y se indica.";
 const shortDay = (iso: string) => dayFmt.format(new Date(`${iso}T00:00:00Z`));
+const majorDay = (m: MajorContract) => (m.fechaPrecision === "año" ? m.fecha.slice(0, 4) : shortDay(m.fecha));
 const majorCompany = (m: MajorContract) =>
-  m.adjudicatario ? `<a href="/empresas/${companySlug(m.adjudicatario)}">${esc(m.adjudicatario)}</a>` : '<span class="muted">persona física</span>';
+  m.adjudicatario ? `<a href="/empresas/${slugOf(majorKey(m))}">${esc(m.adjudicatario)}</a>` : '<span class="muted">persona física</span>';
 const majorAmount = (m: MajorContract) => {
   const value = m.tipo === "gasto" ? majorPaid(m) : m.importe;
   if (value === null) return '<span class="muted">ilegible</span>';
@@ -154,7 +166,7 @@ function majorTable(list: MajorContract[], label: string, withCompany = true): s
           <tbody>${list
             .map(
               (m) =>
-                `<tr><td>${esc(shortDay(m.fecha))}</td><td><a href="${esc(m.enlace)}" rel="noopener noreferrer">${esc(m.objeto)}</a>${m.nota ? `<br><span class="muted">${esc(m.nota)}</span>` : ""}</td>${withCompany ? `<td>${majorCompany(m)}</td>` : ""}<td>${majorAmount(m)}</td></tr>`
+                `<tr><td>${esc(majorDay(m))}</td><td><a href="${esc(m.enlace)}" rel="noopener noreferrer">${esc(m.objeto)}</a>${m.nota ? `<br><span class="muted">${esc(m.nota)}</span>` : ""}</td>${withCompany ? `<td>${majorCompany(m)}</td>` : ""}<td>${majorAmount(m)}</td></tr>`
             )
             .join("")}</tbody></table></div>`;
 }
@@ -239,7 +251,7 @@ export function renderCompaniesPage(origin: string, all: MinorContract[]): strin
           <li>Una misma empresa aparece escrita de varias formas («X, S.L.», «X SOCIEDAD LIMITADA»): se agrupan por su nombre sin la forma jurídica. Si dos empresas distintas tuvieran el mismo nombre, saldrían juntas.</li>
           <li>Solo se nombran personas jurídicas (sociedades, cooperativas, asociaciones…). Los contratos con autónomos se cuentan, pero no se nombra a nadie.</li>
           <li>No están todos los años completos: de ${yearList(years.filter((y) => all.filter((c) => yearOf(c) === y).length < 20))} la sede apenas tiene anuncios.</li>
-          <li>Contratos mayores: los de la sección de contratos de la sede, leídos uno a uno. Cada importe y cada NIF figuran literalmente en el documento firmado, y una herramienta lo comprueba (<code>tools/sede/verificar_contratos.py</code>). Los contratos con personas físicas se cuentan sin nombrarlas.</li>
+          <li>Contratos mayores: los de la sección de contratos de la sede, leídos uno a uno. Cada importe y cada NIF figuran literalmente en el documento firmado (en los escaneados, en su texto reconocido por OCR), la base más el IVA da el total, y una herramienta lo comprueba (<code>tools/sede/verificar_contratos.py</code>). Los contratos con personas físicas se cuentan sin nombrarlas.</li>
         </ul>
       </section>`;
   return layout({

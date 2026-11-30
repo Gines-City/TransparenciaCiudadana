@@ -5,7 +5,7 @@
 import I from "@instancia/instancia";
 import type { BudgetData } from "./budget";
 import { annexBlocks } from "./annexes";
-import { companyKey, companySlug } from "./companies";
+import { companyKey, companySlug, majorContracts, majorPaid } from "./companies";
 import type { MinorContract } from "./fiestas";
 import { governmentOf, governmentSource, hasGovernment } from "./government";
 import { esc, fmt, layout, tile, sourceChip, type Doc } from "./pages";
@@ -186,6 +186,31 @@ function contractsBlock(year: string, all: MinorContract[]): string {
       </section>`;
 }
 
+// Larger contracts signed that year (src/companies.ts): what the council pays, the largest.
+function majorBlock(year: string): string {
+  const list = majorContracts.filter((m) => m.fecha.startsWith(year));
+  if (!list.length) return "";
+  const spending = list.filter((m) => m.tipo === "gasto");
+  const fees = list.filter((m) => m.tipo === "ingreso");
+  const total = sum(spending.map((m) => majorPaid(m) ?? 0));
+  const largest = [...spending].sort((a, b) => (majorPaid(b) ?? 0) - (majorPaid(a) ?? 0)).slice(0, 5);
+  return `<section class="panel" aria-labelledby="y-major">
+        <h2 id="y-major">Contratos mayores</h2>
+        <div class="tiles">
+          ${spending.length ? tile(fmt(spending.length), spending.length === 1 ? `contrato firmado en ${year}` : `contratos firmados en ${year}`, undefined, `${eur(total)} a pagar por el Ayuntamiento`) : ""}
+          ${fees.length ? tile(fmt(fees.length), fees.length === 1 ? "concesión" : "concesiones", undefined, "pagan un canon al Ayuntamiento") : ""}
+        </div>
+        ${
+          largest.length
+            ? `<h3>Los de mayor importe</h3><ul class="plain-list">${largest
+                .map((m) => `<li><a href="${esc(m.enlace)}" rel="noopener noreferrer">${esc(m.objeto)}</a> <span class="muted">· ${majorPaid(m) !== null ? eur(majorPaid(m)!) : "importe ilegible"}${m.adjudicatario ? ` · ${esc(m.adjudicatario)}` : ""}</span></li>`)
+                .join("")}</ul>`
+            : ""
+        }
+        <p><a class="button secondary" href="/empresas#c-major">Todos los contratos mayores</a></p>
+      </section>`;
+}
+
 function publicationsBlock(year: string, docs: Doc[]): string {
   const list = docs.filter((d) => docYear(d) === year).sort((a, b) => b.time - a.time);
   if (!list.length) return "";
@@ -212,7 +237,8 @@ export function renderYearPage(origin: string, year: string, ctx: YearContext): 
     ["y-money", "Dinero", moneyBlock(year, ctx.budget)],
     ["personal", "Personal y deuda", staffBlock(year, ctx.budget)],
     ["y-pleno", "Pleno", plenoBlock(year, ctx.sessions)],
-    ["y-contracts", "Contratos", contractsBlock(year, ctx.contracts)],
+    ["y-contracts", "Contratos menores", contractsBlock(year, ctx.contracts)],
+    ["y-major", "Contratos mayores", majorBlock(year)],
     ["y-pub", "Publicaciones", publicationsBlock(year, ctx.docs)]
   ].filter(([, , html]) => html);
   const government = hasGovernment ? governmentOf(n) : "";
