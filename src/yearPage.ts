@@ -5,6 +5,7 @@
 import I from "@instancia/instancia";
 import type { BudgetData } from "./budget";
 import { annexBlocks } from "./annexes";
+import { companyKey, companySlug } from "./companies";
 import type { MinorContract } from "./fiestas";
 import { governmentOf, governmentSource, hasGovernment } from "./government";
 import { esc, fmt, layout, tile, sourceChip, type Doc } from "./pages";
@@ -155,7 +156,14 @@ function contractsBlock(year: string, all: MinorContract[]): string {
   if (!list.length) return "";
   const withAmount = list.filter((c) => c.importe !== null);
   const suppliers = new Map<string, number>();
-  for (const c of list) if (c.adjudicatario && isCompany(c.adjudicatario)) suppliers.set(c.adjudicatario, (suppliers.get(c.adjudicatario) ?? 0) + 1);
+  // Grouped like /empresas, so different spellings of one company count together.
+  const names = new Map<string, string>();
+  for (const c of list) {
+    if (!c.adjudicatario || !isCompany(c.adjudicatario)) continue;
+    const key = companyKey(c.adjudicatario);
+    if (!names.has(key)) names.set(key, c.adjudicatario.trim());
+    suppliers.set(names.get(key)!, (suppliers.get(names.get(key)!) ?? 0) + 1);
+  }
   const top = [...suppliers.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   const biggest = [...withAmount].sort((a, b) => b.importe! - a.importe!).slice(0, 5);
   return `<section class="panel" aria-labelledby="y-contracts">
@@ -165,7 +173,7 @@ function contractsBlock(year: string, all: MinorContract[]): string {
           ${withAmount.length ? tile(eur(sum(withAmount.map((c) => c.importe!))), "en los que dicen su importe", undefined, `${fmt(withAmount.length)} de ${fmt(list.length)} lo publican`) : ""}
         </div>
         ${!withAmount.length ? `<p class="note">Ninguno de los anuncios de ${year} dice cuánto costó el contrato.</p>` : ""}
-        ${top.length ? `<h3>Empresas con más contratos</h3><ul class="plain-list">${top.map(([n, k]) => `<li>${esc(n)} <span class="muted">· ${fmt(k)} ${k === 1 ? "contrato" : "contratos"}</span></li>`).join("")}</ul>` : ""}
+        ${top.length ? `<h3>Empresas con más contratos</h3><ul class="plain-list">${top.map(([n, k]) => `<li><a href="/empresas/${companySlug(n)}">${esc(n)}</a> <span class="muted">· ${fmt(k)} ${k === 1 ? "contrato" : "contratos"}</span></li>`).join("")}</ul>` : ""}
         ${
           biggest.length
             ? `<h3>Los de mayor importe</h3><ul class="plain-list">${biggest
@@ -173,6 +181,7 @@ function contractsBlock(year: string, all: MinorContract[]): string {
                 .join("")}</ul>`
             : ""
         }
+        <p><a class="button secondary" href="/empresas">Todas las empresas, año a año</a></p>
         <p class="note">De los anuncios de adjudicación publicados en la sede electrónica; no están todos los años completos. Aquí solo se nombran empresas: muchos contratos menores son con autónomos, que aparecen con su nombre en el anuncio oficial.</p>
       </section>`;
 }

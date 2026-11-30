@@ -1884,3 +1884,22 @@ code.hash {
   background: #f6e3df;
   color: #8a2b1a;
 }
+
+/* /empresas: one row per company, one column per year. */
+.company-table th[scope="row"] {
+  text-align: left;
+  min-width: 14em;
+  font-weight: 400;
+}
+
+.company-table td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.more-rows summary {
+  cursor: pointer;
+  font-weight: 700;
+  margin: 12px 0;
+}

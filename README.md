@@ -260,6 +260,10 @@ Only legal entities (S.L., S.A., cooperatives, associations…) are named in the
 these pages: many minor contracts go to self-employed people, who stay in the official notice
 and the API but aren't singled out.
 
+- `/empresas` and `/empresas/<slug>` (`src/companies.ts`): companies awarded minor contracts, with
+  how many each year and the amounts the notices publish. Spellings of one company ("X, S.L",
+  "X SOCIEDAD LIMITADA") are joined by `companyKey` (name without its legal form). Gines' notices
+  stopped stating amounts in 2024, so for 2024 onwards the page can only count contracts.
 - `/publicaciones`: board entries and BOP notices in one feed (`public/app.js`), with search and filters.
 - `/p/<id>` board entry and `/bop/<CVE>` BOP notice: summary, key facts, agenda, and the procedures it belongs to.
 - `/procedimientos`: documents grouped by shared expediente / resolution numbers, with elapsed days.

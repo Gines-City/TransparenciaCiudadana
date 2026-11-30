@@ -26,7 +26,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "hoy" | "anios" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "presupuesto" | "fiestas" | "cifras" | "feeds" | "datos" | "metodo";
+  active?: "hoy" | "anios" | "empresas" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "presupuesto" | "fiestas" | "cifras" | "feeds" | "datos" | "metodo";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
@@ -50,6 +50,7 @@ export function layout(options: LayoutOptions): string {
   const more = [
     ["publicaciones", "/publicaciones", "Publicaciones"],
     ["plazos", "/plazos", "Plazos abiertos"],
+    ["empresas", "/empresas", "Empresas"],
     ["procedimientos", "/procedimientos", "Procedimientos"],
     ["fiestas", "/fiestas", "Fiestas"],
     ["cifras", "/cifras", "Cifras"],

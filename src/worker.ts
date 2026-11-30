@@ -10,6 +10,7 @@ import { sourceInfo } from "./version";
 import { renderDataPage, renderMethodPage } from "./method";
 import { annexDocuments, lastAnnexYear } from "./annexes";
 import { renderToday } from "./today";
+import { renderCompaniesPage, renderCompanyPage } from "./companies";
 import { governmentOf } from "./government";
 import { renderYearPage } from "./yearPage";
 import { dedupe, loadSessions, syncPlenos } from "./plenoSync";
@@ -126,7 +127,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|publicaciones|pleno|pleno\/[\w-]+|api\/plenos|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -167,6 +168,14 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     // The annexes moved to the year pages.
     if (url.pathname === "/presupuesto/anexos" || url.pathname === "/presupuesto/anexos/") {
       return withSecurityHeaders(Response.redirect(`${url.origin}/${lastAnnexYear() ?? ""}${lastAnnexYear() ? "#personal" : ""}`, 301), "public, max-age=86400");
+    }
+
+    // /empresas and /empresas/<slug>: companies and their minor contracts (src/companies.ts).
+    const companyMatch = url.pathname.match(/^\/empresas(?:\/([a-z0-9-]+))?\/?$/);
+    if (companyMatch && I.contratosMenores) {
+      const contracts = await loadContracts(env.TRANSPARENCIA_KV);
+      const html = companyMatch[1] ? renderCompanyPage(url.origin, contracts, companyMatch[1]) : renderCompaniesPage(url.origin, contracts);
+      return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/empresas`), 404);
     }
 
     // /<year>: one page per year with every source (src/yearPage.ts).
@@ -1584,6 +1593,10 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
           }
         : null;
     }
+    case "empresas":
+      return I.contratosMenores
+        ? { eyebrow: `${I.ayuntamiento} · contratos menores`, title: "Qué empresas contratan con el Ayuntamiento y cuánto cobran", detail: "Contratos menores por empresa y año, con el importe cuando el anuncio lo publica." }
+        : null;
     case "cifras":
       return { eyebrow: `${I.ayuntamiento} · últimos 12 meses`, title: "Qué publica el Ayuntamiento, cuánto y qué pasa con esos documentos", detail: "Anuncios por mes y por tema, documentos retirados, Pleno y tiempos de cada procedimiento." };
     case "feeds":
