@@ -31,9 +31,11 @@ def call(path, data=None):
 
 
 def ocr(pdf, work):
-    prefix = os.path.join(work, "p")
-    for old in glob.glob(prefix + "*"):
+    pages_dir = os.path.join(work, "paginas")
+    os.makedirs(pages_dir, exist_ok=True)
+    for old in glob.glob(os.path.join(pages_dir, "*.png")):
         os.remove(old)
+    prefix = os.path.join(pages_dir, "p")
     subprocess.run(["pdftoppm", "-r", "300", "-gray", "-png", pdf, prefix], check=True)
     pages = []
     for png in sorted(glob.glob(prefix + "*.png")):
