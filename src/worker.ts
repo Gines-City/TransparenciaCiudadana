@@ -18,7 +18,7 @@ import { renderPlenoPage, renderSessionPage } from "./plenoPages";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
 import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
-import { loadContracts, syncContracts } from "./contracts";
+import { loadContracts, parseNotice, syncContracts } from "./contracts";
 import { renderFiestasPage } from "./fiestas";
 import { runTelegram, testTelegram } from "./telegram";
 import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
@@ -306,6 +306,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return withSecurityHeaders(jsonResponse(await runTelegram(env, origin, itemsFrom(origin, entries, bop, contracts), { force: true })), "no-store");
     }
 
+    if (url.pathname === "/admin/contratos/revisar") {
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      return withSecurityHeaders(jsonResponse(await retryUnparsedContracts(env)), "no-store");
+    }
+
     if (url.pathname === "/admin/contratos/copias") {
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
@@ -467,12 +473,16 @@ export default {
     // After every run, new publications go to the webhooks (src/notify.ts).
     const then = (job: Promise<unknown>) =>
       ctx.waitUntil(job.catch((error) => console.error("scheduled job failed", error)).then(() => runNotifications(env)));
-    if (event.cron === CONTRACTS_CRON) return I.contratosMenores ? then(runContractsSync(env)) : undefined;
+    if (event.cron === CONTRACTS_CRON) return I.contratosMenores ? then(runContractsSync(env).then(() => retryUnparsedContracts(env))) : undefined;
     if (event.cron === PLENOS_CRON) return then((I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(() => archiveAnnexes(env)));
     if (event.cron === BOP_CRON) return then(syncBop(env));
     // Contract copies run in their own waitUntil: the board run must not wait for them.
     // The daily run also retries the ids that failed 3 times.
-    ctx.waitUntil(archiveMissingContracts(env, { retryFailed: event.cron === FULL_RUN_CRON }).catch((error) => console.error("contract copies failed", error)));
+    ctx.waitUntil(
+      archiveMissingContracts(env, { retryFailed: event.cron === FULL_RUN_CRON })
+        .then(() => (event.cron === FULL_RUN_CRON && I.contratosMenores ? retryUnparsedContracts(env) : undefined))
+        .catch((error) => console.error("contract copies failed", error))
+    );
     then(runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }));
   }
 };
@@ -1428,6 +1438,45 @@ async function archiveMissingContracts(env: Env, { limit = CONTRACT_COPIES_PER_R
   result.missing -= result.archived.length;
   await env.TRANSPARENCIA_KV.put("contratosCopias", JSON.stringify({ fallos: failures, problemas: problems, ultimaEjecucion: new Date().toISOString(), faltan: result.missing }));
   console.log("archiveMissingContracts", JSON.stringify(result));
+  return result;
+}
+
+// Notices the sync couldn't parse (contratosSync.noText: award decrees before the decree
+// parser, scans before OCR) are read again from their archived copy; the ones that parse join
+// the list. Up to 3 tries each (KV contratosRevision). Runs daily, a few AI calls at most.
+async function retryUnparsedContracts(env: Env, limit = 20) {
+  const result = { added: [] as string[], failed: [] as string[] };
+  if (!env.ARCHIVE) return result;
+  const kv = env.TRANSPARENCIA_KV;
+  const sync = JSON.parse((await kv.get("contratosSync")) ?? "{}") as { count?: number; pending?: string[]; noText?: string[] };
+  const tries = JSON.parse((await kv.get("contratosRevision")) ?? "{}") as Record<string, number>;
+  const todo = (sync.noText ?? []).filter((id) => (tries[id] ?? 0) < MAX_ATTEMPTS).slice(0, limit);
+  if (!todo.length) return result;
+  const contracts = await loadContracts(kv);
+  const known = new Set(contracts.map((c) => c.id));
+  for (const id of todo) {
+    const object = await env.ARCHIVE.get(`contratos/${id}.pdf`);
+    const read = object ? await documentText(env, await object.arrayBuffer(), true) : { text: "", error: "no archived copy" };
+    // A missing budget is not the notice's fault: try again next time without counting it.
+    if (read.error?.startsWith("AI:")) break;
+    const contract = read.text ? parseNotice(read.text, `${I.sede}/preview-document/${id}`) : null;
+    if (contract && !known.has(id)) {
+      contracts.push(contract);
+      known.add(id);
+      result.added.push(id);
+      delete tries[id];
+    } else if (!contract) {
+      tries[id] = (tries[id] ?? 0) + 1;
+      result.failed.push(id);
+    }
+  }
+  if (result.added.length) {
+    contracts.sort((a, b) => (b.fecha ?? b.año ?? "").localeCompare(a.fecha ?? a.año ?? ""));
+    await kv.put("contratos", JSON.stringify(contracts));
+    await kv.put("contratosSync", JSON.stringify({ ...sync, noText: (sync.noText ?? []).filter((id) => !result.added.includes(id)) }));
+  }
+  await kv.put("contratosRevision", JSON.stringify(tries));
+  console.log("retryUnparsedContracts", JSON.stringify(result));
   return result;
 }
 

@@ -200,10 +200,49 @@ function clean(value: string | undefined, limit = 300): string | null {
   return v || null;
 }
 
+// Award decrees ("Resolución … PRIMERO. Adjudicar el contrato menor de X a favor de Y con NIF/CIF …
+// totalizándose el precio de adjudicación del contrato en Z €"), published in the same section
+// instead of the usual notice. A correction decree quotes the wrong and the right wording
+// ("donde dice … debe decir"): the last award clause is the one in force. Tax ids are never kept.
+const DECREE_AWARD =
+  /Adjudicar\s+(?:el\s+)?(?:contrato\s+menor\s+(?:de\s+)?)?([\s\S]{5,600}?)\s*\.?\s+a\s+favor\s+de\s+(?:la\s+(?:entidad|empresa)\s+|D(?:o[nñ]a?|\.ª|ª|\.)?\s+)?([\s\S]{2,200}?)\s*,?\s+(?:con\s+)?(?:N\s?\.?\s?I\s?\.?\s?F|C\s?\.?\s?I\s?\.?\s?F|D\s?\.?\s?N\s?\.?\s?I)\b/gi;
+
+export function parseDecree(text: string, url: string): MinorContract | null {
+  const flat = text.replace(NOISE, " ").replace(/\s+/g, " ");
+  const awards = [...flat.matchAll(DECREE_AWARD)];
+  const award = awards.at(-1);
+  if (!award) return null;
+  const tail = flat.slice(award.index!);
+  const total =
+    tail.match(/totaliz[aá]ndose\s+el\s+precio\s+de\s+adjudicaci[óo]n\s+del\s+contrato\s+en\s+([\d.,\s]+€)/i)?.[1] ??
+    tail.match(/gasto\s+por\s+(?:un\s+)?importe\s+de\s+([\d.,\s]+€)/i)?.[1] ??
+    tail.match(/por\s+un\s+(?:precio|importe)\s+de\s+([\d.,\s]+€)/i)?.[1];
+  const expediente = flat.match(/Expediente\s*n?[º°o]?\s*:?\s*(\d{1,6}\s*\/\s*20\d{2})/i)?.[1].replace(/\s/g, "") ?? null;
+  // The decree's own number and date ("Número: 2023-0395 Fecha: 23/02/2023"); a resolution it
+  // cites reads "Número: … y Fecha: …".
+  const fecha = isoDate(
+    flat.match(/N[úu]mero\s*:\s*20\d{2}-\d+\s+Fecha\s*:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i)?.[1] ?? flat.match(/Fecha\s+(?:de\s+)?Firma\s*:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i)?.[1]
+  );
+  const titulo = clean(award[1].replace(/^contrato\s+menor\s+(?:de\s+)?/i, "").replace(/[”"“]+/g, ""));
+  if (!titulo) return null;
+  return {
+    id: url.slice(url.lastIndexOf("/") + 1),
+    expediente,
+    titulo: titulo[0].toUpperCase() + titulo.slice(1),
+    unidad: clean(flat.match(/departamento\s+de\s+(.{3,60}?)\s+(?:con|de\s+fecha|en\s+el\s+que|,)/i)?.[1], 80),
+    adjudicatario: clean(award[2].replace(/\s+con$/i, ""), 160),
+    importe: amount(total),
+    fecha,
+    año: fecha?.slice(0, 4) ?? expediente?.match(/\/(20\d{2})/)?.[1] ?? null,
+    plantilla: "decreto",
+    url
+  };
+}
+
 export function parseNotice(text: string, url: string): MinorContract | null {
   const isNew = /^\s*ANUNCIO DE ADJUDICACI/i.test(text);
   const f = isNew ? byLabels(text, NEW_LABELS) : byLabels(text, OLD_LABELS);
-  if (!f.titulo) return null;
+  if (!f.titulo) return parseDecree(text, url);
   const fecha = isoDate(f.fecha);
   const id = url.slice(url.lastIndexOf("/") + 1);
   return {

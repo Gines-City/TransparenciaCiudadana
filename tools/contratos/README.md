@@ -31,3 +31,11 @@ which don't write to R2) are filled in by the hourly run: `archiveMissingContrac
 An id that fails 3 times is left to the daily 06:00 run, which retries it every day (KV
 `contratosCopias`); a batch stops after 3 failures in a row (portal down).
 `POST /admin/contratos/copias?n=100` runs a batch on demand, failed ids included.
+
+Some notices in the section are award decrees instead of the standard notice ("Resolución …
+PRIMERO. Adjudicar el contrato menor de X a favor de Y con NIF/CIF … totalizándose el precio …").
+`parseDecree` in `src/contracts.ts` reads them (title, company, amount with VAT, case file; the
+date is printed in the margin, which the text extraction skips, so only the year is kept). Tax
+ids are never stored. `parse.py` does not handle them. Notices the sync could not parse
+(`contratosSync.noText`) are read again from their archived copy, with OCR for scans, by the daily
+run (`retryUnparsedContracts`, up to 3 tries each; `POST /admin/contratos/revisar` runs it now).
