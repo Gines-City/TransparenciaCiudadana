@@ -339,16 +339,31 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
         if (!(await deps.aiBudgetAllows(FULL_PAGE_MAX_NEURONS))) break;
         const [page] = scanPages(buffer, 1, progress.textos.length);
         if (!page) break;
-        const result = await transcribePage(deps.ai, page);
+        // A busy or failing model ("Capacity temporarily exceeded"): try again next run.
+        const result = await transcribePage(deps.ai, page).catch((error) => {
+          lastError = `OCR ${id}: ${error instanceof Error ? error.message : String(error)}`;
+          return null;
+        });
+        if (!result) break;
         await deps.recordAiUsage(result.usage, "ocr");
         progress.textos.push(result.text);
         ocrPages += 1;
       }
+      if (!progress.textos.length) continue;
       const listed = (state.listado ?? []).find((l) => l.id === id) ?? { id, link: norma.enlace, seccion: norma.seccion, estado: norma.estado };
       const { norma: built, texto } = await build(deps, progress.textos, listed, norma.tituloSede, true, taken, norma);
       built.copia = norma.copia;
       if (progress.textos.length < progress.total) built.lectura.pendientes = progress.total - progress.textos.length;
-      else delete state.ocr[id];
+      else {
+        delete state.ocr[id];
+        // Read in full and not a regulation after all (an announcement): drop it.
+        if (!built.articulos && texto.titulo === null) {
+          byId.delete(id);
+          await kv.delete(`norma:${id}`);
+          state.fallos[id] = 3;
+          continue;
+        }
+      }
       await save(built, texto);
     }
 
