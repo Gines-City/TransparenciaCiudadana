@@ -23,7 +23,7 @@ export type Intervencion = { concejal: string; grupo: string | null; tipo: "preg
 
 // Bump when the parser changes what it extracts: the weekly sync re-parses older sessions from
 // their archived copy (src/plenoSync.ts).
-export const PARSER_VERSION = 2;
+export const PARSER_VERSION = 3;
 
 export type Sesion = {
   id: string; // e-office document id
@@ -403,11 +403,28 @@ function attendance(text: string): Sesion["asistencia"] {
   return { presentes: p, total: t };
 }
 
+// Votes of the same group (after merging coalition names) add up.
+function mergeVotes(list: Voto[]): Voto[] {
+  const out: Voto[] = [];
+  for (const v of list) {
+    const prev = out.find((o) => o.grupo === v.grupo);
+    if (prev) prev.concejales += v.concejales;
+    else out.push({ ...v });
+  }
+  return out;
+}
+
 export function parseSession(text: string, id: string, title = ""): Sesion {
   const lines = text.split("\n");
   const header = parseHeader(text, title);
   const numero = header.numero;
   const { grupos, ausentes, presidente } = parseAttendance(lines);
+  // The minutes sometimes name a coalition by its parties: in a term where the attendance lists
+  // "Adelante Gines: Podemos, Izquierda Unida", a vote or motion of "IU" or "Podemos" is theirs.
+  // Absentees count too: a councillor listed as absent may arrive and vote later.
+  const inTerm = new Set([...Object.keys(grupos), ...ausentes.map((a) => a.grupo).filter((g): g is string => Boolean(g))]);
+  const asGroup = <T extends string | null>(g: T): T =>
+    (g && /^(?:IU|Podemos)$/.test(g) && inTerm.has("Adelante") && !inTerm.has(g) ? "Adelante" : g) as T;
   const roster = new Map<string, { name: string; group: string }>();
   for (const [g, list] of Object.entries(grupos)) for (const n of list) roster.set(nameKey(n), { name: n, group: g });
   for (const a of ausentes) if (a.grupo) roster.set(nameKey(a.concejal), { name: a.concejal, group: a.grupo });
@@ -437,15 +454,15 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
     if (votes.unanimidad) { votes.enContra = []; votes.abstencion = []; }
     // Only groups that exist: known parties, or a group in this session's attendance list.
     const real = (v: Voto) => /^(?:PSOE|PP|Vox|IU|Cs|Podemos|Adelante)$/.test(v.grupo) || v.grupo in grupos;
-    votes.aFavor = votes.aFavor.filter(real);
-    votes.enContra = votes.enContra.filter(real);
-    votes.abstencion = votes.abstencion.filter(real);
+    votes.aFavor = mergeVotes(votes.aFavor.filter(real).map((v) => ({ ...v, grupo: asGroup(v.grupo) })));
+    votes.enContra = mergeVotes(votes.enContra.filter(real).map((v) => ({ ...v, grupo: asGroup(v.grupo) })));
+    votes.abstencion = mergeVotes(votes.abstencion.filter(real).map((v) => ({ ...v, grupo: asGroup(v.grupo) })));
     const expedientes = [...new Set([...body.matchAll(EXPEDIENTE)].map((m) => `${Number(m[1])}/${m[2]}`))];
     puntos.push({
       numero: item.numero,
       titulo: item.titulo.replace(/\s+/g, " ").slice(0, 300),
       tipo,
-      proponente: tipo === "mocion" || /grupo\s+municipal/i.test(item.titulo) ? proposer(item.titulo, body) : null,
+      proponente: tipo === "mocion" || /grupo\s+municipal/i.test(item.titulo) ? asGroup(proposer(item.titulo, body)) : null,
       resultado: result(tipo, body, votes),
       unanimidad: votes.unanimidad,
       aFavor: votes.aFavor,
