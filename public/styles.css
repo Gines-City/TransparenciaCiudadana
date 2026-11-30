@@ -2282,3 +2282,42 @@ html {
 .signals-chain-table td:last-child, .signals-chain-table th:last-child { text-align: right; white-space: nowrap; }
 .signals-chain summary .tag { margin-left: 4px; }
 .data-table .tag { white-space: nowrap; }
+
+/* Sortable tables (public/ui.js). */
+.sort-button {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+}
+
+.sort-button::after {
+  content: "↕";
+  font-size: 0.8em;
+  opacity: 0.35;
+}
+
+.sort-button:hover::after {
+  opacity: 0.8;
+}
+
+.sort-button:focus-visible {
+  outline: 3px solid var(--highlight);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+th[aria-sort="ascending"] .sort-button::after {
+  content: "▲";
+  opacity: 0.9;
+}
+
+th[aria-sort="descending"] .sort-button::after {
+  content: "▼";
+  opacity: 0.9;
+}
