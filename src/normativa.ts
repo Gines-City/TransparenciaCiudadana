@@ -9,11 +9,11 @@
 
 import I from "@instancia/instancia";
 import { listCategory, Session } from "./contracts";
-import { citations, hasShiftedText, isolateNotice, parseRegulation, repairShifted, stripFurniture, type Regulation } from "./lawText";
+import { citations, hasShiftedText, isolateNotice, parseRegulation, repairShifted, sentenceCase, stripFurniture, type Regulation } from "./lawText";
 import { FULL_PAGE_MAX_NEURONS, OCR_MODEL, scanPages, transcribePage } from "./ocr";
 
 // Bump when the text processing changes: documents are re-read from their archived copy.
-export const NORMATIVA_VERSION = 2;
+export const NORMATIVA_VERSION = 3;
 const NEW_PER_RUN = 4;
 const BOP_PER_RUN = 3;
 const REDO_PER_RUN = 2;
@@ -49,7 +49,7 @@ export type NormaTexto = Regulation & { citas: { norma: string; url: string }[] 
 export type Publicacion = { titulo: string; enlace: string; fuente: string; boletin?: string; estado: Norma["estado"] };
 
 type Listed = { id: string; link: string; seccion: string; estado: Norma["estado"]; boletin?: string };
-type SyncState = { listado?: Listed[]; listadoEn?: string; ocr?: Record<string, { textos: string[]; total: number }>; fallos?: Record<string, number>; bop?: Record<string, number> };
+type SyncState = { version?: number; listado?: Listed[]; listadoEn?: string; ocr?: Record<string, { textos: string[]; total: number }>; fallos?: Record<string, number>; bop?: Record<string, number> };
 
 // A BOP notice as stored by the BOP sync (src/worker.ts).
 export type BopRef = { cve: string; fecha: string; boletin: string; titulo: string; url: string; metadato?: string; archivo?: { estado: string; clave?: string } };
@@ -165,7 +165,9 @@ async function build(deps: NormativaDeps, pages: string[], listed: Listed, titul
   const shifted = hasShiftedText(raw);
   const text = await repairShifted(isolateNotice(stripFurniture(raw), I.municipio), shifted ? (runs) => respace(deps, runs) : undefined);
   const regulation = parseRegulation(text);
-  const titulo = regulation.titulo ?? cleanSedeTitle(tituloSede);
+  // "Número 16. Ordenanza fiscal reguladora de …" → "Ordenanza fiscal reguladora de … (n.º 16)"
+  const numbered = regulation.titulo?.match(/^N[úu]mero\s+(\d+)\s*[.\-–—]\s*(.+)$/i);
+  const titulo = numbered ? `${sentenceCase(numbered[2])} (n.º ${numbered[1]})` : regulation.titulo ?? cleanSedeTitle(tituloSede);
   // A regulation with no recognisable structure is shown as full text.
   if (!regulation.bloques.length) regulation.bloques.push({ tipo: "preambulo", etiqueta: "Texto", titulo: null, ancla: "texto", parrafos: regulation.anuncio.splice(0) });
   const lost = /\b(?:conra|esablec|presene|arculo|ámbio)\w*/i.test(text);
@@ -195,6 +197,18 @@ async function build(deps: NormativaDeps, pages: string[], listed: Listed, titul
   return { norma, texto: { ...regulation, citas } };
 }
 
+// A scan: little text once the page furniture (validation code, signature stamp, page numbers)
+// is gone, and a page-sized image on most pages.
+function isScan(pages: string[], buffer: ArrayBuffer): boolean {
+  if (!pages.length) return false;
+  const text = stripFurniture(pages.join("\n"))
+    .split("\n")
+    .filter((l) => l.trim().length >= 25)
+    .join("");
+  if (text.length / pages.length > 300) return false;
+  return scanPages(buffer, 400).length >= pages.length * 0.6;
+}
+
 // A document with the text of a regulation (articles, or its title in the text), or a scan
 // still being read; an announcement or a cover page is not one.
 const isRegulation = (n: Norma, t: NormaTexto) => n.articulos > 0 || t.titulo !== null || n.lectura.ocr;
@@ -207,6 +221,12 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
   const state = (JSON.parse((await kv.get("normativaSync")) ?? "{}") as SyncState) ?? {};
   state.ocr ??= {};
   state.fallos ??= {};
+  // A new version may read what an older one rejected as "not a regulation" (marked 3).
+  if (state.version !== NORMATIVA_VERSION) {
+    for (const [id, n] of Object.entries(state.fallos)) if (n >= 3) delete state.fallos[id];
+    state.bop = {};
+    state.version = NORMATIVA_VERSION;
+  }
   const taken = new Set(index.map((n) => n.slug));
   const byId = new Map(index.map((n) => [n.id, n]));
   let added = 0;
@@ -269,7 +289,7 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
       const buffer = download.buffer.slice(0);
       const record = await deps.archive(`normativa/${listed.id}`, listed.link, details.html, { ...download, buffer: buffer.slice(0) }, { id: listed.id, titulo: details.title, enlace: listed.link });
       const pages = await deps.extractPdfPages(download.buffer, { pages: 400, tight: true });
-      const scanned = pages.length > 0 && pages.every((p) => p.replace(/\s+/g, "").length < 40);
+      const scanned = isScan(pages, buffer);
       if (scanned) {
         const total = scanPages(buffer, 400).length;
         if (total) state.ocr[listed.id] = { textos: [], total };

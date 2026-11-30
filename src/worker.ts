@@ -504,25 +504,33 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 export default {
   fetch: cachedFetch,
 
-  async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
+  async scheduled(event: ScheduledEvent, env: Env, _ctx: ExecutionContext): Promise<void> {
     // The daily run also retries failed summaries (AI cost); the hourly runs only pick up
     // new notices and archive copies before the council removes them.
     // After every run, new publications go to the webhooks (src/notify.ts).
-    const then = (job: Promise<unknown>) =>
-      ctx.waitUntil(job.catch((error) => console.error("scheduled job failed", error)).then(() => runNotifications(env)));
-    if (event.cron === CONTRACTS_CRON) return I.contratosMenores ? then(runContractsSync(env).then(() => retryUnparsedContracts(env))) : undefined;
-    if (event.cron === PLENOS_CRON) return then((I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(() => archiveAnnexes(env)));
-    if (event.cron === BOP_CRON) return then(syncBop(env));
+    // Every job is awaited: a cron invocation may run for minutes while its handler is pending,
+    // but work left to waitUntil is cancelled shortly after the handler returns.
+    const run = (name: string, job: Promise<unknown>) => job.catch((error) => console.error(`${name} failed`, error));
+    const withNotifications = async (name: string, job: Promise<unknown>) => {
+      await run(name, job);
+      await runNotifications(env);
+    };
+    if (event.cron === CONTRACTS_CRON) {
+      if (I.contratosMenores) await withNotifications("contracts", runContractsSync(env).then(() => retryUnparsedContracts(env)));
+      return;
+    }
+    if (event.cron === PLENOS_CRON) return withNotifications("plenos", (I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(() => archiveAnnexes(env)));
+    if (event.cron === BOP_CRON) return withNotifications("bop", syncBop(env));
     // Regulations on their own cron: reading long PDFs needs this invocation's whole CPU allowance.
-    if (event.cron === NORMATIVA_CRON) return I.normativa?.length && env.ARCHIVE ? void ctx.waitUntil(runNormativa(env).catch((error) => console.error("normativa failed", error))) : undefined;
-    // Contract copies run in their own waitUntil: the board run must not wait for them.
-    // The daily run also retries the ids that failed 3 times.
-    ctx.waitUntil(
-      archiveMissingContracts(env, { retryFailed: event.cron === FULL_RUN_CRON })
-        .then(() => (event.cron === FULL_RUN_CRON && I.contratosMenores ? retryUnparsedContracts(env) : undefined))
-        .catch((error) => console.error("contract copies failed", error))
-    );
-    then(runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }));
+    if (event.cron === NORMATIVA_CRON) {
+      if (I.normativa?.length && env.ARCHIVE) await run("normativa", runNormativa(env));
+      return;
+    }
+    // The board run and the contract copies (the daily run also retries ids that failed 3 times).
+    await Promise.all([
+      run("contract copies", archiveMissingContracts(env, { retryFailed: event.cron === FULL_RUN_CRON }).then(() => (event.cron === FULL_RUN_CRON && I.contratosMenores ? retryUnparsedContracts(env) : undefined))),
+      withNotifications("monitor", runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }))
+    ]);
   }
 };
 
