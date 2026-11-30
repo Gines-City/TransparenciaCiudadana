@@ -267,8 +267,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (url.pathname === "/admin/contratos/copias") {
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
-      const limit = Math.min(Math.max(Number(url.searchParams.get("n")) || CONTRACT_COPIES_PER_RUN, 1), 20);
-      return withSecurityHeaders(jsonResponse(await archiveMissingContracts(env, limit)), "no-store");
+      const limit = Math.min(Math.max(Number(url.searchParams.get("n")) || CONTRACT_COPIES_PER_RUN, 1), 100);
+      return withSecurityHeaders(jsonResponse(await archiveMissingContracts(env, { limit, retryFailed: true })), "no-store");
     }
 
     if (url.pathname === "/admin/contratos") {
@@ -429,7 +429,8 @@ export default {
     if (event.cron === PLENOS_CRON) return then((I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(() => archiveAnnexes(env)));
     if (event.cron === BOP_CRON) return then(syncBop(env));
     // Contract copies run in their own waitUntil: the board run must not wait for them.
-    if (event.cron !== FULL_RUN_CRON) ctx.waitUntil(archiveMissingContracts(env).catch((error) => console.error("contract copies failed", error)));
+    // The daily run also retries the ids that failed 3 times.
+    ctx.waitUntil(archiveMissingContracts(env, { retryFailed: event.cron === FULL_RUN_CRON }).catch((error) => console.error("contract copies failed", error)));
     then(runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }));
   }
 };
@@ -1292,11 +1293,15 @@ async function archiveAnnexes(env: Env) {
 
 // Copies of minor-contract notices that the weekly sync never downloaded (the first 1,438
 // were loaded offline with tools/contratos, without archiving): a batch per hourly run,
-// newest first. Ids that keep failing (e.g. withdrawn from the portal) are left alone.
-const CONTRACT_COPIES_PER_RUN = 12; // 2 portal requests each
+// newest first. An id that failed 3 times is only retried by the daily run, so a notice
+// withdrawn from the portal doesn't use up the hourly batch but is never given up on. The
+// batch stops after 3 failures in a row: the portal is probably down, and failures counted
+// then would say nothing about the notices.
+const CONTRACT_COPIES_PER_RUN = 40; // 2 portal requests each (Workers Paid: 1,000 per run)
 const CONTRACT_COPY_MAX_FAILURES = 3;
+const CONTRACT_COPY_FAILURES_IN_A_ROW = 3;
 
-async function archiveMissingContracts(env: Env, limit = CONTRACT_COPIES_PER_RUN) {
+async function archiveMissingContracts(env: Env, { limit = CONTRACT_COPIES_PER_RUN, retryFailed = false } = {}) {
   const result = { archived: [] as string[], failed: [] as string[], missing: 0 };
   if (!env.ARCHIVE || !I.contratosMenores) return result;
   const archived = new Set<string>();
@@ -1311,9 +1316,11 @@ async function archiveMissingContracts(env: Env, limit = CONTRACT_COPIES_PER_RUN
   const failures = state.fallos ?? {};
   const todo = (await loadContracts(env.TRANSPARENCIA_KV)).filter((c) => !archived.has(c.id));
   result.missing = todo.length;
+  let inARow = 0;
   for (const contract of todo) {
     if (result.archived.length + result.failed.length >= limit) break;
-    if ((failures[contract.id] ?? 0) >= CONTRACT_COPY_MAX_FAILURES) continue;
+    if (!retryFailed && (failures[contract.id] ?? 0) >= CONTRACT_COPY_MAX_FAILURES) continue;
+    if (inARow >= CONTRACT_COPY_FAILURES_IN_A_ROW) break;
     try {
       const details = await fetchDocumentDetails(contract.url);
       const download = details.pdfUrl ? await downloadDocument(details.pdfUrl, contract.url, details.cookie) : null;
@@ -1326,10 +1333,12 @@ async function archiveMissingContracts(env: Env, limit = CONTRACT_COPIES_PER_RUN
       });
       delete failures[contract.id];
       result.archived.push(contract.id);
+      inARow = 0;
     } catch (error) {
       console.error("contract copy failed", contract.id, error);
       failures[contract.id] = (failures[contract.id] ?? 0) + 1;
       result.failed.push(contract.id);
+      inARow += 1;
     }
   }
   result.missing -= result.archived.length;

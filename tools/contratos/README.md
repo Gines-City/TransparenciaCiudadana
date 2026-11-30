@@ -27,6 +27,7 @@ the OCR step only exists in the offline tools. The status is in KV `contratosSta
 
 Copies of notices that were loaded without one (the initial 1,438 came from these offline tools,
 which don't write to R2) are filled in by the hourly run: `archiveMissingContracts` in
-`src/worker.ts` lists `contratos/` in R2, then archives up to 12 missing notices per run, newest first.
-An id that fails 3 times is skipped (KV `contratosCopias`). `POST /admin/contratos/copias?n=20`
-runs a batch on demand.
+`src/worker.ts` lists `contratos/` in R2, then archives up to 40 missing notices per run, newest first.
+An id that fails 3 times is left to the daily 06:00 run, which retries it every day (KV
+`contratosCopias`); a batch stops after 3 failures in a row (portal down).
+`POST /admin/contratos/copias?n=100` runs a batch on demand, failed ids included.
