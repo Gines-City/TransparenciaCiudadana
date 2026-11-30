@@ -16,6 +16,10 @@ it, and run their own instance for their town.
   The official documents themselves are public-sector information from the council and the
   Diputación (Ley 37/2007 on re-use); credit the original body.
 - **Fonts:** Lato and PT Sans, SIL Open Font License ([assets/fonts](assets/fonts/README.md)).
+- **Party logos** (`public/partidos/`): the public-domain files on Wikimedia Commons ("Logo PSOE
+  41 Congreso.svg", "Logo del PP (2022).svg", "VOX logo.svg", "Ciudadanos logo 2017.svg",
+  "Izquierda Unida (logo).svg"). They are trademarks of their parties, shown only to identify
+  them; groups without a free logo get a badge with their initials (`src/parties.ts`).
 
 ## Replicar
 

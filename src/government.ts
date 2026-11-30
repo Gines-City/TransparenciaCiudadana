@@ -3,6 +3,8 @@
 // years of the budget and festivities pages. An instance without the data shows nothing.
 
 import gobierno from "@instancia/gobierno.json";
+import { esc } from "./pages";
+import { partyLabel } from "./parties";
 
 type Mayor = { nombre: string; partido: string; desde: number; hasta: number };
 type Data = {
@@ -26,6 +28,12 @@ export function mayorsIn(year: number): { nombre: string; partido: string }[] {
 }
 
 const who = (m: { nombre: string; partido: string }) => (m.partido ? `${m.nombre} (${m.partido})` : m.nombre);
+
+// The same as HTML, with each party's logo (src/parties.ts).
+export function governmentHtml(year: number): string {
+  const list = mayorsIn(year).map((m) => (m.partido ? `${esc(m.nombre)} (${partyLabel(m.partido)})` : esc(m.nombre)));
+  return list.length > 1 ? `${list.slice(0, -1).join(", ")} y ${list[list.length - 1]}` : list[0] ?? "";
+}
 
 // "Romualdo Garrido Sánchez (PSOE)", or "A (PSOE) y B (PP)" in a year with a change.
 export function governmentOf(year: number): string {

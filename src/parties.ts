@@ -1,0 +1,35 @@
+// Party logos next to group names (Pleno pages, mayors). The logos are the public-domain files
+// on Wikimedia Commons (trademarks of their parties, shown only to identify them), copied to
+// public/partidos/ so no visitor request goes to a third party. Groups without a free logo
+// (local coalitions, independents) get a neutral badge with their initials.
+
+import { esc } from "./pages";
+
+type Party = { logo?: string; initials: string; color: string; title: string };
+
+const PARTIES: Record<string, Party> = {
+  PSOE: { logo: "/partidos/psoe.svg", initials: "PSOE", color: "#e1001a", title: "Partido Socialista Obrero Español" },
+  PP: { logo: "/partidos/pp.svg", initials: "PP", color: "#1d4f9c", title: "Partido Popular" },
+  Vox: { logo: "/partidos/vox.svg", initials: "Vox", color: "#5ac035", title: "Vox" },
+  Cs: { logo: "/partidos/cs.svg", initials: "Cs", color: "#eb6109", title: "Ciudadanos" },
+  IU: { logo: "/partidos/iu.svg", initials: "IU", color: "#d6203b", title: "Izquierda Unida" },
+  Adelante: { initials: "AG", color: "#5b2c6f", title: "Adelante Gines (Podemos e Izquierda Unida)" },
+  Podemos: { initials: "P", color: "#5b2c6f", title: "Podemos" },
+  Independiente: { initials: "Ind", color: "#6b665e", title: "Independiente" }
+};
+
+// The mark alone (decorative: the name is always written next to it).
+export function partyMark(name: string | null | undefined): string {
+  const p = name ? PARTIES[name] : undefined;
+  if (!p) return "";
+  return p.logo
+    ? `<img class="party-logo" src="${p.logo}" alt="" width="40" height="18" loading="lazy" decoding="async" />`
+    : `<span class="party-badge" style="background:${p.color}" aria-hidden="true">${esc(p.initials)}</span>`;
+}
+
+// Mark and name, with the full party name as a tooltip.
+export function partyLabel(name: string | null | undefined): string {
+  if (!name) return "";
+  const p = PARTIES[name];
+  return `<span class="party"${p ? ` title="${esc(p.title)}"` : ""}>${partyMark(name)}${esc(name)}</span>`;
+}

@@ -3,7 +3,8 @@
 // every session links to its minutes so any figure can be checked.
 
 import { esc, fmt, layout, tile } from "./pages";
-import { governmentOf } from "./government";
+import { governmentHtml, governmentOf } from "./government";
+import { partyLabel } from "./parties";
 import type { Punto, Voto } from "./pleno";
 import type { SesionPublicada } from "./plenoSync";
 
@@ -56,7 +57,7 @@ export function renderPlenoPage(origin: string, sessions: SesionPublicada[]): st
         const own = inTerm.filter(({ p }) => (p.proponente ?? "Sin identificar") === g);
         const ok = own.filter(({ p }) => p.resultado === "aprobado").length;
         const ko = own.filter(({ p }) => p.resultado === "rechazado").length;
-        return `<tr><td>${term}</td><th scope="row">${esc(g)}</th><td>${own.length}</td><td>${ok}</td><td>${ko}</td><td>${pct(ok, ok + ko)}</td></tr>`;
+        return `<tr><td>${term}</td><th scope="row">${partyLabel(g)}</th><td>${own.length}</td><td>${ok}</td><td>${ko}</td><td>${pct(ok, ok + ko)}</td></tr>`;
       });
     })
     .join("");
@@ -70,7 +71,7 @@ export function renderPlenoPage(origin: string, sessions: SesionPublicada[]): st
       const by = [...new Set(qs.map((q) => q.grupo ?? "?"))].sort((a, b) => qs.filter((q) => q.grupo === b).length - qs.filter((q) => q.grupo === a).length);
       return by.map((g) => {
         const own = qs.filter((q) => (q.grupo ?? "?") === g);
-        return `<tr><td>${term}</td><th scope="row">${esc(g)}</th><td>${own.filter((q) => q.tipo === "pregunta").length}</td><td>${own.filter((q) => q.tipo === "ruego").length}</td><td>${own.filter((q) => q.reiterada).length}</td><td>${ordinary}</td></tr>`;
+        return `<tr><td>${term}</td><th scope="row">${partyLabel(g)}</th><td>${own.filter((q) => q.tipo === "pregunta").length}</td><td>${own.filter((q) => q.tipo === "ruego").length}</td><td>${own.filter((q) => q.reiterada).length}</td><td>${ordinary}</td></tr>`;
       });
     })
     .join("");
@@ -85,7 +86,7 @@ export function renderPlenoPage(origin: string, sessions: SesionPublicada[]): st
       const abst = mine.filter(({ p }) => positionOf(p, g) === "abstencion").length;
       const same = g === governing ? null : mine.filter(({ p }) => positionOf(p, governing) && positionOf(p, governing) === positionOf(p, g)).length;
       const both = mine.filter(({ p }) => positionOf(p, governing)).length;
-      return `<tr><th scope="row">${esc(g)}</th><td>${mine.length}</td><td>${pct(favor, mine.length)}</td><td>${pct(abst, mine.length)}</td><td>${pct(contra, mine.length)}</td><td>${same === null ? "—" : pct(same, both)}</td></tr>`;
+      return `<tr><th scope="row">${partyLabel(g)}</th><td>${mine.length}</td><td>${pct(favor, mine.length)}</td><td>${pct(abst, mine.length)}</td><td>${pct(contra, mine.length)}</td><td>${same === null ? "—" : pct(same, both)}</td></tr>`;
     })
     .join("");
 
@@ -117,7 +118,7 @@ export function renderPlenoPage(origin: string, sessions: SesionPublicada[]): st
 
       <section class="panel" aria-labelledby="pl-mociones">
         <h2 id="pl-mociones">Mociones por grupo</h2>
-        <p>Propuestas que cada grupo lleva al Pleno y cuántas salen adelante. El grupo de gobierno (${esc(governing)}) tiene mayoría absoluta, así que una moción de la oposición solo prospera si la apoya o se abstiene.</p>
+        <p>Propuestas que cada grupo lleva al Pleno y cuántas salen adelante. El grupo de gobierno (${partyLabel(governing)}) tiene mayoría absoluta, así que una moción de la oposición solo prospera si la apoya o se abstiene.</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de mociones por grupo"><table class="budget-table data-table pleno-table">
           <thead><tr><th scope="col">Mandato</th><th scope="col">Grupo</th><th scope="col">Mociones</th><th scope="col">Aprobadas</th><th scope="col">Rechazadas</th><th scope="col">Éxito</th></tr></thead>
           <tbody>${motionRows}</tbody></table></div>
@@ -158,7 +159,7 @@ export function renderPlenoPage(origin: string, sessions: SesionPublicada[]): st
 }
 
 function votesCell(list: Voto[]): string {
-  return list.length ? list.map((v) => `${esc(v.grupo)} (${v.concejales})`).join(", ") : "—";
+  return list.length ? list.map((v) => `${partyLabel(v.grupo)} (${v.concejales})`).join(", ") : "—";
 }
 
 export function renderSessionPage(origin: string, s: SesionPublicada, path: string): string {
@@ -168,7 +169,7 @@ export function renderSessionPage(origin: string, s: SesionPublicada, path: stri
     )
     .join("");
   const questions = s.intervenciones
-    .map((q) => `<li><strong>${esc(q.concejal)}</strong> <span class="ref">${esc(q.grupo ?? "")} · ${q.tipo}${q.reiterada ? " · reiterada" : ""}</span><br />${esc(q.texto)}</li>`)
+    .map((q) => `<li><strong>${esc(q.concejal)}</strong> <span class="ref">${partyLabel(q.grupo)} · ${q.tipo}${q.reiterada ? " · reiterada" : ""}</span><br />${esc(q.texto)}</li>`)
     .join("");
   const copy = s.copia ? `/archivo/${s.copia.replace(/^documentos\//, "")}` : null;
   const body = `
@@ -176,7 +177,7 @@ export function renderSessionPage(origin: string, s: SesionPublicada, path: stri
       <section class="intro">
         <p class="eyebrow">Sesión ${esc(s.tipo ?? "")}${s.numero ? ` · acta ${esc(s.numero)}` : ""}</p>
         <h1>Pleno del ${esc(day(s.fecha))}</h1>
-        <p class="lede">${s.asistencia ? `Asistieron ${s.asistencia.presentes} de ${s.asistencia.total} concejales. ` : ""}${s.horario ? `De ${esc(s.horario.inicio)} a ${esc(s.horario.fin)}. ` : ""}${s.fecha && governmentOf(Number(s.fecha.slice(0, 4))) ? `Alcaldía: ${esc(governmentOf(Number(s.fecha.slice(0, 4))))}.` : ""}</p>
+        <p class="lede">${s.asistencia ? `Asistieron ${s.asistencia.presentes} de ${s.asistencia.total} concejales. ` : ""}${s.horario ? `De ${esc(s.horario.inicio)} a ${esc(s.horario.fin)}. ` : ""}${s.fecha && governmentOf(Number(s.fecha.slice(0, 4))) ? `Alcaldía: ${governmentHtml(Number(s.fecha.slice(0, 4)))}.` : ""}</p>
         <div class="actions">
           <a class="button" href="${esc(s.enlace)}" rel="noopener noreferrer">Acta oficial</a>
           ${copy ? `<a class="button secondary" href="${esc(copy)}">Copia archivada</a>` : ""}

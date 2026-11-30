@@ -7,7 +7,7 @@ import type { BudgetData } from "./budget";
 import { annexBlocks } from "./annexes";
 import { companyKey, companySlug, majorContracts, majorPaid } from "./companies";
 import type { MinorContract } from "./fiestas";
-import { governmentOf, governmentSource, hasGovernment } from "./government";
+import { governmentHtml, governmentSource, hasGovernment } from "./government";
 import { esc, fmt, layout, tile, sourceChip, type Doc } from "./pages";
 import { day, sessionHref } from "./plenoPages";
 import type { SesionPublicada } from "./plenoSync";
@@ -241,7 +241,7 @@ export function renderYearPage(origin: string, year: string, ctx: YearContext): 
     ["y-major", "Contratos mayores", majorBlock(year)],
     ["y-pub", "Publicaciones", publicationsBlock(year, ctx.docs)]
   ].filter(([, , html]) => html);
-  const government = hasGovernment ? governmentOf(n) : "";
+  const government = hasGovernment ? governmentHtml(n) : "";
   const isCurrent = year === currentYear();
   const nav = `<nav class="year-nav" aria-label="Año">${years
     .map((y) => `<a href="/${y}"${y === year ? ' aria-current="page"' : ""}>${y}</a>`)
@@ -251,7 +251,7 @@ export function renderYearPage(origin: string, year: string, ctx: YearContext): 
         <p class="eyebrow">${esc(I.ayuntamiento)} · año a año</p>
         <h1>${year} en ${esc(I.municipio)}</h1>
         ${nav}
-        ${government ? `<p class="government"><strong>Alcaldía:</strong> ${esc(government)}.${isElectionYear(n) ? " Elecciones municipales en mayo; la nueva corporación empezó en junio." : ""} <span class="muted">${governmentSource()}</span></p>` : ""}
+        ${government ? `<p class="government"><strong>Alcaldía:</strong> ${government}.${isElectionYear(n) ? " Elecciones municipales en mayo; la nueva corporación empezó en junio." : ""} <span class="muted">${governmentSource()}</span></p>` : ""}
         ${isCurrent ? `<p class="lede">El año en curso: las cifras crecen cada día con lo que publica el Ayuntamiento. <a href="/">Lo último, en Hoy</a>.</p>` : ""}
         ${blocks.length > 1 ? `<p class="jump">En esta página: ${blocks.map(([id, label]) => `<a href="#${id}">${label}</a>`).join(" · ")}</p>` : ""}
       </section>
