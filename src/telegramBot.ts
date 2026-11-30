@@ -4,17 +4,18 @@
 // each hourly run until every step succeeds (the bot needs the channel permissions "Change
 // channel info", "Post messages", "Edit messages" and "Pin messages").
 //
-// The bot's own profile picture can only be set in @BotFather (/setuserpic):
-// public/telegram/icono.png.
+// Pictures: public/telegram/canal.jpg (channel) and bot.jpg (bot; setMyProfilePhoto takes JPG
+// only), 640×640, bundled into the Worker. Replace a file and bump SETUP_VERSION to change them.
 
 import I from "@instancia/instancia";
 import { madridToday } from "./deadlines";
 import type { FeedItem } from "./feeds";
 import { api, clip, esc, lines, type TelegramEnv } from "./telegram";
-import icon from "../public/telegram/icono.png";
+import channelPhoto from "../public/telegram/canal.jpg";
+import botPhoto from "../public/telegram/bot.jpg";
 
 // Bump to apply changes to the texts or the picture.
-const SETUP_VERSION = 1;
+const SETUP_VERSION = 2;
 const CONFIG_KEY = "telegramConfig";
 type Config = { version?: number; bienvenida?: number; errores?: string[]; actualizado?: string };
 
@@ -56,13 +57,14 @@ async function webhookSecret(token: string): Promise<string> {
   return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function setChatPhoto(env: TelegramEnv, photo: Blob) {
+// File uploads go as multipart/form-data.
+async function upload(env: TelegramEnv, method: string, fields: Record<string, string>, file: { field: string; data: ArrayBuffer; name: string }) {
   const form = new FormData();
-  form.set("chat_id", channel());
-  form.set("photo", photo, "icono.png");
-  const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setChatPhoto`, { method: "POST", body: form, signal: AbortSignal.timeout(20000) });
+  for (const [k, v] of Object.entries(fields)) form.set(k, v);
+  form.set(file.field, new Blob([file.data], { type: "image/jpeg" }), file.name);
+  const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, { method: "POST", body: form, signal: AbortSignal.timeout(20000) });
   const data = (await response.json().catch(() => ({}))) as { ok?: boolean; description?: string };
-  if (!data.ok) throw new Error(`Telegram setChatPhoto: ${data.description ?? `HTTP ${response.status}`}`);
+  if (!data.ok) throw new Error(`Telegram ${method}: ${data.description ?? `HTTP ${response.status}`}`);
 }
 
 // Applies the presentation if this version wasn't applied yet (or force). Each step is
@@ -98,8 +100,11 @@ export async function setupTelegram(env: TelegramEnv, origin: string, force = fa
     })
   );
   await step("foto del canal", async () => {
-    await setChatPhoto(env, new Blob([icon], { type: "image/png" }));
+    await upload(env, "setChatPhoto", { chat_id: channel() }, { field: "photo", data: channelPhoto, name: "canal.jpg" });
   });
+  await step("foto del bot", () =>
+    upload(env, "setMyProfilePhoto", { photo: JSON.stringify({ type: "static", photo: "attach://foto" }) }, { field: "foto", data: botPhoto, name: "bot.jpg" })
+  );
   // The welcome post is sent and pinned once; later versions edit it in place.
   await step("mensaje de bienvenida", async () => {
     const text = welcomePost(origin, bot.username);
