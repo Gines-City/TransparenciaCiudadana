@@ -1551,8 +1551,8 @@ const BOP_CRON = "15 * * * *";
 const BOP_TOWN = I.boletin.municipio;
 // The oldest board entries are from June 2026.
 const BOP_START = I.boletin.desde;
-// Runs on its own cron, so it has its own 50-subrequest allowance.
-const BOP_REQUESTS_PER_RUN = 44;
+// Runs on its own cron (Workers Paid: 1,000 subrequests per invocation).
+const BOP_REQUESTS_PER_RUN = 120; // two a minute: light for the BOP, fast enough to read the archive back to 2022
 // Bulletin pages read per run while catching up, leaving room to archive what they list.
 const BOP_DAYS_PER_RUN = 12;
 const BOP_MAX_ATTEMPTS = 3;
