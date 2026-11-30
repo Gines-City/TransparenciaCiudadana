@@ -2281,3 +2281,4 @@ html {
 .signals-chain-table { margin-top: 8px; width: 100%; }
 .signals-chain-table td:last-child, .signals-chain-table th:last-child { text-align: right; white-space: nowrap; }
 .signals-chain summary .tag { margin-left: 4px; }
+.data-table .tag { white-space: nowrap; }

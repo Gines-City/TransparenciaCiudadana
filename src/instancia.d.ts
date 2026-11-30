@@ -8,6 +8,10 @@ declare module "@instancia/presupuesto.json" {
   const data: unknown;
   export default data;
 }
+declare module "@instancia/licitaciones.json" {
+  const data: unknown;
+  export default data;
+}
 declare module "@instancia/contratos-mayores.json" {
   const data: unknown;
   export default data;

@@ -424,6 +424,25 @@ regulation (same title once "municipal", "reguladora de la", "de Gines"… are d
 page with a list of its publications; the text shown is the most complete one, so an amendment
 with a few articles does not replace the full text. Scanned BOP notices are left out for now.
 
+## Tenders (`/empresas/licitaciones`, `tools/placsp/`)
+
+The council's tenders from the Plataforma de Contratación del Sector Público (PLACSP): the
+Ministry of Finance publishes every tender update in Spain as ATOM (dataset 643, minor
+contracts excluded). `tools/placsp/extract.py` keeps the council's entries (DIR3 `L01410476`,
+NIF `P4104700B`), the latest version of each tender, and writes `instancias/gines/licitaciones.json`
+(bundled into the Worker). The national feed is far too large for the Worker (~10 MB per page of
+500 updates), so `.github/workflows/licitaciones.yml` reads it daily from the newest page back
+to the last update already in the file and commits the result, which deploys the site.
+History comes from the yearly archives (`tools/placsp/backfill.sh 2018 2026`: large downloads
+from a slow server, kept in `.placsp/`, ignored by git). PLACSP's firewall rejects plain
+automated requests, so the tool sends browser-like headers.
+
+The page shows open tenders, and for each award the bids received (one bid is flagged), budget,
+award and discount, and the company (linked to its page when it also has minor contracts);
+`/empresas/senales` lists the single-bid awards. Minor contracts are not tendered, and the
+council does not report them to PLACSP (checked: none of its identifiers in October 2025's
+minor-contracts data), so their 2024-2026 amounts are still not available.
+
 ## Admin status (`/admin`)
 
 `/admin` is a page that asks for `ADMIN_TOKEN` once (kept in the tab's session storage) and shows

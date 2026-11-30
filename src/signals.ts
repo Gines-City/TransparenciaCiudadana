@@ -11,6 +11,7 @@ import I from "@instancia/instancia";
 import { buildCompanies } from "./companies";
 import type { MinorContract } from "./fiestas";
 import { esc, layout, truncate } from "./pages";
+import { tenderStats } from "./tenders";
 
 const VAT = 1.21;
 const LIMIT_SERVICES = 15000 * VAT; // 18.150 €
@@ -195,6 +196,16 @@ export function renderSignalsPage(origin: string, s: Signals): string {
           <tbody>${s.overYear.map((r) => `<tr><td>${esc(r.year)}</td><td>${companyLink(r.company, null)}</td><td>${r.n}</td><td>${eur(r.total)}</td></tr>`).join("") || '<tr><td colspan="4">Ninguna.</td></tr>'}</tbody>
         </table></div>
       </section>
+
+      ${(() => {
+        const t = tenderStats();
+        if (!t.awards) return "";
+        return `<section class="panel" aria-labelledby="sg-una-oferta">
+        <h2 id="sg-una-oferta">Licitaciones con una sola oferta</h2>
+        <p>En los contratos que sí se sacan a concurso, ${t.single.length} de ${t.awards} adjudicaciones (${(Math.round(t.singleShare * 1000) / 10).toLocaleString("es-ES")} %) recibieron una sola oferta: no hubo competencia. Ver todas en <a href="/empresas/licitaciones">licitaciones</a>.</p>
+        ${t.single.length ? `<ul>${t.single.map(({ l, r }) => `<li>${esc(day(r.fecha))} · ${l.enlace ? `<a href="${esc(l.enlace)}" rel="noopener noreferrer">${esc(truncate(l.titulo, 110))}</a>` : esc(truncate(l.titulo, 110))} · ${r.importe !== null ? eur(r.importe) : "—"} sin IVA · ${r.personaFisica ? "persona física" : esc(r.adjudicatario ?? "—")}</li>`).join("")}</ul>` : ""}
+      </section>`;
+      })()}
 
       <section class="panel" aria-labelledby="sg-concentracion">
         <h2 id="sg-concentracion">Concentración</h2>

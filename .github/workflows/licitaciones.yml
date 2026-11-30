@@ -1,0 +1,40 @@
+# Weekly update of the council's tenders from the Plataforma de Contratación del Sector Público
+# (tools/placsp/extract.py): the live feed of every tender update in Spain is read from the
+# newest page back to the last update already in instancias/gines/licitaciones.json, the
+# council's entries are kept, and the file is committed to main, which deploys the site.
+# The national feed is too large for the Worker (~10 MB per page), so this runs here.
+name: Licitaciones (PLACSP)
+
+on:
+  schedule:
+    - cron: "30 4 * * *" # daily: a week of updates is ~3 pages, a day well under one
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: licitaciones
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Leer las actualizaciones nuevas
+        run: python3 -I tools/placsp/extract.py instancias/gines/licitaciones.json --live --max-pages 20
+
+      - name: Guardar si ha cambiado
+        run: |
+          if git diff --quiet instancias/gines/licitaciones.json; then
+            echo "Sin cambios"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add instancias/gines/licitaciones.json
+          git commit -m "Licitaciones: actualización desde la Plataforma de Contratación"
+          git push

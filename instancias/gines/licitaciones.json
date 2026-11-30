@@ -1,0 +1,10 @@
+{
+ "fuente": "Plataforma de Contratación del Sector Público, conjunto de datos 643 (licitaciones en perfiles del contratante, sin contratos menores), Ministerio de Hacienda",
+ "enlaceFuente": "https://www.hacienda.gob.es/es-ES/GobiernoAbierto/Datos%20Abiertos/Paginas/LicitacionesContratante.aspx",
+ "organo": {
+  "dir3": "L01410476",
+  "nif": "P4104700B"
+ },
+ "leidoHasta": "2026-11-29T20:02:51.461+01:00",
+ "licitaciones": []
+}

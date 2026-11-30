@@ -1,0 +1,149 @@
+// /empresas/licitaciones: the council's tenders from the Plataforma de Contratación del Sector
+// Público (instancias/<slug>/licitaciones.json, updated daily by .github/workflows/licitaciones.yml
+// with tools/placsp/extract.py): what is open now, and for each award, how many bids it got,
+// the budget and the award, and who won. Minor contracts are not tendered, so they are not here.
+
+import I from "@instancia/instancia";
+import data from "@instancia/licitaciones.json";
+import { buildCompanies, companySlug } from "./companies";
+import type { MinorContract } from "./fiestas";
+import { esc, layout, tile, truncate } from "./pages";
+
+export type Resultado = {
+  lote: string | null;
+  loteNombre: string | null;
+  resultado: string | null;
+  fecha: string | null;
+  ofertas: number | null;
+  ofertaMenor: number | null;
+  ofertaMayor: number | null;
+  adjudicatario: string | null;
+  nif: string | null;
+  personaFisica: boolean | null;
+  pyme: boolean | null;
+  importe: number | null;
+  importeConIva: number | null;
+};
+
+export type Licitacion = {
+  id: string;
+  expediente: string | null;
+  titulo: string;
+  estado: string | null;
+  codigoEstado: string | null;
+  tipo: string | null;
+  procedimiento: string | null;
+  presupuesto: number | null;
+  presupuestoConIva: number | null;
+  valorEstimado: number | null;
+  plazo: string | null;
+  enlace: string | null;
+  resultados: Resultado[];
+  actualizado: string | null;
+};
+
+type Data = { fuente?: string; enlaceFuente?: string; leidoHasta?: string | null; licitaciones?: Licitacion[] };
+const file = data as Data;
+export const licitaciones: Licitacion[] = file.licitaciones ?? [];
+
+const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const eur = (n: number | null) => (n === null ? "—" : euros.format(n));
+const day = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "—");
+const pct = (x: number) => `${(Math.round(x * 1000) / 10).toLocaleString("es-ES")} %`;
+const awarded = (r: Resultado) => /adjudicado|formalizado/i.test(r.resultado ?? "") && r.importe !== null;
+
+// Discount against the budget, when the tender has a single result (lots have their own budgets).
+export function discount(l: Licitacion): number | null {
+  if (l.resultados.length !== 1 || !l.presupuesto) return null;
+  const r = l.resultados[0];
+  return awarded(r) && r.importe! <= l.presupuesto ? 1 - r.importe! / l.presupuesto : null;
+}
+
+export function tenderStats(list = licitaciones) {
+  const results = list.flatMap((l) => l.resultados.filter(awarded).map((r) => ({ l, r })));
+  const withBids = results.filter(({ r }) => r.ofertas !== null);
+  const single = withBids.filter(({ r }) => r.ofertas === 1);
+  const discounts = list.map(discount).filter((d): d is number => d !== null);
+  return {
+    total: list.length,
+    awards: results.length,
+    amount: results.reduce((s, { r }) => s + (r.importeConIva ?? r.importe ?? 0), 0),
+    single,
+    singleShare: withBids.length ? single.length / withBids.length : 0,
+    avgDiscount: discounts.length ? discounts.reduce((a, b) => a + b, 0) / discounts.length : null
+  };
+}
+
+export function openTenders(now = new Date().toISOString()): Licitacion[] {
+  return licitaciones.filter((l) => l.codigoEstado === "PUB" && l.plazo && l.plazo > now.slice(0, 19)).sort((a, b) => a.plazo!.localeCompare(b.plazo!));
+}
+
+export function renderTendersPage(origin: string, contracts: MinorContract[]): string {
+  const known = new Set(buildCompanies(contracts).companies.map((c) => c.slug));
+  const company = (r: Resultado) => {
+    if (r.personaFisica) return "persona física";
+    if (!r.adjudicatario) return "—";
+    const slug = companySlug(r.adjudicatario);
+    return known.has(slug) ? `<a href="/empresas/${esc(slug)}">${esc(r.adjudicatario)}</a>` : esc(r.adjudicatario);
+  };
+  const link = (l: Licitacion) => (l.enlace ? `<a href="${esc(l.enlace)}" rel="noopener noreferrer">${esc(truncate(l.titulo, 140))}</a>` : esc(truncate(l.titulo, 140)));
+  const s = tenderStats();
+  const open = openTenders();
+  const done = licitaciones
+    .filter((l) => l.resultados.some(awarded))
+    .sort((a, b) => (b.resultados[0]?.fecha ?? "").localeCompare(a.resultados[0]?.fecha ?? ""));
+  const other = licitaciones.filter((l) => !l.resultados.some(awarded) && !open.includes(l));
+
+  const rows = done
+    .flatMap((l) =>
+      l.resultados.filter(awarded).map((r, i) => {
+        const d = l.resultados.length === 1 ? discount(l) : null;
+        const bids = r.ofertas === null ? "—" : r.ofertas === 1 ? '1 <span class="tag tag-pending">una sola oferta</span>' : String(r.ofertas);
+        return `<tr><td>${day(r.fecha)}</td><td>${i === 0 ? link(l) : ""}${r.loteNombre ? `<br /><span class="muted">Lote ${esc(r.lote ?? "")}: ${esc(truncate(r.loteNombre, 90))}</span>` : ""}<br /><span class="search-meta">${esc([l.tipo, l.procedimiento].filter(Boolean).join(" · "))}</span></td><td>${bids}</td><td>${i === 0 ? eur(l.presupuesto) : ""}</td><td>${eur(r.importe)}</td><td>${d === null ? "—" : pct(d)}</td><td>${company(r)}</td></tr>`;
+      })
+    )
+    .join("");
+
+  const body = `
+      <nav class="crumbs" aria-label="Ruta"><a href="/empresas">Empresas</a> <span aria-hidden="true">›</span> Licitaciones</nav>
+      <section class="intro">
+        <p class="eyebrow">Contratación</p>
+        <h1>Licitaciones del ${esc(I.ayuntamiento)}</h1>
+        <p class="lede">Los contratos que el Ayuntamiento saca a concurso en la Plataforma de Contratación del Sector Público: los que están abiertos ahora y, de los adjudicados, cuántas ofertas recibieron, por cuánto se adjudicaron y a quién.</p>
+        ${s.total ? `<div class="tiles">
+          ${tile(String(s.total), "licitaciones")}
+          ${tile(eur(s.amount), "adjudicado (con IVA)")}
+          ${tile(pct(s.singleShare), "con una sola oferta", undefined, `${s.single.length} de ${s.awards}`)}
+          ${s.avgDiscount !== null ? tile(pct(s.avgDiscount), "baja media", undefined, "sobre el presupuesto") : ""}
+        </div>` : ""}
+      </section>
+
+      <section class="panel" aria-labelledby="lc-abiertas">
+        <h2 id="lc-abiertas">Abiertas ahora</h2>
+        ${open.length ? `<ul class="norm-list">${open.map((l) => `<li>${link(l)}<p class="search-meta">Plazo hasta el ${esc(day(l.plazo))}${l.plazo?.slice(11, 16) ? ` a las ${esc(l.plazo.slice(11, 16))}` : ""} · ${esc([l.tipo, l.procedimiento].filter(Boolean).join(" · "))} · presupuesto ${eur(l.presupuestoConIva ?? l.presupuesto)}${l.presupuestoConIva ? " con IVA" : ""}</p></li>`).join("")}</ul>` : "<p>Ahora mismo no hay ninguna licitación con el plazo abierto.</p>"}
+      </section>
+
+      <section class="panel" aria-labelledby="lc-adjudicadas">
+        <h2 id="lc-adjudicadas">Adjudicadas</h2>
+        <p>Importes sin IVA. La baja es cuánto menos se adjudicó que el presupuesto de licitación. Una sola oferta no es una irregularidad, pero quiere decir que no hubo competencia.</p>
+        ${rows ? `<div class="table-scroll" tabindex="0" role="region" aria-label="Licitaciones adjudicadas"><table class="budget-table data-table">
+          <thead><tr><th scope="col">Adjudicación</th><th scope="col">Contrato</th><th scope="col">Ofertas</th><th scope="col">Presupuesto</th><th scope="col">Adjudicado</th><th scope="col">Baja</th><th scope="col">Empresa</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table></div>` : "<p>Todavía no hay adjudicaciones leídas.</p>"}
+      </section>
+
+      ${other.length ? `<section class="panel" aria-labelledby="lc-otras">
+        <h2 id="lc-otras">En otros estados</h2>
+        <ul class="norm-list">${other.map((l) => `<li>${link(l)}<p class="search-meta">${esc(l.estado ?? "")}${l.resultados[0]?.resultado ? ` · ${esc(l.resultados[0].resultado)}` : ""} · ${esc([l.tipo, l.procedimiento].filter(Boolean).join(" · "))}</p></li>`).join("")}</ul>
+      </section>` : ""}
+
+      <p class="note">Fuente: <a href="${esc(file.enlaceFuente ?? "https://www.hacienda.gob.es/")}" rel="noopener">${esc(file.fuente ?? "Plataforma de Contratación del Sector Público")}</a>, leída cada día${file.leidoHasta ? ` (última actualización: ${esc(day(file.leidoHasta.slice(0, 10)))})` : ""}. Los contratos menores no se licitan y están en <a href="/empresas">empresas</a> y en las <a href="/empresas/senales">señales</a>. Las personas físicas no se nombran.</p>`;
+  return layout({
+    title: "Licitaciones",
+    description: `Licitaciones del ${I.ayuntamiento} en la Plataforma de Contratación: abiertas ahora, ofertas recibidas, bajas, importes y empresas adjudicatarias.`,
+    canonical: `${origin}/empresas/licitaciones`,
+    origin,
+    active: "empresas",
+    body
+  });
+}
