@@ -1,0 +1,499 @@
+{
+ "fuente": "https://ayuntamientodegines.sedelectronica.es/transparency/",
+ "descripcion": "Plantilla de personal, anexo de inversiones y estado de la deuda presentados con cada presupuesto anual.",
+ "años": {
+  "2019": {
+   "deuda": {
+    "prestamos": {
+     "inicio": 752182.29,
+     "altas": 0.0,
+     "cancelaciones": 206149.23,
+     "fin": 546033.06
+    },
+    "tesoreria": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "fianzas": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "otros": {
+     "inicio": 1568171.23,
+     "altas": 0.0,
+     "cancelaciones": 227598.9,
+     "fin": 1340572.33
+    },
+    "total": {
+     "inicio": 2320353.52,
+     "altas": 0.0,
+     "cancelaciones": 433748.13,
+     "fin": 1886605.39
+    },
+    "documento": {
+     "id": "f1d2331e-7fe9-4d6d-bc16-df12a804cac9",
+     "titulo": "7. ANEXO DEL ESTADO DE LA DEUDA",
+     "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/f1d2331e-7fe9-4d6d-bc16-df12a804cac9"
+    }
+   },
+   "plantilla": {
+    "funcionarios": {
+     "plazas": 29,
+     "vacantes": 6
+    },
+    "laboralesFijos": {
+     "plazas": 98,
+     "vacantes": null
+    },
+    "laboralesTemporales": {
+     "plazas": 9,
+     "vacantes": null
+    },
+    "documento": {
+     "id": "30927e9b-6403-4fca-a89d-ba7b812cccdb",
+     "titulo": "17.- PLANTILLA",
+     "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/30927e9b-6403-4fca-a89d-ba7b812cccdb"
+    }
+   }
+  },
+  "2020": {
+   "plantilla": {
+    "funcionarios": {
+     "plazas": 30,
+     "vacantes": 7
+    },
+    "laboralesFijos": {
+     "plazas": 107,
+     "vacantes": 16
+    },
+    "laboralesTemporales": {
+     "plazas": 8,
+     "vacantes": null
+    },
+    "documento": {
+     "id": "58b73fd7-d895-4697-8b1b-50a11a839af2",
+     "titulo": "17.- PLANTILLA",
+     "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/58b73fd7-d895-4697-8b1b-50a11a839af2"
+    }
+   },
+   "inversiones": {
+    "lineas": [
+     {
+      "programa": "132",
+      "economica": "622",
+      "descripcion": "Edificios y otras construcciones. Demolición estructura edificio",
+      "inicio": 2020,
+      "fin": 2020,
+      "importe": 45980.0,
+      "gestor": "Concejal Delegado de Urbanismo"
+     },
+     {
+      "programa": "320",
+      "economica": "632",
+      "descripcion": "Edificios y otras construcciones. Obras de mejora de accesibilidad y movilidad en Colegio Ángel Campano",
+      "inicio": 2020,
+      "fin": 2020,
+      "importe": 48000.0,
+      "gestor": "Concejal Delegado de Urbanismo"
+     },
+     {
+      "programa": "340",
+      "economica": "622",
+      "descripcion": "Edificios y otras construcciones. Obras de reforma en polideportivo municipal",
+      "inicio": 2020,
+      "fin": 2020,
+      "importe": 48000.0,
+      "gestor": "Concejal Delegado de Deportes"
+     }
+    ],
+    "total": 141980.0,
+    "documento": {
+     "id": "abfadf94-f82d-44cc-890b-2fdf5f42fe0b",
+     "titulo": "ANEXO DE INVERSIONES",
+     "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/abfadf94-f82d-44cc-890b-2fdf5f42fe0b"
+    }
+   },
+   "deuda": {
+    "prestamos": {
+     "inicio": 541332.49,
+     "altas": 0.0,
+     "cancelaciones": 201233.84,
+     "fin": 340098.65
+    },
+    "tesoreria": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "fianzas": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "otros": {
+     "inicio": 1340573.23,
+     "altas": 1420400.0,
+     "cancelaciones": 335034.49,
+     "fin": 2425938.74
+    },
+    "total": {
+     "inicio": 1881905.72,
+     "altas": 1420400.0,
+     "cancelaciones": 536268.33,
+     "fin": 2766037.39
+    },
+    "documento": {
+     "id": "92c9d805-459c-4cf9-a6ed-83b85bdc8588",
+     "titulo": "ANEXO DEL ESTADO DE LA DEUDA",
+     "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/92c9d805-459c-4cf9-a6ed-83b85bdc8588"
+    }
+   }
+  },
+  "2021": {
+   "plantilla": {
+    "funcionarios": {
+     "plazas": 34,
+     "vacantes": 12
+    },
+    "laboralesFijos": {
+     "plazas": 110,
+     "vacantes": 18
+    },
+    "laboralesTemporales": {
+     "plazas": 8,
+     "vacantes": null
+    },
+    "documento": {
+     "id": "40dd9f99-b674-4c74-be0c-b6011ff983c5",
+     "titulo": "PLANTILLA",
+     "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/40dd9f99-b674-4c74-be0c-b6011ff983c5"
+    }
+   },
+   "inversiones": {
+    "lineas": [
+     {
+      "programa": "153",
+      "economica": "619",
+      "descripcion": "Inversiones de reposición de infraestructuras",
+      "inicio": 2020,
+      "fin": 2020,
+      "importe": 46000.0,
+      "gestor": "Concejal Delegado de Urbanismo"
+     },
+     {
+      "programa": "153",
+      "economica": "61902",
+      "descripcion": "Eliminación de barreras arquitectónicas, mejoras en rotondas y acerados",
+      "inicio": 2020,
+      "fin": 2020,
+      "importe": 28000.0,
+      "gestor": "Concejal Delegado de Urbanismo"
+     },
+     {
+      "programa": "153",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2020,
+      "fin": 2020,
+      "importe": 15000.0,
+      "gestor": "Concejal Delegado de Urbanismo"
+     },
+     {
+      "programa": "170",
+      "economica": "61903",
+      "descripcion": "Reparación y remodelación del Parque sito en calle Pablo Picasso",
+      "inicio": 2020,
+      "fin": 2020,
+      "importe": 45000.0,
+      "gestor": "Concejal Delegado de Urbanismo"
+     },
+     {
+      "programa": "170",
+      "economica": "61906",
+      "descripcion": "Reparación jardines calle Anselmo Santiago",
+      "inicio": 2020,
+      "fin": 2020,
+      "importe": 15000.0,
+      "gestor": "Concejal Delegado de Urbanismo"
+     },
+     {
+      "programa": "170",
+      "economica": "61907",
+      "descripcion": "Mejoras en Parque Concejala Dolores Camino, pavimento y juegos infantiles",
+      "inicio": 2020,
+      "fin": 2020,
+      "importe": 30000.0,
+      "gestor": "Concejal Delegado de Urbanismo"
+     }
+    ],
+    "total": 179000.0,
+    "documento": {
+     "id": "562860dc-ae3c-4b86-b4dd-9a6767ccaad1",
+     "titulo": "ANEXO DE INVERSIONES",
+     "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/562860dc-ae3c-4b86-b4dd-9a6767ccaad1"
+    }
+   },
+   "deuda": {
+    "prestamos": {
+     "inicio": 340098.65,
+     "altas": 0.0,
+     "cancelaciones": 173804.88,
+     "fin": 166293.77
+    },
+    "tesoreria": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "fianzas": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "otros": {
+     "inicio": 2425938.74,
+     "altas": 0.0,
+     "cancelaciones": 335074.52,
+     "fin": 2090864.22
+    },
+    "total": {
+     "inicio": 2766037.39,
+     "altas": 0.0,
+     "cancelaciones": 508879.4,
+     "fin": 2257157.99
+    },
+    "nota": "El documento lleva el encabezado de otro ejercicio; se archivó con el presupuesto de este año y su saldo inicial sigue al del año anterior.",
+    "documento": {
+     "id": "d2a77b84-ce15-4b37-8040-4c31eb8d53d3",
+     "titulo": "ANEXO DEL ESTADO DE LA DEUDA",
+     "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/d2a77b84-ce15-4b37-8040-4c31eb8d53d3"
+    }
+   }
+  },
+  "2022": {
+   "deuda": {
+    "prestamos": {
+     "inicio": 138864.79,
+     "altas": 0.0,
+     "cancelaciones": 133190.78,
+     "fin": 5674.01
+    },
+    "tesoreria": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "fianzas": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "otros": {
+     "inicio": 3001823.19,
+     "altas": 0.0,
+     "cancelaciones": 426174.54,
+     "fin": 2575648.65
+    },
+    "total": {
+     "inicio": 3140687.98,
+     "altas": 0.0,
+     "cancelaciones": 559365.32,
+     "fin": 2581322.66
+    },
+    "documento": {
+     "id": "8ee27afb-d203-4472-8ae2-6ca570da83d1",
+     "titulo": "ANEXO DEL ESTADO DE LA DEUDA",
+     "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/8ee27afb-d203-4472-8ae2-6ca570da83d1"
+    }
+   },
+   "inversiones": {
+    "lineas": [
+     {
+      "programa": "132",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 3500.0,
+      "gestor": "Concejal Delegado de Seguridad Ciudadana"
+     },
+     {
+      "programa": "151",
+      "economica": "623",
+      "descripcion": "Maquinaria, instalaciones técnicas y utillaje",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 1000.0,
+      "gestor": "Concejal Delegado de Urbanismo"
+     },
+     {
+      "programa": "153",
+      "economica": "625",
+      "descripcion": "Mobiliario. Mobiliario urbano Paseo Juan de Dios Soto",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 25500.0,
+      "gestor": "Concejal Delegado de Urbanismo"
+     },
+     {
+      "programa": "170",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 3000.0,
+      "gestor": "Concejal Delegado de Urbanismo"
+     },
+     {
+      "programa": "231",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 1000.0,
+      "gestor": "Concejal Delegada de Bienestar Social"
+     },
+     {
+      "programa": "241",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 1000.0,
+      "gestor": "Concejal Delegado de Desarrollo Local"
+     },
+     {
+      "programa": "330",
+      "economica": "625",
+      "descripcion": "Mobiliario. Material para instalaciones del teatro “El Tronio”",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 15000.0,
+      "gestor": "Concejal Delegada de Cultura"
+     },
+     {
+      "programa": "330",
+      "economica": "626",
+      "descripcion": "Equipos para proceso de información",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 500.0,
+      "gestor": "Concejal Delegada de Cultura"
+     },
+     {
+      "programa": "333",
+      "economica": "625",
+      "descripcion": "Mobiliario. Lotes bibliográficos",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 4000.0,
+      "gestor": "Concejal Delegada de Cultura"
+     },
+     {
+      "programa": "340",
+      "economica": "61929",
+      "descripcion": "Adecuación Campo de Fútbol",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 10000.0,
+      "gestor": "Concejal Delegado de Deportes"
+     },
+     {
+      "programa": "340",
+      "economica": "623",
+      "descripcion": "Maquinaria, instalaciones técnicas y utillaje",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 3500.0,
+      "gestor": "Concejal Delegado de Deportes"
+     },
+     {
+      "programa": "340",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 1000.0,
+      "gestor": "Concejal Delegado de Deportes"
+     },
+     {
+      "programa": "920",
+      "economica": "623",
+      "descripcion": "Maquinaria, instalaciones técnicas y utillaje",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 1000.0,
+      "gestor": "Concejal Delegada de Hacienda"
+     },
+     {
+      "programa": "920",
+      "economica": "624",
+      "descripcion": "Elementos de transporte",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 3000.0,
+      "gestor": "Concejal Delegada de Hacienda"
+     },
+     {
+      "programa": "920",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 500.0,
+      "gestor": "Concejal Delegada de Hacienda"
+     },
+     {
+      "programa": "920",
+      "economica": "626",
+      "descripcion": "Equipos para proceso de información",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 1000.0,
+      "gestor": "Concejal Delegada de Hacienda"
+     },
+     {
+      "programa": "933",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2022,
+      "fin": 2022,
+      "importe": 20000.0,
+      "gestor": "Concejal Delegado de Urbanismo"
+     }
+    ],
+    "total": 94500.0,
+    "documento": {
+     "id": "77786a8c-3129-4dde-9fa6-f65f061b91df",
+     "titulo": "ANEXO DE INVERSIONES",
+     "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/77786a8c-3129-4dde-9fa6-f65f061b91df"
+    }
+   },
+   "plantilla": {
+    "funcionarios": {
+     "plazas": 33,
+     "vacantes": 12
+    },
+    "laboralesFijos": {
+     "plazas": 143,
+     "vacantes": 53
+    },
+    "documento": {
+     "id": "4c9152b1-b348-437b-bdf2-7ae7e9827144",
+     "titulo": "PLANTILLA",
+     "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/4c9152b1-b348-437b-bdf2-7ae7e9827144"
+    }
+   }
+  }
+ }
+}

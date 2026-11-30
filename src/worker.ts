@@ -8,6 +8,7 @@ import { ogKey, renderOgPng, type OgCard } from "./og";
 import { openDeadlines } from "./deadlines";
 import { sourceInfo } from "./version";
 import { renderDataPage, renderMethodPage } from "./method";
+import { annexDocuments, renderAnnexPage } from "./annexes";
 import { dedupe, loadSessions, syncPlenos } from "./plenoSync";
 import { renderPlenoPage, renderSessionPage } from "./plenoPages";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
@@ -122,7 +123,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|pleno|pleno\/[\w-]+|api\/plenos|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4})?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|pleno|pleno\/[\w-]+|api\/plenos|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -158,6 +159,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const budgetMatch = url.pathname.match(/^\/presupuesto(?:\/(\d{4}))?\/?$/);
     if (url.pathname === "/fiestas" || url.pathname === "/fiestas/") {
       return htmlPage(renderFiestasPage(url.origin, budgetData as unknown as BudgetData, await loadContracts(env.TRANSPARENCIA_KV)));
+    }
+
+    if (url.pathname === "/presupuesto/anexos" || url.pathname === "/presupuesto/anexos/") {
+      const data = budgetData as unknown as BudgetData;
+      const html = renderAnnexPage(url.origin, data.programas, data.entidad.nombre);
+      return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/presupuesto`), 404);
     }
 
     if (budgetMatch) {
@@ -225,6 +232,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
       return withSecurityHeaders(jsonResponse(await runPlenosSync(env)), "no-store");
+    }
+
+    if (url.pathname === "/admin/anexos") {
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      return withSecurityHeaders(jsonResponse(await archiveAnnexes(env)), "no-store");
     }
 
     if (url.pathname === "/admin/contratos") {
@@ -382,7 +395,7 @@ export default {
     const then = (job: Promise<unknown>) =>
       ctx.waitUntil(job.catch((error) => console.error("scheduled job failed", error)).then(() => runNotifications(env)));
     if (event.cron === CONTRACTS_CRON) return I.contratosMenores ? then(runContractsSync(env)) : undefined;
-    if (event.cron === PLENOS_CRON) return I.actasPleno ? then(runPlenosSync(env)) : undefined;
+    if (event.cron === PLENOS_CRON) return then((I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(() => archiveAnnexes(env)));
     if (event.cron === BOP_CRON) return then(syncBop(env));
     then(runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }));
   }
@@ -559,6 +572,7 @@ function archiveUrl(origin: string, archivo: Extract<ArchiveRecord, { estado: "g
 }
 
 const ACTA_ARCHIVE_PATH = /^\/archivo\/actas\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
+const ANNEX_ARCHIVE_PATH = /^\/archivo\/presupuestos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 const CONTRACT_ARCHIVE_PATH = /^\/archivo\/contratos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 const BOP_ARCHIVE_PATH = /^\/archivo\/bop\/(BOP-SE-\d{4}-\d{6})(?:\.([a-z0-9]{1,8}))?$/i;
 const ARCHIVE_PATH = /^\/archivo\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
@@ -572,13 +586,14 @@ async function serveArchived(request: Request, env: Env, url: URL): Promise<Resp
   const bop = url.pathname.match(BOP_ARCHIVE_PATH);
   const contract = url.pathname.match(CONTRACT_ARCHIVE_PATH);
   const acta = url.pathname.match(ACTA_ARCHIVE_PATH);
-  const match = board ?? bop ?? contract ?? acta;
+  const annex = url.pathname.match(ANNEX_ARCHIVE_PATH);
+  const match = board ?? bop ?? contract ?? acta ?? annex;
   if (!env.ARCHIVE || !match || (request.method !== "GET" && request.method !== "HEAD")) return notFound();
   const id = bop ? match[1].toUpperCase() : match[1].toLowerCase();
   const ext = match[2]?.toLowerCase();
   // Board copies live under documentos/ and are served at /archivo/<id>; BOP copies under bop/.
-  const prefix = board ? "documentos/" : bop ? "bop/" : acta ? "actas/" : "contratos/";
-  const publicPath = board ? "/archivo/" : bop ? "/archivo/bop/" : acta ? "/archivo/actas/" : "/archivo/contratos/";
+  const prefix = board ? "documentos/" : bop ? "bop/" : acta ? "actas/" : annex ? "presupuestos/" : "contratos/";
+  const publicPath = board ? "/archivo/" : bop ? "/archivo/bop/" : acta ? "/archivo/actas/" : annex ? "/archivo/presupuestos/" : "/archivo/contratos/";
 
   const recordObject = await env.ARCHIVE.get(`${prefix}${id}.json`);
   if (!recordObject) return notFound();
@@ -1224,6 +1239,24 @@ function runPlenosSync(env: Env) {
   });
 }
 
+// Copies of the budget documents cited on /presupuesto (src/annexes.ts): archived once each,
+// a few per run, after the Pleno minutes.
+async function archiveAnnexes(env: Env) {
+  const archived: string[] = [];
+  const failed: string[] = [];
+  if (!env.ARCHIVE) return { archived, failed };
+  for (const doc of annexDocuments()) {
+    if (archived.length >= 6) break;
+    if (await env.ARCHIVE.head(`presupuestos/${doc.id}.json`)) continue;
+    const details = await fetchDocumentDetails(doc.enlace);
+    const download = details.pdfUrl ? await downloadDocument(details.pdfUrl, doc.enlace, details.cookie) : null;
+    if (!download?.ok) { failed.push(doc.id); continue; }
+    await storeArchive(env.ARCHIVE, `presupuestos/${doc.id}`, doc.enlace, details.html, download, { id: doc.id, titulo: doc.titulo, enlace: doc.enlace });
+    archived.push(doc.id);
+  }
+  return { archived, failed };
+}
+
 function runContractsSync(env: Env) {
   return syncContracts(env.TRANSPARENCIA_KV, {
     userAgent: USER_AGENT,
@@ -1571,7 +1604,7 @@ function formatDay(isoDate: string): string {
 // mirrors) can check that a copy is unchanged. Board and BOP records live in KV; minor
 // contract copies are listed from R2, whose objects carry the same fields as metadata.
 async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bop: BopNotice[]) {
-  type Item = { tipo: "tablon" | "bop" | "contrato" | "acta"; id: string; copia: string | null; registro: string; origen: string | null; sha256: string | null; bytes: number | null; guardadoEn: string | null; retirada?: { fecha: string; motivo: string } };
+  type Item = { tipo: "tablon" | "bop" | "contrato" | "acta" | "presupuesto"; id: string; copia: string | null; registro: string; origen: string | null; sha256: string | null; bytes: number | null; guardadoEn: string | null; retirada?: { fecha: string; motivo: string } };
   const item = (tipo: Item["tipo"], id: string, clave: string, origen: string | null, a: { sha256?: string; bytes?: number; guardadoEn?: string }): Item => {
     const copia = `${origin}/archivo/${clave.replace(/^documentos\//, "")}`;
     return { tipo, id, copia, registro: copia.replace(/\.[a-z0-9]+$/i, ".json"), origen, sha256: a.sha256 || null, bytes: a.bytes ?? null, guardadoEn: a.guardadoEn ?? null };
@@ -1579,7 +1612,7 @@ async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bo
   const archivos: Item[] = [];
   for (const e of entries) if (e.archivo?.estado === "guardado") archivos.push(item("tablon", e.id, e.archivo.clave, e.link, e.archivo));
   for (const n of bop) if (n.archivo?.estado === "guardado") archivos.push(item("bop", n.cve, n.archivo.clave, n.url, n.archivo));
-  for (const [listPrefix, tipo] of [["contratos/", "contrato"], ["actas/", "acta"]] as const) {
+  for (const [listPrefix, tipo] of [["contratos/", "contrato"], ["actas/", "acta"], ["presupuestos/", "presupuesto"]] as const) {
     if (!env.ARCHIVE) break;
     let cursor: string | undefined;
     do {
@@ -1587,7 +1620,7 @@ async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bo
       for (const object of page.objects) {
         if (/\.(json|html)$/.test(object.key)) continue;
         const meta = object.customMetadata ?? {};
-        const id = object.key.replace(/^(?:contratos|actas)\//, "").replace(/\.[a-z0-9]+$/i, "");
+        const id = object.key.replace(/^(?:contratos|actas|presupuestos)\//, "").replace(/\.[a-z0-9]+$/i, "");
         archivos.push(item(tipo, id, object.key, meta.source ?? null, { sha256: meta.sha256, bytes: object.size, guardadoEn: meta.savedAt }));
       }
       cursor = page.truncated ? page.cursor : undefined;
@@ -1596,7 +1629,7 @@ async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bo
   // Locked copies keep their record and hash; only the file link goes.
   const locks = await loadLocks(env.TRANSPARENCIA_KV);
   for (const a of archivos) {
-    const lock = a.tipo === "acta" ? undefined : findLock(locks, a.tipo, a.id);
+    const lock = a.tipo === "acta" || a.tipo === "presupuesto" ? undefined : findLock(locks, a.tipo, a.id);
     if (lock) Object.assign(a, { copia: null, retirada: { fecha: lock.fecha, motivo: lock.motivo } });
   }
   archivos.sort((a, b) => (b.guardadoEn ?? "").localeCompare(a.guardadoEn ?? ""));

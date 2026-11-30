@@ -8,6 +8,10 @@ declare module "@instancia/presupuesto.json" {
   const data: unknown;
   export default data;
 }
+declare module "@instancia/anexos.json" {
+  const data: unknown;
+  export default data;
+}
 declare module "@instancia/gobierno.json" {
   const data: unknown;
   export default data;

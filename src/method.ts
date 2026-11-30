@@ -1,6 +1,7 @@
 // /metodo: how the site gets, processes and checks its data, for any resident. Every claim
 // here links to the code that does it, at the commit that is running.
 
+import { annexYears } from "./annexes";
 import { esc, layout } from "./pages";
 import I from "@instancia/instancia";
 import budget from "@instancia/presupuesto.json";
@@ -24,6 +25,7 @@ export function renderMethodPage(origin: string, prompt: string): string {
           <div><dt>Tablón de anuncios</dt><dd>La sede electrónica del Ayuntamiento. Se revisa cada hora (a y media); los resúmenes pendientes se repiten cada día a las 7:00. ${code("src/worker.ts", "Código")}</dd></div>
           <div><dt>${esc(I.boletin.nombre)}</dt><dd>La página de cada boletín diario de la Diputación; se guardan los anuncios del ${esc(I.ayuntamiento)}. Cada hora. ${code("src/worker.ts", "Código")}</dd></div>
           ${hasGovernment ? `<div><dt>Alcaldes y partidos</dt><dd>${governmentSource()} Se usan para indicar quién gobernaba cada año en las páginas de presupuesto y fiestas; si ves un error, corrígelo en Wikipedia. ${code("tools/gobierno/wikipedia.py", "Código")}</dd></div>` : ""}
+          ${annexYears.length ? `<div><dt>Plantilla, inversiones y deuda</dt><dd>Los anexos del presupuesto de ${annexYears[0]} a ${annexYears[annexYears.length - 1]} publicados en la sede electrónica (plantilla de personal, anexo de inversiones y estado de la deuda), leídos con reglas fijas; cada cifra enlaza a su documento y a una copia archivada. ${code("tools/sede/anexos.py", "Código")}</dd></div>` : ""}
           ${I.actasPleno ? `<div><dt>Pleno</dt><dd>Las actas del Pleno de la sección de transparencia de la sede electrónica (${esc(I.actasPleno[I.actasPleno.length - 1].replace(/\.$/, ""))}). Se leen con reglas fijas, sin IA: orden del día, resultado y votación de cada grupo, mociones y ruegos y preguntas. Cada lunes. ${code("src/pleno.ts", "Código")}</dd></div>` : ""}
           <div><dt>Presupuesto y fiestas</dt><dd>La base de datos CONPREL del Ministerio de Hacienda: presupuestos y liquidaciones que cada ayuntamiento envía al Ministerio. Se actualiza una vez al año. ${code("tools/conprel/build.py", "Código")}</dd></div>
           ${

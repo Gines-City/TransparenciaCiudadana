@@ -4,6 +4,7 @@
 
 import { esc, fmt, layout, niceMax, tile } from "./pages";
 import { hbars, vcolumns } from "./charts";
+import { renderAnnexSection } from "./annexes";
 import { governmentBands, governmentOf, governmentSource, hasGovernment } from "./government";
 
 type Amounts = Record<string, number>;
@@ -318,6 +319,8 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
       </section>`
           : ""
       }
+
+      ${renderAnnexSection(year)}
 
       <section class="panel" aria-labelledby="b-method">
         <h2 id="b-method">De dónde salen estos datos</h2>

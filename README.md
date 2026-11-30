@@ -119,10 +119,21 @@ Then describe the town. Everything specific to one town lives in `instancias/<sl
   It reads the `{{Alcaldes_España}}` template most municipality articles carry and records the article
   revision (credit: Wikipedia, CC BY-SA 4.0). Check the result; an instance without it uses
   `{"mandatos": []}` and shows nothing.
+- `anexos.json`: staff positions, planned investments and debt from the documents filed with each
+  year's budget, shown on `/presupuesto/<year>`. Download each year's budget folder of the e-office,
+  then read the "PLANTILLA", "ANEXO DE INVERSIONES" and "ANEXO DEL ESTADO DE LA DEUDA" PDFs
+  (needs `pdftotext` from poppler-utils):
+
+      python3 -I tools/sede/descargar.py <sede> "3. ECON|3.1.|3.1.1.|PRESUPUESTO 2022" /tmp/pres/2022
+      python3 -I tools/sede/anexos.py <sede> instancias/<slug>/anexos.json 2019=/tmp/pres/2019 2022=/tmp/pres/2022
+
+  Totals are taken as each document states them (nothing is counted from the rows) and every figure
+  keeps its source document, which the weekly run archives under `presupuestos/<id>`. Check the
+  output against the PDFs. An instance without these documents uses `{"años": {}}`.
 
 Each instance has its own wrangler config: copy `wrangler.toml` to `wrangler.<slug>.toml` and change
 the Worker name, the address (`routes`, or `workers_dev = true` for a test site), the KV namespace, the
-R2 bucket, the three `@instancia/*` aliases (pointing at `instancias/<slug>/`), `SITE_URL`, and its share of
+R2 bucket, the four `@instancia/*` aliases (pointing at `instancias/<slug>/`), `SITE_URL`, and its share of
 the daily Workers AI allowance (`AI_DAILY_NEURONS`; instances on one account must add up to less than
 10,000, the free allowance).
 

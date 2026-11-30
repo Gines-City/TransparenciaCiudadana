@@ -50,6 +50,7 @@ fallthrough = true
 "@instancia/instancia" = "./instancias/gines/instancia.ts"
 "@instancia/presupuesto.json" = "./instancias/gines/presupuesto.json"
 "@instancia/gobierno.json" = "./instancias/gines/gobierno.json"
+"@instancia/anexos.json" = "./instancias/gines/anexos.json"
 "fs" = "./src/shims/empty.js"
 "path" = "./src/shims/empty.js"
 "harfbuzzjs" = "./src/shims/harfbuzz.js"
