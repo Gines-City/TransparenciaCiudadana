@@ -144,7 +144,7 @@ export function renderCompaniesPage(origin: string, all: MinorContract[]): strin
       <section class="panel" aria-labelledby="c-all">
         <h2 id="c-all">Contratos por empresa y año</h2>
         <p>Ordenadas por número de contratos. Cada empresa enlaza a la lista de sus contratos, con el anuncio oficial de cada uno.</p>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Contratos por empresa y año"><table class="budget-table company-table">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: contratos de cada empresa por año"><table class="budget-table company-table">
           ${head}
           <tbody>${companies.slice(0, TOP).map(row).join("")}</tbody>
         </table></div>
