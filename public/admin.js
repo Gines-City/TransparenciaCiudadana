@@ -32,8 +32,14 @@ function card(title, rows, error) {
   return c;
 }
 
+function tags(obj) {
+  const box = el("div", "admin-tags");
+  for (const [k, v] of Object.entries(obj ?? {})) box.append(el("span", "", `${k}: ${v}`));
+  return box.childElementCount ? box : "—";
+}
+
 function bar(fraction, label) {
-  const wrap = el("div", "admin-bar");
+  const wrap = el("div", fraction > 0.85 ? "admin-bar is-high" : "admin-bar");
   const fill = el("span");
   fill.style.width = `${Math.round(fraction * 100)}%`;
   wrap.append(fill);
@@ -48,12 +54,12 @@ function render(s) {
   const ia = s.ia ?? {};
   grid.append(card("IA hoy", [
     ["Neuronas usadas", `${fmt(ia.neuronasHoy)} de ${fmt(ia.limiteDiario)}`],
-    ["Uso", bar(Math.min(1, (ia.neuronasHoy ?? 0) / (ia.limiteDiario || 1)), `gratis hasta ${fmt(ia.gratisDiario)} al día`)]
+    ["Uso", bar(Math.min(1, (ia.neuronasHoy ?? 0) / (ia.limiteDiario || 1)), `${Math.round(((ia.neuronasHoy ?? 0) / (ia.limiteDiario || 1)) * 100)} % del límite · gratis hasta ${fmt(ia.gratisDiario)} al día`)]
   ]));
   const t = s.tablon ?? {};
   grid.append(card("Tablón", [
     ["Última revisión", when(t.lastRun)],
-    ["Anuncios", fmt(t.totalEntries ?? t.entries)],
+    ["Nuevos en la última", fmt(t.newEntries)],
     ["Resúmenes por reintentar", fmt(t.pendingRetries)],
     ["Por rehacer", fmt(t.pendingRedo)]
   ], t.lastError));
@@ -63,8 +69,8 @@ function render(s) {
     ["Última revisión", when(b.lastRun)],
     ["Anuncios de Gines", fmt(b.anuncios)],
     ["Pendientes de copia", fmt(b.pending)],
-    ["Archivo hacia atrás", back ? bar(back.progreso, `leído hasta ${back.leidoHasta ?? "—"} (objetivo ${back.objetivo})`) : "—"],
-    ["Por categoría", Object.entries(b.porCategoria ?? {}).map(([k, v]) => `${k}: ${v}`).join(" · ")]
+    ["Archivo hacia atrás", back ? bar(back.progreso, `${Math.round(back.progreso * 100)} % · leído hasta ${back.leidoHasta ?? "—"} · objetivo ${back.objetivo}`) : "—"],
+    ["Por categoría", tags(b.porCategoria)]
   ], b.lastError));
   const n = s.normativa ?? {};
   const pending = el("ul", "admin-list");
@@ -72,7 +78,7 @@ function render(s) {
   grid.append(card("Normativa", [
     ["Última revisión", when(n.lastRun)],
     ["Normas", `${fmt(n.normas)} (${fmt(n.articulos)} artículos)`],
-    ["Por tipo", Object.entries(n.porTipo ?? {}).map(([k, v]) => `${k}: ${v}`).join(" · ")],
+    ["Por tipo", tags(n.porTipo)],
     ["Documentos en la sede", fmt(n.listed)],
     ["Descartados (no son normas)", fmt(n.descartados)],
     ["Anuncios del BOP revisados", fmt(n.fromBop)],
@@ -93,7 +99,7 @@ function render(s) {
   if (tg) grid.append(card("Telegram", [["Canal", tg.canal], ["Último resumen", tg.ultimoResumen], ["En cola", fmt(tg.enCola)], ["Presentación", tg.presentacion ? `versión ${tg.presentacion.version ?? "—"}${tg.presentacion.errores?.length ? ` · ${tg.presentacion.errores.join("; ")}` : ""}` : "—"]], tg.ultimoError));
   grid.append(card("Webhooks", (s.webhooks ?? []).length ? s.webhooks.map((h) => [h.url, `${h.ultimoEstado ?? "sin envíos"} · ${h.fallos} fallos`]) : [["Suscriptores", "ninguno"]]));
   out.append(grid);
-  const raw = el("details", "panel");
+  const raw = el("details", "panel admin-raw");
   raw.append(el("summary", "", "Datos completos (JSON)"), el("pre", "admin-json", JSON.stringify(s, null, 2)));
   out.append(raw);
   msg.textContent = `Actualizado ${when(s.generado)} · versión ${s.codigo?.commit?.slice(0, 7) ?? "—"} · se actualiza cada minuto`;
