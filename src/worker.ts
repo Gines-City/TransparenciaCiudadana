@@ -700,6 +700,7 @@ function archiveUrl(origin: string, archivo: Extract<ArchiveRecord, { estado: "g
 }
 
 const ACTA_ARCHIVE_PATH = /^\/archivo\/actas\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
+const NORMA_ARCHIVE_PATH = /^\/archivo\/normativa\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 const ANNEX_ARCHIVE_PATH = /^\/archivo\/presupuestos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 const CONTRACT_ARCHIVE_PATH = /^\/archivo\/contratos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 const BOP_ARCHIVE_PATH = /^\/archivo\/bop\/(BOP-SE-\d{4}-\d{6})(?:\.([a-z0-9]{1,8}))?$/i;
@@ -715,13 +716,14 @@ async function serveArchived(request: Request, env: Env, url: URL): Promise<Resp
   const contract = url.pathname.match(CONTRACT_ARCHIVE_PATH);
   const acta = url.pathname.match(ACTA_ARCHIVE_PATH);
   const annex = url.pathname.match(ANNEX_ARCHIVE_PATH);
-  const match = board ?? bop ?? contract ?? acta ?? annex;
+  const norma = url.pathname.match(NORMA_ARCHIVE_PATH);
+  const match = board ?? bop ?? contract ?? acta ?? annex ?? norma;
   if (!env.ARCHIVE || !match || (request.method !== "GET" && request.method !== "HEAD")) return notFound();
   const id = bop ? match[1].toUpperCase() : match[1].toLowerCase();
   const ext = match[2]?.toLowerCase();
   // Board copies live under documentos/ and are served at /archivo/<id>; BOP copies under bop/.
-  const prefix = board ? "documentos/" : bop ? "bop/" : acta ? "actas/" : annex ? "presupuestos/" : "contratos/";
-  const publicPath = board ? "/archivo/" : bop ? "/archivo/bop/" : acta ? "/archivo/actas/" : annex ? "/archivo/presupuestos/" : "/archivo/contratos/";
+  const prefix = board ? "documentos/" : bop ? "bop/" : acta ? "actas/" : annex ? "presupuestos/" : norma ? "normativa/" : "contratos/";
+  const publicPath = board ? "/archivo/" : bop ? "/archivo/bop/" : acta ? "/archivo/actas/" : annex ? "/archivo/presupuestos/" : norma ? "/archivo/normativa/" : "/archivo/contratos/";
 
   const recordObject = await env.ARCHIVE.get(`${prefix}${id}.json`);
   if (!recordObject) return notFound();

@@ -13,8 +13,8 @@ import { citations, hasShiftedText, isolateNotice, parseRegulation, repairShifte
 import { FULL_PAGE_MAX_NEURONS, OCR_MODEL, scanPages, transcribePage } from "./ocr";
 
 // Bump when the text processing changes: documents are re-read from their archived copy.
-export const NORMATIVA_VERSION = 1;
-const NEW_PER_RUN = 2;
+export const NORMATIVA_VERSION = 2;
+const NEW_PER_RUN = 4;
 const BOP_PER_RUN = 3;
 const REDO_PER_RUN = 2;
 const OCR_PAGES_PER_RUN = 3;
@@ -122,7 +122,7 @@ export function tipoOf(title: string): Tipo {
 // The e-office titles are often just "ANUNCIO APROBACIÓN DEFINITIVA": tidy them as a fallback.
 function cleanSedeTitle(title: string): string {
   const t = title
-    .replace(/^(?:BOP\s+|ANUNCIO\s+(?:DE\s+)?|EDICTO\s+|Anuncio Portal Transparencia\s+)+/i, "")
+    .replace(/^(?:BOP\s+|ANUNCIO\s+(?:DE\s+)?|EDICTO\s+|Anuncio Portal Transparencia\s+|DEFINITIVO\s+|APROBACI[ÓO]N\s+(?:INICIAL|DEFINITIVA)\s+(?:DE\s+(?:LA\s+)?)?|APROB\.\s+DEFINITIVA\s+)+/i, "")
     .replace(/,?\s*BOP\b.*$/i, "")
     .replace(/[.\s]+$/, "")
     .trim();
@@ -171,7 +171,7 @@ async function build(deps: NormativaDeps, pages: string[], listed: Listed, titul
   const citas = citations(text).filter((c) => !seen.has(c.url) && seen.add(c.url)).map(({ norma, url }) => ({ norma, url }));
   const norma: Norma = {
     id: listed.id,
-    slug: previous?.slug ?? shortSlug(titulo, taken),
+    slug: previous?.slug || shortSlug(titulo, taken),
     titulo,
     tituloSede,
     tipo: tipoOf(`${titulo} ${tituloSede}`),
@@ -192,6 +192,10 @@ async function build(deps: NormativaDeps, pages: string[], listed: Listed, titul
   taken.add(norma.slug);
   return { norma, texto: { ...regulation, citas } };
 }
+
+// A document with the text of a regulation (articles, or its title in the text), or a scan
+// still being read; an announcement or a cover page is not one.
+const isRegulation = (n: Norma, t: NormaTexto) => n.articulos > 0 || t.titulo !== null || n.lectura.ocr;
 
 export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, options: { forceList?: boolean } = {}) {
   const startedAt = new Date().toISOString();
@@ -273,7 +277,9 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
       } else {
         const { norma, texto } = await build(deps, pages, listed, details.title, false, taken);
         norma.copia = record.clave;
-        await save(norma, texto);
+        // Not a regulation: remembered so it is not downloaded again.
+        if (!isRegulation(norma, texto)) state.fallos[listed.id] = 3;
+        else await save(norma, texto);
       }
       added += 1;
     }
@@ -323,15 +329,25 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
     }
 
     // 4. Documents read by an older version: again from the archived copy.
-    for (const norma of [...byId.values()].filter((n) => n.version < NORMATIVA_VERSION && !n.lectura.ocr).slice(0, REDO_PER_RUN)) {
+    for (const norma of [...byId.values()].filter((n) => n.version < NORMATIVA_VERSION && !n.lectura.ocr && n.seccion !== "BOP de Sevilla").slice(0, REDO_PER_RUN)) {
       const buffer = norma.copia ? await deps.readArchive(norma.copia) : null;
       if (!buffer) continue;
       const listed = (state.listado ?? []).find((l) => l.id === norma.id) ?? { id: norma.id, link: norma.enlace, seccion: norma.seccion, estado: norma.estado };
       const pages = await deps.extractPdfPages(buffer, { pages: 400, tight: true });
-      const { norma: built, texto } = await build(deps, pages, listed, norma.tituloSede, false, taken, norma);
+      // A new slug from the new title (these pages are new: nothing links to the old one yet).
+      taken.delete(norma.slug);
+      const { norma: built, texto } = await build(deps, pages, listed, norma.tituloSede, false, taken, { ...norma, slug: "" });
       built.copia = norma.copia;
-      await save(built, texto);
       redone += 1;
+      if (!isRegulation(built, texto)) {
+        byId.delete(norma.id);
+        await kv.delete(`norma:${norma.id}`);
+        state.fallos[norma.id] = 3;
+        continue;
+      }
+      // Rebuilt: its title may have changed (and with it, the regulation it belongs to).
+      byId.delete(norma.id);
+      await save(built, texto);
     }
   } catch (error) {
     lastError = error instanceof Error ? error.message : String(error);
