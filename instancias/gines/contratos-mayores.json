@@ -285,12 +285,16 @@
    "adjudicatario": "ARQUISOCIAL, S.L.",
    "nif": "B22183370",
    "personaFisica": false,
-   "importe": null,
-   "importeConIva": null,
-   "textoImporte": null,
-   "textoImporteConIva": null,
-   "nota": "El importe de adjudicación está incompleto en el texto del documento (solo se lee el IVA, 34.085,42 €, al 4 %).",
-   "lectura": "texto"
+   "importe": 852135.6,
+   "importeConIva": 886221.03,
+   "textoImporte": "852.135,60",
+   "textoImporteConIva": "886.221,03",
+   "nota": "Adjudicado por el mismo importe que el presupuesto de licitación (852.135,60 € sin IVA, IVA del 4 %). Las cifras están en la página 5; la capa de texto del PDF (editado para proteger datos personales) las perdió, así que se leyeron en la imagen.",
+   "lectura": "texto",
+   "comprobadoEnImagen": [
+    "textoImporte",
+    "textoImporteConIva"
+   ]
   },
   {
    "id": "99ecde43-baae-40b4-ba61-9ff4557daebc",
@@ -439,11 +443,17 @@
    "adjudicatario": "LAS CLARAS AUTOMOCIÓN, S.L.",
    "nif": "B93243939",
    "personaFisica": false,
-   "importe": null,
+   "importe": 37581.6,
    "importeConIva": 45473.13,
-   "textoImporte": null,
+   "textoImporte": "37.581,60",
    "textoImporteConIva": "45.473,13",
-   "lectura": "ocr"
+   "lectura": "ocr",
+   "nota": "Renting durante 48 meses; presupuesto de licitación 39.362,40 €. El documento suma mal: 37.581,60 € más 7.892,13 € de IVA son 45.473,73 €, no 45.473,13 €.",
+   "sumaErronea": true,
+   "comprobadoEnImagen": [
+    "textoImporte",
+    "textoImporteConIva"
+   ]
   },
   {
    "id": "fe1c9126-38aa-4213-8636-8cb09c08c638",

@@ -149,14 +149,15 @@ function pricedYears(all: MinorContract[], years: string[]) {
 const yearList = (ys: string[]) => (ys.length > 2 && Number(ys[ys.length - 1]) - Number(ys[0]) === ys.length - 1 ? `${ys[0]} a ${ys[ys.length - 1]}` : ys.join(", "));
 
 const MAJOR_NOTE =
-  "Son los contratos firmados que la sede publica en su sección de contratos, de 2019 a 2025: no necesariamente todos los que el Ayuntamiento ha firmado. Los publicados como imagen escaneada se han leído con reconocimiento de texto (OCR) y cada importe se ha comprobado con su suma de IVA; dos contratos suman mal en el propio documento y se indica.";
+  "Son los contratos firmados que la sede publica en su sección de contratos, de 2019 a 2025: no necesariamente todos los que el Ayuntamiento ha firmado. Los publicados como imagen escaneada se han leído con reconocimiento de texto (OCR) y cada importe se ha comprobado con su suma de IVA; tres contratos suman mal en el propio documento y se indica. Cuando la capa de texto del PDF perdió las cifras, se leyeron en la imagen de la página.";
 const shortDay = (iso: string) => dayFmt.format(new Date(`${iso}T00:00:00Z`));
 const majorDay = (m: MajorContract) => (m.fechaPrecision === "año" ? m.fecha.slice(0, 4) : shortDay(m.fecha));
 const majorCompany = (m: MajorContract) =>
   m.adjudicatario ? `<a href="/empresas/${slugOf(majorKey(m))}">${esc(m.adjudicatario)}</a>` : '<span class="muted">persona física</span>';
 const majorAmount = (m: MajorContract) => {
   const value = m.tipo === "gasto" ? majorPaid(m) : m.importe;
-  if (value === null) return '<span class="muted">ilegible</span>';
+  // No figure: the note on the contract says why (a fee as a percentage, a document without it).
+  if (value === null) return '<span class="muted">sin cifra</span>';
   const vat = m.tipo === "gasto" && m.importeConIva !== null ? " <span class=\"muted\">con IVA</span>" : "";
   return `${eur(value)}${m.periodo === "año" ? "/año" : ""}${vat}`;
 };
