@@ -60,9 +60,19 @@ def amount(el, path):
         return None
 
 
-def is_person(nif):
+LEGAL_FORM = re.compile(
+    r"(\bS\.?\s?L\.?(\s?L\.?|\s?U\.?|\s?P\.?)?\b|\bS\.?\s?A\.?(\s?U\.?)?\b|\bS\.?\s?C\.?(\s?A\.?)?$|\bC\.?\s?B\.?$|\bS\.?\s?COOP|SOCIEDAD|LIMITADA|AN[OÓ]NIMA|ASOCIACI[OÓ]N|FUNDACI[OÓ]N|COOPERATIVA|FEDERACI[OÓ]N|\bCLUB\b|COMPA[ÑN][IÍ]A|SUCURSAL|\bAG\b|\bGMBH\b|\bUTE\b|\bAIE\b|\bSLP\b|\bSLU\b|\bSAU\b)",
+    re.I,
+)
+
+
+def is_person(nif, name=None):
     # Spanish NIF of a natural person: digits + letter, or X/Y/Z (foreigners); companies start with a letter.
-    return bool(nif) and bool(re.match(r"^(?:\d|[XYZKLM]\d)", nif.upper()))
+    if nif and re.match(r"^(?:\d|[XYZKLM]\d)", nif.upper()):
+        return True
+    # PLACSP masks some tax ids ("***1234**"): then only the name tells, and without a legal
+    # form it is treated as a person, so a name is never published by mistake.
+    return bool(nif) and "*" in nif and not LEGAL_FORM.search(name or "")
 
 
 def parties(entry):
@@ -85,7 +95,7 @@ def record(entry):
     resultados = []
     for r in status.iterfind("cac:TenderResult", NS):
         nif = text(r, "cac:WinningParty/cac:PartyIdentification/cbc:ID")
-        person = is_person(nif)
+        person = is_person(nif, text(r, "cac:WinningParty/cac:PartyName/cbc:Name"))
         lot_id = text(r, "cac:AwardedTenderedProject/cbc:ProcurementProjectLotID")
         resultados.append({
             "lote": lot_id,
