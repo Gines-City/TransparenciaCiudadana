@@ -6,12 +6,14 @@
 
 import I from "@instancia/instancia";
 import { listCategory, Session } from "./contracts";
-import { isMinutes, parseSession, type Sesion } from "./pleno";
+import { isMinutes, PARSER_VERSION, parseSession, type Sesion } from "./pleno";
 
 export type SesionPublicada = Sesion & { enlace: string; titulo: string; copia?: string };
 
 const NEW_PER_RUN = 2;
 const COPIES_PER_RUN = 6;
+// Sessions parsed by an older parser, re-read from their archived copy (CPU-heavy: a few per run).
+const REPARSE_PER_RUN = 3;
 
 type Deps = {
   userAgent: string;
@@ -21,6 +23,7 @@ type Deps = {
   >;
   archive: (base: string, source: string, html: string, download: any, fields: Record<string, unknown>) => Promise<{ estado: string; clave?: string }>;
   extractPdfText: (buffer: ArrayBuffer, limits?: { pages?: number; chars?: number }) => Promise<string>;
+  readArchive?: (key: string) => Promise<ArrayBuffer | null>;
 };
 
 export async function loadSessions(kv: KVNamespace): Promise<SesionPublicada[]> {
@@ -53,6 +56,7 @@ export async function syncPlenos(kv: KVNamespace, deps: Deps) {
   const known = new Set(sessions.map((s) => s.id));
   let added = 0;
   let copies = 0;
+  let reparsed = 0;
   let lastError: string | null = null;
   let count = state.count ?? null;
   try {
@@ -98,12 +102,22 @@ export async function syncPlenos(kv: KVNamespace, deps: Deps) {
       if (record.clave) s.copia = record.clave;
       copies += 1;
     }
+    // 3. Sessions from an older parser: parse their archived copy again.
+    if (deps.readArchive) {
+      for (const s of sessions.filter((x) => x.copia && (x.version ?? 1) < PARSER_VERSION).slice(0, REPARSE_PER_RUN)) {
+        const buffer = await deps.readArchive(s.copia!);
+        const text = buffer ? await deps.extractPdfText(buffer, { pages: 400, chars: 2_000_000 }) : "";
+        if (!text) continue;
+        Object.assign(s, parseSession(text, s.id, s.titulo));
+        reparsed += 1;
+      }
+    }
   } catch (error) {
     lastError = error instanceof Error ? error.message : String(error);
   }
   await kv.put("plenos", JSON.stringify(dedupe(sessions)));
   await kv.put("plenosSync", JSON.stringify({ count, omitidos: [...omitted] }));
-  const status = { lastRun: startedAt, listed: count, sessions: dedupe(sessions).length, added, copies, lastError };
+  const status = { lastRun: startedAt, listed: count, sessions: dedupe(sessions).length, added, copies, reparsed, lastError };
   await kv.put("plenosStatus", JSON.stringify(status));
   return status;
 }

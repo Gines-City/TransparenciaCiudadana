@@ -1348,6 +1348,7 @@ function runPlenosSync(env: Env) {
     fetchDocumentDetails,
     downloadDocument,
     extractPdfText,
+    readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null,
     archive: (base, source, html, download, fields) => storeArchive(env.ARCHIVE!, base, source, html, download, fields)
   });
 }

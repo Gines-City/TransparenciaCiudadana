@@ -21,8 +21,13 @@ export type Punto = {
 
 export type Intervencion = { concejal: string; grupo: string | null; tipo: "pregunta" | "ruego"; texto: string; reiterada: boolean };
 
+// Bump when the parser changes what it extracts: the weekly sync re-parses older sessions from
+// their archived copy (src/plenoSync.ts).
+export const PARSER_VERSION = 2;
+
 export type Sesion = {
   id: string; // e-office document id
+  version?: number; // PARSER_VERSION that produced it (absent: 1)
   numero: string | null; // "2026-0011"
   fecha: string | null; // ISO date
   tipo: "ordinaria" | "extraordinaria" | "urgente" | "constitutiva" | null;
@@ -48,13 +53,14 @@ export function groupName(raw: string): string {
     .trim();
   // Letters split by the PDF ("Popula r") don't change the group.
   const c = s.replace(/\s+/g, "").toLowerCase();
+  // Coalitions first: "Adelante Gines: Podemos, Izquierda Unida Andalucía" is its own group.
+  if (/adelante/.test(c)) return "Adelante";
   if (/socialista|psoe/.test(c)) return "PSOE";
   if (/popular|^pp$|^pp\b/.test(c) || /\bpp\b/i.test(s)) return "PP";
   if (/vox/.test(c)) return "Vox";
   if (/izquierdaunida|^iu$|conandaluc/.test(c) || /\biu\b/i.test(s)) return "IU";
   if (/c?iudada?d?a?nos|^cs$/.test(c) || /\bcs\b/i.test(s)) return "Cs";
   if (/podemos/.test(c)) return "Podemos";
-  if (/adelante/.test(c)) return "Adelante";
   return s.replace(/\s+(?:de\s+)?gines$/i, "").replace(/[.,;:]+$/, "").trim() || raw.trim();
 }
 
@@ -122,6 +128,7 @@ function parseAttendance(lines: string[]) {
   const ausentes: { concejal: string; grupo: string | null }[] = [];
   let presidente: string | null = null;
   let group: string | null = null;
+  let absentGroup: string | null = null;
   let mode: "none" | "president" | "group" | "absent" = "none";
   for (const raw of lines.slice(0, 200)) {
     const line = raw.trim();
@@ -129,10 +136,33 @@ function parseAttendance(lines: string[]) {
     // Some templates list attendance after the opening sentence: stop there only once it is read.
     if (/^Al existir el qu[óo]rum|^Abierta la sesi[óo]n|^Una vez verificad/i.test(line) && Object.keys(grupos).length) break;
     if (/^Presiden\s*t\s*e/i.test(line)) { mode = "president"; continue; }
-    const g = line.match(/asistentes?\s+(?:del?\s+)?(?:los\s+)?(.+)$/i);
-    if (g && /concejal/i.test(line)) { group = groupName(g[1]); grupos[group] ??= []; mode = "group"; continue; }
-    if (/^(?:Falta de asistencia|No asisten|Ausentes|Excusa)/i.test(line)) { mode = "absent"; continue; }
-    if (/^(?:La Interventora|El Interventor|Secretar[ií]a|El Secretari|La Secretari|El Vicesecretari)/i.test(line)) { mode = "none"; continue; }
+    // "Concejales no asistentes", "No asiste a la sesión:", "Falta de asistencia": absences follow.
+    if (!/grupo/i.test(line) && /^(?:Faltas?\s+(?:de\s+)?asistencia|No\s+asist|Ausentes|Excusa)|^Concejal\w*(?:\/as)?\s+no\s+asist/i.test(line)) {
+      mode = "absent";
+      absentGroup = null;
+      continue;
+    }
+    // Group headings: "Concejales/as asistentes del Grupo X", "Concejales/as del Grupo X:",
+    // "Concejales de Izquierda Unida Gines", "La Concejala del Grupo X:" (among absences), with
+    // letters split by the PDF ("C oncejales").
+    const heading = NAME_LINE.test(line)
+      ? null
+      : line.match(/^(?:(?:Los|Las|La|El)\s+)?C\s?oncejal\w*(?:\s?\/\s?as)?\s+(?:(?:no\s+)?asistentes?\s+)?(?:del?\s+)?(?:los\s+)?(.{2,90}?)\s*:?$/i);
+    // Not the opening sentence ("… y la asistencia de los Sres. Concejales que se relacionan …").
+    if (heading && !/^(?:que|se|y|a)\b/i.test(heading[1])) {
+      const name = groupName(heading[1]);
+      if (mode === "absent" || /no\s+asist/i.test(line)) {
+        mode = "absent";
+        absentGroup = name;
+      } else {
+        group = name;
+        grupos[group] ??= [];
+        mode = "group";
+      }
+      continue;
+    }
+    // Staff (secretary, comptroller, treasurer) are listed after the groups, with or without article.
+    if (/^(?:(?:La|El)\s+)?(?:Interventor|Intervenci[óo]n|Secretar[ií]|Vicesecretari|Tesorer)/i.test(line)) { mode = "none"; continue; }
     // 2024 template: "NAME (GRUPO X) SÍ|NO"; staff rows carry their post instead of a group.
     const row = line.match(/^(.+?)\s*\((GRUPO[^)]*|[^)]*ALCALDE[^)]*)\)\s*(S[ÍI]|NO)$/i);
     if (row) {
@@ -146,13 +176,16 @@ function parseAttendance(lines: string[]) {
     }
     const n = line.match(NAME_LINE);
     if (!n) continue;
-    const name = titleCase(n[1].replace(/\s*\(.*$/, "").replace(/[.,]+$/, "").trim());
+    // "Name, Concejala del Grupo X" (absences); "Name, incorporándose a las 13:10" (remarks).
+    // "Name, Concejala del Grupo X", "Name grupo X.", "Name (X)".
+    const [full, named] = n[1].split(/\s*,?\s+(?:concejal\w*\s+)?(?:del?\s+)?grupo\s+/i);
+    const ofGroup = named ?? line.match(/\(\s*((?:grupo\s+)?(?:PSOE|PP|Vox|IU|Cs|Podemos|Adelante|Popular|Socialista|Izquierda Unida|Ciudadanos)[^)]*)\)/i)?.[1];
+    const notHere = /\(\s*no\s+asist/i.test(line);
+    const name = titleCase(full.replace(/\s*\(.*$/, "").replace(/\s*[,:].*$/, "").replace(/[.,\s]+$/, "").trim());
     if (mode === "president" && !presidente) presidente = name;
+    else if (mode === "group" && group && notHere) ausentes.push({ concejal: name, grupo: group });
     else if (mode === "group" && group) grupos[group].push(name);
-    else if (mode === "absent") {
-      const [who, grp] = name.split(/,\s*(?:del?\s+)?grupo\s+/i);
-      ausentes.push({ concejal: who.trim(), grupo: grp ? groupName(grp) : null });
-    }
+    else if (mode === "absent") ausentes.push({ concejal: name, grupo: ofGroup ? groupName(ofGroup) : absentGroup });
   }
   return { grupos, ausentes, presidente };
 }
@@ -421,5 +454,5 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
       expedientes
     });
   }
-  return { id, numero, fecha: header.fecha, tipo: header.tipo, horario: header.horario, asistencia: attendance(text), grupos, ausentes, presidente, puntos, intervenciones };
+  return { id, version: PARSER_VERSION, numero, fecha: header.fecha, tipo: header.tipo, horario: header.horario, asistencia: attendance(text), grupos, ausentes, presidente, puntos, intervenciones };
 }
