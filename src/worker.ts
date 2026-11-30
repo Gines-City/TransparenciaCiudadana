@@ -346,7 +346,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       const body = (await request.json().catch(() => null)) as { id?: string; texto?: string } | null;
       if (!body?.id || !/^[0-9a-f-]{36}$/.test(body.id) || !body.texto || body.texto.length < 200) return withSecurityHeaders(new Response("Bad request", { status: 400 }), "no-store");
-      const sessions = await loadJunta(env.TRANSPARENCIA_KV);
+      const sessions = await loadJunta(env.TRANSPARENCIA_KV, true);
       const s = sessions.find((x) => x.id === body.id);
       if (!s) return withSecurityHeaders(new Response("Unknown session", { status: 404 }), "no-store");
       await env.TRANSPARENCIA_KV.put(`junta-ocr/${s.id}`, body.texto.slice(0, 3_000_000));

@@ -33,8 +33,9 @@ type Deps = {
 
 let memo: { at: number; data: SesionJuntaPublicada[] } | null = null;
 
-export async function loadJunta(kv: KVNamespace): Promise<SesionJuntaPublicada[]> {
-  if (memo && Date.now() - memo.at < 300000) return memo.data;
+// Pages use a five-minute in-memory copy; writers (the sync, the OCR intake) read fresh.
+export async function loadJunta(kv: KVNamespace, fresh = false): Promise<SesionJuntaPublicada[]> {
+  if (!fresh && memo && Date.now() - memo.at < 300000) return memo.data;
   const raw = await kv.get("junta");
   let data: SesionJuntaPublicada[] = [];
   try {
@@ -68,8 +69,7 @@ export async function syncJunta(kv: KVNamespace, deps: Deps) {
   const startedAt = new Date().toISOString();
   const started = Date.now();
   if (!I.actasJunta) return { lastRun: startedAt, skipped: "no actasJunta in the instance config" };
-  memo = null;
-  const sessions = await loadJunta(kv);
+  const sessions = await loadJunta(kv, true);
   const state = (JSON.parse((await kv.get("juntaSync")) ?? "{}") as { count?: number; omitidos?: string[] }) ?? {};
   const omitted = new Set(state.omitidos ?? []);
   const known = new Set(sessions.map((s) => s.id));
