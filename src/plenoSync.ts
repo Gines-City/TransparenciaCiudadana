@@ -57,7 +57,15 @@ export async function syncPlenos(kv: KVNamespace, deps: Deps) {
   let count = state.count ?? null;
   try {
     const pendingCopies = sessions.filter((s) => !s.copia).length;
-    const listing = await listCategory(new Session(deps.userAgent), I.actasPleno, { lastCount: pendingCopies ? undefined : state.count });
+    // The portal sometimes answers a section click with the wrong page: retry with a fresh session.
+    let listing: Awaited<ReturnType<typeof listCategory>> | null = null;
+    for (let attempt = 1; !listing; attempt += 1) {
+      try {
+        listing = await listCategory(new Session(deps.userAgent), I.actasPleno, { lastCount: pendingCopies ? undefined : state.count });
+      } catch (error) {
+        if (attempt >= 3) throw error;
+      }
+    }
     count = listing.count;
     const linkOf = (id: string) => listing.links.find((l) => l.endsWith(id));
     // 1. New minutes: archive, read and parse.
