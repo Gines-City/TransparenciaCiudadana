@@ -14,6 +14,9 @@ import { esc, layout } from "./pages";
 import type { SesionPublicada } from "./plenoSync";
 import type { Kind, Results } from "./search";
 import { licitaciones } from "./tenders";
+import { CATEGORIAS, SENALES, type Categoria, type Senal } from "./junta";
+import type { SesionJuntaPublicada } from "./juntaSync";
+import { isIndividualAid } from "./juntaPages";
 
 export type McpDeps = {
   origin: string;
@@ -23,13 +26,14 @@ export type McpDeps = {
   normaText: (id: string) => Promise<NormaTexto | null>;
   sessions: () => Promise<SesionPublicada[]>;
   feed: () => Promise<FeedItem[]>;
+  junta: () => Promise<SesionJuntaPublicada[]>;
   budget: BudgetData;
 };
 
 const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const MAX_TEXT = 90000; // characters per answer: enough for a long ordinance, not a whole year of notices
 
-const INSTRUCTIONS = `Datos públicos del ${I.ayuntamiento} reunidos por un sitio ciudadano de transparencia: anuncios del tablón y del BOP, contratos menores y mayores, licitaciones, plenos (votaciones por grupo), normativa municipal con su texto por artículos y presupuestos y liquidaciones (2010 en adelante).
+const INSTRUCTIONS = `Datos públicos del ${I.ayuntamiento} reunidos por un sitio ciudadano de transparencia: anuncios del tablón y del BOP, contratos menores y mayores, licitaciones, plenos (votaciones por grupo), acuerdos de la Junta de Gobierno Local (subvenciones, contratos, terrenos, premios, licencias, ayudas), normativa municipal con su texto por artículos y presupuestos y liquidaciones (2010 en adelante).
 Reglas: responde con estos datos y enlaza siempre la fuente (campo url) para que se pueda comprobar. Un importe null significa que el anuncio oficial no lo publica (desde 2024 los anuncios de contratos menores no dicen el importe): no lo supongas ni lo cuentes como cero. Las personas físicas no se nombran: aparecen como «Adjudicatario XXXXX», un código fijo que agrupa todos sus contratos; no intentes averiguar quién es. Los importes de contratos menores son sin IVA salvo que se diga otra cosa. Empieza por «buscar» si no sabes dónde está algo.`;
 
 type Tool = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; run: (args: Record<string, unknown>, d: McpDeps) => Promise<unknown> };
@@ -54,7 +58,7 @@ const TOOLS: Tool[] = [
       type: "object",
       properties: {
         consulta: { type: "string", description: "Palabras a buscar, un n.º de expediente (1234/2024) o un CVE del BOP" },
-        tipo: { type: "string", enum: ["anuncio", "contrato", "empresa", "pleno", "norma"], description: "Limitar a un tipo" },
+        tipo: { type: "string", enum: ["anuncio", "contrato", "empresa", "pleno", "junta", "norma"], description: "Limitar a un tipo" },
         limite: { type: "integer", minimum: 1, maximum: 50, default: 15 }
       },
       required: ["consulta"]
@@ -62,7 +66,7 @@ const TOOLS: Tool[] = [
     run: async (a, d) => {
       const q = str(a.consulta);
       if (!q) throw new Error("Falta la consulta");
-      const kind = (["anuncio", "contrato", "empresa", "pleno", "norma"] as const).find((k) => k === a.tipo);
+      const kind = (["anuncio", "contrato", "empresa", "pleno", "junta", "norma"] as const).find((k) => k === a.tipo);
       const r = await d.search(q, kind, num(a.limite, 15, 50));
       return { consulta: q, total: r.total, porTipo: r.counts, resultados: r.hits.map(({ score: _s, ...h }) => ({ ...h, url: abs(d, h.url) })) };
     }
@@ -217,6 +221,71 @@ const TOOLS: Tool[] = [
         }))
         .filter((s) => !(text || group) || s.puntos.length);
       return { total: sessions.length, sesiones: sessions.slice(0, num(a.limite, 12, 60)) };
+    }
+  },
+  {
+    name: "junta_de_gobierno",
+    title: "Acuerdos de la Junta de Gobierno",
+    description: "Acuerdos de la Junta de Gobierno Local (alcalde y tenientes de alcalde), 2019 en adelante: subvenciones pedidas y aceptadas, adjudicaciones, prórrogas y modificaciones de contratos, venta o cesión de terrenos, bases y premios, licencias de obra y actividad y ayudas sociales (solo importes). Filtra por texto, tema, año o señal. Sin filtros devuelve el resumen por año.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        texto: { type: "string", description: "Palabras en el asunto, el acuerdo o las empresas, o un n.º de expediente" },
+        tema: { type: "string", enum: Object.keys(CATEGORIAS) },
+        año: { type: "string", pattern: "^20\\d\\d$" },
+        senal: { type: "string", enum: Object.keys(SENALES), description: "Solo acuerdos con esta señal (modificacion, extrajudicial, convalidacion, omision, reparo, prorroga)" },
+        limite: { type: "integer", minimum: 1, maximum: 200, default: 40 }
+      }
+    },
+    run: async (a, d) => {
+      const sessions = await d.junta();
+      const text = str(a.texto);
+      const tema = str(a.tema) as Categoria | undefined;
+      const senal = str(a.senal) as Senal | undefined;
+      const year = str(a.año);
+      if (!text && !tema && !senal && !year) {
+        const years: Record<string, { sesiones: number; escaneadasSinLeer: number; acuerdosPorTema: Record<string, number>; ayudasEmergenciaSocial: number }> = {};
+        for (const s of sessions) {
+          const y = s.fecha?.slice(0, 4);
+          if (!y) continue;
+          const b = (years[y] ??= { sesiones: 0, escaneadasSinLeer: 0, acuerdosPorTema: {}, ayudasEmergenciaSocial: 0 });
+          b.sesiones += 1;
+          if (s.escaneada) b.escaneadasSinLeer += 1;
+          for (const p of s.puntos) {
+            b.acuerdosPorTema[p.categoria] = (b.acuerdosPorTema[p.categoria] ?? 0) + 1;
+            if (isIndividualAid(p) && p.importe) b.ayudasEmergenciaSocial = Math.round(b.ayudasEmergenciaSocial + p.importe);
+          }
+        }
+        return { url: abs(d, "/junta-de-gobierno"), temas: Object.fromEntries(Object.entries(CATEGORIAS).map(([k, v]) => [k, v.info])), señales: Object.fromEntries(Object.entries(SENALES).map(([k, v]) => [k, v.info])), porAño: years };
+      }
+      const ref = text?.match(/^(\d{1,6})\s*\/\s*(20\d\d)$/);
+      const hits = sessions
+        .filter((s) => !year || s.fecha?.startsWith(year))
+        .flatMap((s) => s.puntos.map((p) => ({ s, p })))
+        .filter(({ p }) => p.categoria !== "tramite" || tema === "tramite")
+        .filter(({ p }) => !tema || p.categoria === tema)
+        .filter(({ p }) => !senal || p.senales.includes(senal))
+        .filter(({ p }) => !text || (ref ? p.expedientes.includes(`${Number(ref[1])}/${ref[2]}`) : has(`${p.titulo} ${p.acuerdo ?? ""} ${p.empresas.join(" ")} ${(p.detalles ?? []).map((x) => x.texto).join(" ")}`, text)))
+        .sort((x, y) => (y.s.fecha ?? "").localeCompare(x.s.fecha ?? ""));
+      return {
+        total: hits.length,
+        nota: "importe = la cifra más alta que cita el acuerdo (precio, presupuesto o garantía): compruébalo en el acta. Las actas escaneadas aún sin leer no aparecen.",
+        acuerdos: hits.slice(0, num(a.limite, 40, 200)).map(({ s, p }) => ({
+          fecha: s.fecha,
+          tema: CATEGORIAS[p.categoria].nombre,
+          asunto: p.titulo,
+          expedientes: p.expedientes,
+          resultado: p.resultado,
+          importe: p.importe,
+          fase: p.fase,
+          empresas: p.empresas,
+          señales: p.senales.map((x) => SENALES[x].nombre),
+          acuerdo: p.acuerdo,
+          detalles: p.detalles,
+          url: abs(d, `/junta-de-gobierno/${s.id}#p-${p.numero}`),
+          acta: s.enlace
+        }))
+      };
     }
   },
   {

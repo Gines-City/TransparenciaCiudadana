@@ -21,6 +21,7 @@ const instancia: Instancia = {
   },
   contratosMenores: ["6. INFORMACI", "6.3.", "6.3.1."],
   actasPleno: ["1. INSTITUCIONAL", "1.5.", "1.5.1.", "1.5.1.2."],
+  actasJunta: ["1. INSTITUCIONAL", "1.5.", "1.5.2.", "1.5.2.2."],
   telegram: "TransparenciaGines",
   normativa: [
     { nombre: "Ordenanzas y reglamentos", ruta: ["2. NORMATIVA", "2.2."] },

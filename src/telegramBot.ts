@@ -175,7 +175,7 @@ function help(origin: string): string {
   ].join("\n\n");
 }
 
-const KIND_ICON = { norma: "📜", anuncio: "📋", pleno: "🏛", contrato: "💶", empresa: "🏢" } as const;
+const KIND_ICON = { norma: "📜", anuncio: "📋", pleno: "🏛", junta: "🗂", contrato: "💶", empresa: "🏢" } as const;
 
 function searchReply(query: string, results: Results | null, origin: string): string {
   if (!query) return "Escribe lo que buscas después del comando, por ejemplo:\n/buscar piscina\n/buscar Calle Real\n/buscar 938/2026";

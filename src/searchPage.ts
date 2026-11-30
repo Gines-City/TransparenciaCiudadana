@@ -10,6 +10,7 @@ const KINDS: { kind: Kind; label: string; one: string }[] = [
   { kind: "empresa", label: "Empresas", one: "empresa" },
   { kind: "anuncio", label: "Anuncios", one: "anuncio" },
   { kind: "pleno", label: "Pleno", one: "asunto del Pleno" },
+  { kind: "junta", label: "Junta de Gobierno", one: "acuerdo de la Junta de Gobierno" },
   { kind: "contrato", label: "Contratos", one: "contrato" }
 ];
 const PER_SECTION = 8;

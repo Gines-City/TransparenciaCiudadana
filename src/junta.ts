@@ -1,0 +1,448 @@
+// Minutes of the Junta de Gobierno Local (the mayor and the deputy mayors), the body that takes
+// most day-to-day decisions: grants applied for and accepted, contract awards, extensions and
+// modifications, land sales, contest rules and prizes, building and activity licences (until
+// ~2021), emergency social aid. This reads one set of minutes (text from src/extract.ts) into
+// its date, attendance and agenda items, each with its case files, a category, the largest
+// amount in the resolution, companies named, warning signs and a short, redacted extract.
+//
+// Three formats over the years: early 2019 narrative minutes ("1º.- LECTURA Y APROBACIÓN…"),
+// the e-office template (a data table, then "A) PARTE RESOLUTIVA" with "2.1.-" sub-items), and
+// from ~2021 "N.- Expediente X/AAAA. Título" with "Favorable Tipo de votación: Unanimidad".
+//
+// Privacy: private individuals are never named. Extracts drop "D./Dª/Sr./Sra. Name" (except
+// members of the Junta), identity numbers, e-mails, phones, and any name given in `hide`
+// (natural persons who won contracts); emergency social aid keeps only its category and amounts.
+
+export const JUNTA_PARSER_VERSION = 1;
+
+export type Categoria =
+  | "subvenciones"
+  | "contratacion"
+  | "patrimonio"
+  | "premios"
+  | "ayudas"
+  | "licencias"
+  | "personal"
+  | "convenios"
+  | "tributos"
+  | "gastos"
+  | "tramite"
+  | "otros";
+
+export const CATEGORIAS: Record<Categoria, { nombre: string; info: string }> = {
+  subvenciones: { nombre: "Subvenciones", info: "Ayudas que el Ayuntamiento pide, acepta o justifica ante la Diputación, la Junta, el Estado o la UE" },
+  contratacion: { nombre: "Contratos", info: "Adjudicaciones, prórrogas, modificaciones, proyectos de obra, planes de seguridad y garantías" },
+  patrimonio: { nombre: "Patrimonio", info: "Venta, compra, cesión o alquiler de terrenos y edificios municipales" },
+  premios: { nombre: "Bases y premios", info: "Bases de concursos, certámenes y convocatorias, con sus premios" },
+  ayudas: { nombre: "Ayudas sociales", info: "Ayudas económicas de emergencia social a vecinos (solo se muestran los importes)" },
+  licencias: { nombre: "Licencias", info: "Licencias de obras, de actividad y de ocupación" },
+  personal: { nombre: "Personal", info: "Contrataciones de personal, bolsas de empleo, plantilla y programas de empleo" },
+  convenios: { nombre: "Convenios", info: "Convenios y protocolos con otras administraciones y entidades" },
+  tributos: { nombre: "Tasas y precios", info: "Precios públicos, tasas, devoluciones y bonificaciones" },
+  gastos: { nombre: "Gastos y facturas", info: "Aprobación de gastos, facturas y reconocimientos de crédito" },
+  tramite: { nombre: "Trámite", info: "Aprobación del acta anterior, urgencia y otros trámites de la sesión" },
+  otros: { nombre: "Otros", info: "Asuntos que no encajan en las demás categorías" }
+};
+
+export type Senal = "modificacion" | "extrajudicial" | "convalidacion" | "omision" | "reparo" | "prorroga";
+
+export const SENALES: Record<Senal, { nombre: string; info: string }> = {
+  modificacion: { nombre: "Modificación de contrato", info: "Un contrato ya adjudicado cambia (normalmente sube de precio) sin nueva licitación. Es legal en ciertos casos, pero es la vía habitual para encarecer un contrato." },
+  extrajudicial: { nombre: "Reconocimiento extrajudicial de crédito", info: "Se pagan gastos hechos sin crédito o sin el procedimiento debido. Es la forma de pagar facturas que no deberían haberse generado así." },
+  convalidacion: { nombre: "Convalidación", info: "Se da por buena una actuación hecha sin seguir el procedimiento (sin acuerdo previo, fuera de plazo o sin el órgano competente)." },
+  omision: { nombre: "Omisión de fiscalización", info: "Un gasto se hizo sin el control previo obligatorio de Intervención." },
+  reparo: { nombre: "Reparo de Intervención", info: "Intervención se opuso al gasto o al procedimiento y el órgano decidió seguir adelante." },
+  prorroga: { nombre: "Prórroga", info: "Un contrato se alarga más allá de su plazo inicial. Es normal si el contrato lo prevé; repetida, evita nuevas licitaciones." }
+};
+
+export type PuntoJunta = {
+  numero: string; // "3", "6.1"
+  titulo: string;
+  expedientes: string[];
+  categoria: Categoria;
+  resultado: "favorable" | "desfavorable" | "retirado" | null;
+  votacion: string | null; // "Unanimidad", "Mayoría"…
+  importe: number | null; // the largest amount in the resolution (or the works budget, for licences)
+  empresas: string[];
+  senales: Senal[];
+  acuerdo: string | null; // redacted extract of what was agreed
+  detalles?: { expediente: string | null; texto: string; importe: number | null }[]; // licences listed in one item
+  fase?: "solicitada" | "aceptada" | "justificada"; // grants: the stage this agreement is about
+};
+
+export type SesionJunta = {
+  id: string;
+  version: number;
+  fecha: string | null;
+  numero: string | null; // "JGL/2026/14"
+  tipo: "ordinaria" | "extraordinaria" | "urgente" | null;
+  horario: { inicio: string; fin: string } | null;
+  presidente: string | null;
+  asistentes: { nombre: string; asiste: boolean; motivo?: string }[];
+  puntos: PuntoJunta[];
+  escaneada: boolean; // no text layer (needs OCR)
+  dniVisibles: boolean; // the council's own PDF shows full identity numbers: our copy is not served
+};
+
+const MONTHS: Record<string, number> = { enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12 };
+const MONTH = Object.keys(MONTHS).join("|");
+
+const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const clean = (s: string) => s.replace(/\s+/g, " ").replace(/\s+([.,;:])/g, "$1").trim();
+const iso = (d: number, m: number, y: number) => (d && m && y >= 2000 ? `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : null);
+
+// Page furniture: letterheads, footers and the e-signature margin.
+const FURNITURE = [
+  /^ayuntamiento de gines$/i,
+  /^(?:plaza de españa|calle conde de ofalia)[^\n]*(?:tfno|tel)/i,
+  /^excmo\.? ayto\.? de gines/i,
+  /^documento firmado electr[oó]nicamente/i,
+  /^(?:c[oó]d(?:igo)?\.? (?:de )?validaci[oó]n|verificaci[oó]n:|url de validaci[oó]n|sello de (?:la )?administraci)/i,
+  /^p[aá]gina \d+ de \d+$/i,
+  /^\d{1,3}$/,
+  /^secretar[íi]a$/i
+];
+
+function lines(text: string): string[] {
+  return text
+    .replace(/\r/g, "")
+    .split("\n")
+    .map((l) => l.replace(/[\u0000-\u0008\ufffd]/g, "").trimEnd())
+    .filter((l) => !FURNITURE.some((re) => re.test(l.trim())));
+}
+
+const EUROS = /(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?\s*(?:\.-\s*)?(?:€|euros?\b|eur\b)/gi;
+function amounts(text: string): number[] {
+  const out: number[] = [];
+  for (const m of text.matchAll(EUROS)) {
+    const value = Number(m[1].replace(/\./g, "")) + (m[2] ? Number(m[2].padEnd(2, "0")) / 100 : 0);
+    if (value > 0 && value < 1e9) out.push(value);
+  }
+  return out;
+}
+
+const EXP = /\b(?:expediente|expte)\s*\.?\s*(?:n\.?\s*[º°o]\.?)?\s*:?\s*(\d{1,2}(?:\.\d{3})|\d{1,6})\s*\/\s*(20\d{2}|\d{2})\b/gi;
+function caseFiles(text: string): string[] {
+  const out = new Set<string>();
+  for (const m of text.matchAll(EXP)) {
+    const year = m[2].length === 2 ? `20${m[2]}` : m[2];
+    out.add(`${Number(m[1].replace(/\./g, ""))}/${year}`);
+  }
+  return [...out];
+}
+
+// Companies named in the item: a run of capitalised words ending in a legal form.
+const COMPANY = /((?:[A-ZÁÉÍÓÚÑÜ0-9][A-ZÁÉÍÓÚÑÜ0-9&'’.\-]*,?\s+){1,8}?)(S\.?\s?L\.?\s?U\.?|S\.?\s?L\.?\s?L\.?|S\.?\s?L\.?\s?P\.?|S\.?\s?A\.?\s?U\.?|S\.?\s?L\.?|S\.?\s?A\.?|S\.?\s?COOP\.?(?:\s?AND\.?)?)(?=[\s,.;:)]|$)/g;
+const NOT_COMPANY = /^(?:EL|LA|LOS|LAS|DE|DEL|Y|A|EN|POR|CON|PARA|AL|D|Dª|DON|DOÑA|SR|SRA|EMPRESA|ENTIDAD|MERCANTIL|ADJUDICATARIA|CONTRATISTA)\b\.?\s*/;
+function companies(text: string): string[] {
+  const out = new Map<string, string>();
+  for (const m of text.replace(/\s+/g, " ").matchAll(COMPANY)) {
+    let name = m[1].trim().replace(/,$/, "");
+    while (NOT_COMPANY.test(name)) name = name.replace(NOT_COMPANY, "");
+    if (name.split(/\s+/).length < 1 || name.length < 3 || /^\d/.test(name)) continue;
+    const full = `${name}, ${m[2].replace(/\s/g, "").toUpperCase()}`;
+    const key = fold(name).replace(/[^a-z0-9]/g, "");
+    if (key.length >= 3 && !out.has(key)) out.set(key, full);
+  }
+  return [...out.values()].slice(0, 8);
+}
+
+const ROLE = /^(?:alcalde|alcaldesa|arquitect|secretari|vicesecretari|interventor|interventora|tesorer|concejal|teniente|tte|presidente|presidenta|t[eé]cnic|delegad|notari|letrad|aparejador|ingenier|director|directora|jefe|jefa|coordinador|coordinadora|trabajador|educador|psic[oó]log|registrador|juez|magistrad|fiscal|polic[ií]a|agente|portavoz|diputad|consejer|ministr|gerente)/i;
+const HONORIFIC = /\b(?:D\.\s?ª|D\s?ª|Dña|DÑA|Doña|DOÑA|Don|DON|D|Sra|SRA|Sr|SR|Srta)\.?\s+((?:(?:[A-ZÁÉÍÓÚÑ][\p{L}'’-]*\.?|de|del|la|las|los|y)\s?){1,7})/gu;
+
+export function redact(text: string, keep: Set<string>, hide: string[] = []): string {
+  let out = text
+    .replace(/\b\d{8}\s?-?[A-HJ-NP-TV-Z]\b|\b[XYZ]-?\d{7}-?[A-Z]\b/g, "[DNI]")
+    .replace(/(?:\*{2,3}|X{3})\s?\d{3,5}\s?(?:\*{1,3}|X{2})/g, "[DNI]")
+    // What is left of a masked id ("con DNI n.º 5358"): a person's, never a company's (letter first).
+    .replace(/\b((?:con\s+)?(?:DNI|NIE|D\.N\.I\.)\s*(?:n\.?\s*[º°o]\.?)?\s*:?\s*)[\dXx*]{3,9}[A-Za-z*]?\b/g, "$1[DNI]")
+    // Home addresses of private individuals.
+    .replace(/\bcon domicilio(?: a efectos de notificaciones)?\s+(?:en|sito en)\s+[^,;]+?(?=,|;|\.\s|$)/gi, "con domicilio [dirección]")
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[correo]")
+    .replace(/\b(?:\+34\s?)?[6-9]\d{2}\s?\d{2,3}\s?\d{2,3}\s?\d{0,3}\b/g, (m) => (m.replace(/\s/g, "").length >= 9 ? "[teléfono]" : m));
+  // "Ntra. Sra. del Rocío" (Nuestra Señora) names a school or a street, not a person.
+  out = out.replace(/\b(Ntra|NTRA|Nuestra|NUESTRA)\.?\s+(Sra|SRA|Señora|SEÑORA)\.?/g, "$1\u2060 $2\u2060");
+  out = out.replace(HONORIFIC, (whole, name: string) => {
+    const n = name.trim();
+    if (ROLE.test(n)) return whole;
+    const key = fold(n).replace(/\s+/g, " ").trim();
+    for (const k of keep) if (key.startsWith(k) || k.startsWith(key)) return whole;
+    return "[nombre] ";
+  });
+  for (const h of hide) {
+    if (h.length < 8) continue;
+    const pattern = new RegExp(h.normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s+/).map((w) => w.replace(/[^\w]/g, "").split("").map((c) => `${c}[\\u0300-\\u036f]?`).join("")).join("\\s+"), "gi");
+    out = out.normalize("NFD").replace(pattern, "[persona física]").normalize("NFC");
+  }
+  return out
+    .replace(/(Ntra|NTRA|Nuestra|NUESTRA)\u2060 (Sra|SRA|Señora|SEÑORA)\u2060/g, (_m, a: string, b: string) => `${a}${a.length <= 4 ? "." : ""} ${b}${b.length <= 3 ? "." : ""}`)
+    .replace(/\[nombre\]\s+(?=[,.;:)])/g, "[nombre]")
+    .replace(/\s{2,}/g, " ");
+}
+
+function categoryOf(title: string, body: string): Categoria {
+  const t = fold(title);
+  const b = fold(body.slice(0, 1500));
+  const either = (re: RegExp) => re.test(t) || (/^(expediente \d+\/\d+\.?\s*)?$/.test(t) && re.test(b));
+  if (/acta de la sesion anterior|aprobacion del acta|aprobacion de (las )?actas|asuntos varios|no se presentaron|inclusion por razones de urgencia|caracter (urgente|telematico)|ratificacion de la urgencia|inclusion por (la )?via de urgencia|inclusion por orden de urgencia|asuntos de urgencia/.test(t)) return "tramite";
+  if (either(/emergencia social|prestaciones economicas|solicitud de prestacion|ayuda servicios sociales|ayudas? (economicas? )?(de )?emergencia|ayudas? economicas?|p\.?a\.?e\.?s|suministros (minimos )?vitales|ayuda(s)? (al|para el) alquiler|exclusion social.*ayuda|ayuda de alimentos/)) return "ayudas";
+  if (either(/subvencion|subvenciones|programa .*diputacion|plan .*(provincial|contigo|actua)|fondos? (europeos|next)|feder\b|edusi|concertacion/)) return "subvenciones";
+  if (either(/enajenacion|concesion (de terreno|uso)|parcela|finca|permuta|cesion (gratuita|de uso)|arrendamiento|alquiler de (nave|local|inmueble)|reversion|inventario|concesion (demanial|administrativa|del uso)|uso privativo|adquisicion de (inmueble|terreno|vivienda)|patrimonio/)) return "patrimonio";
+  if (either(/contrat(o|acion) (de|del|menor|mayor|administrativ)|adjudicacion|licitacion|pliego|prorroga|plan de seguridad y salud|acta de replanteo|replanteo|certificacion (de obra|n)|recepcion de (la )?obra|garantia|fianza definitiva|modificacion del contrato|revision de precios|proyecto (tecnico|basico|de ejecucion|de obra|de demolicion|de reforma|de rehabilitacion)|aprobacion (del |de )?(nuevo )?proyecto|aprobacion de .?proyecto|proyecto rehabilitacion|certificaciones? n|modificado|reformado|direccion de obra|mesa de contratacion|requerimiento .*adjudicat/)) return "contratacion";
+  if (either(/\bbases\b|concurso|certamen|premio|convocatoria de (becas|ayudas a (asociaciones|entidades|clubes|deportistas))|becas|cartel(es)? de|carnaval/)) return "premios";
+  if (either(/licencia|liencia|horario (de )?(cierre|actividad|apertura)|ampliacion (del? )?horario|cambio de titularidad|utilizacion de (un )?espacio|para (la )?actividad de|para oficina|declaracion responsable|eficacia de actividad|actividades (no )?sujetas|calificacion ambiental|ocupacion de (la )?via publica|primera ocupacion|segregacion|utilizacion de (la )?via|terraza|veladores/)) return "licencias";
+  if (either(/convenio|protocolo|adhesion|encomienda|acuerdo de colaboracion/)) return "convenios";
+  if (either(/bolsa de (empleo|trabajo)|personal laboral|plantilla|relacion de puestos|oferta de empleo|nombramiento (de )?funcionari|programa de empleo|contratacion de personal|contrataciones$|productividad|gratificaci|retribuci|seleccion de personal|plan de empleo|oposicion|interin/)) return "personal";
+  if (either(/precios? publicos?|tasas?\b|devolucion de ingresos|fraccionamiento|aplazamiento|bonificacion|exencion|liquidacion|ordenanza fiscal|padron|recargo|recurso de reposicion/)) return "tributos";
+  if (either(/factura|reconocimiento (extrajudicial )?de (credito|obligaciones)|autorizacion de gastos|aprobacion del gasto|gastos? (de|para)|pago (a|de)|justificacion de (pagos|fondos)|anticipo/)) return "gastos";
+  return "otros";
+}
+
+function signals(title: string, agreed: string): Senal[] {
+  const t = fold(`${title} ${agreed}`);
+  const out: Senal[] = [];
+  if (/\bmodificado\b|\breformado de proyecto|modificacion (n\.?\s*º?\s*\d+\s*)?(del|de los) contratos?|modificado (del|de) proyecto|modificacion (del|de) proyecto|proyecto modificado/.test(t)) out.push("modificacion");
+  if (/reconocimiento extrajudicial/.test(t)) out.push("extrajudicial");
+  if (/convalid/.test(t)) out.push("convalidacion");
+  if (/omision (de la )?(funcion )?(interventora|fiscalizacion)/.test(t)) out.push("omision");
+  if (/\breparos?\b|levantamiento del reparo|discrepancia/.test(t)) out.push("reparo");
+  if (/prorroga/.test(fold(title))) out.push("prorroga");
+  return out;
+}
+
+// Emergency aid: one "por importe de X" per beneficiary; older tables give the requested and the
+// granted amount on one line, so there the last amount of each line counts.
+function aidTotal(body: string): number | null {
+  const named = [...body.replace(/\s+/g, " ").matchAll(/importe (?:total )?de\s+([\d.]+(?:,\d{1,2})?\s*(?:\.-\s*)?(?:€|euros?))/gi)].flatMap((m) => amounts(m[1]));
+  const perLine = body.split("\n").map((l) => amounts(l)).filter((a) => a.length).map((a) => a[a.length - 1]);
+  const list = named.length ? named : perLine;
+  return list.length ? Math.round(list.reduce((s, x) => s + x, 0) * 100) / 100 : null;
+}
+
+// The agreement: from "PRIMERO" (or "acuerda:") up to "SEGUNDO", as one paragraph.
+function agreement(body: string): string | null {
+  const flat = body.replace(/\s+/g, " ");
+  const first = flat.match(/\bPRIMERO\s*[.:\-–)]+\s*(.+?)(?=\s+SEGUNDO\s*[.:\-–)]|\s+Vista la propuesta|\s+Y no habiendo|$)/);
+  if (first) return first[1];
+  const agreed = flat.match(/(?:acuerda|adopta(?:n)? el siguiente acuerdo|se acuerda|acord[oó])\s*:?\s*(.{20,})/i);
+  return agreed ? agreed[1] : null;
+}
+
+// The session date in the e-office title: "ACTA JUNTA GOBIERNO LOCAL 11-10-2024_C",
+// "JUNTA DE GOBIERNO LOCAL 7 DE FEBRERO DE 2019", "ACTA … 7 OCTUBRE 2024".
+export function dateFromTitle(title: string): string | null {
+  const t = title.replace(/_/g, " ");
+  const m = t.match(new RegExp(`(\\d{1,2})\\s*(?:DE\\s+)?(${MONTH})\\s*(?:DE\\s+)?(\\d{2,4})`, "i")) ?? t.match(/(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);
+  if (!m) return null;
+  const month = /^\d+$/.test(m[2]) ? Number(m[2]) : MONTHS[m[2].toLowerCase()];
+  const year = Number(m[3].length === 2 ? `20${m[3]}` : m[3]);
+  return month >= 1 && month <= 12 ? iso(Number(m[1]), month, year) : null;
+}
+
+function header(text: string, title: string) {
+  const head = text.slice(0, 6000).replace(/[ \t]+/g, " ");
+  let fecha: string | null = null;
+  const patterns = [
+    new RegExp(`Fecha:?\\s*(\\d{1,2})\\s+de\\s+(${MONTH})\\s+de\\s+(\\d{4})`, "i"),
+    new RegExp(`(?:D[ÍI]A|celebrada el)\\s+(\\d{1,2})\\s+DE\\s+(${MONTH})\\s+DE\\s+(\\d{4})`, "i"),
+    new RegExp(`a\\s+(\\d{1,2})\\s+de\\s+(${MONTH})\\s+de\\s+(\\d{4})`, "i")
+  ];
+  for (const re of patterns) {
+    const m = head.match(re);
+    if (m) {
+      fecha = iso(Number(m[1]), MONTHS[m[2].toLowerCase()], Number(m[3]));
+      if (fecha) break;
+    }
+  }
+  if (!fecha) fecha = dateFromTitle(title);
+  const kind = head.match(/Tipo Convocatoria:?\s*([^\n]+)/i)?.[1] ?? head.match(/SESI[ÓO]N\s+(ORDINARIA|EXTRAORDINARIA(?:\s+Y\s+URGENTE)?|URGENTE)/i)?.[1] ?? "";
+  const tipo = /urgente/i.test(kind) ? "urgente" : /extra\s?ordinaria/i.test(kind) ? "extraordinaria" : /ordinaria/i.test(kind) ? "ordinaria" : null;
+  const numero = head.match(/\b(JGL\/\d{4}\/\d{1,3})\b/)?.[1] ?? title.match(/\b(20\d{2}-\d{4})\b/)?.[1] ?? null;
+  const hours = head.match(/Desde las\s+(\d{1,2}[:.]\d{2})\s+hasta las\s+(\d{1,2}[:.]\d{2})/i);
+  const presidente = head.match(/Presidida por:?\s*([^\n]+)/i)?.[1]?.trim() ?? head.match(/Presidiendo la sesi[óo]n el Sr\.? Alcalde,?\s*D\.?\s*([^,\n]+)/i)?.[1]?.trim() ?? null;
+  return { fecha, tipo: tipo as SesionJunta["tipo"], numero, horario: hours ? { inicio: hours[1].replace(".", ":"), fin: hours[2].replace(".", ":") } : null, presidente };
+}
+
+// The attendance table: "Nombre y Apellidos Asiste" then "[DNI] Name SÍ|NO" lines; absences may
+// come with a reason ("1. Name: «VACACIONES»").
+function attendance(all: string[]): SesionJunta["asistentes"] {
+  const start = all.findIndex((l) => /^\s*(?:DNI\s+)?Nombre y Apellidos\s+Asiste/i.test(l));
+  if (start < 0) return [];
+  const out: SesionJunta["asistentes"] = [];
+  for (const l of all.slice(start + 1, start + 25)) {
+    const m = l.trim().match(/^(?:[0-9XYZ]\d{7}[A-Z]\s+)?(.+?)\s+(S[ÍI]|NO)$/);
+    if (!m) {
+      if (out.length) break;
+      continue;
+    }
+    out.push({ nombre: titleCase(m[1]), asiste: /^S/i.test(m[2]) });
+  }
+  const reasons = all.slice(start, start + 60).join("\n");
+  for (const m of reasons.matchAll(/^\s*\d+\.\s*(.+?):\s*[«"“](.+?)[»"”]/gm)) {
+    const who = out.find((a) => fold(a.nombre) === fold(titleCase(m[1])));
+    if (who) who.motivo = m[2].trim().toLowerCase();
+  }
+  return out;
+}
+
+const SMALL = new Set(["de", "del", "la", "las", "los", "y"]);
+function titleCase(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .map((w, i) => (i > 0 && SMALL.has(w) ? w : w.replace(/^(\p{L})/u, (c) => c.toUpperCase())))
+    .join(" ")
+    .replace(/\bMª\b/gi, "Mª");
+}
+
+// Item starts: "3.- …", "3º.- …", "6.1.- …", "8- …" (a dash after the number; plain "1." lists
+// inside resolutions and bases have none). Numbers must follow on: the next item, or the next
+// sub-item, so stray numbered lines in the body do not start items.
+const START = /^\s*(\d{1,2})\s*[º°]?\s*(?:\.\s*(\d{1,2}))?\s*\.?\s*[-–]+\s*(\S.*)$/;
+// Since ~2024 items are "1. Expediente …" or even "5.Expediente …": a plain dot, then a heading.
+const START_DOT = /^\s*(\d{1,2})\s*\.\s*((?:expediente|expte|aprobaci[oó]n|ratificaci[oó]n|daci[oó]n|dar cuenta|inclusi[oó]n|lectura|asuntos|ruegos|propuesta|moci[oó]n|toma de conocimiento)\b.*|[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ,.()"“”-]{11,}.*)$/i;
+const matchStart = (line: string): [string, string | undefined, string] | null => {
+  const m = line.match(START);
+  if (m) return [m[1], m[2], m[3]];
+  const d = line.match(START_DOT);
+  return d ? [d[1], undefined, d[2]] : null;
+};
+const TITLE_STOP = /^\s*(?:Abierto el punto|No se present|Favorable|Desfavorable|Tipo de votaci|El Sr\.|La Sra\.|Visto|Vista|Vistos|De conformidad|Sometido|Se presenta|Se da cuenta|“|"|Por (?:la|el) |Dada cuenta|Considerando|Resultando|Antecedentes|Habi[eé]ndose|Conocid[oa]|PRIMERO)/i;
+
+type Raw = { numero: string; titulo: string; body: string[] };
+
+const HEAD_WORDS = /^(?:expediente|expte|aprobaci[oó]n|ratificaci[oó]n|daci[oó]n|dar cuenta|inclusi[oó]n|lectura|asuntos|ruegos|propuesta|moci[oó]n|toma de conocimiento|licencias?|declaraci[oó]n de eficacia|autorizaci[oó]n de gastos|contrataci[oó]n|subvenci[oó]n|convenio|programa|solicitud|adjudicaci[oó]n|bases)\b/i;
+const upperShare = (s: string) => {
+  const letters = s.slice(0, 80).match(/\p{L}/gu) ?? [];
+  return letters.length ? letters.filter((c) => c === c.toUpperCase() && c !== c.toLowerCase()).length / letters.length : 0;
+};
+// A top-level item reads as a heading; numbered conditions, form rows and absence reasons do not.
+function headingLike(title: string): boolean {
+  const t = title.trim();
+  if (/:\s*[«"“]/.test(t) || /^[\p{L} .]{5,60}:$/u.test(t) || /^datos personales/i.test(t) || t.split(/\s+/).length < 2) return false;
+  return HEAD_WORDS.test(t) || upperShare(t) >= 0.6;
+}
+
+function splitItems(all: string[]): Raw[] {
+  const items: Raw[] = [];
+  let top = 0;
+  let sub = 0;
+  let current: Raw | null = null;
+  for (let i = 0; i < all.length; i += 1) {
+    const m = matchStart(all[i]);
+    let accept = false;
+    if (m) {
+      const a = Number(m[0]);
+      const b = m[1] ? Number(m[1]) : null;
+      if (b === null && a === top + 1 && headingLike(m[2])) accept = true;
+      // Sub-items: the next one, or the first of a later item (whose own heading has no number).
+      else if (b !== null && ((a === top && b === sub + 1) || (a > top && a <= top + 6 && b === 1))) accept = true;
+      // A heading that skips numbers is still an item when it reads like one.
+      else if (b === null && a > top + 1 && a <= top + 3 && /^(?:expediente|expte)\b/i.test(m[2])) accept = true;
+      if (accept) {
+        if (b === null) { top = a; sub = 0; } else { top = a; sub = b; }
+      }
+    }
+    if (accept && m) {
+      const titleLines = [m[2]];
+      let j = i + 1;
+      const upper = upperShare(m[2]) >= 0.7;
+      while (j < all.length && titleLines.length < 4 && all[j].trim() && !TITLE_STOP.test(all[j]) && !matchStart(all[j]) && !/[.:]$/.test(titleLines[titleLines.length - 1].trim()) && !(upper && upperShare(all[j]) < 0.5)) {
+        titleLines.push(all[j].trim());
+        j += 1;
+      }
+      current = { numero: m[1] ? `${m[0]}.${m[1]}` : m[0], titulo: clean(titleLines.join(" ")), body: [] };
+      items.push(current);
+      i = j - 1;
+      continue;
+    }
+    if (current) current.body.push(all[i]);
+  }
+  return items;
+}
+
+// Licences listed one by one inside an item (2019–2021): "- Expte. 1.297/2019.- XXXXX, para …,
+// … presupuesto de 8.954,82 euros".
+function licenceList(body: string, keep: Set<string>, hide: string[]): PuntoJunta["detalles"] {
+  const parts = body.split(/\n\s*-\s*(?=Expte?\b)/i).slice(1);
+  if (!parts.length) return undefined;
+  return parts.slice(0, 40).map((p) => {
+    const flat = p.replace(/\s+/g, " ");
+    const what = flat.match(/(?:\.-|-)\s*(?:X{3,}|\[[^\]]+\]|[^,]{0,60}),?\s*(?:para\s+)?(.+?)(?:,?\s*seg[uú]n\s|,?\s*debiendo\s|\.\s)/i)?.[1] ?? flat.slice(0, 160);
+    const budget = flat.match(/presupuesto (?:de ejecuci[oó]n material )?de\s+([\d.]+(?:,\d{1,2})?)\s*(?:€|euros)/i);
+    return {
+      expediente: caseFiles(`Expte. ${flat.slice(0, 40)}`)[0] ?? null,
+      texto: redact(clean(what), keep, hide).slice(0, 220),
+      importe: budget ? amounts(`${budget[1]} €`)[0] ?? null : null
+    };
+  });
+}
+
+function grantStage(title: string, agreed: string | null): PuntoJunta["fase"] {
+  const t = fold(`${title} ${(agreed ?? "").slice(0, 120)}`);
+  if (/justific/.test(t)) return "justificada";
+  if (/acept|aceptacion|resolucion (definitiva )?de concesion|concedida|otorgada/.test(t)) return "aceptada";
+  if (/solicit|presentacion|memoria|proyecto .*inclusion|participar|adhesion/.test(t)) return "solicitada";
+  return undefined;
+}
+
+export function parseJunta(text: string, id: string, title = "", hide: string[] = []): SesionJunta {
+  const all = lines(text);
+  const legible = readable(text);
+  const h = header(text, title);
+  const asistentes = attendance(all);
+  const keep = new Set([...asistentes.map((a) => fold(a.nombre)), ...(h.presidente ? [fold(h.presidente)] : [])].map((k) => k.replace(/\s+/g, " ").trim()));
+  const puntos: PuntoJunta[] = [];
+  for (const raw of splitItems(all)) {
+    const body = raw.body.join("\n");
+    const flatBody = body.replace(/\s+/g, " ");
+    const categoria = categoryOf(raw.titulo, body);
+    const agreed = agreement(body);
+    const vote = flatBody.match(/\b(Favorable|Desfavorable)\s+Tipo de votaci[oó]n:\s*([A-Za-záéíóúÁÉÍÓÚ]+)/);
+    const withdrawn = /\b(?:queda sobre la mesa|se retira (?:del orden del d[ií]a|el punto)|retirad[oa] del orden)/i.test(flatBody);
+    const resultado = vote ? (vote[1] === "Favorable" ? "favorable" : "desfavorable") : withdrawn ? "retirado" : /\b(?:se aprueba|aprobad[oa]|acuerda|adopta(?:n)? el siguiente acuerdo)\b/i.test(flatBody) ? "favorable" : null;
+    const scope = agreed ?? flatBody;
+    const sums = amounts(scope);
+    const detalles = categoria === "licencias" ? licenceList(body, keep, hide) : undefined;
+    const sensitive = categoria === "ayudas";
+    puntos.push({
+      numero: raw.numero,
+      titulo: redact(raw.titulo, keep, hide).slice(0, 400),
+      expedientes: caseFiles(`${raw.titulo} ${flatBody.slice(0, 4000)}`).slice(0, 6),
+      categoria,
+      resultado,
+      votacion: vote?.[2] ?? (/por unanimidad/i.test(flatBody) ? "Unanimidad" : null),
+      importe: sensitive ? aidTotal(body) : detalles?.length ? detalles.reduce((s, d) => s + (d.importe ?? 0), 0) || null : sums.length ? Math.max(...sums) : null,
+      empresas: sensitive ? [] : companies(`${raw.titulo} ${agreed ?? flatBody.slice(0, 6000)}`),
+      senales: categoria === "tramite" ? [] : signals(raw.titulo, agreed ?? ""),
+      acuerdo: sensitive || !agreed ? null : redact(clean(agreed), keep, hide).slice(0, 480),
+      ...(detalles?.length ? { detalles } : {}),
+      ...(categoria === "subvenciones" && grantStage(raw.titulo, agreed) ? { fase: grantStage(raw.titulo, agreed) } : {})
+    });
+  }
+  return {
+    id,
+    version: JUNTA_PARSER_VERSION,
+    ...h,
+    asistentes,
+    puntos,
+    escaneada: !legible,
+    dniVisibles: /\b\d{8}[A-HJ-NP-TV-Z]\b/.test(text)
+  };
+}
+
+// Real text, or a scan: no text layer, only the signature stamp of each page ("Código Seguro De
+// Verificación … Firmado Por …"), or a font without a character map (symbols instead of words).
+export function readable(text: string): boolean {
+  const body = text
+    .split("\n")
+    .filter((l) => !/Excmo\. Ayto\. de Gines|C[óo]digo Seguro De Verificaci|^Firmado Por|^Observaciones|^Url De Verificaci|vfirma|^Estado Fecha/i.test(l))
+    .join(" ");
+  const words = body.match(/\b(?:de|la|que|el|en|los|del|las|por|con)\b/gi)?.length ?? 0;
+  return body.replace(/\s+/g, "").length >= 400 && words / Math.max(1, body.length / 1000) >= 8;
+}
+
+export function isJuntaMinutes(text: string): boolean {
+  return /JUNTA DE GOBIERNO/i.test(text.slice(0, 5000)) || !readable(text);
+}

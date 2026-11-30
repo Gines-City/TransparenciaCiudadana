@@ -27,6 +27,9 @@ import { renderSearchPage } from "./searchPage";
 import { computeSignals, renderSignalsPage } from "./signals";
 import { publicContracts } from "./people";
 import { handleMcp, renderMcpPage } from "./mcp";
+import { loadJunta, saveJunta, syncJunta, dedupeJunta } from "./juntaSync";
+import { renderJuntaIndex, renderJuntaSession, renderJuntaYear } from "./juntaPages";
+import { companySlug, buildCompanies } from "./companies";
 import { renderTendersPage } from "./tenders";
 import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr";
 import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
@@ -119,6 +122,8 @@ type Env = {
   TELEGRAM_BOT_TOKEN?: string;
   // Secret for the natural persons' codes (src/people.ts).
   PSEUDONYM_KEY?: string;
+  // Token of the OCR workflow (.github/workflows/ocr-junta.yml): only /admin/junta/*.
+  OCR_TOKEN?: string;
 };
 
 const BOARD_URL = `${I.sede}/board/`;
@@ -149,12 +154,14 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   // A locked archive copy is answered before the cache, so a removal applies at once.
   if (url.pathname.startsWith("/archivo/")) {
+    const withheld = await withheldJuntaCopy(env, url);
+    if (withheld) return withheld;
     const locked = await lockedArchiveResponse(env, url);
     if (locked) return locked;
   }
@@ -306,6 +313,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
         normaText: (id) => loadNormaTexto(env.TRANSPARENCIA_KV, id),
         sessions: async () => dedupe(await loadSessions(env.TRANSPARENCIA_KV)),
         feed: () => loadFeedItems(env, url.origin),
+        junta: async () => (I.actasJunta ? dedupeJunta(await loadJunta(env.TRANSPARENCIA_KV)) : []),
         budget: budgetData as unknown as BudgetData
       });
     }
@@ -318,13 +326,33 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (url.pathname === "/buscar" || url.pathname === "/api/buscar") {
       const q = (url.searchParams.get("q") ?? "").trim();
       const tipo = url.searchParams.get("tipo");
-      const kind = (["norma", "anuncio", "pleno", "contrato", "empresa"] as const).find((k) => k === tipo) ?? null;
+      const kind = (["norma", "anuncio", "pleno", "junta", "contrato", "empresa"] as const).find((k) => k === tipo) ?? null;
       const results = q ? search(await searchIndex(env, url.origin), q, { kind: kind ?? undefined, limit: kind ? 100 : 200 }) : null;
       if (url.pathname === "/api/buscar") {
         const hits = (results?.hits ?? []).map(({ score: _s, ...h }) => ({ ...h, url: new URL(h.url, url.origin).toString() }));
         return withSecurityHeaders(jsonResponse({ q, total: results?.total ?? 0, porTipo: results?.counts ?? {}, resultados: hits }), "public, max-age=300");
       }
       return htmlPage(renderSearchPage(url.origin, results, kind as Kind | null));
+    }
+
+    // OCR of scanned Junta minutes (.github/workflows/ocr-junta.yml): the list of scans, and their text.
+    if (url.pathname === "/admin/junta/escaneadas" || url.pathname === "/admin/junta/texto") {
+      if (!(await isAuthorized(request, env)) && !(await hasToken(request, env.OCR_TOKEN))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      if (url.pathname === "/admin/junta/escaneadas") {
+        const scans = (await loadJunta(env.TRANSPARENCIA_KV)).filter((s) => s.escaneada && !s.ocr);
+        return withSecurityHeaders(jsonResponse(scans.map((s) => ({ id: s.id, enlace: s.enlace, fecha: s.fecha }))), "no-store");
+      }
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      const body = (await request.json().catch(() => null)) as { id?: string; texto?: string } | null;
+      if (!body?.id || !/^[0-9a-f-]{36}$/.test(body.id) || !body.texto || body.texto.length < 200) return withSecurityHeaders(new Response("Bad request", { status: 400 }), "no-store");
+      const sessions = await loadJunta(env.TRANSPARENCIA_KV);
+      const s = sessions.find((x) => x.id === body.id);
+      if (!s) return withSecurityHeaders(new Response("Unknown session", { status: 404 }), "no-store");
+      await env.TRANSPARENCIA_KV.put(`junta-ocr/${s.id}`, body.texto.slice(0, 3_000_000));
+      const { parseJunta } = await import("./junta");
+      Object.assign(s, parseJunta(body.texto, s.id, s.titulo, await personNames(env)), { ocr: true });
+      await saveJunta(env.TRANSPARENCIA_KV, sessions);
+      return withSecurityHeaders(jsonResponse({ id: s.id, fecha: s.fecha, puntos: s.puntos.length, escaneada: s.escaneada }), "no-store");
     }
 
     if (url.pathname === "/admin/telegram/configurar") {
@@ -450,10 +478,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
   // Sitemap: the sections, every regulation and every Pleno session.
   if (url.pathname === "/sitemap.xml") {
-    const [normas, sessions] = await Promise.all([loadNormativa(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV)]);
+    const [normas, sessions, junta] = await Promise.all([loadNormativa(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([])]);
     const all = dedupe(sessions);
+    const juntaPaths = I.actasJunta ? ["/junta-de-gobierno", ...[...new Set(junta.map((s) => s.fecha?.slice(0, 4)).filter(Boolean))].map((y) => `/junta-de-gobierno/${y}`), ...dedupeJunta(junta).filter((s) => !s.escaneada).map((s) => `/junta-de-gobierno/${s.id}`)] : [];
     const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/empresas/senales", "/empresas/licitaciones", "/publicaciones", "/plazos", "/fiestas", "/cifras", "/datos", "/metodo", "/feeds",
-      ...normas.map((n) => `/normativa/${n.slug}`), ...all.map((s) => sessionHref(s, all))];
+      ...normas.map((n) => `/normativa/${n.slug}`), ...all.map((s) => sessionHref(s, all)), ...juntaPaths];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${url.origin}${p}</loc></url>`).join("\n")}\n</urlset>\n`;
     return withSecurityHeaders(new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } }), "public, max-age=3600");
   }
@@ -474,6 +503,20 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const [date, extra] = [key.slice(0, 10), key.slice(11)];
     const session = sessions.find((s) => s.fecha === date && (!extra || s.numero === extra || s.id.startsWith(extra)));
     return session ? htmlPage(renderSessionPage(url.origin, session, url.pathname)) : htmlPage(notFoundPage(url.origin, `${url.origin}/pleno`), 404);
+  }
+
+  if (I.actasJunta && (url.pathname === "/junta-de-gobierno" || url.pathname.startsWith("/junta-de-gobierno/") || url.pathname === "/api/junta")) {
+    const sessions = dedupeJunta(await loadJunta(env.TRANSPARENCIA_KV));
+    if (url.pathname === "/api/junta") return withSecurityHeaders(jsonResponse(sessions), "public, max-age=900, s-maxage=900");
+    const known = await companyLookup(env);
+    if (url.pathname === "/junta-de-gobierno") return htmlPage(renderJuntaIndex(url.origin, sessions, known));
+    const key = url.pathname.slice("/junta-de-gobierno/".length).replace(/\/$/, "");
+    if (/^\d{4}$/.test(key)) {
+      const html = renderJuntaYear(url.origin, sessions, key, known);
+      return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/junta-de-gobierno`), 404);
+    }
+    const session = sessions.find((s) => s.id === key.toLowerCase());
+    return session ? htmlPage(renderJuntaSession(url.origin, session, known)) : htmlPage(notFoundPage(url.origin, `${url.origin}/junta-de-gobierno`), 404);
   }
 
   if (url.pathname === "/retirada") {
@@ -563,6 +606,10 @@ export default {
     }
     if (event.cron === PLENOS_CRON) return withNotifications("plenos", (I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(() => archiveAnnexes(env)));
     if (event.cron === BOP_CRON) return withNotifications("bop", syncBop(env));
+    if (event.cron === JUNTA_CRON) {
+      if (I.actasJunta) await run("junta", runJuntaSync(env));
+      return;
+    }
     // Regulations on their own cron: reading long PDFs needs this invocation's whole CPU allowance.
     if (event.cron === NORMATIVA_CRON) {
       if (I.normativa?.length && env.ARCHIVE) await run("normativa", runNormativa(env));
@@ -749,6 +796,7 @@ function archiveUrl(origin: string, archivo: Extract<ArchiveRecord, { estado: "g
   return `${origin}/archivo/${archivo.clave.replace(/^documentos\//, "")}`;
 }
 
+const JUNTA_ARCHIVE_PATH = /^\/archivo\/junta\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 const ACTA_ARCHIVE_PATH = /^\/archivo\/actas\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 const NORMA_ARCHIVE_PATH = /^\/archivo\/normativa\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 const ANNEX_ARCHIVE_PATH = /^\/archivo\/presupuestos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
@@ -767,13 +815,14 @@ async function serveArchived(request: Request, env: Env, url: URL): Promise<Resp
   const acta = url.pathname.match(ACTA_ARCHIVE_PATH);
   const annex = url.pathname.match(ANNEX_ARCHIVE_PATH);
   const norma = url.pathname.match(NORMA_ARCHIVE_PATH);
-  const match = board ?? bop ?? contract ?? acta ?? annex ?? norma;
+  const junta = url.pathname.match(JUNTA_ARCHIVE_PATH);
+  const match = board ?? bop ?? contract ?? acta ?? annex ?? norma ?? junta;
   if (!env.ARCHIVE || !match || (request.method !== "GET" && request.method !== "HEAD")) return notFound();
   const id = bop ? match[1].toUpperCase() : match[1].toLowerCase();
   const ext = match[2]?.toLowerCase();
   // Board copies live under documentos/ and are served at /archivo/<id>; BOP copies under bop/.
-  const prefix = board ? "documentos/" : bop ? "bop/" : acta ? "actas/" : annex ? "presupuestos/" : norma ? "normativa/" : "contratos/";
-  const publicPath = board ? "/archivo/" : bop ? "/archivo/bop/" : acta ? "/archivo/actas/" : annex ? "/archivo/presupuestos/" : norma ? "/archivo/normativa/" : "/archivo/contratos/";
+  const prefix = board ? "documentos/" : bop ? "bop/" : acta ? "actas/" : annex ? "presupuestos/" : norma ? "normativa/" : junta ? "junta/" : "contratos/";
+  const publicPath = board ? "/archivo/" : bop ? "/archivo/bop/" : acta ? "/archivo/actas/" : annex ? "/archivo/presupuestos/" : norma ? "/archivo/normativa/" : junta ? "/archivo/junta/" : "/archivo/contratos/";
 
   const recordObject = await env.ARCHIVE.get(`${prefix}${id}.json`);
   if (!recordObject) return notFound();
@@ -1192,6 +1241,16 @@ function toHex(buffer: ArrayBuffer): string {
   return [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+// A bearer token for one narrow job (OCR_TOKEN: the OCR workflow), compared in constant time.
+async function hasToken(request: Request, expected: string | undefined): Promise<boolean> {
+  const header = request.headers.get("authorization") ?? "";
+  const provided = header.startsWith("Bearer ") ? header.slice(7) : "";
+  if (!expected || !provided) return false;
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([crypto.subtle.digest("SHA-256", enc.encode(provided)), crypto.subtle.digest("SHA-256", enc.encode(expected))]);
+  return crypto.subtle.timingSafeEqual(a, b);
+}
+
 async function isAuthorized(request: Request, env: Env): Promise<boolean> {
   const expected = env.ADMIN_TOKEN;
   const header = request.headers.get("authorization") ?? "";
@@ -1427,6 +1486,43 @@ async function recordAiUsage(env: Env, usage: AiUsage | undefined, rates = { inp
 
 // The model sometimes writes labels like JSON keys: "FechaDeLaSesión", "fecha_2".
 const CONTRACTS_CRON = "0 5 * * 1";
+
+// Junta de Gobierno minutes (src/juntaSync.ts): hourly, new ones and the archive copies.
+const JUNTA_CRON = "50 * * * *";
+
+function runJuntaSync(env: Env) {
+  return syncJunta(env.TRANSPARENCIA_KV, {
+    userAgent: USER_AGENT,
+    fetchDocumentDetails,
+    downloadDocument,
+    extractPdfText,
+    readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null,
+    archive: (base, source, html, download, fields) => storeArchive(env.ARCHIVE!, base, source, html, download, fields),
+    hide: () => personNames(env),
+    ocrText: (id) => env.TRANSPARENCIA_KV.get(`junta-ocr/${id}`)
+  });
+}
+
+// Names of natural persons who won contracts (never shown in Junta extracts).
+async function personNames(env: Env): Promise<string[]> {
+  const all = await loadContracts(env.TRANSPARENCIA_KV);
+  const pub = await publicContracts(all, env.PSEUDONYM_KEY);
+  const persons = new Set(pub.filter((c) => c.personaFisica).map((c) => c.id));
+  return [...new Set(all.filter((c) => persons.has(c.id) && c.adjudicatario).map((c) => c.adjudicatario!.trim()))];
+}
+
+// Company name -> its /empresas slug, when it has a page there.
+let companyCache: { at: number; slugs: Set<string> } | null = null;
+async function companyLookup(env: Env): Promise<(name: string) => string | null> {
+  if (!companyCache || Date.now() - companyCache.at > 600000) {
+    companyCache = { at: Date.now(), slugs: new Set(buildCompanies(await loadPublicContracts(env)).companies.map((c) => c.slug)) };
+  }
+  const slugs = companyCache.slugs;
+  return (name) => {
+    const slug = companySlug(name);
+    return slugs.has(slug) ? slug : null;
+  };
+}
 
 // Pleno minutes (src/plenoSync.ts): Mondays, after the contracts.
 const PLENOS_CRON = "45 5 * * 1";
@@ -2067,7 +2163,7 @@ function formatDay(isoDate: string): string {
 // mirrors) can check that a copy is unchanged. Board and BOP records live in KV; minor
 // contract copies are listed from R2, whose objects carry the same fields as metadata.
 async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bop: BopNotice[]) {
-  type Item = { tipo: "tablon" | "bop" | "contrato" | "acta" | "presupuesto"; id: string; copia: string | null; registro: string; origen: string | null; sha256: string | null; bytes: number | null; guardadoEn: string | null; retirada?: { fecha: string; motivo: string } };
+  type Item = { tipo: "tablon" | "bop" | "contrato" | "acta" | "presupuesto" | "junta"; id: string; copia: string | null; registro: string; origen: string | null; sha256: string | null; bytes: number | null; guardadoEn: string | null; retirada?: { fecha: string; motivo: string } };
   const item = (tipo: Item["tipo"], id: string, clave: string, origen: string | null, a: { sha256?: string; bytes?: number; guardadoEn?: string }): Item => {
     const copia = `${origin}/archivo/${clave.replace(/^documentos\//, "")}`;
     return { tipo, id, copia, registro: copia.replace(/\.[a-z0-9]+$/i, ".json"), origen, sha256: a.sha256 || null, bytes: a.bytes ?? null, guardadoEn: a.guardadoEn ?? null };
@@ -2075,7 +2171,7 @@ async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bo
   const archivos: Item[] = [];
   for (const e of entries) if (e.archivo?.estado === "guardado") archivos.push(item("tablon", e.id, e.archivo.clave, e.link, e.archivo));
   for (const n of bop) if (n.archivo?.estado === "guardado") archivos.push(item("bop", n.cve, n.archivo.clave, n.url, n.archivo));
-  for (const [listPrefix, tipo] of [["contratos/", "contrato"], ["actas/", "acta"], ["presupuestos/", "presupuesto"]] as const) {
+  for (const [listPrefix, tipo] of [["contratos/", "contrato"], ["actas/", "acta"], ["presupuestos/", "presupuesto"], ["junta/", "junta"]] as const) {
     if (!env.ARCHIVE) break;
     let cursor: string | undefined;
     do {
@@ -2083,7 +2179,7 @@ async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bo
       for (const object of page.objects) {
         if (/\.(json|html)$/.test(object.key)) continue;
         const meta = object.customMetadata ?? {};
-        const id = object.key.replace(/^(?:contratos|actas|presupuestos)\//, "").replace(/\.[a-z0-9]+$/i, "");
+        const id = object.key.replace(/^(?:contratos|actas|presupuestos|junta)\//, "").replace(/\.[a-z0-9]+$/i, "");
         archivos.push(item(tipo, id, object.key, meta.source ?? null, { sha256: meta.sha256, bytes: object.size, guardadoEn: meta.savedAt }));
       }
       cursor = page.truncated ? page.cursor : undefined;
@@ -2092,7 +2188,7 @@ async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bo
   // Locked copies keep their record and hash; only the file link goes.
   const locks = await loadLocks(env.TRANSPARENCIA_KV);
   for (const a of archivos) {
-    const lock = a.tipo === "acta" || a.tipo === "presupuesto" ? undefined : findLock(locks, a.tipo, a.id);
+    const lock = a.tipo === "acta" || a.tipo === "presupuesto" || a.tipo === "junta" ? undefined : findLock(locks, a.tipo, a.id);
     if (lock) Object.assign(a, { copia: null, retirada: { fecha: lock.fecha, motivo: lock.motivo } });
   }
   archivos.sort((a, b) => (b.guardadoEn ?? "").localeCompare(a.guardadoEn ?? ""));
@@ -2190,6 +2286,17 @@ function archiveTarget(pathname: string): { tipo: Bloqueo["tipo"]; id: string; p
   const contract = pathname.match(CONTRACT_ARCHIVE_PATH);
   if (contract) return { tipo: "contrato", id: contract[1].toLowerCase(), prefix: "contratos/", ext: contract[2]?.toLowerCase() };
   return null;
+}
+
+// Junta de Gobierno minutes whose official PDF shows full identity numbers (early ones list the
+// members with their DNI): the copy is kept, with its record and hash, but not served.
+async function withheldJuntaCopy(env: Env, url: URL): Promise<Response | null> {
+  const m = url.pathname.match(JUNTA_ARCHIVE_PATH);
+  if (!m || m[2]?.toLowerCase() === "json") return null;
+  const s = (await loadJunta(env.TRANSPARENCIA_KV)).find((x) => x.id === m[1].toLowerCase());
+  if (!s?.dniVisibles) return null;
+  const html = `<!doctype html><html lang="es"><meta charset="utf-8"><title>Copia no disponible</title><body style="font-family:system-ui;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1>Copia no disponible</h1><p>El acta oficial de esta sesión muestra números de DNI completos, así que este sitio guarda su copia pero no la sirve.</p><p><a href="${s.enlace}">Acta en la sede electrónica</a> · <a href="/junta-de-gobierno/${s.id}">Acuerdos de la sesión</a> · <a href="/archivo/junta/${s.id}.json">Registro de la copia (huella SHA-256)</a></p></body></html>`;
+  return withSecurityHeaders(new Response(html, { status: 410, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } }), "no-store");
 }
 
 // A locked copy: 410 Gone with an explanation; its record (.json) is still served.
@@ -2294,9 +2401,9 @@ const REMINDER_DAYS = 20; // removal requests must be answered within a month
 let searchCache: { at: number; origin: string; docs: ReturnType<typeof buildIndex> } | null = null;
 async function searchIndex(env: Env, origin: string) {
   if (searchCache && searchCache.origin === origin && Date.now() - searchCache.at < 600000) return searchCache.docs;
-  const [entries, bop, contracts, sessions, normativa] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadPublicContracts(env), loadSessions(env.TRANSPARENCIA_KV), loadNormativa(env.TRANSPARENCIA_KV)]);
+  const [entries, bop, contracts, sessions, normativa, junta] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadPublicContracts(env), loadSessions(env.TRANSPARENCIA_KV), loadNormativa(env.TRANSPARENCIA_KV), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([])]);
   const normas = (await Promise.all(normativa.map(async (norma) => ({ norma, texto: await loadNormaTexto(env.TRANSPARENCIA_KV, norma.id) })))).filter((x): x is { norma: typeof x.norma; texto: NonNullable<typeof x.texto> } => Boolean(x.texto));
-  const docs = buildIndex(itemsFrom(origin, entries, bop, contracts), dedupe(sessions), contracts, normas);
+  const docs = buildIndex(itemsFrom(origin, entries, bop, contracts), dedupe(sessions), contracts, normas, dedupeJunta(junta));
   searchCache = { at: Date.now(), origin, docs };
   return docs;
 }

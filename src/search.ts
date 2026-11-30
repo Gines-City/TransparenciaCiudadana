@@ -14,8 +14,10 @@ import type { MinorContract } from "./fiestas";
 import { sessionHref } from "./plenoPages";
 import type { SesionPublicada } from "./plenoSync";
 import type { Norma, NormaTexto } from "./normativa";
+import { CATEGORIAS } from "./junta";
+import type { SesionJuntaPublicada } from "./juntaSync";
 
-export type Kind = "norma" | "anuncio" | "pleno" | "contrato" | "empresa";
+export type Kind = "norma" | "anuncio" | "pleno" | "junta" | "contrato" | "empresa";
 export type Hit = { kind: Kind; title: string; url: string; date: string | null; text: string; meta: string; score: number };
 
 type Doc = {
@@ -99,7 +101,7 @@ const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR",
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("es-ES")} ${n === 1 ? one : many}`;
 const dmy = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
 
-export function buildIndex(items: FeedItem[], sessions: SesionPublicada[], contracts: MinorContract[], normas: { norma: Norma; texto: NormaTexto }[] = []): Doc[] {
+export function buildIndex(items: FeedItem[], sessions: SesionPublicada[], contracts: MinorContract[], normas: { norma: Norma; texto: NormaTexto }[] = [], junta: SesionJuntaPublicada[] = []): Doc[] {
   const docs: Doc[] = [];
   // Regulations: the regulation itself and each of its articles (full text: they name no one).
   for (const { norma, texto } of normas) {
@@ -198,6 +200,23 @@ export function buildIndex(items: FeedItem[], sessions: SesionPublicada[], contr
       });
     }
   }
+  // Junta de Gobierno: each agreement (procedural items left out), with its redacted extract.
+  for (const s of junta) {
+    const when = `Junta de Gobierno del ${dmy(s.fecha)}`;
+    for (const p of s.puntos) {
+      if (p.categoria === "tramite") continue;
+      docs.push({
+        kind: "junta",
+        title: p.titulo,
+        url: `/junta-de-gobierno/${s.id}#p-${p.numero}`,
+        date: s.fecha,
+        text: [CATEGORIAS[p.categoria].nombre, p.importe ? eur.format(p.importe) : "", p.acuerdo ?? ""].filter(Boolean).join(" · ").slice(0, 400),
+        meta: when,
+        refs: p.expedientes.map(refKey),
+        fields: [field(p.titulo, 3), field(p.empresas.join(" "), 3), field(p.acuerdo, 1), field((p.detalles ?? []).map((d) => d.texto).join(" "), 1)]
+      });
+    }
+  }
   return docs;
 }
 
@@ -207,7 +226,7 @@ export function buildIndex(items: FeedItem[], sessions: SesionPublicada[], contr
 export type Results = { query: string; total: number; hits: Hit[]; counts: Record<Kind, number> };
 
 export function search(docs: Doc[], query: string, options: { kind?: Kind; limit?: number } = {}): Results {
-  const counts: Record<Kind, number> = { norma: 0, anuncio: 0, pleno: 0, contrato: 0, empresa: 0 };
+  const counts: Record<Kind, number> = { norma: 0, anuncio: 0, pleno: 0, junta: 0, contrato: 0, empresa: 0 };
   const q = query.trim().slice(0, 200);
   const refs = [...q.matchAll(REF)].map((m) => refKey(m[1]));
   const words = tokens(q.replace(REF, " "));

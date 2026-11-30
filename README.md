@@ -424,6 +424,23 @@ regulation (same title once "municipal", "reguladora de la", "de Gines"… are d
 page with a list of its publications; the text shown is the most complete one, so an amendment
 with a few articles does not replace the full text. Scanned BOP notices are left out for now.
 
+## Junta de Gobierno Local (`/junta-de-gobierno`, `src/junta.ts`)
+
+The minutes of the Junta de Gobierno Local (e-office section 1.5.2.2, `actasJunta` in the
+instance config), read hourly by `src/juntaSync.ts` (cron `50 * * * *`): date, attendance and
+each agenda item with case files, a category, the result, the largest amount in the resolution,
+companies named, warning signs (contract modifications and extensions, extrajudicial credit,
+validations, missing audit, objections) and a redacted extract. Rule-based, no AI.
+Privacy: extracts replace private individuals ("D./Dª/Sr./Sra. Name", except Junta members),
+identity numbers, home addresses, e-mails, phones and natural persons who won contracts;
+emergency social aid keeps only its amounts. Copies of minutes whose PDF shows full DNIs (the
+2019 template) are archived but not served (410). The first load was a seed parsed offline
+with the same code; the Worker archives the copies and reads new minutes. Scanned minutes
+(~110) wait for OCR: `.github/workflows/ocr-junta.yml` runs Tesseract and posts the text to
+`/admin/junta/texto` (needs the `ADMIN_TOKEN` GitHub secret). Pages: `/junta-de-gobierno`,
+`/junta-de-gobierno/<year>`, `/junta-de-gobierno/<id>`; data: `/api/junta`; search kind
+`junta`; MCP tool `junta_de_gobierno`.
+
 ## MCP server (`/mcp`, `src/mcp.ts`)
 
 A public, read-only [Model Context Protocol](https://modelcontextprotocol.io/) server, so people

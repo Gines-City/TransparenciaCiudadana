@@ -26,7 +26,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "presupuesto" | "fiestas" | "cifras" | "feeds" | "datos" | "metodo";
+  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "cifras" | "feeds" | "datos" | "metodo";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
@@ -52,6 +52,7 @@ export function layout(options: LayoutOptions): string {
     ["presupuesto", "/presupuesto", "Dinero"]
   ];
   const more = [
+    ...(I.actasJunta ? [["junta", "/junta-de-gobierno", "Junta de Gobierno"]] : []),
     ["publicaciones", "/publicaciones", "Publicaciones"],
     ...(I.normativa?.length ? [["normativa", "/normativa", "Normativa"]] : []),
     ["plazos", "/plazos", "Plazos abiertos"],
