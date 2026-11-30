@@ -25,6 +25,7 @@ import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
 import { buildIndex, search, type Kind } from "./search";
 import { renderSearchPage } from "./searchPage";
 import { computeSignals, renderSignalsPage } from "./signals";
+import { publicContracts } from "./people";
 import { renderTendersPage } from "./tenders";
 import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr";
 import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
@@ -115,6 +116,8 @@ type Env = {
   AI_DAILY_NEURONS?: string;
   // Telegram daily digest (src/telegram.ts); the channel is in the instance config.
   TELEGRAM_BOT_TOKEN?: string;
+  // Secret for the natural persons' codes (src/people.ts).
+  PSEUDONYM_KEY?: string;
 };
 
 const BOARD_URL = `${I.sede}/board/`;
@@ -180,7 +183,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     // Budget pages need no KV: the data is bundled (instancias/<slug>/presupuesto.json, see tools/conprel).
     const budgetMatch = url.pathname.match(/^\/presupuesto(?:\/(\d{4}))?\/?$/);
     if (url.pathname === "/fiestas" || url.pathname === "/fiestas/") {
-      return htmlPage(renderFiestasPage(url.origin, budgetData as unknown as BudgetData, await loadContracts(env.TRANSPARENCIA_KV)));
+      return htmlPage(renderFiestasPage(url.origin, budgetData as unknown as BudgetData, await loadPublicContracts(env)));
     }
 
     // The annexes moved to the year pages.
@@ -190,18 +193,18 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
     // /empresas/licitaciones: tenders from the Plataforma de Contratación (src/tenders.ts).
     if (url.pathname === "/empresas/licitaciones") {
-      return htmlPage(renderTendersPage(url.origin, await loadContracts(env.TRANSPARENCIA_KV)));
+      return htmlPage(renderTendersPage(url.origin, await loadPublicContracts(env)));
     }
 
     // /empresas/senales: patterns in the minor contracts (src/signals.ts).
     if (url.pathname === "/empresas/senales") {
-      return htmlPage(renderSignalsPage(url.origin, computeSignals(await loadContracts(env.TRANSPARENCIA_KV))));
+      return htmlPage(renderSignalsPage(url.origin, computeSignals(await loadPublicContracts(env))));
     }
 
     // /empresas and /empresas/<slug>: companies and their minor contracts (src/companies.ts).
     const companyMatch = url.pathname.match(/^\/empresas(?:\/([a-z0-9-]+))?\/?$/);
     if (companyMatch && I.contratosMenores) {
-      const contracts = await loadContracts(env.TRANSPARENCIA_KV);
+      const contracts = await loadPublicContracts(env);
       const html = companyMatch[1] ? renderCompanyPage(url.origin, contracts, companyMatch[1]) : renderCompaniesPage(url.origin, contracts);
       return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/empresas`), 404);
     }
@@ -209,7 +212,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     // /<year>: one page per year with every source (src/yearPage.ts).
     const yearMatch = url.pathname.match(/^\/(\d{4})\/?$/);
     if (yearMatch) {
-      const [entries, bop, sessions, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadSessions(env.TRANSPARENCIA_KV), loadContracts(env.TRANSPARENCIA_KV)]);
+      const [entries, bop, sessions, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadSessions(env.TRANSPARENCIA_KV), loadPublicContracts(env)]);
       const html = renderYearPage(url.origin, yearMatch[1], { budget: budgetData as unknown as BudgetData, sessions: dedupe(sessions), contracts, docs: toDocs(entries, bop) });
       return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/`), 404);
     }
@@ -220,7 +223,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
 
     if (url.pathname === "/" || url.pathname === "/index.html") {
-      const [entries, bop, sessions, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadSessions(env.TRANSPARENCIA_KV), loadContracts(env.TRANSPARENCIA_KV)]);
+      const [entries, bop, sessions, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadSessions(env.TRANSPARENCIA_KV), loadPublicContracts(env)]);
       return htmlPage(renderToday(url.origin, entries, bop, dedupe(sessions), contracts));
     }
 
@@ -321,7 +324,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       if (url.pathname.endsWith("/probar")) return withSecurityHeaders(jsonResponse(await testTelegram(env)), "no-store");
       // Posts the digest now (what is queued since the last one), without waiting for 08:00.
       const origin = (env.SITE_URL ?? I.sitio).replace(/\/$/, "");
-      const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
+      const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadPublicContracts(env)]);
       return withSecurityHeaders(jsonResponse(await runTelegram(env, origin, itemsFrom(origin, entries, bop, contracts), { force: true })), "no-store");
     }
 
@@ -367,7 +370,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
 
     if (url.pathname === "/api/contratos") {
-      const response = jsonResponse(await loadContracts(env.TRANSPARENCIA_KV));
+      const response = jsonResponse(await loadPublicContracts(env));
       return withSecurityHeaders(response, "public, max-age=3600");
     }
 
@@ -399,7 +402,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (url.pathname === "/feeds" || url.pathname === "/feed.xml" || url.pathname === "/atom.xml" || feedMatch) {
     const topic = feedMatch ? topicBySlug(feedMatch[1]) : topicBySlug("todo")!;
     if (!topic) return withSecurityHeaders(new Response("Not found", { status: 404 }), "public, max-age=3600");
-    const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
+    const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadPublicContracts(env)]);
     const items = itemsFrom(url.origin, entries, bop, contracts);
     const feedCache = "public, max-age=900, s-maxage=900, stale-while-revalidate=600";
     if (url.pathname === "/feeds") return htmlPage(renderFeedsPage(url.origin, items));
@@ -493,7 +496,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   }
 
   if (url.pathname === "/datos" || url.pathname === "/datos/manifiesto.json") {
-    const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
+    const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadPublicContracts(env)]);
     const manifest = await buildManifest(env, url.origin, entries, bop);
     if (url.pathname === "/datos") {
       return htmlPage(renderDataPage(url.origin, { tablon: entries.length, bop: bop.length, contratos: contracts.length, copias: manifest.archivos.length }));
@@ -2276,23 +2279,29 @@ const REMINDER_DAYS = 20; // removal requests must be answered within a month
 let searchCache: { at: number; origin: string; docs: ReturnType<typeof buildIndex> } | null = null;
 async function searchIndex(env: Env, origin: string) {
   if (searchCache && searchCache.origin === origin && Date.now() - searchCache.at < 600000) return searchCache.docs;
-  const [entries, bop, contracts, sessions, normativa] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV), loadNormativa(env.TRANSPARENCIA_KV)]);
+  const [entries, bop, contracts, sessions, normativa] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadPublicContracts(env), loadSessions(env.TRANSPARENCIA_KV), loadNormativa(env.TRANSPARENCIA_KV)]);
   const normas = (await Promise.all(normativa.map(async (norma) => ({ norma, texto: await loadNormaTexto(env.TRANSPARENCIA_KV, norma.id) })))).filter((x): x is { norma: typeof x.norma; texto: NonNullable<typeof x.texto> } => Boolean(x.texto));
   const docs = buildIndex(itemsFrom(origin, entries, bop, contracts), dedupe(sessions), contracts, normas);
   searchCache = { at: Date.now(), origin, docs };
   return docs;
 }
 
+// The contracts as published: natural persons by code, never by name (src/people.ts). The
+// syncs keep reading loadContracts (with the names, to group a person's spellings).
+async function loadPublicContracts(env: Env) {
+  return publicContracts(await loadContracts(env.TRANSPARENCIA_KV), env.PSEUDONYM_KEY);
+}
+
 // What the feeds publish (withdrawn notices excluded), for the Telegram bot.
 async function loadFeedItems(env: Env, origin: string) {
-  const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
+  const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadPublicContracts(env)]);
   return itemsFrom(origin, entries, bop, contracts);
 }
 
 async function runNotifications(env: Env): Promise<void> {
   try {
     const origin = (env.SITE_URL ?? I.sitio).replace(/\/$/, "");
-    const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
+    const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadPublicContracts(env)]);
     // Notices still waiting for their summary go out once they have it (or it is given up).
     const ready = entries.filter((e) => !(e.resumen === SUMMARY_FAILED && (e.intentos ?? 0) < MAX_ATTEMPTS));
     // Only what was published in the last 30 days goes out: the BOP archive read backwards

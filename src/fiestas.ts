@@ -21,6 +21,8 @@ export type MinorContract = {
   año?: string | null; // award year, or the file number's year when the date is unreadable
   plantilla?: string;
   url: string;
+  // Set on public copies (src/people.ts): the awardee is a natural person, shown by code.
+  personaFisica?: boolean;
 };
 
 export function eventOf(contract: MinorContract): string | null {

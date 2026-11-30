@@ -9,6 +9,7 @@ import mayores from "@instancia/contratos-mayores.json";
 import type { MinorContract } from "./fiestas";
 import { esc, fmt, layout, tile, truncate } from "./pages";
 import { isCompany } from "./yearPage";
+import { isCodeName } from "./people";
 
 const LEGAL_FORMS: [RegExp, string][] = [
   [/SOCIEDAD\s*(DE\s*RESPONSABILIDAD\s*)?LIMITADA\s*LABORAL/g, " SLL "],
@@ -98,7 +99,8 @@ export function buildCompanies(all: MinorContract[]): { companies: Company[]; ot
   }
   let others = 0;
   // A name is a company if any of its spellings is ("SP ASCENSORES" and "SP ASCENSORES S.L.").
-  const companyKeys = new Set(all.filter((c) => c.adjudicatario && isCompany(c.adjudicatario)).map((c) => companyKey(c.adjudicatario!)));
+  // Natural persons come with a code instead of their name (src/people.ts) and group by it.
+  const companyKeys = new Set(all.filter((c) => c.adjudicatario && (isCompany(c.adjudicatario) || c.personaFisica)).map((c) => companyKey(c.adjudicatario!)));
   for (const c of all) {
     if (!c.adjudicatario || !companyKeys.has(companyKey(c.adjudicatario))) {
       others += 1;
@@ -295,7 +297,9 @@ export function renderCompanyPage(origin: string, all: MinorContract[], slug: st
           ${c.contracts.length ? tile(c.withAmount ? eur(c.amount) : "—", "importe publicado de contratos menores", undefined, c.withAmount ? `de ${fmt(c.withAmount)} ${c.withAmount === 1 ? "contrato" : "contratos"}; el resto no lo dice` : "ningún anuncio dice el importe") : ""}
           ${c.major.length ? tile(fmt(c.major.length), c.major.length === 1 ? "contrato mayor" : "contratos mayores", undefined, c.majorPaid ? `${eur(c.majorPaid)} a pagar por el Ayuntamiento` : "concesión: paga un canon al Ayuntamiento") : ""}
         </div>
-        ${c.spellings.length > 1 ? `<p class="note">Aparece escrita como: ${c.spellings.map((s) => `«${esc(s.trim())}»`).join(", ")}.</p>` : ""}
+        ${isCodeName(c.name)
+          ? `<p class="note">Una persona física (o un adjudicatario sin forma de empresa reconocible). El sitio no publica su nombre: todos sus contratos aparecen bajo este código, que siempre es el mismo, para poder ver cuántos ha recibido. El anuncio oficial de cada contrato, enlazado abajo, sí lo incluye.</p>`
+          : c.spellings.length > 1 ? `<p class="note">Aparece escrita como: ${c.spellings.map((s) => `«${esc(s.trim())}»`).join(", ")}.</p>` : ""}
       </section>
       ${
         c.major.length
@@ -323,6 +327,8 @@ export function renderCompanyPage(origin: string, all: MinorContract[], slug: st
       </section>` : ""}`;
   return layout({
     title: c.name,
+    // A natural person's page is kept out of search engines, even under a code.
+    noindex: isCodeName(c.name),
     description: `${c.name}: ${fmt(c.contracts.length)} contratos menores con el ${I.ayuntamiento}${c.withAmount ? `, ${eur(c.amount)} publicados` : ""}.`,
     canonical: `${origin}/empresas/${c.slug}`,
     origin,

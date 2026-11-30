@@ -150,7 +150,7 @@ export function itemsFrom(origin: string, entries: BoardEntry[], bop: BopNotice[
       id: `${origin}/contratos/${c.id}`,
       url: c.url,
       title: c.titulo,
-      summary: [c.adjudicatario && `Adjudicatario: ${c.adjudicatario}`, c.importe !== null ? `Importe: ${c.importe.toLocaleString("es-ES")} €` : "Importe: no publicado", c.unidad && `Unidad: ${c.unidad}`]
+      summary: [c.adjudicatario && (c.personaFisica ? `Adjudicatario: una persona física (${c.adjudicatario.split(" ").pop()})` : `Adjudicatario: ${c.adjudicatario}`), c.importe !== null ? `Importe: ${c.importe.toLocaleString("es-ES")} €` : "Importe: no publicado", c.unidad && `Unidad: ${c.unidad}`]
         .filter(Boolean)
         .join(". "),
       date: `${c.fecha}T00:00:00Z`,

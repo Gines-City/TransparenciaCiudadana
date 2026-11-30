@@ -1,7 +1,7 @@
 // /empresas/senales: patterns in the minor contracts worth a closer look, computed from the
 // published notices only (no AI, nothing estimated). They are facts about the data, not findings
 // of wrongdoing: a contract close to the limit, or several to the same company in a few weeks,
-// can be perfectly legal. Only companies appear (natural persons are left out, as on /empresas).
+// can be perfectly legal. Natural persons appear by code (src/people.ts), never by name.
 //
 // Limits of a minor contract (Ley 9/2017 de Contratos del Sector Público, art. 118): 15.000 € for
 // services and supplies and 40.000 € for works, without VAT; the notices publish the amount with
@@ -155,7 +155,7 @@ export function renderSignalsPage(origin: string, s: Signals): string {
       <section class="panel">
         <h2>Los límites</h2>
         <p>Un contrato menor se adjudica directamente, sin concurso, si no pasa de <strong>15.000 €</strong> en servicios y suministros o de <strong>40.000 €</strong> en obras, sin IVA (<a href="${LAW}" rel="noopener">Ley 9/2017, art. 118</a>). Los anuncios publican el importe con IVA, así que las líneas son <strong>${eur(LIMIT_SERVICES)}</strong> y <strong>${eur(LIMIT_WORKS)}</strong>. La ley no permite dividir un contrato para quedar por debajo del límite.</p>
-        <p class="note">Los anuncios solo publican el importe de ${yearsText ? `${yearsText}` : "algunos años"} (${s.priced} contratos); desde 2024 no lo incluyen, así que las secciones con importes se limitan a esos años. Solo aparecen empresas, no personas físicas.</p>
+        <p class="note">Los anuncios solo publican el importe de ${yearsText ? `${yearsText}` : "algunos años"} (${s.priced} contratos); desde 2024 no lo incluyen, así que las secciones con importes se limitan a esos años. Las personas físicas no se nombran: aparecen con un código («Adjudicatario 7K2QX») que agrupa todos sus contratos.</p>
       </section>
 
       <section class="panel" aria-labelledby="sg-limite">

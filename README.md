@@ -424,6 +424,20 @@ regulation (same title once "municipal", "reguladora de la", "de Gines"… are d
 page with a list of its publications; the text shown is the most complete one, so an amendment
 with a few articles does not replace the full text. Scanned BOP notices are left out for now.
 
+## Natural persons in the contracts (`src/people.ts`)
+
+Many minor contracts go to self-employed people under their own names. The site never publishes
+those names, but groups each person's contracts under a stable code, "Adjudicatario 7K2QX", so
+a person with many contracts shows up in /empresas and /empresas/senales. The code is an HMAC
+(secret `PSEUDONYM_KEY`) of the normalised name, so it cannot be recomputed from the names in
+the council's notices; the normalisation joins the spellings of one person (accents, case,
+titles, particles and given-name abbreviations: "Mª Ángeles", "Mari Ángeles", "María de los
+Ángeles"). Code pages are noindex. Only the internal data (KV `contratos`, read by the syncs)
+keeps the names; pages, `/api/contratos`, feeds, Telegram and search use `loadPublicContracts`.
+A name is a company if it has a legal form, a business word, is a single word or a company tax
+id, or another spelling of it is one (`isCompany` in `src/yearPage.ts`); personal tax ids and
+"D./Dña./Don" are always persons.
+
 ## Tenders (`/empresas/licitaciones`, `tools/placsp/`)
 
 The council's tenders from the Plataforma de Contratación del Sector Público (PLACSP): the
