@@ -5,6 +5,7 @@
 // One company is written many ways ("X, S.L", "X SOCIEDAD LIMITADA"): companyKey joins them.
 
 import I from "@instancia/instancia";
+import mayores from "@instancia/contratos-mayores.json";
 import type { MinorContract } from "./fiestas";
 import { esc, fmt, layout, tile, truncate } from "./pages";
 import { isCompany } from "./yearPage";
@@ -34,11 +35,37 @@ export function companyKey(name: string): string {
 export const companySlug = (name: string) => slugOf(companyKey(name));
 const slugOf = (key: string) => key.toLowerCase().replace(/ñ/g, "n").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+// Contracts read one by one from the contracts category (instancias/<slug>/contratos-mayores.json,
+// checked against the documents by tools/sede/verificar_contratos.py). "ingreso" = a concession
+// whose holder pays the council a fee (canon); natural persons have no name.
+export type MajorContract = {
+  id: string;
+  documento: string;
+  enlace: string;
+  objeto: string;
+  fecha: string;
+  fechaNota?: string;
+  tipo: "gasto" | "ingreso";
+  adjudicatario: string | null;
+  nif: string | null;
+  personaFisica: boolean;
+  importe: number | null;
+  importeConIva: number | null;
+  periodo?: "año";
+  nota?: string;
+  lectura: "texto" | "ocr";
+};
+export const majorContracts: MajorContract[] = ((mayores as { contratos?: MajorContract[] })?.contratos ?? []).slice().sort((a, b) => b.fecha.localeCompare(a.fecha));
+// What the council pays: with VAT when the contract states it (else the amount, VAT-exempt).
+export const majorPaid = (c: MajorContract) => c.importeConIva ?? c.importe;
+
 type Company = {
   slug: string;
   name: string; // the most common spelling
   spellings: string[];
   contracts: MinorContract[];
+  major: MajorContract[];
+  majorPaid: number; // sum of majorPaid over "gasto" contracts
   byYear: Record<string, { n: number; known: number; amount: number }>;
   amount: number; // sum of the amounts published
   withAmount: number;
@@ -51,6 +78,13 @@ const dayFmt = new Intl.DateTimeFormat("es-ES", { dateStyle: "medium", timeZone:
 
 export function buildCompanies(all: MinorContract[]): { companies: Company[]; others: number; years: string[] } {
   const groups = new Map<string, MinorContract[]>();
+  const majorGroups = new Map<string, MajorContract[]>();
+  for (const m of majorContracts) {
+    if (!m.adjudicatario) continue;
+    const key = companyKey(m.adjudicatario);
+    majorGroups.set(key, [...(majorGroups.get(key) ?? []), m]);
+    if (!groups.has(key)) groups.set(key, []);
+  }
   let others = 0;
   for (const c of all) {
     if (!c.adjudicatario || !isCompany(c.adjudicatario)) {
@@ -63,6 +97,8 @@ export function buildCompanies(all: MinorContract[]): { companies: Company[]; ot
   const companies = [...groups.entries()].map(([key, contracts]) => {
     const counts = new Map<string, number>();
     for (const c of contracts) counts.set(c.adjudicatario!, (counts.get(c.adjudicatario!) ?? 0) + 1);
+    const major = majorGroups.get(key) ?? [];
+    if (!counts.size) for (const m of major) counts.set(m.adjudicatario!, (counts.get(m.adjudicatario!) ?? 0) + 1);
     const byYear: Company["byYear"] = {};
     for (const c of contracts) {
       const y = (byYear[yearOf(c)] ??= { n: 0, known: 0, amount: 0 });
@@ -78,12 +114,14 @@ export function buildCompanies(all: MinorContract[]): { companies: Company[]; ot
       name: [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0].trim().replace(/\s*,\s*/g, ", "),
       spellings: [...counts.keys()],
       contracts: [...contracts].sort((a, b) => (b.fecha ?? yearOf(b)).localeCompare(a.fecha ?? yearOf(a))),
+      major,
+      majorPaid: major.filter((m) => m.tipo === "gasto").reduce((n, m) => n + (majorPaid(m) ?? 0), 0),
       byYear,
       amount: priced.reduce((n, c) => n + c.importe!, 0),
       withAmount: priced.length
     };
   });
-  companies.sort((a, b) => b.contracts.length - a.contracts.length || b.amount - a.amount || a.name.localeCompare(b.name));
+  companies.sort((a, b) => b.contracts.length + b.major.length - (a.contracts.length + a.major.length) || b.amount + b.majorPaid - (a.amount + a.majorPaid) || a.name.localeCompare(b.name));
   const years = [...new Set(all.map(yearOf))].filter((y) => /^\d{4}$/.test(y)).sort();
   return { companies, others, years };
 }
@@ -99,6 +137,28 @@ function pricedYears(all: MinorContract[], years: string[]) {
 
 const yearList = (ys: string[]) => (ys.length > 2 && Number(ys[ys.length - 1]) - Number(ys[0]) === ys.length - 1 ? `${ys[0]} a ${ys[ys.length - 1]}` : ys.join(", "));
 
+const MAJOR_NOTE =
+  "No son todos los contratos mayores: solo los que la sede publica con el contrato firmado y legible. Más de la mitad de sus documentos son escaneos o pliegos, que no dicen quién ganó ni por cuánto.";
+const shortDay = (iso: string) => dayFmt.format(new Date(`${iso}T00:00:00Z`));
+const majorCompany = (m: MajorContract) =>
+  m.adjudicatario ? `<a href="/empresas/${companySlug(m.adjudicatario)}">${esc(m.adjudicatario)}</a>` : '<span class="muted">persona física</span>';
+const majorAmount = (m: MajorContract) => {
+  const value = m.tipo === "gasto" ? majorPaid(m) : m.importe;
+  if (value === null) return '<span class="muted">ilegible</span>';
+  const vat = m.tipo === "gasto" && m.importeConIva !== null ? " <span class=\"muted\">con IVA</span>" : "";
+  return `${eur(value)}${m.periodo === "año" ? "/año" : ""}${vat}`;
+};
+function majorTable(list: MajorContract[], label: string, withCompany = true): string {
+  return `<div class="table-scroll" tabindex="0" role="region" aria-label="${esc(label)}"><table class="budget-table data-table pleno-table">
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Contrato</th>${withCompany ? '<th scope="col">Adjudicatario</th>' : ""}<th scope="col">Importe</th></tr></thead>
+          <tbody>${list
+            .map(
+              (m) =>
+                `<tr><td>${esc(shortDay(m.fecha))}</td><td><a href="${esc(m.enlace)}" rel="noopener noreferrer">${esc(m.objeto)}</a>${m.nota ? `<br><span class="muted">${esc(m.nota)}</span>` : ""}</td>${withCompany ? `<td>${majorCompany(m)}</td>` : ""}<td>${majorAmount(m)}</td></tr>`
+            )
+            .join("")}</tbody></table></div>`;
+}
+
 export function renderCompaniesPage(origin: string, all: MinorContract[]): string {
   const { companies, others, years } = buildCompanies(all);
   const { priced, unpriced } = pricedYears(all, years);
@@ -108,19 +168,24 @@ export function renderCompaniesPage(origin: string, all: MinorContract[]): strin
   const row = (c: Company) =>
     `<tr><th scope="row"><a href="/empresas/${c.slug}">${esc(c.name)}</a></th>${years
       .map((y) => `<td>${c.byYear[y]?.n ? fmt(c.byYear[y].n) : ""}</td>`)
-      .join("")}<td><strong>${fmt(c.contracts.length)}</strong></td><td>${c.withAmount ? eur(c.amount) : "—"}${c.withAmount && c.withAmount < c.contracts.length ? `<span class="muted"> (${fmt(c.withAmount)} de ${fmt(c.contracts.length)})</span>` : ""}</td></tr>`;
-  const head = `<thead><tr><th scope="col">Empresa</th>${years.map((y) => `<th scope="col">${y}</th>`).join("")}<th scope="col">Total</th><th scope="col">Importe publicado</th></tr></thead>`;
+      .join("")}<td><strong>${fmt(c.contracts.length)}</strong></td><td>${c.withAmount ? eur(c.amount) : "—"}${c.withAmount && c.withAmount < c.contracts.length ? `<span class="muted"> (${fmt(c.withAmount)} de ${fmt(c.contracts.length)})</span>` : ""}</td><td>${c.major.length ? `${fmt(c.major.length)}${c.majorPaid ? ` · ${eur(c.majorPaid)}` : ""}` : ""}</td></tr>`;
+  const head = `<thead><tr><th scope="col">Empresa</th>${years.map((y) => `<th scope="col">${y}</th>`).join("")}<th scope="col">Total</th><th scope="col">Importe publicado</th><th scope="col">Contratos mayores</th></tr></thead>`;
+  const spending = majorContracts.filter((m) => m.tipo === "gasto");
+  const fees = majorContracts.filter((m) => m.tipo === "ingreso");
+  const spent = spending.reduce((n, m) => n + (majorPaid(m) ?? 0), 0);
+  const majorYears = [...new Set(majorContracts.map((m) => m.fecha.slice(0, 4)))].sort();
   const byAmount = companies.filter((c) => c.amount > 0).sort((a, b) => b.amount - a.amount).slice(0, 10);
 
   const body = `
       <section class="intro">
-        <p class="eyebrow">${esc(I.ayuntamiento)} · contratos menores</p>
+        <p class="eyebrow">${esc(I.ayuntamiento)} · contratos</p>
         <h1>Empresas que contratan con el Ayuntamiento</h1>
-        <p class="lede">Cuántos contratos menores ha recibido cada empresa cada año y cuánto ha cobrado por ellos, según los anuncios de adjudicación de la sede electrónica.</p>
+        <p class="lede">Qué empresas reciben contratos del Ayuntamiento, cuántos cada año y cuánto han cobrado, según los anuncios y contratos que publica en su sede electrónica.</p>
         <div class="tiles">
           ${tile(fmt(companies.length), "empresas")}
           ${tile(fmt(inCompanies), "contratos con empresas", undefined, `${fmt(others)} más con autónomos u otros, sin nombrar aquí`)}
-          ${tile(eur(known), "importe publicado", undefined, `solo de ${yearList(priced)}`)}
+          ${tile(eur(known), "importe publicado de contratos menores", undefined, `solo de ${yearList(priced)}`)}
+          ${spending.length ? tile(eur(spent), "en contratos mayores", undefined, `${fmt(spending.length)} contratos firmados, ${yearList(majorYears)}`) : ""}
         </div>
         ${
           unpriced.length
@@ -132,7 +197,7 @@ export function renderCompaniesPage(origin: string, all: MinorContract[]): strin
       ${
         byAmount.length
           ? `<section class="panel" aria-labelledby="c-amount">
-        <h2 id="c-amount">Las que más han cobrado (${yearList(priced)})</h2>
+        <h2 id="c-amount">Las que más han cobrado en contratos menores (${yearList(priced)})</h2>
         <p>Suma de los importes publicados en los anuncios de esos años.</p>
         <ul class="amount-list">${byAmount
           .map((c) => `<li><a href="/empresas/${c.slug}">${esc(c.name)}</a> <strong>${eur(c.amount)}</strong> <span class="muted">· ${fmt(c.withAmount)} ${c.withAmount === 1 ? "contrato" : "contratos"}</span></li>`)
@@ -141,8 +206,20 @@ export function renderCompaniesPage(origin: string, all: MinorContract[]): strin
           : ""
       }
 
+      ${
+        majorContracts.length
+          ? `<section class="panel" aria-labelledby="c-major">
+        <h2 id="c-major">Contratos mayores</h2>
+        <p>Los contratos licitados y firmados que el Ayuntamiento publica en su sede electrónica, leídos uno a uno: ${fmt(spending.length)} con ${eur(spent)} a pagar por el Ayuntamiento (con IVA cuando el contrato lo indica). Cada contrato enlaza al documento firmado.</p>
+        ${majorTable(spending, "Contratos mayores: lo que paga el Ayuntamiento")}
+        ${fees.length ? `<h3>Concesiones: lo que pagan al Ayuntamiento</h3><p>Bares, quioscos y el uso del pabellón: aquí es el adjudicatario quien paga un canon al Ayuntamiento.</p>${majorTable(fees, "Concesiones y canon")}` : ""}
+        <p class="note">${MAJOR_NOTE}</p>
+      </section>`
+          : ""
+      }
+
       <section class="panel" aria-labelledby="c-all">
-        <h2 id="c-all">Contratos por empresa y año</h2>
+        <h2 id="c-all">Contratos menores por empresa y año</h2>
         <p>Ordenadas por número de contratos. Cada empresa enlaza a la lista de sus contratos, con el anuncio oficial de cada uno.</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: contratos de cada empresa por año"><table class="budget-table company-table">
           ${head}
@@ -161,7 +238,8 @@ export function renderCompaniesPage(origin: string, all: MinorContract[]): strin
           <li>Fuente: los anuncios de adjudicación de contratos menores de la sede electrónica (${esc(I.contratosMenores?.[I.contratosMenores.length - 1]?.replace(/\.$/, "") ?? "")}), leídos cada lunes. También están en <a href="/api/contratos">/api/contratos</a>.</li>
           <li>Una misma empresa aparece escrita de varias formas («X, S.L.», «X SOCIEDAD LIMITADA»): se agrupan por su nombre sin la forma jurídica. Si dos empresas distintas tuvieran el mismo nombre, saldrían juntas.</li>
           <li>Solo se nombran personas jurídicas (sociedades, cooperativas, asociaciones…). Los contratos con autónomos se cuentan, pero no se nombra a nadie.</li>
-          <li>No están todos los años completos: de ${yearList(years.filter((y) => all.filter((c) => yearOf(c) === y).length < 20))} la sede apenas tiene anuncios. Los contratos mayores, licitados, no están en esta página.</li>
+          <li>No están todos los años completos: de ${yearList(years.filter((y) => all.filter((c) => yearOf(c) === y).length < 20))} la sede apenas tiene anuncios.</li>
+          <li>Contratos mayores: los de la sección de contratos de la sede, leídos uno a uno. Cada importe y cada NIF figuran literalmente en el documento firmado, y una herramienta lo comprueba (<code>tools/sede/verificar_contratos.py</code>). Los contratos con personas físicas se cuentan sin nombrarlas.</li>
         </ul>
       </section>`;
   return layout({
@@ -197,12 +275,22 @@ export function renderCompanyPage(origin: string, all: MinorContract[], slug: st
         <nav class="crumbs" aria-label="Ruta"><a href="/empresas">Empresas</a> <span aria-hidden="true">›</span> ${esc(truncate(c.name, 60))}</nav>
         <h1>${esc(c.name)}</h1>
         <div class="tiles">
-          ${tile(fmt(c.contracts.length), c.contracts.length === 1 ? "contrato menor" : "contratos menores", undefined, `puesto ${fmt(rank)} de ${fmt(companies.length)} empresas`)}
-          ${tile(c.withAmount ? eur(c.amount) : "—", "importe publicado", undefined, c.withAmount ? `de ${fmt(c.withAmount)} ${c.withAmount === 1 ? "contrato" : "contratos"}; el resto no lo dice` : "ningún anuncio dice el importe")}
+          ${c.contracts.length ? tile(fmt(c.contracts.length), c.contracts.length === 1 ? "contrato menor" : "contratos menores", undefined, `puesto ${fmt(rank)} de ${fmt(companies.length)} empresas`) : ""}
+          ${c.contracts.length ? tile(c.withAmount ? eur(c.amount) : "—", "importe publicado de contratos menores", undefined, c.withAmount ? `de ${fmt(c.withAmount)} ${c.withAmount === 1 ? "contrato" : "contratos"}; el resto no lo dice` : "ningún anuncio dice el importe") : ""}
+          ${c.major.length ? tile(fmt(c.major.length), c.major.length === 1 ? "contrato mayor" : "contratos mayores", undefined, c.majorPaid ? `${eur(c.majorPaid)} a pagar por el Ayuntamiento` : "concesión: paga un canon al Ayuntamiento") : ""}
         </div>
         ${c.spellings.length > 1 ? `<p class="note">Aparece escrita como: ${c.spellings.map((s) => `«${esc(s.trim())}»`).join(", ")}.</p>` : ""}
       </section>
-      <section class="panel" aria-labelledby="co-years">
+      ${
+        c.major.length
+          ? `<section class="panel" aria-labelledby="co-major">
+        <h2 id="co-major">Contratos mayores</h2>
+        ${majorTable(c.major, `Contratos mayores de ${c.name}`, false)}
+        ${c.major[0].nif ? `<p class="note">NIF en los contratos: ${esc([...new Set(c.major.map((m) => m.nif).filter(Boolean))].join(", "))}.</p>` : ""}
+      </section>`
+          : ""
+      }
+      ${c.contracts.length ? `<section class="panel" aria-labelledby="co-years">
         <h2 id="co-years">Por año</h2>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Contratos por año"><table class="budget-table">
           <thead><tr><th scope="col">Año</th><th scope="col">Contratos</th><th scope="col">Importe publicado</th></tr></thead>
@@ -210,13 +298,13 @@ export function renderCompanyPage(origin: string, all: MinorContract[], slug: st
         </table></div>
       </section>
       <section class="panel" aria-labelledby="co-list">
-        <h2 id="co-list">Contratos</h2>
+        <h2 id="co-list">Contratos menores</h2>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Lista de contratos"><table class="budget-table data-table pleno-table">
           <thead><tr><th scope="col">Fecha</th><th scope="col">Objeto</th><th scope="col">Importe</th><th scope="col">Archivo</th></tr></thead>
           <tbody>${rows}</tbody>
         </table></div>
         <p class="note">Cada objeto enlaza al anuncio oficial en la sede electrónica; «copia» es la copia archivada.</p>
-      </section>`;
+      </section>` : ""}`;
   return layout({
     title: c.name,
     description: `${c.name}: ${fmt(c.contracts.length)} contratos menores con el ${I.ayuntamiento}${c.withAmount ? `, ${eur(c.amount)} publicados` : ""}.`,

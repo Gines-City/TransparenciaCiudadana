@@ -133,7 +133,7 @@ Then describe the town. Everything specific to one town lives in `instancias/<sl
 
 Each instance has its own wrangler config: copy `wrangler.toml` to `wrangler.<slug>.toml` and change
 the Worker name, the address (`routes`, or `workers_dev = true` for a test site), the KV namespace, the
-R2 bucket, the four `@instancia/*` aliases (pointing at `instancias/<slug>/`), `SITE_URL`, and its share of
+R2 bucket, the five `@instancia/*` aliases (pointing at `instancias/<slug>/`), `SITE_URL`, and its share of
 the daily Workers AI allowance (`AI_DAILY_NEURONS`; instances on one account must add up to less than
 10,000, the free allowance).
 
@@ -264,6 +264,19 @@ and the API but aren't singled out.
   how many each year and the amounts the notices publish. Spellings of one company ("X, S.L",
   "X SOCIEDAD LIMITADA") are joined by `companyKey` (name without its legal form). Gines' notices
   stopped stating amounts in 2024, so for 2024 onwards the page can only count contracts.
+  Larger contracts come from `contratos-mayores.json`: the signed contracts of the e-office
+  contracts category, read one by one (company, NIF, award amount, and whether the council pays
+  or receives a fee). Every amount and NIF is kept as written so it can be checked:
+
+      python3 -I tools/sede/descargar.py <sede> "6. INFORMACI|6.3.|6.3.2." /tmp/mayores
+      python3 -I tools/sede/verificar_contratos.py instancias/<slug>/contratos-mayores.json /tmp/mayores
+
+  Scanned contracts need OCR first. Tesseract runs without installing it system-wide:
+  `apt-get download tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng tesseract-ocr-osd libtesseract5
+  libleptonica6`, `dpkg -x` each into a folder, then run its `usr/bin/tesseract` with
+  `LD_LIBRARY_PATH` and `TESSDATA_PREFIX` pointing inside it, on pages rendered with
+  `pdftoppm -r 300 -gray -png`. Save the text as `<id>.ocr.txt` and mark those contracts
+  `"lectura": "ocr"`.
 - `/publicaciones`: board entries and BOP notices in one feed (`public/app.js`), with search and filters.
 - `/p/<id>` board entry and `/bop/<CVE>` BOP notice: summary, key facts, agenda, and the procedures it belongs to.
 - `/procedimientos`: documents grouped by shared expediente / resolution numbers, with elapsed days.
