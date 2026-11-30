@@ -21,6 +21,7 @@ import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from
 import { loadContracts, syncContracts } from "./contracts";
 import { renderFiestasPage } from "./fiestas";
 import { runTelegram, testTelegram } from "./telegram";
+import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
 import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
 
 export type BoardEntry = {
@@ -265,6 +266,16 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
       return withSecurityHeaders(jsonResponse(await archiveAnnexes(env)), "no-store");
+    }
+
+    if (url.pathname === "/telegram/webhook" && request.method === "POST") {
+      return withSecurityHeaders(await handleTelegramWebhook(request, env, url.origin, () => loadFeedItems(env, url.origin)), "no-store");
+    }
+
+    if (url.pathname === "/admin/telegram/configurar") {
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      return withSecurityHeaders(jsonResponse(await setupTelegram(env, url.origin, () => telegramIcon(env, url.origin), true)), "no-store");
     }
 
     if (url.pathname === "/admin/telegram/probar" || url.pathname === "/admin/telegram/enviar") {
@@ -1944,6 +1955,17 @@ async function handleAdminRemoval(request: Request, env: Env, url: URL, restore:
 
 const REMINDER_DAYS = 20; // removal requests must be answered within a month
 
+// What the feeds publish (withdrawn notices excluded), for the Telegram bot.
+async function loadFeedItems(env: Env, origin: string) {
+  const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
+  return itemsFrom(origin, entries, bop, contracts);
+}
+
+async function telegramIcon(env: Env, origin: string): Promise<Blob | null> {
+  const response = await env.ASSETS.fetch(new Request(`${origin}/telegram/icono.png`));
+  return response.ok ? await response.blob() : null;
+}
+
 async function runNotifications(env: Env): Promise<void> {
   try {
     const origin = (env.SITE_URL ?? I.sitio).replace(/\/$/, "");
@@ -1955,6 +1977,8 @@ async function runNotifications(env: Env): Promise<void> {
     if (result.envios) console.log("webhooks", result);
     const telegram = await runTelegram(env, origin, items);
     if (telegram.estado !== "en cola") console.log("telegram", JSON.stringify(telegram));
+    const setup = await setupTelegram(env, origin, () => telegramIcon(env, origin));
+    if (setup.estado !== "ya aplicado" && setup.estado !== "sin configurar") console.log("telegram setup", JSON.stringify(setup));
 
     // A reminder for removal requests still open after REMINDER_DAYS.
     const requests = await loadRequests(env.TRANSPARENCIA_KV);

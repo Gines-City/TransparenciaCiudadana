@@ -18,7 +18,7 @@ type State = {
   ultimoResumen?: string; // Madrid date of the last digest (YYYY-MM-DD)
   ultimoError?: string | null;
 };
-type QueuedItem = { id: string; url: string; title: string; summary: string; source: FeedItem["source"] };
+export type QueuedItem = { id: string; url: string; title: string; summary: string; source: FeedItem["source"] };
 
 const KEY = "telegram";
 const DIGEST_HOUR = 8; // Madrid time
@@ -26,11 +26,11 @@ const REMINDER_DAYS = 3;
 const MAX_MESSAGE = 3900; // Telegram allows 4096 characters
 const MAX_SEEN = 5000;
 
-const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
-const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+export const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
+export const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 const firstSentence = (s: string) => clip(s.replace(/\s+/g, " ").trim().match(/^.*?[.!?](\s|$)/)?.[0].trim() ?? s.trim(), 220);
 
-async function api(env: TelegramEnv, method: string, body: unknown): Promise<any> {
+export async function api(env: TelegramEnv, method: string, body: unknown): Promise<any> {
   const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${method}`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -62,7 +62,7 @@ function line(item: QueuedItem, count = 1): string {
 }
 
 // Items with the same title (e.g. seven "Elecciones" notices) become one line.
-function lines(items: QueuedItem[]): string[] {
+export function lines(items: QueuedItem[]): string[] {
   const groups = new Map<string, QueuedItem[]>();
   for (const item of items) groups.set(item.title, [...(groups.get(item.title) ?? []), item]);
   return [...groups.values()].map((g) => line(g[0], g.length));

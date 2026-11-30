@@ -382,6 +382,15 @@ post, set `telegram: "<handle>"` in `instancias/<slug>/instancia.ts`, and store 
     npx wrangler secret put TELEGRAM_BOT_TOKEN      # name first, then paste the token as the value
     POST /admin/telegram/probar                     # checks the token, posts a test message
     POST /admin/telegram/enviar                     # posts the digest now instead of at 08:00
+    POST /admin/telegram/configurar                 # re-applies the presentation (below) now
+
+The Worker also sets up the presentation itself (`src/telegramBot.ts`), once per `SETUP_VERSION`
+and retried hourly until every step works: the channel photo (`public/telegram/icono.png`,
+rendered by `tools/telegram-icono.mjs`) and description, a pinned welcome post, and the bot's
+description, command menu and webhook (`/telegram/webhook`, authenticated with a secret derived
+from the token). In a private chat the bot answers `/hoy` (latest notices) and `/plazos` (open
+deadlines). The bot needs the channel permissions to change info, post, edit and pin messages.
+Its own profile picture can only be set in @BotFather (`/setuserpic`).
 
 ## Pleno minutes (`/pleno`)
 

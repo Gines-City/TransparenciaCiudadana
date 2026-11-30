@@ -1,0 +1,194 @@
+// The Telegram bot and channel presentation, set up by the Worker itself so nothing is done by
+// hand: channel photo, description and a pinned welcome post; the bot's description, command
+// menu and answers in private chats (/hoy, /plazos). Applied once per SETUP_VERSION, retried on
+// each hourly run until every step succeeds (the bot needs the channel permissions "Change
+// channel info", "Post messages", "Edit messages" and "Pin messages").
+//
+// The bot's own profile picture can only be set in @BotFather (/setuserpic):
+// public/telegram/icono.png.
+
+import I from "@instancia/instancia";
+import { madridToday } from "./deadlines";
+import type { FeedItem } from "./feeds";
+import { api, clip, esc, lines, type TelegramEnv } from "./telegram";
+
+// Bump to apply changes to the texts or the picture.
+const SETUP_VERSION = 1;
+const CONFIG_KEY = "telegramConfig";
+type Config = { version?: number; bienvenida?: number; errores?: string[]; actualizado?: string };
+
+const channel = () => `@${I.telegram}`;
+const site = (origin: string) => origin.replace(/^https?:\/\//, "");
+const buttons = (origin: string) => ({
+  inline_keyboard: [[{ text: "📢 Canal", url: `https://t.me/${I.telegram}` }, { text: "🌐 Web", url: origin }]]
+});
+
+function welcomePost(origin: string, bot: string): string {
+  return [
+    `👋 <b>Bienvenida, bienvenido a Transparencia Ciudadana · ${esc(I.municipio)}</b>`,
+    `Lo que publica el ${esc(I.ayuntamiento)}, explicado en lenguaje claro y guardado.`,
+    `📋 <b>Cada mañana</b>, un resumen de lo publicado: tablón de anuncios, ${esc(I.boletin.nombre)} y contratos.`,
+    `⏰ <b>Avisos de plazos</b> que están a punto de cerrar: ayudas, empleo, alegaciones, inscripciones.`,
+    `🔗 Cada aviso enlaza a su explicación y al documento oficial, del que guardamos una copia.`,
+    `🤖 Pregunta a @${esc(bot)}: /hoy para lo último, /plazos para los plazos abiertos.`,
+    `<i>Iniciativa ciudadana independiente: no es una web oficial del ${esc(I.ayuntamiento)}. Código abierto.</i>`,
+    `🌐 ${esc(site(origin))}`
+  ].join("\n\n");
+}
+
+const CHANNEL_DESCRIPTION = () =>
+  `Lo que publica el ${I.ayuntamiento}, explicado y guardado. Resumen cada mañana y avisos de plazos. Iniciativa ciudadana independiente, no oficial. ${site(I.sitio)}`;
+const BOT_SHORT = () => `Lo que publica el ${I.ayuntamiento}, explicado. Iniciativa ciudadana, no oficial.`;
+const BOT_DESCRIPTION = () =>
+  `Te cuento lo que publica el ${I.ayuntamiento} en lenguaje claro: lo último del tablón de anuncios, del ${I.boletin.nombre} y los contratos, y los plazos abiertos para pedir ayudas, presentarte a un empleo o alegar.\n\nIniciativa ciudadana independiente, no es una web oficial.`;
+const COMMANDS = [
+  { command: "hoy", description: "Lo último que se ha publicado" },
+  { command: "plazos", description: "Plazos abiertos (ayudas, empleo, alegaciones…)" },
+  { command: "canal", description: "Únete al canal con el resumen diario" },
+  { command: "ayuda", description: "Qué puedo hacer" }
+];
+
+// The webhook's secret header, derived from the bot token so it needs no secret of its own.
+async function webhookSecret(token: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(token), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("telegram-webhook"));
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function setChatPhoto(env: TelegramEnv, photo: Blob) {
+  const form = new FormData();
+  form.set("chat_id", channel());
+  form.set("photo", photo, "icono.png");
+  const response = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setChatPhoto`, { method: "POST", body: form, signal: AbortSignal.timeout(20000) });
+  const data = (await response.json().catch(() => ({}))) as { ok?: boolean; description?: string };
+  if (!data.ok) throw new Error(`Telegram setChatPhoto: ${data.description ?? `HTTP ${response.status}`}`);
+}
+
+// Applies the presentation if this version wasn't applied yet (or force). Each step is
+// independent; failed ones are retried on the next run.
+export async function setupTelegram(env: TelegramEnv, origin: string, icon: () => Promise<Blob | null>, force = false) {
+  if (!I.telegram || !env.TELEGRAM_BOT_TOKEN) return { estado: "sin configurar" };
+  const config = JSON.parse((await env.TRANSPARENCIA_KV.get(CONFIG_KEY)) ?? "{}") as Config;
+  if (!force && config.version === SETUP_VERSION) return { estado: "ya aplicado", version: SETUP_VERSION };
+  const errors: string[] = [];
+  const step = async (name: string, run: () => Promise<unknown>) => {
+    try {
+      await run();
+    } catch (error) {
+      errors.push(`${name}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  };
+  const bot = (await api(env, "getMe", {})) as { username: string };
+
+  await step("comandos", () => api(env, "setMyCommands", { commands: COMMANDS }));
+  await step("descripción corta del bot", () => api(env, "setMyShortDescription", { short_description: clip(BOT_SHORT(), 120) }));
+  await step("descripción del bot", () => api(env, "setMyDescription", { description: clip(BOT_DESCRIPTION(), 512) }));
+  await step("webhook", async () =>
+    api(env, "setWebhook", {
+      url: `${origin}/telegram/webhook`,
+      secret_token: await webhookSecret(env.TELEGRAM_BOT_TOKEN!),
+      allowed_updates: ["message"],
+      drop_pending_updates: true
+    })
+  );
+  await step("descripción del canal", () =>
+    api(env, "setChatDescription", { chat_id: channel(), description: clip(CHANNEL_DESCRIPTION(), 255) }).catch((error) => {
+      if (!String(error).includes("not modified")) throw error;
+    })
+  );
+  await step("foto del canal", async () => {
+    const photo = await icon();
+    if (!photo) throw new Error("no se encontró public/telegram/icono.png");
+    await setChatPhoto(env, photo);
+  });
+  // The welcome post is sent and pinned once; later versions edit it in place.
+  await step("mensaje de bienvenida", async () => {
+    const text = welcomePost(origin, bot.username);
+    const options = { parse_mode: "HTML", link_preview_options: { is_disabled: true }, reply_markup: buttons(origin) };
+    if (config.bienvenida) {
+      await api(env, "editMessageText", { chat_id: channel(), message_id: config.bienvenida, text, ...options }).catch((error) => {
+        if (!String(error).includes("not modified")) throw error;
+      });
+    } else {
+      const sent = (await api(env, "sendMessage", { chat_id: channel(), text, ...options })) as { message_id: number };
+      config.bienvenida = sent.message_id;
+      await env.TRANSPARENCIA_KV.put(CONFIG_KEY, JSON.stringify(config));
+    }
+    await api(env, "pinChatMessage", { chat_id: channel(), message_id: config.bienvenida, disable_notification: true });
+  });
+
+  const next: Config = { ...config, errores: errors, actualizado: new Date().toISOString(), version: errors.length ? config.version : SETUP_VERSION };
+  await env.TRANSPARENCIA_KV.put(CONFIG_KEY, JSON.stringify(next));
+  if (errors.length) console.error("setupTelegram", JSON.stringify(errors));
+  return { estado: errors.length ? "con errores" : "aplicado", version: SETUP_VERSION, bot: `@${bot.username}`, errores: errors };
+}
+
+// ---------------------------------------------------------------------------------------
+// Private chats with the bot. The answer goes back in the webhook response itself, so it
+// costs no extra request.
+
+// Whole lines only, so the HTML is never cut; the rest is on the site.
+function fit(header: string, body: string[], origin: string): string {
+  let text = header;
+  for (const [i, l] of body.entries()) {
+    if (text.length + l.length > 3700) return `${text}\n… y ${body.length - i} más en ${esc(site(origin))}`;
+    text += `\n${l}`;
+  }
+  return text;
+}
+
+function whatsNew(items: FeedItem[], origin: string): string {
+  const notices = items.filter((i) => i.source !== "contrato");
+  const day = notices[0]?.date.slice(0, 10);
+  if (!day) return "Todavía no hay publicaciones.";
+  const shown = notices.filter((i) => i.date.startsWith(day));
+  const [y, m, d] = day.split("-");
+  const header = day === madridToday() ? "<b>Publicado hoy</b>" : `<b>Lo último</b> (${d}/${m}/${y})`;
+  return fit(header, lines(shown.map((i) => ({ id: i.id, url: i.url, title: i.title, summary: i.summary, source: i.source }))), origin);
+}
+
+function openDeadlines(items: FeedItem[], origin: string): string {
+  const today = madridToday();
+  const open = items
+    .flatMap((item) => (item.plazos ?? []).filter((p) => p.fin && p.fin >= today).map((p) => ({ item, fin: p.fin!, etiqueta: p.etiqueta })))
+    .sort((a, b) => a.fin.localeCompare(b.fin));
+  const unique = open.filter((o, i) => open.findIndex((x) => x.item.id === o.item.id) === i);
+  if (!unique.length) return `Ahora mismo no hay plazos abiertos con fecha. Todos los plazos: ${esc(site(origin))}/plazos`;
+  return fit(
+    "<b>⏰ Plazos abiertos</b>",
+    unique.map(({ item, fin, etiqueta }) => `• <a href="${esc(item.url)}">${esc(clip(item.title, 140))}</a> — ${esc(etiqueta.toLowerCase())} hasta el ${fin.slice(8, 10)}/${fin.slice(5, 7)}`),
+    origin
+  );
+}
+
+function help(origin: string): string {
+  return [
+    `👋 Hola. Te cuento lo que publica el ${esc(I.ayuntamiento)}, en lenguaje claro.`,
+    "/hoy — lo último que se ha publicado\n/plazos — plazos abiertos para pedir ayudas, presentarte a un empleo o alegar\n/canal — el resumen de cada mañana",
+    `Todo está también en ${esc(site(origin))}. <i>Iniciativa ciudadana independiente, no es una web oficial.</i>`
+  ].join("\n\n");
+}
+
+export async function handleTelegramWebhook(request: Request, env: TelegramEnv, origin: string, loadItems: () => Promise<FeedItem[]>): Promise<Response> {
+  if (!env.TELEGRAM_BOT_TOKEN || request.headers.get("x-telegram-bot-api-secret-token") !== (await webhookSecret(env.TELEGRAM_BOT_TOKEN))) {
+    return new Response("Forbidden", { status: 403 });
+  }
+  const update = (await request.json().catch(() => null)) as { message?: { chat: { id: number; type: string }; text?: string } } | null;
+  const message = update?.message;
+  if (!message || message.chat.type !== "private") return new Response("ok");
+  const command = message.text?.trim().match(/^\/([a-z]+)/i)?.[1].toLowerCase();
+  let text: string;
+  if (command === "hoy") text = whatsNew(await loadItems(), origin);
+  else if (command === "plazos") text = openDeadlines(await loadItems(), origin);
+  else if (command === "canal") text = `📢 Cada mañana, el resumen de lo publicado y los plazos que terminan pronto: https://t.me/${I.telegram}`;
+  else text = help(origin);
+  const reply = {
+    method: "sendMessage",
+    chat_id: message.chat.id,
+    text,
+    parse_mode: "HTML",
+    link_preview_options: { is_disabled: true },
+    reply_markup: buttons(origin)
+  };
+  return new Response(JSON.stringify(reply), { headers: { "content-type": "application/json" } });
+}
