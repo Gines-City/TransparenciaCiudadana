@@ -29,7 +29,8 @@ import { publicContracts } from "./people";
 import { handleMcp, renderMcpPage } from "./mcp";
 import { loadJunta, saveJunta, syncJunta, dedupeJunta } from "./juntaSync";
 import { renderJuntaIndex, renderJuntaSession, renderJuntaYear } from "./juntaPages";
-import { companySlug, buildCompanies } from "./companies";
+import { companySlug, buildCompanies, type JuntaMention } from "./companies";
+import { SENALES } from "./junta";
 import { renderTendersPage } from "./tenders";
 import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr";
 import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
@@ -213,7 +214,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const companyMatch = url.pathname.match(/^\/empresas(?:\/([a-z0-9-]+))?\/?$/);
     if (companyMatch && I.contratosMenores) {
       const contracts = await loadPublicContracts(env);
-      const html = companyMatch[1] ? renderCompanyPage(url.origin, contracts, companyMatch[1]) : renderCompaniesPage(url.origin, contracts);
+      const html = companyMatch[1] ? renderCompanyPage(url.origin, contracts, companyMatch[1], I.actasJunta ? juntaMentions(await loadJunta(env.TRANSPARENCIA_KV), companyMatch[1]) : []) : renderCompaniesPage(url.origin, contracts);
       return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/empresas`), 404);
     }
 
@@ -1501,6 +1502,13 @@ function runJuntaSync(env: Env) {
     hide: () => personNames(env),
     ocrText: (id) => env.TRANSPARENCIA_KV.get(`junta-ocr/${id}`)
   });
+}
+
+// Junta de Gobierno agreements that name a company (by its /empresas slug), newest first.
+function juntaMentions(sessions: Awaited<ReturnType<typeof loadJunta>>, slug: string): JuntaMention[] {
+  return dedupeJunta(sessions)
+    .flatMap((s) => s.puntos.filter((p) => p.empresas.some((e) => companySlug(e) === slug)).map((p) => ({ fecha: s.fecha, titulo: p.titulo, importe: p.importe, url: `/junta-de-gobierno/${s.id}#p-${p.numero}`, senales: p.senales.map((x) => SENALES[x].nombre) })))
+    .slice(0, 60);
 }
 
 // Names of natural persons who won contracts (never shown in Junta extracts).

@@ -270,7 +270,10 @@ export function renderCompaniesPage(origin: string, all: MinorContract[]): strin
   });
 }
 
-export function renderCompanyPage(origin: string, all: MinorContract[], slug: string): string | null {
+// A Junta de Gobierno agreement that names the company (src/juntaPages.ts links back here).
+export type JuntaMention = { fecha: string | null; titulo: string; importe: number | null; url: string; senales: string[] };
+
+export function renderCompanyPage(origin: string, all: MinorContract[], slug: string, junta: JuntaMention[] = []): string | null {
   const { companies, years } = buildCompanies(all);
   const c = companies.find((x) => x.slug === slug);
   if (!c) return null;
@@ -324,6 +327,14 @@ export function renderCompanyPage(origin: string, all: MinorContract[], slug: st
           <tbody>${rows}</tbody>
         </table></div>
         <p class="note">Cada objeto enlaza al anuncio oficial en la sede electrónica; «copia» es la copia archivada.</p>
+      </section>` : ""}
+      ${junta.length ? `<section class="panel" aria-labelledby="co-junta">
+        <h2 id="co-junta">En la Junta de Gobierno</h2>
+        <p>Acuerdos de la Junta de Gobierno Local que nombran a esta empresa: adjudicaciones, planes de seguridad, certificaciones de obra, prórrogas, modificaciones, licencias.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Acuerdos de la Junta de Gobierno"><table class="budget-table data-table pleno-table">
+          <thead><tr><th scope="col">Sesión</th><th scope="col">Acuerdo</th><th scope="col">Cifra mayor</th></tr></thead>
+          <tbody>${junta.map((j) => `<tr><td>${j.fecha ? esc(dayFmt.format(new Date(`${j.fecha}T00:00:00Z`))) : "—"}</td><td><a href="${esc(j.url)}">${esc(truncate(j.titulo, 180))}</a>${j.senales.length ? ` <span class="tag tag-pending">${esc(j.senales.join(", "))}</span>` : ""}</td><td>${j.importe ? eur(j.importe) : "—"}</td></tr>`).join("")}</tbody>
+        </table></div>
       </section>` : ""}`;
   return layout({
     title: c.name,
