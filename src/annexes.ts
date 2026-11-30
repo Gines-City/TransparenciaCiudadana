@@ -3,7 +3,7 @@
 // /presupuesto/<year>: the year's detail when its documents exist, and the series for all years.
 
 import anexos from "@instancia/anexos.json";
-import { esc, layout } from "./pages";
+import { esc } from "./pages";
 
 type Fuente = { id: string; titulo: string; enlace: string };
 type Seccion = { plazas: number; vacantes: number | null };
@@ -44,8 +44,10 @@ export function annexDocuments(): Fuente[] {
   return docs.filter((d): d is Fuente => Boolean(d));
 }
 
-function yearDetail(year: string, programas: Record<string, string>): string {
+// The year's staff, investments and debt (for the year page), or "" without documents.
+export function annexBlocks(year: string, programas: Record<string, string>): string {
   const y = data.años[year];
+  if (!y) return "";
   const parts: string[] = [];
 
   if (y?.plantilla) {
@@ -86,17 +88,14 @@ function yearDetail(year: string, programas: Record<string, string>): string {
       ${sourceLinks(d.documento)}`);
   }
 
-  return `<section class="panel" aria-labelledby="a-${year}">
-        <h2 id="a-${year}">Presupuesto ${year}</h2>
-        ${parts.join("\n")}
-      </section>`;
+  return parts.join("\n");
 }
 
 function seriesTable(current?: string): string {
   const rows = annexYears
     .map((yy) => {
       const e = data.años[yy];
-      const link = yy === current ? `<strong>${yy}</strong>` : `<a href="/presupuesto/anexos#a-${yy}">${yy}</a>`;
+      const link = yy === current ? `<strong>${yy}</strong>` : `<a href="/${yy}#personal">${yy}</a>`;
       return `<tr><th scope="row">${link}</th><td>${e.plantilla ? positions(e.plantilla) : "—"}</td><td>${e.inversiones ? eur(e.inversiones.total) : "—"}</td><td>${e.deuda ? eur(e.deuda.total.fin) : "—"}</td></tr>`;
     })
     .join("");
@@ -112,37 +111,9 @@ export function renderAnnexSection(year: string): string {
         <h2 id="b-annex">Plantilla, inversiones y deuda</h2>
         <p>Del expediente que el Ayuntamiento aprueba con cada presupuesto. Su sede electrónica solo los publica de ${range()}.</p>
         ${seriesTable()}
-        <p><a class="button secondary" href="/presupuesto/anexos${data.años[year] ? `#a-${year}` : ""}">Ver el detalle${data.años[year] ? ` de ${year}` : ""}</a></p>
+        <p class="note">Plantilla: plazas aprobadas, ocupadas o no. Inversiones: las del presupuesto inicial. Deuda: la prevista al cierre del año. El detalle de cada año está en su página.</p>
+        ${data.años[year] ? `<p><a class="button secondary" href="/${year}#personal">Ver la plantilla, las inversiones y la deuda de ${year}</a></p>` : ""}
       </section>`;
 }
 
-// /presupuesto/anexos: every year in detail.
-export function renderAnnexPage(origin: string, programas: Record<string, string>, town: string): string | null {
-  if (!annexYears.length) return null;
-  const body = `
-      <section class="intro">
-        <p class="eyebrow">Ayuntamiento de ${esc(town)} · presupuestos de ${range()}</p>
-        <h1>Plantilla, inversiones y deuda</h1>
-        <p class="lede">Con cada presupuesto, el Ayuntamiento aprueba también su plantilla de personal, la lista de inversiones previstas y el estado de su deuda. Estas son las cifras de los documentos que publica en su sede electrónica, de ${range()}; cada tabla enlaza al documento original y a una copia archivada.</p>
-        <nav class="year-nav" aria-label="Año">${annexYears.map((y) => `<a href="#a-${y}">${y}</a>`).join("")}</nav>
-      </section>
-      <section class="panel" aria-labelledby="a-series">
-        <h2 id="a-series">Año a año</h2>
-        ${seriesTable()}
-        <ul class="method">
-          <li><strong>Plantilla:</strong> los puestos de trabajo aprobados con el presupuesto, ocupados o no. Una plaza vacante es un puesto previsto sin titular.</li>
-          <li><strong>Inversiones:</strong> las obras y compras previstas en el presupuesto inicial. No incluye las que se añadieron durante el año ni dice si se hicieron.</li>
-          <li><strong>Deuda:</strong> lo que el Ayuntamiento debía a 1 de enero, lo que pensaba pedir y devolver durante el año y lo que quedaría a 31 de diciembre. «Otros pasivos» son deudas que no son préstamos bancarios; el documento no las detalla.</li>
-        </ul>
-        <p class="note">Son previsiones aprobadas con el presupuesto: plazas (ocupadas o no), inversiones del presupuesto inicial y deuda prevista al cierre. Lo que se gastó de verdad cada año está en <a href="/presupuesto">Presupuesto y gasto</a>.</p>
-      </section>
-      ${annexYears.map((y) => yearDetail(y, programas)).join("\n")}`;
-  return layout({
-    title: "Plantilla, inversiones y deuda",
-    description: `Plazas de la plantilla municipal, inversiones previstas y deuda del Ayuntamiento de ${town}, de los presupuestos de ${range()}.`,
-    canonical: `${origin}/presupuesto/anexos`,
-    origin,
-    active: "presupuesto",
-    body
-  });
-}
+export const lastAnnexYear = () => annexYears[annexYears.length - 1];

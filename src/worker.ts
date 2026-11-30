@@ -8,7 +8,10 @@ import { ogKey, renderOgPng, type OgCard } from "./og";
 import { openDeadlines } from "./deadlines";
 import { sourceInfo } from "./version";
 import { renderDataPage, renderMethodPage } from "./method";
-import { annexDocuments, renderAnnexPage } from "./annexes";
+import { annexDocuments, lastAnnexYear } from "./annexes";
+import { renderToday } from "./today";
+import { governmentOf } from "./government";
+import { renderYearPage } from "./yearPage";
 import { dedupe, loadSessions, syncPlenos } from "./plenoSync";
 import { renderPlenoPage, renderSessionPage } from "./plenoPages";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
@@ -16,7 +19,7 @@ import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOp
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
 import { loadContracts, syncContracts } from "./contracts";
 import { renderFiestasPage } from "./fiestas";
-import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderHome, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
+import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
 
 export type BoardEntry = {
   id: string;
@@ -123,7 +126,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|pleno|pleno\/[\w-]+|api\/plenos|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|publicaciones|pleno|pleno\/[\w-]+|api\/plenos|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -161,10 +164,17 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return htmlPage(renderFiestasPage(url.origin, budgetData as unknown as BudgetData, await loadContracts(env.TRANSPARENCIA_KV)));
     }
 
+    // The annexes moved to the year pages.
     if (url.pathname === "/presupuesto/anexos" || url.pathname === "/presupuesto/anexos/") {
-      const data = budgetData as unknown as BudgetData;
-      const html = renderAnnexPage(url.origin, data.programas, data.entidad.nombre);
-      return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/presupuesto`), 404);
+      return withSecurityHeaders(Response.redirect(`${url.origin}/${lastAnnexYear() ?? ""}${lastAnnexYear() ? "#personal" : ""}`, 301), "public, max-age=86400");
+    }
+
+    // /<year>: one page per year with every source (src/yearPage.ts).
+    const yearMatch = url.pathname.match(/^\/(\d{4})\/?$/);
+    if (yearMatch) {
+      const [entries, bop, sessions, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadSessions(env.TRANSPARENCIA_KV), loadContracts(env.TRANSPARENCIA_KV)]);
+      const html = renderYearPage(url.origin, yearMatch[1], { budget: budgetData as unknown as BudgetData, sessions: dedupe(sessions), contracts, docs: toDocs(entries, bop) });
+      return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/`), 404);
     }
 
     if (budgetMatch) {
@@ -172,11 +182,16 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/presupuesto`), 404);
     }
 
-    if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/procedimientos" || url.pathname === "/plazos" || url.pathname === "/cifras" || url.pathname.startsWith("/p/") || url.pathname.startsWith("/bop/")) {
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      const [entries, bop, sessions, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadSessions(env.TRANSPARENCIA_KV), loadContracts(env.TRANSPARENCIA_KV)]);
+      return htmlPage(renderToday(url.origin, entries, bop, dedupe(sessions), contracts));
+    }
+
+    if (url.pathname === "/publicaciones" || url.pathname === "/procedimientos" || url.pathname === "/plazos" || url.pathname === "/cifras" || url.pathname.startsWith("/p/") || url.pathname.startsWith("/bop/")) {
       const [entries, bop] = await Promise.all([loadPublicEntries(env), loadPublicBop(env)]);
       const docs = toDocs(entries, bop);
       const procedures = buildProcedures(docs);
-      if (url.pathname === "/" || url.pathname === "/index.html") return htmlPage(renderHome(url.origin, entries, bop, procedures));
+      if (url.pathname === "/publicaciones") return htmlPage(renderPublicationsPage(url.origin, entries, bop, procedures));
       if (url.pathname === "/plazos") return htmlPage(renderDeadlinesPage(url.origin, entries));
       if (url.pathname === "/procedimientos") return htmlPage(renderProceduresPage(url.origin, procedures, docs));
       if (url.pathname === "/cifras") return htmlPage(renderFiguresPage(url.origin, entries, bop, procedures));
@@ -1530,7 +1545,7 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
     case "home": {
       const [entries, bop] = await Promise.all([loadPublicEntries(env), loadPublicBop(env)]);
       return {
-        eyebrow: `${I.ayuntamiento} · tablón y ${I.boletin.nombre}`,
+        eyebrow: `Hoy en el ${I.ayuntamiento}`,
         title: "Lo que publica tu Ayuntamiento, explicado y guardado",
         detail: `${entries.length.toLocaleString("es-ES")} anuncios del tablón y ${bop.length.toLocaleString("es-ES")} del BOP, con sus datos clave y una copia de cada documento.`
       };
@@ -1586,6 +1601,17 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
       detail: [fact ? `${fact.etiqueta}: ${fact.valor}` : entry.resumen || entry.procedimiento, (entry.detalles?.puntos.length ?? 0) >= 3 ? `${entry.detalles!.puntos.length} asuntos en el orden del día` : ""]
         .filter(Boolean)
         .join(" · ")
+    };
+  }
+  const yearCard = path.match(/^anio\/(\d{4})$/);
+  if (yearCard) {
+    const y = budget.años[yearCard[1]];
+    const spent = y?.liquidacion ? Object.values(y.liquidacion.gastos).reduce((n, c) => n + c.obligaciones, 0) : null;
+    const mayor = governmentOf(Number(yearCard[1]));
+    return {
+      eyebrow: `${I.ayuntamiento} · año a año`,
+      title: `${yearCard[1]} en ${I.municipio}`,
+      detail: [spent ? `${eur(spent)} gastados` : "", mayor ? `Alcaldía: ${mayor}` : "", "dinero, Pleno, contratos y publicaciones"].filter(Boolean).join(" · ")
     };
   }
   if (path.startsWith("bop/")) {

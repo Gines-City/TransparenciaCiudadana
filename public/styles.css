@@ -1756,3 +1756,131 @@ code.hash {
 .w-98{width:98%}.h-98{height:98%}.l-98{left:98%}.b-98{bottom:98%}
 .w-99{width:99%}.h-99{height:99%}.l-99{left:99%}.b-99{bottom:99%}
 .w-100{width:100%}.h-100{height:100%}.l-100{left:100%}.b-100{bottom:100%}
+
+/* Navigation: Hoy · Años · Pleno · Dinero · Más (a disclosure, no script needed). */
+.site-nav {
+  align-items: center;
+}
+
+.nav-more {
+  position: relative;
+}
+
+.nav-more summary {
+  list-style: none;
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: 999px;
+}
+
+.nav-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.nav-more summary::after {
+  content: "▾";
+  margin-left: 4px;
+  font-size: 0.8em;
+}
+
+.nav-more summary:hover,
+.nav-more summary.is-active,
+.nav-more[open] summary {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.nav-more ul {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  min-width: 210px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  box-shadow: var(--shadow);
+}
+
+.nav-more li a {
+  display: block;
+  border-radius: 8px;
+}
+
+/* Lists of items with a muted detail after each one. */
+.plain-list {
+  margin: 0 0 12px;
+  padding-left: 1.1em;
+}
+
+.plain-list li {
+  margin: 6px 0;
+}
+
+.jump {
+  font-size: 0.95rem;
+}
+
+/* "Esta semana" on the home page, grouped by day. */
+.week {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.week-day h3 {
+  margin: 16px 0 6px;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.week-day ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-day li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.week-day li a {
+  font-weight: 700;
+}
+
+.week-summary {
+  display: block;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+/* Pleno decisions. */
+.decisions {
+  list-style: none;
+  padding: 0;
+}
+
+.result {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 999px;
+  margin-right: 4px;
+}
+
+.result-aprobado {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.result-rechazado {
+  background: #f6e3df;
+  color: #8a2b1a;
+}

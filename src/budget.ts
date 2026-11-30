@@ -256,6 +256,7 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
         <p class="lede">Lo que el Ayuntamiento presupuestó, lo que de verdad gastó y de dónde salió el dinero, según las cuentas que envía cada año al Ministerio de Hacienda. Para dar contexto, cada cifra por habitante se compara con la media de ${esc(String(liq.comparacion.municipios))} municipios parecidos de la provincia.</p>
         ${yearNav}
         ${hasGovernment && governmentOf(Number(year)) ? `<p class="government"><strong>Alcaldía en ${year}:</strong> ${esc(governmentOf(Number(year)))}. <span class="muted">${governmentSource()}</span></p>` : ""}
+        <p class="jump"><a href="/${year}">Todo ${year} en una página</a>: el Pleno, los contratos, el personal y las publicaciones de ese año.</p>
         ${provisional}
         ${missingNote}
         <div class="tiles">

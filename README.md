@@ -245,8 +245,22 @@ Cloudflare has no spending cap, so the Worker stays inside the included allowanc
 ## Pages
 
 All pages share one layout (`src/pages.ts`): header with navigation, footer with sources and data links.
+The site is organised in three layers, and the navigation follows them (Hoy · Años · Pleno · Dinero · Más):
 
-- `/` Publicaciones: board entries and BOP notices in one feed (`public/app.js`), with search and filters.
+1. **Today** (`/`, `src/today.ts`): what is happening now: open deadlines and the next Pleno,
+   this week's notices grouped by day, what the last Pleno decided, contracts of the last 30 days
+   and a strip with the current year. Nothing historical beyond that strip.
+2. **Year** (`/<year>`, `src/yearPage.ts`): everything about one year, one block per source (money,
+   staff, investments and debt, Pleno, minor contracts, publications), each linking to its detail.
+   Blocks without data for the year are left out. From the first budget year to the current one.
+3. **Topics** (`/pleno`, `/presupuesto`, `/fiestas`…): trends across years. Their year selectors
+   link back to the year pages.
+
+Only legal entities (S.L., S.A., cooperatives, associations…) are named in the contract lists of
+these pages: many minor contracts go to self-employed people, who stay in the official notice
+and the API but aren't singled out.
+
+- `/publicaciones`: board entries and BOP notices in one feed (`public/app.js`), with search and filters.
 - `/p/<id>` board entry and `/bop/<CVE>` BOP notice: summary, key facts, agenda, and the procedures it belongs to.
 - `/procedimientos`: documents grouped by shared expediente / resolution numbers, with elapsed days.
   Agendas (entries with 3+ items) join every procedure they mention without merging them.

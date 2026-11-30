@@ -9,7 +9,7 @@ import type { SesionPublicada } from "./plenoSync";
 
 const ELECTIONS = [2015, 2019, 2023, 2027, 2031];
 const dayFmt = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeZone: "UTC" });
-const day = (iso: string | null) => (iso ? dayFmt.format(new Date(`${iso}T00:00:00Z`)) : "fecha no leída");
+export const day = (iso: string | null) => (iso ? dayFmt.format(new Date(`${iso}T00:00:00Z`)) : "fecha no leída");
 
 // Council term of a date: from the June of an election year to the next one.
 function termOf(iso: string | null): string {
@@ -28,6 +28,11 @@ function positionOf(p: Punto, group: string): "favor" | "contra" | "abstencion" 
   if (p.enContra.some((v) => v.grupo === group)) return "contra";
   if (p.abstencion.some((v) => v.grupo === group)) return "abstencion";
   return null;
+}
+
+// /pleno/<date>, or /pleno/<date>-<numero> when two sessions share a date.
+export function sessionHref(s: SesionPublicada, all: SesionPublicada[]): string {
+  return `/pleno/${s.fecha}${all.filter((x) => x.fecha === s.fecha).length > 1 ? `-${s.numero ?? s.id.slice(0, 8)}` : ""}`;
 }
 
 const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)} %` : "—");
@@ -90,7 +95,7 @@ export function renderPlenoPage(origin: string, sessions: SesionPublicada[]): st
   const sessionRows = list
     .map((s) => {
       const ok = s.puntos.filter((p) => p.resultado === "aprobado").length;
-      return `<tr><td><a href="/pleno/${s.fecha}${list.filter((x) => x.fecha === s.fecha).length > 1 ? `-${s.numero ?? s.id.slice(0, 8)}` : ""}">${esc(day(s.fecha))}</a></td><td>${esc(s.tipo ?? "—")}</td><td>${s.puntos.length}</td><td>${ok}</td><td>${s.intervenciones.length}</td><td>${s.asistencia ? `${s.asistencia.presentes}/${s.asistencia.total}` : "—"}</td></tr>`;
+      return `<tr><td><a href="${sessionHref(s, list)}">${esc(day(s.fecha))}</a></td><td>${esc(s.tipo ?? "—")}</td><td>${s.puntos.length}</td><td>${ok}</td><td>${s.intervenciones.length}</td><td>${s.asistencia ? `${s.asistencia.presentes}/${s.asistencia.total}` : "—"}</td></tr>`;
     })
     .join("");
 
@@ -100,6 +105,7 @@ export function renderPlenoPage(origin: string, sessions: SesionPublicada[]): st
         <p class="eyebrow">Pleno municipal · actas desde ${esc(day(first ?? null))}</p>
         <h1>Qué decide el Pleno y cómo vota cada grupo</h1>
         <p class="lede">Cada sesión del Pleno, sus acuerdos, la votación de cada grupo y los ruegos y preguntas de la oposición, leídos de las actas que el Ayuntamiento publica en su portal de transparencia.</p>
+        <nav class="year-nav" aria-label="El Pleno de cada año">${[...new Set(list.map((s) => s.fecha?.slice(0, 4)).filter(Boolean))].sort().map((y) => `<a href="/${y}#y-pleno">${y}</a>`).join("")}</nav>
         <div class="tiles">
           ${tile(fmt(list.length), "sesiones con acta legible")}
           ${tile(fmt(voted.length), "acuerdos votados", undefined, `${pct(unanimous, voted.length)} por unanimidad`)}

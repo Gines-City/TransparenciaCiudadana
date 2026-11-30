@@ -1,0 +1,136 @@
+// The home page, "Hoy": what is happening in the council now. Open deadlines and the next
+// Pleno, what was published this week, recent contracts, what the last Pleno decided, and
+// a strip with the current year that leads to /<year>. Nothing historical beyond that.
+
+import I from "@instancia/instancia";
+import type { MinorContract } from "./fiestas";
+import { madridToday } from "./deadlines";
+import { civicBlock, esc, firstSentence, fmt, hasSummary, layout, SITE_NAME, sourceChip, tile, toDocs, truncate, type Doc } from "./pages";
+import { day, sessionHref } from "./plenoPages";
+import type { Punto, Voto } from "./pleno";
+import type { SesionPublicada } from "./plenoSync";
+import { isCompany, yearFacts } from "./yearPage";
+import type { BoardEntry, BopNotice } from "./worker";
+
+const longDay = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
+const dayHeading = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const DAY_MS = 86_400_000;
+
+const groups = (list: Voto[]) => list.map((v) => v.grupo).join(", ");
+function voteLine(p: Punto): string {
+  if (p.unanimidad) return "por unanimidad";
+  const parts = [p.aFavor.length && `a favor ${groups(p.aFavor)}`, p.enContra.length && `en contra ${groups(p.enContra)}`, p.abstencion.length && `abstención ${groups(p.abstencion)}`].filter(Boolean);
+  return parts.join("; ");
+}
+
+function weekBlock(entries: BoardEntry[], bop: BopNotice[]): string {
+  const docs = toDocs(entries, bop).sort((a, b) => b.time - a.time);
+  const today = Date.parse(`${madridToday()}T00:00:00Z`);
+  const week = docs.filter((d) => d.time >= today - 6 * DAY_MS);
+  const shown = week.length >= 4 ? week : docs.slice(0, 8);
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const summary = (d: Doc) => {
+    const e = d.kind === "tablon" ? byId.get(d.key) : undefined;
+    return e && hasSummary(e) ? `<span class="week-summary">${esc(firstSentence(e.resumen, 180))}</span>` : "";
+  };
+  // At most MAX_ITEMS lines; notices with the same title on the same day become one line.
+  const MAX_ITEMS = 12;
+  let used = 0;
+  const days = [...new Set(shown.map((d) => d.time))];
+  const list = days
+    .map((t) => {
+      if (used >= MAX_ITEMS) return "";
+      const seen = new Map<string, Doc[]>();
+      for (const d of shown.filter((x) => x.time === t)) seen.set(`${d.kind}|${d.title}`, [...(seen.get(`${d.kind}|${d.title}`) ?? []), d]);
+      const lines = [...seen.values()].slice(0, MAX_ITEMS - used);
+      used += lines.length;
+      const label = t === today ? "Hoy" : t === today - DAY_MS ? "Ayer" : dayHeading.format(new Date(t)).replace(/^./, (c) => c.toUpperCase());
+      return `<li class="week-day"><h3>${esc(label)}</h3><ul>${lines
+        .map((group) => {
+          const d = group[0];
+          return `<li>${sourceChip(d.kind)} <a href="${d.page}">${esc(d.title)}</a>${group.length > 1 ? ` <span class="muted">· ${fmt(group.length)} anuncios</span>` : summary(d)}</li>`;
+        })
+        .join("")}</ul></li>`;
+    })
+    .join("");
+  return `<section class="panel" aria-labelledby="week-title">
+      <div class="section-head"><h2 id="week-title">${week.length >= 4 ? "Esta semana" : "Lo último publicado"}</h2><a href="/publicaciones">Todas las publicaciones</a></div>
+      <p class="muted">${week.length >= 4 ? `${fmt(week.length)} anuncios en los últimos siete días, del tablón y del ${esc(I.boletin.nombre)}.` : `Esta semana se ha publicado poco; estos son los últimos anuncios.`} Se revisa cada hora.</p>
+      ${list ? `<ol class="week">${list}</ol>` : `<p class="empty">Todavía no hay publicaciones.</p>`}
+      ${used >= MAX_ITEMS && shown.length > used ? `<p><a href="/publicaciones">Ver el resto de anuncios de la semana</a></p>` : ""}
+    </section>`;
+}
+
+function contractsBlock(contracts: MinorContract[]): string {
+  const today = madridToday();
+  const since = new Date(Date.parse(`${today}T00:00:00Z`) - 30 * DAY_MS).toISOString().slice(0, 10);
+  const recent = contracts.filter((c) => c.fecha && c.fecha >= since && c.fecha <= today).sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""));
+  if (!recent.length) return "";
+  const items = recent
+    .slice(0, 5)
+    .map((c) => `<li><a href="${esc(c.url)}" rel="noopener noreferrer">${esc(truncate(c.titulo, 140))}</a> <span class="muted">· ${c.fecha ? `${esc(day(c.fecha))} · ` : ""}${c.adjudicatario && isCompany(c.adjudicatario) ? `${esc(c.adjudicatario)} · ` : ""}${c.importe !== null ? euros.format(c.importe) : "importe no publicado"}</span></li>`)
+    .join("");
+  return `<section class="panel" aria-labelledby="contracts-title">
+      <div class="section-head"><h2 id="contracts-title">Contratos adjudicados este mes</h2><a href="/${today.slice(0, 4)}#y-contracts">Todos los de ${today.slice(0, 4)}</a></div>
+      <p class="muted">${fmt(recent.length)} contratos menores en los últimos 30 días, de los anuncios de la sede electrónica.</p>
+      <ul class="plain-list">${items}</ul>
+    </section>`;
+}
+
+function lastPlenoBlock(sessions: SesionPublicada[]): string {
+  const today = madridToday();
+  // The latest session that voted something (an extraordinary session may only take note).
+  const isDecided = (p: Punto) => p.resultado === "aprobado" || p.resultado === "rechazado";
+  const last = [...sessions].filter((s) => s.fecha && s.fecha <= today && s.puntos.some(isDecided)).sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""))[0];
+  if (!last) return "";
+  const decided = last.puntos.filter(isDecided);
+  const items = decided
+    .slice(0, 6)
+    .map((p) => `<li><span class="result result-${p.resultado}">${p.resultado === "aprobado" ? "Aprobado" : "Rechazado"}</span> ${esc(truncate(p.titulo, 140))}${voteLine(p) ? ` <span class="muted">· ${esc(voteLine(p))}</span>` : ""}</li>`)
+    .join("");
+  return `<section class="panel" aria-labelledby="last-pleno-title">
+      <div class="section-head"><h2 id="last-pleno-title">Lo que decidió el último Pleno</h2><a href="/pleno">Todos los plenos</a></div>
+      <p class="muted">Sesión ${esc(last.tipo ?? "")} del ${esc(day(last.fecha))}: ${fmt(decided.length)} asuntos votados${last.intervenciones.length ? ` y ${fmt(last.intervenciones.length)} ruegos y preguntas de la oposición` : ""}. Leído del acta, que se publica semanas después de la sesión.</p>
+      ${items ? `<ul class="plain-list decisions">${items}</ul>` : ""}
+      <p><a class="button secondary" href="${sessionHref(last, sessions)}">${decided.length > 6 ? `Ver los ${fmt(decided.length)} acuerdos` : "Ver la sesión"}</a></p>
+    </section>`;
+}
+
+function yearStrip(entries: BoardEntry[], bop: BopNotice[], sessions: SesionPublicada[], contracts: MinorContract[]): string {
+  const year = madridToday().slice(0, 4);
+  const f = yearFacts(year, { sessions, contracts, docs: toDocs(entries, bop) });
+  return `<section class="panel year-strip" aria-labelledby="year-title">
+      <div class="section-head"><h2 id="year-title">${year} hasta hoy</h2><a href="/${year}">Ver todo ${year}</a></div>
+      <div class="tiles">
+        ${tile(fmt(f.publicaciones), "publicaciones", "/publicaciones")}
+        ${I.actasPleno ? tile(fmt(f.plenos), f.plenos === 1 ? "pleno con acta" : "plenos con acta", "/pleno", `${fmt(f.acuerdos)} acuerdos aprobados`) : ""}
+        ${tile(fmt(f.contratos), "contratos menores", `/${year}#y-contracts`)}
+      </div>
+      <p class="muted">Cada año tiene su página: dinero, personal, Pleno, contratos y publicaciones. <a href="/${Number(year) - 1}">Ver ${Number(year) - 1}</a>.</p>
+    </section>`;
+}
+
+export function renderToday(origin: string, entries: BoardEntry[], bop: BopNotice[], sessions: SesionPublicada[], contracts: MinorContract[]): string {
+  const body = `
+      <section class="intro">
+        <p class="eyebrow">${esc(longDay.format(new Date()).replace(/^./, (c) => c.toUpperCase()))}</p>
+        <h1>Hoy en el ${esc(I.ayuntamiento)}</h1>
+        <p class="lede">Lo que el Ayuntamiento acaba de publicar, explicado en lenguaje claro, los plazos en los que todavía puedes participar y lo que se decide en el Pleno. Con una copia de cada documento, aunque se retire del tablón.</p>
+      </section>
+
+      ${civicBlock(entries)}
+      ${weekBlock(entries, bop)}
+      ${lastPlenoBlock(sessions)}
+      ${contractsBlock(contracts)}
+      ${yearStrip(entries, bop, sessions, contracts)}`;
+  return layout({
+    title: SITE_NAME,
+    description: `Lo que publica hoy el ${I.ayuntamiento}, explicado: anuncios del tablón y del ${I.boletin.nombre}, plazos abiertos, el Pleno y los contratos.`,
+    canonical: `${origin}/`,
+    origin,
+    active: "hoy",
+    body
+  });
+}
+

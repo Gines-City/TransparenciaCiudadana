@@ -26,7 +26,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "publicaciones" | "procedimientos" | "pleno" | "presupuesto" | "fiestas" | "cifras" | "feeds";
+  active?: "hoy" | "anios" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "presupuesto" | "fiestas" | "cifras" | "feeds" | "datos" | "metodo";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
@@ -38,20 +38,27 @@ type LayoutOptions = {
 export function layout(options: LayoutOptions): string {
   const { title, description, canonical, origin, active, body } = options;
   const fullTitle = title === SITE_NAME ? `${SITE_NAME} · ${TOWN}` : `${title} · ${SITE_NAME}`;
-  const image = `${origin}/og/${options.ogImage ?? (active && active !== "publicaciones" ? active : "home")}.png`;
-  const nav = [
-    ["publicaciones", "/", "Publicaciones"],
-    ["procedimientos", "/procedimientos", "Procedimientos"],
+  const image = `${origin}/og/${options.ogImage ?? (active && active !== "hoy" ? active : "home")}.png`;
+  // Today first, then the year, then the topics; the rest under "Más".
+  const link = ([key, href, label]: string[]) => `<a href="${href}"${key === active ? ' aria-current="page"' : ""}>${label}</a>`;
+  const main = [
+    ["hoy", "/", "Hoy"],
+    ["anios", `/${madridToday().slice(0, 4)}`, "Años"],
     ...(I.actasPleno ? [["pleno", "/pleno", "Pleno"]] : []),
-    ["presupuesto", "/presupuesto", "Presupuesto"],
+    ["presupuesto", "/presupuesto", "Dinero"]
+  ];
+  const more = [
+    ["publicaciones", "/publicaciones", "Publicaciones"],
+    ["plazos", "/plazos", "Plazos abiertos"],
+    ["procedimientos", "/procedimientos", "Procedimientos"],
     ["fiestas", "/fiestas", "Fiestas"],
-    ["cifras", "/cifras", "Cifras"]
-  ]
-    .map(
-      ([key, href, label]) =>
-        `<a href="${href}"${key === active ? ' aria-current="page"' : ""}>${label}</a>`
-    )
-    .join("");
+    ["cifras", "/cifras", "Cifras"],
+    ["feeds", "/feeds", "Canales RSS"],
+    ["datos", "/datos", "Datos abiertos"],
+    ["metodo", "/metodo", "Método"]
+  ];
+  const inMore = more.some(([key]) => key === active);
+  const nav = `${main.map(link).join("")}<details class="nav-more"><summary${inMore ? ' class="is-active"' : ""}>Más</summary><ul>${more.map((item) => `<li>${link(item)}</li>`).join("")}</ul></details>`;
 
   return `<!doctype html>
 <html lang="es">
@@ -265,18 +272,17 @@ export function proceduresOf(procedures: Procedure[], kind: Doc["kind"], key: st
 // ---------------------------------------------------------------------------
 // Home: summary tiles, then the feed (rendered client-side by app.js from the APIs)
 
-export function renderHome(origin: string, entries: BoardEntry[], bop: BopNotice[], procedures: Procedure[]): string {
+// /publicaciones: every notice, searchable (public/app.js).
+export function renderPublicationsPage(origin: string, entries: BoardEntry[], bop: BopNotice[], procedures: Procedure[]): string {
   const copies =
     entries.filter((e) => e.archivo?.estado === "guardado").length +
     bop.filter((n) => n.archivo?.estado === "guardado").length;
   const body = `
       <section class="intro">
         <p class="eyebrow">${I.ayuntamiento} · Tablón de anuncios y ${I.boletin.nombre}</p>
-        <h1>Lo que publica tu Ayuntamiento, explicado y guardado</h1>
+        <h1>Publicaciones</h1>
         <p class="lede">Cada anuncio oficial, resumido en lenguaje claro, con sus datos clave, el orden del día cuando lo hay y una copia permanente del documento, aunque se retire del tablón.</p>
       </section>
-
-      ${civicBlock(entries)}
 
       <section class="tiles-row" aria-label="El sitio en cifras">
         <div class="tiles">
@@ -289,7 +295,7 @@ export function renderHome(origin: string, entries: BoardEntry[], bop: BopNotice
 
       <section aria-labelledby="feed-title">
         <div class="section-head">
-          <h2 id="feed-title">Últimas publicaciones</h2>
+          <h2 id="feed-title">Todas las publicaciones</h2>
         </div>
         <form class="filters" id="filters" role="search" aria-label="Filtrar publicaciones">
           <label class="field field-grow">
@@ -327,12 +333,13 @@ export function renderHome(origin: string, entries: BoardEntry[], bop: BopNotice
         </nav>
       </section>`;
   return layout({
-    title: SITE_NAME,
+    title: "Publicaciones",
     description:
       `Resúmenes claros de los anuncios del ${I.ayuntamiento} y del ${I.boletin.nombre}, con sus datos clave y una copia de cada documento.`,
-    canonical: `${origin}/`,
+    canonical: `${origin}/publicaciones`,
     origin,
     active: "publicaciones",
+    ogImage: "home",
     body,
     scripts: ["/app.js"]
   });
@@ -352,7 +359,7 @@ function shortDate(isoDate: string): string {
   return SHORT.format(new Date(`${isoDate}T12:00:00Z`));
 }
 
-function firstSentence(text: string, max = 150): string {
+export function firstSentence(text: string, max = 150): string {
   const sentence = text.split(/(?<=[.!?])\s/)[0] ?? text;
   return truncate(sentence, max);
 }
@@ -396,7 +403,7 @@ function plenoCard(p: PlenoInfo | null): string {
     </section>`;
 }
 
-function civicBlock(entries: BoardEntry[]): string {
+export function civicBlock(entries: BoardEntry[]): string {
   const today = madridToday();
   const { dated, relative } = openDeadlines(entries, today);
   const pleno = nextPleno(entries, today);
@@ -417,7 +424,7 @@ export function renderDeadlinesPage(origin: string, entries: BoardEntry[]): stri
   const today = madridToday();
   const { dated, relative } = openDeadlines(entries, today);
   const body = `
-      <nav class="crumbs" aria-label="Ruta"><a href="/">Publicaciones</a> <span aria-hidden="true">›</span> Plazos abiertos</nav>
+      <nav class="crumbs" aria-label="Ruta"><a href="/">Hoy</a> <span aria-hidden="true">›</span> Plazos abiertos</nav>
       <section class="intro">
         <h1>Plazos abiertos</h1>
         <p class="lede">Todo lo que todavía puedes solicitar, presentar o en lo que puedes inscribirte, según los anuncios del Ayuntamiento. Ordenado por la fecha de cierre.</p>
@@ -441,7 +448,7 @@ export function renderDeadlinesPage(origin: string, entries: BoardEntry[]): stri
     description: `Solicitudes, inscripciones y convocatorias del ${I.ayuntamiento} que siguen abiertas.`,
     canonical: `${origin}/plazos`,
     origin,
-    active: "publicaciones",
+    active: "plazos",
     ogImage: "plazos",
     body
   });
@@ -494,7 +501,7 @@ export function renderEntryPage(
   }
 
   const body = `
-      <nav class="crumbs" aria-label="Ruta"><a href="/">Publicaciones</a> <span aria-hidden="true">›</span> Tablón de anuncios</nav>
+      <nav class="crumbs" aria-label="Ruta"><a href="/publicaciones">Publicaciones</a> <span aria-hidden="true">›</span> Tablón de anuncios</nav>
       <article class="doc">
         <header class="doc-head">
           <div class="doc-meta">${sourceChip("tablon")}<span>${esc(entry.fechaPublicacion)}</span>${
@@ -608,7 +615,7 @@ export function renderBopPage(origin: string, notice: BopNotice | null, procedur
   const copy = notice.bloqueo ? null : copyPath(notice.archivo);
   const related = proceduresOf(procedures, "bop", notice.cve);
   const body = `
-      <nav class="crumbs" aria-label="Ruta"><a href="/">Publicaciones</a> <span aria-hidden="true">›</span> Boletín Oficial de la Provincia</nav>
+      <nav class="crumbs" aria-label="Ruta"><a href="/publicaciones">Publicaciones</a> <span aria-hidden="true">›</span> Boletín Oficial de la Provincia</nav>
       <article class="doc">
         <header class="doc-head">
           <div class="doc-meta">${sourceChip("bop")}<span>${esc(notice.fecha)}</span><span>BOP núm. ${esc(notice.boletin)}</span><span>${esc(notice.cve)}</span></div>
@@ -906,7 +913,7 @@ export function notFoundPage(origin: string, canonical: string): string {
     description: "La publicación solicitada no existe o todavía no está disponible.",
     canonical,
     origin,
-    body: `<section class="intro"><h1>Publicación no encontrada</h1><p class="lede">No existe o todavía no está disponible.</p><p><a class="button" href="/">Ver todas las publicaciones</a></p></section>`
+    body: `<section class="intro"><h1>Publicación no encontrada</h1><p class="lede">No existe o todavía no está disponible.</p><p><a class="button" href="/publicaciones">Ver todas las publicaciones</a></p></section>`
   });
 }
 
@@ -929,7 +936,7 @@ export function dateValue(value: string): number {
   return d && m && y ? Date.UTC(y, m - 1, d) : 0;
 }
 
-function isoDate(value: string): string | null {
+export function isoDate(value: string): string | null {
   const time = dateValue(value);
   return time ? new Date(time).toISOString() : null;
 }
