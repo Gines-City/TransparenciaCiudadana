@@ -170,14 +170,20 @@ export function renderSignalsPage(origin: string, s: Signals): string {
 
       <section class="panel" aria-labelledby="sg-seguidos">
         <h2 id="sg-seguidos">Varios contratos seguidos a la misma empresa</h2>
-        <p>Tres o más contratos a la misma empresa en ${WINDOW_DAYS} días. Puede ser normal (un mismo evento, varios servicios distintos) o un contrato dividido; el objeto de cada uno lo aclara.</p>
-        ${s.chains.length ? s.chains.slice(0, 40).map((ch) => `
-        <details class="signals-chain"><summary>${companyLink(ch.company, null)} · <strong>${ch.contracts.length} contratos</strong> del ${esc(day(ch.contracts[0].fecha))} al ${esc(day(ch.contracts[ch.contracts.length - 1].fecha))}${(() => {
-          const sum = ch.contracts.filter((c) => c.importe !== null).reduce((x, c) => x + c.importe!, 0);
-          return sum ? ` · ${eur(sum)}` : "";
-        })()}</summary>
-          <ul>${ch.contracts.map((c) => `<li>${esc(day(c.fecha))} · ${contractLink(c)}${c.importe !== null ? ` · ${eur(c.importe)}` : ""}</li>`).join("")}</ul>
-        </details>`).join("") : "<p>Ninguno.</p>"}
+        <p>Tres o más contratos a la misma empresa en ${WINDOW_DAYS} días, con su importe cuando el anuncio lo publica (desde 2024 no lo hace). Puede ser normal (un mismo evento, varios servicios distintos) o un contrato dividido; el objeto de cada uno lo aclara, y una suma por encima de ${eur(LIMIT_SERVICES)} merece más atención.</p>
+        ${s.chains.length ? s.chains.slice(0, 40).map((ch) => {
+          const priced = ch.contracts.filter((c) => c.importe !== null);
+          const sum = priced.reduce((x, c) => x + c.importe!, 0);
+          const value = !priced.length
+            ? '<span class="muted">importes no publicados</span>'
+            : `<strong>${eur(sum)}</strong>${priced.length < ch.contracts.length ? ` <span class="muted">(${priced.length} de ${ch.contracts.length} con importe)</span>` : ""}${sum > LIMIT_SERVICES ? ' <span class="tag tag-pending">más que el límite</span>' : ""}`;
+          return `
+        <details class="signals-chain"><summary>${companyLink(ch.company, null)} · <strong>${ch.contracts.length} contratos</strong> del ${esc(day(ch.contracts[0].fecha))} al ${esc(day(ch.contracts[ch.contracts.length - 1].fecha))} · ${value}</summary>
+          <table class="data-table signals-chain-table"><thead><tr><th scope="col">Fecha</th><th scope="col">Contrato</th><th scope="col">Importe</th></tr></thead><tbody>${ch.contracts
+            .map((c) => `<tr><td>${esc(day(c.fecha))}</td><td>${contractLink(c)}</td><td>${c.importe !== null ? eur(c.importe) : '<span class="muted">no publicado</span>'}</td></tr>`)
+            .join("")}${priced.length > 1 ? `<tr><th scope="row" colspan="2">Total${priced.length < ch.contracts.length ? " publicado" : ""}</th><td><strong>${eur(sum)}</strong></td></tr>` : ""}</tbody></table>
+        </details>`;
+        }).join("") : "<p>Ninguno.</p>"}
         ${s.chains.length > 40 ? `<p class="note">Se muestran los 40 grupos más grandes de ${s.chains.length}.</p>` : ""}
       </section>
 
