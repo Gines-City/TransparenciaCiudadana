@@ -10,6 +10,7 @@ import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm";
 import latoRegular from "../assets/fonts/Lato-Regular.ttf";
 import latoBold from "../assets/fonts/Lato-Bold.ttf";
 import ptSansBold from "../assets/fonts/PT_Sans-Web-Bold.ttf";
+import logoJpg from "../assets/logo-og.jpg";
 
 export type OgCard = {
   eyebrow: string; // source and date, e.g. "Tablón de anuncios · 27/11/2026"
@@ -18,7 +19,7 @@ export type OgCard = {
   detail?: string; // one key fact or a short summary
 };
 
-const OG_VERSION = "v2"; // bump when the design changes, so every image is redrawn
+const OG_VERSION = "v3"; // bump when the design changes, so every image is redrawn
 
 const C = {
   bg: "#f5f2eb",
@@ -34,6 +35,17 @@ const C = {
 
 type Node = { type: string; props: { style?: Record<string, unknown>; children?: unknown } };
 const h = (type: string, style: Record<string, unknown>, children?: unknown): Node => ({ type, props: { style, children } });
+
+// The site logo (same as the Telegram channel), bundled as a data URI for Satori.
+let logoUri = "";
+function logo(): string {
+  if (!logoUri) {
+    let binary = "";
+    for (const b of new Uint8Array(logoJpg)) binary += String.fromCharCode(b);
+    logoUri = `data:image/jpeg;base64,${btoa(binary)}`;
+  }
+  return logoUri;
+}
 
 function clip(text: string, max: number): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -58,7 +70,7 @@ function card(c: OgCard, host: string): Node {
     ]),
     h("div", { display: "flex", alignItems: "center", justifyContent: "space-between", height: 110, padding: "0 56px", fontSize: 26 }, [
       h("div", { display: "flex", alignItems: "center", gap: 18 }, [
-        h("div", { display: "flex", alignItems: "center", justifyContent: "center", width: 54, height: 54, borderRadius: 14, background: C.accent, color: "#fff", fontWeight: 700, fontSize: 24 }, "TC"),
+        { type: "img", props: { src: logo(), width: 54, height: 54, style: { width: 54, height: 54, borderRadius: 14 } } } as Node,
         h("div", { display: "flex", flexDirection: "column", lineHeight: 1.15 }, [
           h("div", { display: "flex", fontWeight: 700, color: C.ink }, `Transparencia Ciudadana · ${I.municipio}`),
           h("div", { display: "flex", fontSize: 22, color: C.muted }, "Iniciativa ciudadana, no es una web oficial")

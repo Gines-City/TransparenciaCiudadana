@@ -289,7 +289,7 @@ export function renderJsonFeed(origin: string, topic: Topic, items: FeedItem[]):
       feed_url: `${origin}/feeds/${topic.slug}.json`,
       language: "es-ES",
       icon: `${origin}/og/home.png`,
-      favicon: `${origin}/favicon.svg`,
+      favicon: `${origin}/favicon-32.png`,
       items: items.map(jsonFeedItem)
     },
     null,
