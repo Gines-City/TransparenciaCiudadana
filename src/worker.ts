@@ -24,6 +24,7 @@ import { runTelegram, testTelegram } from "./telegram";
 import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
 import { buildIndex, search, type Kind } from "./search";
 import { renderSearchPage } from "./searchPage";
+import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr";
 import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
 
 export type BoardEntry = {
@@ -49,6 +50,8 @@ export type BoardEntry = {
   archivo?: ArchiveRecord;
   // Model and prompt version that wrote the summary (absent for summaries made before 2026-11-29).
   ia?: AiProvenance;
+  // Redos of a summary that failed or of a scan read with OCR, from the archived copy (max 3).
+  rehecho?: number;
   // Personal data found in the text, and when the council withdrew the notice (src/privacy.ts).
   privacidad?: Privacidad;
   // Attached when serving (from KV "bloqueos"), never stored with the entry.
@@ -594,8 +597,11 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
         stats.failures += 1;
         lastError = error;
         if (error.startsWith("AI:")) aiAvailable = false;
+        // Count only real failures of a notice without a summary, not a missing budget.
+        else if (useAi && (entry.resumen === SUMMARY_FAILED || entry.resumen === SUMMARY_NO_TEXT)) entry.rehecho = (entry.rehecho ?? 0) + 1;
       } else if (useAi) {
         stats.redone += 1;
+        delete entry.rehecho;
       }
     }
 
@@ -761,6 +767,34 @@ type ProcessResult = {
   archivo?: ArchiveRecord;
 };
 
+// Worst case for reading OCR_PAGES scanned pages (measured: ~1,200 neurons for two A4 pages).
+const OCR_MAX_NEURONS = 2000;
+
+// The text of a PDF: its text layer, or, for a scan, what the vision model reads on its first
+// pages (src/ocr.ts). An "AI:" error is transient (budget, model) and worth retrying.
+async function documentText(env: Env, buffer: ArrayBuffer, allowOcr: boolean): Promise<{ text: string; ocr?: { modelo: string; paginas: number }; error?: string }> {
+  const copy = buffer.slice(0); // pdf.js detaches the buffer it reads
+  let text = "";
+  try {
+    text = await extractPdfText(buffer);
+  } catch (error) {
+    return { text: "", error: `exception: ${error instanceof Error ? error.message : String(error)}` };
+  }
+  if (text || !allowOcr) return { text };
+  const pages = scanPages(copy, OCR_PAGES);
+  if (!pages.length) return { text: "", error: "no text layer and no JPEG page images (unsupported scan)" };
+  if (!(await aiBudgetAllows(env, OCR_MAX_NEURONS + MAX_NEURONS_PER_CALL))) return { text: "", error: "AI: daily neuron budget reached (OCR)" };
+  try {
+    const result = await transcribe(env.AI, pages);
+    await recordAiUsage(env, result.usage, OCR_NEURONS, OCR_MAX_NEURONS);
+    if (result.text.length < 40) return { text: "", error: "OCR read no usable text" };
+    return { text: result.text, ocr: { modelo: OCR_MODEL, paginas: pages.length } };
+  } catch (error) {
+    await recordAiUsage(env, undefined, OCR_NEURONS, OCR_MAX_NEURONS);
+    return { text: "", error: `AI: OCR ${error instanceof Error ? error.message : String(error)}` };
+  }
+}
+
 // Fetch a document once: archive a private copy (if not archived yet), then
 // optionally extract its text and summarise it.
 async function processDocument(
@@ -813,28 +847,26 @@ async function processDocument(
     return { resumen: SUMMARY_NO_TEXT, pdfUrl: details.pdfUrl, error, fromPdf: false, failure: "scan", archivo };
   }
 
-  let text = "";
-  let problem = "";
-  try {
-    text = await extractPdfText(download.buffer);
-  } catch (error) {
-    problem = `exception: ${error instanceof Error ? error.message : String(error)}`;
-  }
+  const read = await documentText(env, download.buffer, true);
+  const text = read.text;
   if (!text) {
     // Summarising only the title makes the model pad it out with invented filler,
     // so keep the entry pending instead.
-    const error = `No PDF text for ${entry.link}: ${problem || `no text layer, likely a scan (${download.size}B)`}`;
+    const error = `No PDF text for ${entry.link}: ${read.error ?? `no text layer (${download.size}B)`}`;
     console.error(error);
     return {
       resumen: SUMMARY_NO_TEXT,
       pdfUrl: details.pdfUrl,
       error,
       fromPdf: false,
-      failure: problem ? "unavailable" : "scan",
+      // A scan the OCR couldn't read now (budget, model) is retried; an unsupported one isn't.
+      failure: read.error?.startsWith("AI:") ? "ai" : read.error?.startsWith("exception") ? "unavailable" : "scan",
       archivo
     };
   }
-  const { resumen, titulo, detalles, ia, error } = await summarizeText(env, text, entry.procedimiento);
+  const summary = await summarizeText(env, text, entry.procedimiento);
+  const { resumen, titulo, detalles, error } = summary;
+  const ia = summary.ia && read.ocr ? { ...summary.ia, ocr: read.ocr } : summary.ia;
   return {
     resumen,
     titulo,
@@ -872,32 +904,30 @@ async function reprocessFromArchive(env: Env, entry: BoardEntry, useAi: boolean)
     setRefs(entry, { expedientes: [], resoluciones: [] });
     return null;
   }
-  let text = "";
-  try {
-    text = await extractPdfText(await object.arrayBuffer());
-  } catch (error) {
-    return `PDF text: ${error instanceof Error ? error.message : String(error)}`;
-  }
+  // OCR only when the AI is used anyway (the daily run), never for the cheap text scan.
+  const read = await documentText(env, await object.arrayBuffer(), useAi);
+  if (read.error?.startsWith("exception")) return `PDF text: ${read.error}`;
+  const text = read.text;
   setRefs(entry, findReferences(text));
   setPrivacy(entry, detectPersonalData(text, privacyContext(entry)));
-  if (!useAi || !text) return null;
+  if (!useAi) return null;
+  if (!text) return read.error?.startsWith("AI:") ? read.error : `no text: ${read.error ?? "empty"}`;
   const { resumen, titulo, detalles, ia, error } = await summarizeText(env, text, entry.procedimiento);
   if (error) return error;
   entry.resumen = resumen;
-  if (ia) entry.ia = ia;
+  if (ia) entry.ia = read.ocr ? { ...ia, ocr: read.ocr } : ia;
   if (titulo) entry.titulo = titulo;
   if (detalles) entry.detalles = detalles;
   return null;
 }
 
 // Entries with a real summary from before key-information extraction was added.
+// Also notices that ended without a summary but have a copy: a scan (now read with OCR) or one
+// whose summary kept failing; up to 3 more tries each.
 function needsRedo(entry: BoardEntry): boolean {
-  return (
-    (!entry.detalles || !entry.titulo) &&
-    entry.archivo?.estado === "guardado" &&
-    entry.resumen !== SUMMARY_FAILED &&
-    entry.resumen !== SUMMARY_NO_TEXT
-  );
+  if (entry.archivo?.estado !== "guardado") return false;
+  if (entry.resumen === SUMMARY_FAILED || entry.resumen === SUMMARY_NO_TEXT) return (entry.rehecho ?? 0) < MAX_ATTEMPTS && !isRetryable(entry);
+  return !entry.detalles || !entry.titulo;
 }
 
 function applyResult(entry: BoardEntry, result: ProcessResult): void {
@@ -1273,7 +1303,7 @@ const NEURONS_PER_OUTPUT_TOKEN = 204805 / 1e6;
 // Worst case for one call: ~7k input tokens (PDF_TEXT_LIMIT) and max_tokens of output.
 const MAX_NEURONS_PER_CALL = Math.ceil(7500 * NEURONS_PER_INPUT_TOKEN + 2500 * NEURONS_PER_OUTPUT_TOKEN);
 
-type AiUsage = { prompt_tokens?: number; completion_tokens?: number };
+type AiUsage = { prompt_tokens?: number; completion_tokens?: number; neurons?: number };
 
 function aiUsageKey(): string {
   return `aiNeurons:${new Date().toISOString().slice(0, 10)}`;
@@ -1283,15 +1313,17 @@ async function aiNeuronsToday(env: Env): Promise<number> {
   return Number((await env.TRANSPARENCIA_KV.get(aiUsageKey())) ?? 0) || 0;
 }
 
-async function aiBudgetAllows(env: Env): Promise<boolean> {
-  return (await aiNeuronsToday(env)) + MAX_NEURONS_PER_CALL <= Number(env.AI_DAILY_NEURONS ?? AI_DAILY_NEURONS_DEFAULT);
+async function aiBudgetAllows(env: Env, need = MAX_NEURONS_PER_CALL): Promise<boolean> {
+  return (await aiNeuronsToday(env)) + need <= Number(env.AI_DAILY_NEURONS ?? AI_DAILY_NEURONS_DEFAULT);
 }
 
-async function recordAiUsage(env: Env, usage: AiUsage | undefined): Promise<void> {
+async function recordAiUsage(env: Env, usage: AiUsage | undefined, rates = { input: NEURONS_PER_INPUT_TOKEN, output: NEURONS_PER_OUTPUT_TOKEN }, worstCase = MAX_NEURONS_PER_CALL): Promise<void> {
   const used =
-    usage && typeof usage.prompt_tokens === "number" && typeof usage.completion_tokens === "number"
-      ? usage.prompt_tokens * NEURONS_PER_INPUT_TOKEN + usage.completion_tokens * NEURONS_PER_OUTPUT_TOKEN
-      : MAX_NEURONS_PER_CALL;
+    typeof usage?.neurons === "number"
+      ? usage.neurons
+      : usage && typeof usage.prompt_tokens === "number" && typeof usage.completion_tokens === "number"
+        ? usage.prompt_tokens * rates.input + usage.completion_tokens * rates.output
+        : worstCase;
   const total = (await aiNeuronsToday(env)) + Math.ceil(used);
   await env.TRANSPARENCIA_KV.put(aiUsageKey(), String(total), { expirationTtl: 3 * 24 * 3600 });
 }
@@ -1404,7 +1436,8 @@ function runContractsSync(env: Env) {
     userAgent: USER_AGENT,
     fetchDocumentDetails,
     downloadDocument,
-    extractPdfText,
+    // Scanned notices are read with OCR (src/ocr.ts), within the daily AI budget.
+    extractPdfText: async (buffer) => (await documentText(env, buffer, true)).text,
     archive: (base, source, html, download, fields) => storeArchive(env.ARCHIVE!, base, source, html, download, fields)
   });
 }

@@ -215,6 +215,16 @@ many Gestiona PDFs scrambles numbered lists across page breaks.
 `POST /admin/reprocess/<id>` (Bearer `ADMIN_TOKEN`) redoes one entry from its archived copy.
 Older entries are redone from the archive automatically, 12 per daily run.
 
+**Scanned notices (`src/ocr.ts`).** When a PDF has no text layer, its JPEG page images are
+taken straight out of the file (no rendering) and `@cf/qwen/qwen3.8-27b` transcribes the
+first two pages; tables are cut to their first 8 rows, which is enough to say what the notice
+is and keeps cost and personal data down. The transcription goes through the same summary,
+reference and personal-data steps as any text, is never stored, and the entry's provenance
+(`ia.ocr`) says the text was read from a scan. About 1,200 neurons for two A4 pages, within the
+daily AI budget; notices without a summary but with a copy are retried by the daily run (up to 3
+times, `rehecho`). Weekly contract notices use the same step. Not yet: CCITT (fax) scans, and
+the image-only BOP notices from before autumn 2026.
+
 ## BOP Sevilla
 
 A separate hourly cron (`15 * * * *`) reads each daily bulletin page of the Boletín Oficial

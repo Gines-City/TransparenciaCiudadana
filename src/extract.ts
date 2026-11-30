@@ -9,7 +9,8 @@ import type { Detalles, Punto, Refs } from "./worker";
 export const PDF_TEXT_LIMIT = 20000;
 export const PDF_PAGE_LIMIT = 8;
 // Which model and prompt wrote an AI summary, stored with each entry.
-export type AiProvenance = { modelo: string; prompt: string; generadoEn: string };
+// ocr: the text was read from scanned page images by a vision model (src/ocr.ts).
+export type AiProvenance = { modelo: string; prompt: string; generadoEn: string; ocr?: { modelo: string; paginas: number } };
 
 export const SUMMARY_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 

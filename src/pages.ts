@@ -604,7 +604,11 @@ function provenancePanel(o: {
     rows.push(
       `<div><dt>Resumen y datos clave</dt><dd>${
         ia
-          ? `Escritos por el modelo <code>${esc(ia.modelo.replace(/^@cf\//, ""))}</code> el ${esc(savedFormat.format(new Date(ia.generadoEn)))}, con las <a href="${codeLink("src/extract.ts")}" rel="noopener">instrucciones</a> versión <code>${esc(ia.prompt)}</code>.`
+          ? `Escritos por el modelo <code>${esc(ia.modelo.replace(/^@cf\//, ""))}</code> el ${esc(savedFormat.format(new Date(ia.generadoEn)))}, con las <a href="${codeLink("src/extract.ts")}" rel="noopener">instrucciones</a> versión <code>${esc(ia.prompt)}</code>.${
+              ia.ocr
+                ? ` El documento es un escaneado sin texto: el modelo <code>${esc(ia.ocr.modelo.replace(/^@cf\//, ""))}</code> leyó ${ia.ocr.paginas === 1 ? "su primera página" : `sus ${ia.ocr.paginas} primeras páginas`} (<a href="${codeLink("src/ocr.ts")}" rel="noopener">cómo</a>), así que el resumen puede tener errores de lectura.`
+                : ""
+            }`
           : `Escritos con IA antes de que el sitio registrara el modelo y la versión de las instrucciones (noviembre de 2026).`
       } El orden del día y los números de expediente no los escribe la IA: se copian del texto del PDF.</dd></div>`
     );

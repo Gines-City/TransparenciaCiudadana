@@ -83,7 +83,7 @@ export function renderMethodPage(origin: string, prompt: string): string {
       <section class="panel" aria-labelledby="m-limites">
         <h2 id="m-limites">Límites conocidos</h2>
         <ul>
-          <li>Los documentos escaneados no tienen texto: no se resumen, pero se guarda su copia.</li>
+          <li>Los documentos escaneados no tienen texto: un modelo de visión lee sus dos primeras páginas y el resumen se hace con lo que lee, así que puede tener errores de lectura (lo indica la procedencia de cada anuncio). Los escaneados en blanco y negro de fax todavía no se leen.</li>
           <li>Los PDF del BOP anteriores al otoño de 2026 son imágenes, así que sus números de expediente no se leen y no se enlazan.</li>
           ${I.limites.map((l) => `<li>${esc(l)}</li>`).join("")}
           ${budgetGaps()}
