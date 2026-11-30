@@ -78,6 +78,8 @@ export type BopNotice = {
   expedientes?: string[];
   resoluciones?: string[];
   intentos?: number;
+  // Set once the archived copy was read for its numbers (ocr: the text came from a scan).
+  lectura?: { fecha: string; ocr: boolean };
   // Attached when serving (from KV "bloqueos"), never stored with the notice.
   bloqueo?: Bloqueo;
 };
@@ -892,10 +894,6 @@ async function processDocument(
   };
 }
 
-async function refsFromPdf(buffer: ArrayBuffer): Promise<Refs | undefined> {
-  return (await textFacts(buffer, ""))?.refs;
-}
-
 async function textFacts(buffer: ArrayBuffer, context: string): Promise<{ refs: Refs; privacidad: Privacidad } | undefined> {
   try {
     const text = await extractPdfText(buffer);
@@ -1582,6 +1580,9 @@ async function syncBop(env: Env): Promise<BopStatus> {
         archived += 1;
       }
     }
+    // 3. Numbers of older image-only notices, read with OCR (a few per run, within the AI budget).
+    const read = await readOldBopScans(env, notices);
+    if (read) console.log("BOP numbers read from scans", read);
   } catch (error) {
     lastError = error instanceof Error ? error.message : String(error);
     console.error("syncBop failed", error);
@@ -1649,11 +1650,33 @@ async function archiveBopNotice(env: Env, notice: BopNotice): Promise<string | n
     enlace: notice.url,
     pdfOriginal: notice.pdfUrl
   });
-  if (buffer && download.isPdf) {
-    const refs = await refsFromPdf(buffer);
-    if (refs) setRefs(notice, refs);
-  }
+  if (buffer && download.isPdf) await readBopNumbers(env, notice, buffer);
   return null;
+}
+
+// Case-file and resolution numbers of a BOP notice, with OCR for image-only PDFs (src/ocr.ts).
+// Returns false when the AI budget ran out, so the notice is tried again later.
+async function readBopNumbers(env: Env, notice: BopNotice, buffer: ArrayBuffer): Promise<boolean> {
+  const read = await documentText(env, buffer, true);
+  if (read.error?.startsWith("AI:")) return false;
+  if (read.text) setRefs(notice, findReferences(read.text));
+  notice.lectura = { fecha: new Date().toISOString(), ocr: Boolean(read.ocr) };
+  return true;
+}
+
+// Older notices archived before OCR: image-only PDFs whose numbers were never read.
+const BOP_OCR_PER_RUN = 3;
+async function readOldBopScans(env: Env, notices: BopNotice[]): Promise<number> {
+  if (!env.ARCHIVE) return 0;
+  let done = 0;
+  const todo = notices.filter((n) => n.archivo?.estado === "guardado" && n.archivo.clave.endsWith(".pdf") && !n.lectura && !n.expedientes?.length && !n.resoluciones?.length);
+  for (const notice of todo.slice(0, BOP_OCR_PER_RUN)) {
+    const object = await env.ARCHIVE.get((notice.archivo as { clave: string }).clave);
+    if (!object) continue;
+    if (!(await readBopNumbers(env, notice, await object.arrayBuffer()))) break;
+    done += 1;
+  }
+  return done;
 }
 
 function decodeEntities(value: string): string {

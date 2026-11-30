@@ -222,8 +222,8 @@ is and keeps cost and personal data down. The transcription goes through the sam
 reference and personal-data steps as any text, is never stored, and the entry's provenance
 (`ia.ocr`) says the text was read from a scan. About 1,200 neurons for two A4 pages, within the
 daily AI budget; notices without a summary but with a copy are retried by the daily run (up to 3
-times, `rehecho`). Weekly contract notices use the same step. Not yet: CCITT (fax) scans, and
-the image-only BOP notices from before autumn 2026.
+times, `rehecho`). Weekly contract notices and BOP notices (for their numbers) use the same step. Not yet: CCITT
+(fax) scans.
 
 ## BOP Sevilla
 
@@ -235,8 +235,10 @@ The notice search is behind a reCAPTCHA and is not used.
 
 Expediente and resolution numbers found in the text (board documents and BOP notices) link
 the two: an entry page lists the BOP notices that cite the same numbers. Numbers cited by more
-than four documents are ignored. BOP notices before roughly autumn 2026 are image-only PDFs, so
-their numbers can't be read without OCR.
+than four documents are ignored. BOP notices before roughly autumn 2026 are image-only PDFs:
+their numbers are read with OCR (`src/ocr.ts`), for new notices when archived and for older ones
+three per hourly run from the archived copy, within the daily AI budget. `lectura` records when
+a notice was read and whether the text came from a scan.
 
 `GET /api/bop` lists the notices; `POST /admin/bop` (Bearer `ADMIN_TOKEN`) runs a sync.
 
