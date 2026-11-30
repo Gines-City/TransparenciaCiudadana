@@ -110,7 +110,9 @@ export type Regulation = {
 };
 
 const UPPER_SHARE = (s: string) => (s.match(/[A-ZÁÉÍÓÚÑ]/g)?.length ?? 0) / Math.max(1, s.match(/\p{L}/gu)?.length ?? 1);
-const DOC_TITLE = /^[“"«']?\s*(?:N[ÚU]MERO\s+\d+\s*[.\-–—]\s*)?(?:TEXTO\s+(?:ÍNTEGRO|DEFINITIVO)\s+DE\s+LA\s+)?(?:ORDENANZA|REGLAMENTO|ESTATUTOS?|BASES|NORMAS|NORMATIVA|PLAN|CARTA)\b/i;
+// The regulation's title; the council's tax ordinances are numbered and may start with the
+// tax itself: "NÚMERO 14.- TASA POR EL SERVICIO DE ESCUELA …" (only after the number).
+const DOC_TITLE = /^[“"«']?\s*(?:N[ÚU]MERO\s+\d+\s*[.\-–—]+\s*(?:TASAS?|IMPUESTOS?|PRECIOS?\s+P[ÚU]BLICOS?)\b|(?:N[ÚU]MERO\s+\d+\s*[.\-–—]+\s*)?(?:TEXTO\s+(?:ÍNTEGRO|DEFINITIVO)\s+DE\s+LA\s+)?(?:ORDENANZA|REGLAMENTO|ESTATUTOS?|BASES|NORMAS|NORMATIVA|PLAN|CARTA)\b)/i;
 const ROMAN = "[IVXLC]+";
 const ORDINALS = "primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|sext[oa]|s[ée]ptim[oa]|octav[oa]|noven[oa]|d[ée]cim[oa]|[úu]nic[oa]";
 

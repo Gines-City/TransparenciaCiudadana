@@ -13,10 +13,10 @@ import { citations, hasShiftedText, isolateNotice, parseRegulation, repairShifte
 import { FULL_PAGE_MAX_NEURONS, OCR_MODEL, scanPages, transcribePage } from "./ocr";
 
 // Bump when the text processing changes: documents are re-read from their archived copy.
-export const NORMATIVA_VERSION = 3;
+export const NORMATIVA_VERSION = 4;
 const NEW_PER_RUN = 4;
 const BOP_PER_RUN = 3;
-const REDO_PER_RUN = 2;
+const REDO_PER_RUN = 6;
 const OCR_PAGES_PER_RUN = 3;
 const LIST_EVERY_DAYS = 7;
 // Stop starting new documents after this long, so the run saves its progress well within limits.
@@ -112,6 +112,8 @@ export function claveOf(title: string): string {
     .join("-");
 }
 
+const FISCAL_TEXT = /ordenanza\s+fiscal|hecho\s+imponible|sujetos?\s+pasivos?|precio\s+p[úu]blico|cuota\s+tributaria/i;
+
 export function tipoOf(title: string): Tipo {
   if (/ordenanza\s+fiscal|\btasa\b|\bimpuesto\b|precio p[úu]blico/i.test(title)) return "Ordenanza fiscal";
   if (/ordenanza/i.test(title)) return "Ordenanza";
@@ -168,7 +170,7 @@ async function build(deps: NormativaDeps, pages: string[], listed: Listed, titul
   const text = await repairShifted(isolateNotice(stripFurniture(raw), I.municipio), shifted ? (runs) => respace(deps, runs) : undefined);
   const regulation = parseRegulation(text);
   // "Número 16. Ordenanza fiscal reguladora de …" → "Ordenanza fiscal reguladora de … (n.º 16)"
-  const numbered = regulation.titulo?.match(/^N[úu]mero\s+(\d+)\s*[.\-–—]\s*(.+)$/i);
+  const numbered = regulation.titulo?.match(/^N[úu]mero\s+(\d+)\s*[.\-–—]+\s*(.+)$/i);
   const titulo = numbered ? `${sentenceCase(numbered[2])} (n.º ${numbered[1]})` : regulation.titulo ?? cleanSedeTitle(tituloSede);
   // A regulation with no recognisable structure is shown as full text.
   if (!regulation.bloques.length) regulation.bloques.push({ tipo: "preambulo", etiqueta: "Texto", titulo: null, ancla: "texto", parrafos: regulation.anuncio.splice(0) });
@@ -180,7 +182,8 @@ async function build(deps: NormativaDeps, pages: string[], listed: Listed, titul
     slug: previous?.slug || shortSlug(titulo, taken),
     titulo,
     tituloSede,
-    tipo: tipoOf(`${titulo} ${tituloSede}`),
+    // A tax ordinance whose title says only "Ordenanza nº 14" is told apart by its text.
+    tipo: ((t) => (t === "Ordenanza" && FISCAL_TEXT.test(text) ? "Ordenanza fiscal" : t))(tipoOf(`${titulo} ${tituloSede}`)),
     estado: listed.estado,
     seccion: listed.seccion,
     enlace: listed.link,
