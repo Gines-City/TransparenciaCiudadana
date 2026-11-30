@@ -193,6 +193,7 @@ export function renderCompaniesPage(origin: string, all: MinorContract[]): strin
         <p class="eyebrow">${esc(I.ayuntamiento)} · contratos</p>
         <h1>Empresas que contratan con el Ayuntamiento</h1>
         <p class="lede">Qué empresas reciben contratos del Ayuntamiento, cuántos cada año y cuánto han cobrado, según los anuncios y contratos que publica en su sede electrónica.</p>
+        <p><a class="button secondary" href="/empresas/senales">Señales para revisar: contratos junto al límite, seguidos o concentrados</a></p>
         <div class="tiles">
           ${tile(fmt(companies.length), "empresas")}
           ${tile(fmt(inCompanies), "contratos con empresas", undefined, `${fmt(others)} más con autónomos u otros, sin nombrar aquí`)}

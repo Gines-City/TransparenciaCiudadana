@@ -2263,3 +2263,18 @@ html {
     font-size: 0.9rem;
   }
 }
+
+/* /empresas/senales */
+.signals-chart { width: 100%; max-width: 640px; height: auto; margin: 4px 0 8px; }
+.signals-chart .bar { fill: var(--accent); }
+.signals-chart .bar-near { fill: var(--bop); }
+.signals-chart .bar-n { font-size: 10px; fill: var(--muted); }
+.signals-chart .bar-axis { font-size: 10px; fill: var(--muted); }
+.signals-chart .limit-line { stroke: var(--bop); stroke-width: 2; stroke-dasharray: 4 3; }
+.signals-chart .limit-label { font-size: 11px; font-weight: 700; fill: var(--bop); }
+.signals-chain { border-top: 1px solid var(--line); padding: 8px 0; }
+.signals-chain summary { cursor: pointer; }
+.signals-chain ul { margin: 8px 0 0; padding-left: 1.2em; }
+.signals-years { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.signals-years h3 { margin: 0 0 4px; font-size: 1rem; }
+.signals-years ol { margin: 0; padding-left: 1.3em; }

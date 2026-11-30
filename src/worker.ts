@@ -24,6 +24,7 @@ import { runTelegram, testTelegram } from "./telegram";
 import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
 import { buildIndex, search, type Kind } from "./search";
 import { renderSearchPage } from "./searchPage";
+import { computeSignals, renderSignalsPage } from "./signals";
 import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr";
 import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
 import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
@@ -184,6 +185,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     // The annexes moved to the year pages.
     if (url.pathname === "/presupuesto/anexos" || url.pathname === "/presupuesto/anexos/") {
       return withSecurityHeaders(Response.redirect(`${url.origin}/${lastAnnexYear() ?? ""}${lastAnnexYear() ? "#personal" : ""}`, 301), "public, max-age=86400");
+    }
+
+    // /empresas/senales: patterns in the minor contracts (src/signals.ts).
+    if (url.pathname === "/empresas/senales") {
+      return htmlPage(renderSignalsPage(url.origin, computeSignals(await loadContracts(env.TRANSPARENCIA_KV))));
     }
 
     // /empresas and /empresas/<slug>: companies and their minor contracts (src/companies.ts).
@@ -422,7 +428,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (url.pathname === "/sitemap.xml") {
     const [normas, sessions] = await Promise.all([loadNormativa(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV)]);
     const all = dedupe(sessions);
-    const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/publicaciones", "/plazos", "/fiestas", "/cifras", "/datos", "/metodo", "/feeds",
+    const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/empresas/senales", "/publicaciones", "/plazos", "/fiestas", "/cifras", "/datos", "/metodo", "/feeds",
       ...normas.map((n) => `/normativa/${n.slug}`), ...all.map((s) => sessionHref(s, all))];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${url.origin}${p}</loc></url>`).join("\n")}\n</urlset>\n`;
     return withSecurityHeaders(new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } }), "public, max-age=3600");
