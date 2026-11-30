@@ -424,6 +424,15 @@ regulation (same title once "municipal", "reguladora de la", "de Gines"… are d
 page with a list of its publications; the text shown is the most complete one, so an amendment
 with a few articles does not replace the full text. Scanned BOP notices are left out for now.
 
+## MCP server (`/mcp`, `src/mcp.ts`)
+
+A public, read-only [Model Context Protocol](https://modelcontextprotocol.io/) server, so people
+can connect their own AI assistant and ask about the council. Streamable HTTP, stateless JSON
+responses, no auth, CORS open; GET `/mcp` from a browser shows how to connect each client.
+Tools: `buscar`, `contratos_menores`, `empresas`, `empresa`, `contratos_mayores`,
+`licitaciones`, `plenos`, `normativa`, `norma`, `novedades`, `presupuesto`. It runs no AI and
+reads the same public data as the pages (natural persons by code).
+
 ## Natural persons in the contracts (`src/people.ts`)
 
 Many minor contracts go to self-employed people under their own names. The site never publishes

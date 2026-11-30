@@ -26,6 +26,7 @@ import { buildIndex, search, type Kind } from "./search";
 import { renderSearchPage } from "./searchPage";
 import { computeSignals, renderSignalsPage } from "./signals";
 import { publicContracts } from "./people";
+import { handleMcp, renderMcpPage } from "./mcp";
 import { renderTendersPage } from "./tenders";
 import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr";
 import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
@@ -293,6 +294,20 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
       return withSecurityHeaders(jsonResponse(await archiveAnnexes(env)), "no-store");
+    }
+
+    if (url.pathname === "/mcp") {
+      if (request.method === "GET" && (request.headers.get("accept") ?? "").includes("text/html")) return htmlPage(renderMcpPage(url.origin));
+      return handleMcp(request, {
+        origin: url.origin,
+        search: async (q, kind, limit) => search(await searchIndex(env, url.origin), q, { kind, limit }),
+        contracts: () => loadPublicContracts(env),
+        normas: () => loadNormativa(env.TRANSPARENCIA_KV),
+        normaText: (id) => loadNormaTexto(env.TRANSPARENCIA_KV, id),
+        sessions: async () => dedupe(await loadSessions(env.TRANSPARENCIA_KV)),
+        feed: () => loadFeedItems(env, url.origin),
+        budget: budgetData as unknown as BudgetData
+      });
     }
 
     if (url.pathname === "/telegram/webhook" && request.method === "POST") {

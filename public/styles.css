@@ -1474,6 +1474,20 @@ code {
   padding: 0 4px;
 }
 
+pre.code {
+  overflow-x: auto;
+  padding: 12px 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+pre.code code {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+
 code.hash {
   overflow-wrap: anywhere;
   word-break: break-all;

@@ -146,6 +146,7 @@ export function renderDataPage(origin: string, counts: { tablon: number; bop: nu
             ${I.normativa?.length ? row("Normativa", "/api/normativa", "Ordenanzas, reglamentos y otras normas: tipo, estado, publicaciones, artículos y enlace al documento oficial; el texto de cada una en su página", "cada hora") : ""}
             ${I.actasPleno ? row("Pleno", "/api/plenos", "Sesiones: asistencia por grupo, puntos del orden del día con su votación, mociones, ruegos y preguntas", "cada lunes") : ""}
             ${row("Manifiesto de copias", "/datos/manifiesto.json", `${counts.copias.toLocaleString("es-ES")} copias archivadas, cada una con su origen, fecha y huella SHA-256`, "cada hora")}
+            ${row("Servidor MCP para asistentes de IA", "/mcp", "Para conectar Claude, ChatGPT u otro asistente y preguntarle por estos datos", "al momento")}
             ${row("Canales por tema", "/feeds", "RSS y JSON Feed, con datos estructurados para programas", "cada hora")}
           </tbody>
         </table></div>
