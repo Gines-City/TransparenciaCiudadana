@@ -149,7 +149,31 @@ function plenoBlock(year: string, all: SesionPublicada[]): string {
 // Companies and other legal entities, not self-employed people, who are named by the
 // council's own notice but not singled out here.
 const LEGAL_FORM = /(\bS\.?\s?L\.?(\s?L\.?|\s?U\.?|\s?P\.?)?$|\bS\.?\s?A\.?(\s?U\.?)?$|\bS\.?\s?C\.?(\s?A\.?)?$|\bC\.?\s?B\.?$|\bS\.?\s?COOP|SOCIEDAD|\bLIMITADA\b|\bAN[OÓ]NIMA\b|\bASOCIACI[OÓ]N\b|\bFUNDACI[OÓ]N\b|\bCOOPERATIVA\b|\bFEDERACI[OÓ]N\b|\bCLUB\b|\bHERMANDAD\b|\bAYUNTAMIENTO\b|\bDIPUTACI[OÓ]N\b)/i;
-export const isCompany = (name: string) => LEGAL_FORM.test(name.trim().replace(/[.,\s]+$/, (m) => (m.includes(".") ? "." : "")));
+// A business by its trade: many companies are written with their trade name and no legal form
+// ("SP ASCENSORES", "INSTALACIONES Y DISEÑO DE ENERGÍA SOLAR").
+const BUSINESS = /\b(?:ASCENSORES|INSTALACION(?:ES)?|SERVICIOS?|SUMINISTROS?|DISTRIBUCION(?:ES)?|AUTOMOCI[OÓ]N|IMPRENTA|GR[AÁ]FICAS?|PUBLICIDAD|CONSTRUCCION(?:ES)?|CONSTRUCTORA|REFORMAS|OBRAS|MANTENIMIENTOS?|TALLER(?:ES)?|ELECTRICIDAD|EL[EÉ]CTRIC[AO]S?|FONTANER[IÍ]A|CLIMATIZACI[OÓ]N|JARDINER[IÍ]A|LIMPIEZAS?|EVENTOS|PRODUCCION(?:ES)?|ESPECT[AÁ]CULOS|SONIDO|AUDIOVISUALES|COMUNICACI[OÓ]N|MULTISERVICIOS|INGENIER[IÍ]A|CONSULTOR[IÍ]A|ASESOR[IÍ]A|GESTI[OÓ]N|SISTEMAS|TECNOLOG[IÍ]AS?|INFORM[AÁ]TICA|SOLUCIONES|ALQUILER(?:ES)?|TRANSPORTES?|AMBULANCIAS|SEGURIDAD|FERRETER[IÍ]A|PAPELER[IÍ]A|LIBRER[IÍ]A|FLORISTER[IÍ]A|VIVEROS?|CATERING|RESTAURANTE|HOSTELER[IÍ]A|AUTOCARES|EXCAVACIONES|ASFALTOS|PINTURAS|CARPINTER[IÍ]A|CERRAJER[IÍ]A|METAL[UÚ]RGICA|MAQUINARIA|MATERIALES|COMERCIAL|INDUSTRIAL(?:ES)?|DEPORTES|PISCINAS|ACADEMIA|ESCUELA|CENTRO|GRUPO|EDITORIAL|EDICIONES|DISEÑO|ESTUDIO|ARQUITECTOS?|ABOGADOS|BUFETE|TEATRO|COMPAÑ[IÍ]A|ORQUESTA|AMPA|ONG)\b/i;
+// A person's name: "D./Dña./Don …", or two to five words with no business word.
+const PERSON_TITLE = /^(?:D\.?\s*ª?|DÑA\.?|DOÑA|DON|SR\.?|SRA\.?)\s/i;
+
+// A personal tax id (DNI/NIE) given as the awardee: a natural person, never shown as a name.
+const PERSONAL_ID = /^(?:\d{8}[A-Z]|[XYZ]\d{7}[A-Z])$/i;
+
+export const isCompany = (name: string) => {
+  const compact = name.replace(/[\s.-]/g, "");
+  if (PERSONAL_ID.test(compact)) return false;
+  // A company's tax id (a letter, then 7 digits and a control character).
+  if (/^[ABCDEFGHJNPQRSUVW]\d{7}[0-9A-J]$/i.test(compact)) return true;
+  // Mostly digits (a phone number, a stray code): not a name at all.
+  if ((compact.match(/\d/g)?.length ?? 0) > compact.length / 2) return false;
+  // "S,.L", "S.L." and "SL" are the same legal form.
+  const n = name.trim().replace(/\s*,\s*\./g, ".").replace(/([A-Z])\s*,\s*(?=[A-Z]\b)/g, "$1.").replace(/[.,\s]+$/, (m) => (m.includes(".") ? "." : ""));
+  if (LEGAL_FORM.test(n)) return true;
+  if (PERSON_TITLE.test(n)) return false;
+  if (BUSINESS.test(n)) return true;
+  // A single word of letters is a trade name, never a person's full name.
+  const words = n.replace(/[^\p{L}\s]/gu, " ").trim().split(/\s+/).filter(Boolean);
+  return words.length === 1 && words[0].length >= 4;
+};
 
 function contractsBlock(year: string, all: MinorContract[]): string {
   const list = all.filter((c) => contractYear(c) === year);

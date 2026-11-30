@@ -97,8 +97,10 @@ export function buildCompanies(all: MinorContract[]): { companies: Company[]; ot
     if (!groups.has(key)) groups.set(key, []);
   }
   let others = 0;
+  // A name is a company if any of its spellings is ("SP ASCENSORES" and "SP ASCENSORES S.L.").
+  const companyKeys = new Set(all.filter((c) => c.adjudicatario && isCompany(c.adjudicatario)).map((c) => companyKey(c.adjudicatario!)));
   for (const c of all) {
-    if (!c.adjudicatario || !isCompany(c.adjudicatario)) {
+    if (!c.adjudicatario || !companyKeys.has(companyKey(c.adjudicatario))) {
       others += 1;
       continue;
     }
