@@ -2038,3 +2038,12 @@ code.hash {
   font-weight: 700;
   letter-spacing: 0.02em;
 }
+
+.party-badge.p-adelante,
+.party-badge.p-podemos {
+  background: #5b2c6f;
+}
+
+.party-badge.p-ind {
+  background: #6b665e;
+}

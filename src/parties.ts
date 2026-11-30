@@ -5,17 +5,18 @@
 
 import { esc } from "./pages";
 
-type Party = { logo?: string; initials: string; color: string; title: string };
+// Badge colours are classes in styles.css (.party-badge.p-<key>): the CSP blocks inline styles.
+type Party = { logo?: string; initials: string; key: string; title: string };
 
 const PARTIES: Record<string, Party> = {
-  PSOE: { logo: "/partidos/psoe.svg", initials: "PSOE", color: "#e1001a", title: "Partido Socialista Obrero Español" },
-  PP: { logo: "/partidos/pp.svg", initials: "PP", color: "#1d4f9c", title: "Partido Popular" },
-  Vox: { logo: "/partidos/vox.svg", initials: "Vox", color: "#5ac035", title: "Vox" },
-  Cs: { logo: "/partidos/cs.svg", initials: "Cs", color: "#eb6109", title: "Ciudadanos" },
-  IU: { logo: "/partidos/iu.svg", initials: "IU", color: "#d6203b", title: "Izquierda Unida" },
-  Adelante: { initials: "AG", color: "#5b2c6f", title: "Adelante Gines (Podemos e Izquierda Unida)" },
-  Podemos: { initials: "P", color: "#5b2c6f", title: "Podemos" },
-  Independiente: { initials: "Ind", color: "#6b665e", title: "Independiente" }
+  PSOE: { logo: "/partidos/psoe.svg", initials: "PSOE", key: "psoe", title: "Partido Socialista Obrero Español" },
+  PP: { logo: "/partidos/pp.svg", initials: "PP", key: "pp", title: "Partido Popular" },
+  Vox: { logo: "/partidos/vox.svg", initials: "Vox", key: "vox", title: "Vox" },
+  Cs: { logo: "/partidos/cs.svg", initials: "Cs", key: "cs", title: "Ciudadanos" },
+  IU: { logo: "/partidos/iu.svg", initials: "IU", key: "iu", title: "Izquierda Unida" },
+  Adelante: { initials: "AG", key: "adelante", title: "Adelante Gines (Podemos e Izquierda Unida)" },
+  Podemos: { initials: "P", key: "podemos", title: "Podemos" },
+  Independiente: { initials: "Ind", key: "ind", title: "Independiente" }
 };
 
 // The mark alone (decorative: the name is always written next to it).
@@ -24,7 +25,7 @@ export function partyMark(name: string | null | undefined): string {
   if (!p) return "";
   return p.logo
     ? `<img class="party-logo" src="${p.logo}" alt="" width="40" height="18" loading="lazy" decoding="async" />`
-    : `<span class="party-badge" style="background:${p.color}" aria-hidden="true">${esc(p.initials)}</span>`;
+    : `<span class="party-badge p-${p.key}" aria-hidden="true">${esc(p.initials)}</span>`;
 }
 
 // Mark and name, with the full party name as a tooltip.
