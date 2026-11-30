@@ -24,3 +24,9 @@ text and parses it (a TypeScript port of `parse.py`, identical output on all exi
 Contracts are stored in KV (`contratos`); `GET /api/contratos` returns them. Notices without a text
 layer (scans) or with an unknown layout are recorded in `contratosSync.noText` for manual review;
 the OCR step only exists in the offline tools. The status is in KV `contratosStatus`.
+
+Copies of notices that were loaded without one (the initial 1,438 came from these offline tools,
+which don't write to R2) are filled in by the hourly run: `archiveMissingContracts` in
+`src/worker.ts` lists `contratos/` in R2, then archives up to 12 missing notices per run, newest first.
+An id that fails 3 times is skipped (KV `contratosCopias`). `POST /admin/contratos/copias?n=20`
+runs a batch on demand.

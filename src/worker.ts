@@ -264,6 +264,13 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return withSecurityHeaders(jsonResponse(await archiveAnnexes(env)), "no-store");
     }
 
+    if (url.pathname === "/admin/contratos/copias") {
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      const limit = Math.min(Math.max(Number(url.searchParams.get("n")) || CONTRACT_COPIES_PER_RUN, 1), 20);
+      return withSecurityHeaders(jsonResponse(await archiveMissingContracts(env, limit)), "no-store");
+    }
+
     if (url.pathname === "/admin/contratos") {
       if (request.method !== "POST") {
         return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
@@ -421,6 +428,8 @@ export default {
     if (event.cron === CONTRACTS_CRON) return I.contratosMenores ? then(runContractsSync(env)) : undefined;
     if (event.cron === PLENOS_CRON) return then((I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(() => archiveAnnexes(env)));
     if (event.cron === BOP_CRON) return then(syncBop(env));
+    // Contract copies run in their own waitUntil: the board run must not wait for them.
+    if (event.cron !== FULL_RUN_CRON) ctx.waitUntil(archiveMissingContracts(env).catch((error) => console.error("contract copies failed", error)));
     then(runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }));
   }
 };
@@ -1279,6 +1288,54 @@ async function archiveAnnexes(env: Env) {
     archived.push(doc.id);
   }
   return { archived, failed };
+}
+
+// Copies of minor-contract notices that the weekly sync never downloaded (the first 1,438
+// were loaded offline with tools/contratos, without archiving): a batch per hourly run,
+// newest first. Ids that keep failing (e.g. withdrawn from the portal) are left alone.
+const CONTRACT_COPIES_PER_RUN = 12; // 2 portal requests each
+const CONTRACT_COPY_MAX_FAILURES = 3;
+
+async function archiveMissingContracts(env: Env, limit = CONTRACT_COPIES_PER_RUN) {
+  const result = { archived: [] as string[], failed: [] as string[], missing: 0 };
+  if (!env.ARCHIVE || !I.contratosMenores) return result;
+  const archived = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const page = await env.ARCHIVE.list({ prefix: "contratos/", cursor });
+    for (const o of page.objects) if (o.key.endsWith(".json")) archived.add(o.key.slice(10, -5));
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+
+  const state = JSON.parse((await env.TRANSPARENCIA_KV.get("contratosCopias")) ?? "{}") as { fallos?: Record<string, number> };
+  const failures = state.fallos ?? {};
+  const todo = (await loadContracts(env.TRANSPARENCIA_KV)).filter((c) => !archived.has(c.id));
+  result.missing = todo.length;
+  for (const contract of todo) {
+    if (result.archived.length + result.failed.length >= limit) break;
+    if ((failures[contract.id] ?? 0) >= CONTRACT_COPY_MAX_FAILURES) continue;
+    try {
+      const details = await fetchDocumentDetails(contract.url);
+      const download = details.pdfUrl ? await downloadDocument(details.pdfUrl, contract.url, details.cookie) : null;
+      if (!download?.ok || !download.isPdf) throw new Error(details.problem ?? (download?.ok ? "no es un PDF" : download?.problem ?? "sin enlace"));
+      await storeArchive(env.ARCHIVE, `contratos/${contract.id}`, contract.url, details.html, download, {
+        id: contract.id,
+        titulo: contract.titulo,
+        fechaPublicacion: contract.fecha,
+        enlace: contract.url
+      });
+      delete failures[contract.id];
+      result.archived.push(contract.id);
+    } catch (error) {
+      console.error("contract copy failed", contract.id, error);
+      failures[contract.id] = (failures[contract.id] ?? 0) + 1;
+      result.failed.push(contract.id);
+    }
+  }
+  result.missing -= result.archived.length;
+  await env.TRANSPARENCIA_KV.put("contratosCopias", JSON.stringify({ fallos: failures, ultimaEjecucion: new Date().toISOString(), faltan: result.missing }));
+  console.log("archiveMissingContracts", JSON.stringify(result));
+  return result;
 }
 
 function runContractsSync(env: Env) {
