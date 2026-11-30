@@ -28,6 +28,9 @@ export type Instancia = {
   contratosMenores: string[] | null;
   // Path to the Pleno minutes (actas) category, or null. Read by src/plenoSync.ts.
   actasPleno: string[] | null;
+  // Public Telegram channel (@handle without the @) for the daily digest (src/telegram.ts); the
+  // bot token is the TELEGRAM_BOT_TOKEN secret. Omit it for no channel.
+  telegram?: string;
   // The council's postal address as it appears in PDF footers, to drop footer lines.
   direccion: RegExp;
   // Other footer and letterhead lines of minor-contract notices.

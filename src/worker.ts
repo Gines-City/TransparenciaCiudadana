@@ -20,6 +20,7 @@ import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOp
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
 import { loadContracts, syncContracts } from "./contracts";
 import { renderFiestasPage } from "./fiestas";
+import { runTelegram, testTelegram } from "./telegram";
 import { buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
 
 export type BoardEntry = {
@@ -97,6 +98,8 @@ type Env = {
   SITE_URL?: string;
   // Daily Workers AI limit for this instance (see aiBudgetAllows).
   AI_DAILY_NEURONS?: string;
+  // Telegram daily digest (src/telegram.ts); the channel is in the instance config.
+  TELEGRAM_BOT_TOKEN?: string;
 };
 
 const BOARD_URL = `${I.sede}/board/`;
@@ -262,6 +265,16 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
       return withSecurityHeaders(jsonResponse(await archiveAnnexes(env)), "no-store");
+    }
+
+    if (url.pathname === "/admin/telegram/probar" || url.pathname === "/admin/telegram/enviar") {
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      if (url.pathname.endsWith("/probar")) return withSecurityHeaders(jsonResponse(await testTelegram(env)), "no-store");
+      // Posts the digest now (what is queued since the last one), without waiting for 08:00.
+      const origin = (env.SITE_URL ?? I.sitio).replace(/\/$/, "");
+      const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
+      return withSecurityHeaders(jsonResponse(await runTelegram(env, origin, itemsFrom(origin, entries, bop, contracts), { force: true })), "no-store");
     }
 
     if (url.pathname === "/admin/contratos/copias") {
@@ -1937,8 +1950,11 @@ async function runNotifications(env: Env): Promise<void> {
     const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadContracts(env.TRANSPARENCIA_KV)]);
     // Notices still waiting for their summary go out once they have it (or it is given up).
     const ready = entries.filter((e) => !(e.resumen === SUMMARY_FAILED && (e.intentos ?? 0) < MAX_ATTEMPTS));
-    const result = await deliverNew(env.TRANSPARENCIA_KV, itemsFrom(origin, ready, bop, contracts), jsonFeedItem);
+    const items = itemsFrom(origin, ready, bop, contracts);
+    const result = await deliverNew(env.TRANSPARENCIA_KV, items, jsonFeedItem);
     if (result.envios) console.log("webhooks", result);
+    const telegram = await runTelegram(env, origin, items);
+    if (telegram.estado !== "en cola") console.log("telegram", JSON.stringify(telegram));
 
     // A reminder for removal requests still open after REMINDER_DAYS.
     const requests = await loadRequests(env.TRANSPARENCIA_KV);

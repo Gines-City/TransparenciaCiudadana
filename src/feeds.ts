@@ -298,6 +298,7 @@ export function renderJsonFeed(origin: string, topic: Topic, items: FeedItem[]):
 }
 
 export function renderFeedsPage(origin: string, items: FeedItem[]): string {
+  const telegram = I.telegram ? `https://t.me/${I.telegram}` : null;
   const rows = TOPICS.map((t) => {
     const n = items.filter(t.match).length;
     const rss = t.slug === "todo" ? "/feed.xml" : `/feeds/${t.slug}.xml`;
@@ -311,7 +312,12 @@ export function renderFeedsPage(origin: string, items: FeedItem[]): string {
         <p class="eyebrow">Suscríbete</p>
         <h1>Canales por tema</h1>
         <p class="lede">Recibe solo lo que te interesa en tu lector de noticias (Feedly, Inoreader, NetNewsWire, Thunderbird…). Copia la dirección del canal RSS y pégala en tu lector.</p>
-      </section>
+      </section>${telegram ? `
+      <section class="panel" aria-labelledby="f-telegram">
+        <h2 id="f-telegram">En Telegram</h2>
+        <p>Cada mañana, un resumen de lo publicado el día anterior y un aviso de los plazos que terminan en los próximos días: <a class="button" href="${esc(telegram)}" rel="noopener">Únete al canal ${esc(telegram.replace("https://t.me/", "@"))}</a></p>
+        <p class="note">Es un canal: solo publica el sitio, nadie ve quién está suscrito.</p>
+      </section>` : ""}
       <section class="panel" aria-labelledby="f-topics">
         <h2 id="f-topics">Temas</h2>
         <ul class="feed-list">${rows}</ul>

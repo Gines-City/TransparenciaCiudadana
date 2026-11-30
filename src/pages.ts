@@ -116,6 +116,7 @@ ${body}
           <p class="muted">El código es abierto y cualquiera puede ejecutar su propia copia. Los datos derivados se publican bajo <a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>.</p>
         </div>
         <ul class="footer-links">
+          ${I.telegram ? `<li><a href="https://t.me/${I.telegram}" rel="noopener">Canal de Telegram @${I.telegram}</a></li>` : ""}
           <li><a href="/feeds">Canales RSS por tema</a></li>
           <li><a href="${REPO_URL}" rel="noopener">Código fuente (${LICENSE_NAME})</a> · ${
             COMMIT ? `versión <a href="${REPO_URL}/tree/${COMMIT}" rel="noopener"><code>${COMMIT.slice(0, 7)}</code></a>` : "versión de desarrollo"

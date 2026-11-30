@@ -367,6 +367,22 @@ Verifying a delivery in Node:
     const expected = "sha256=" + crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
     if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(req.headers["x-transparencia-firma"]))) reject();
 
+## Telegram channel (`src/telegram.ts`)
+
+Every morning from 08:00 (Madrid), the channel set as `telegram` in the instance config gets a
+digest of what was published since the previous one (board, BOP, minor contracts; the same items
+as the feeds, so withdrawn notices are never posted), plus a reminder for deadlines that close
+within 3 days. Notices with the same title are grouped. Nothing new, no message. The queue is in
+KV (`telegram`) and is only emptied once Telegram accepts the post, so a failed post is retried on
+the next hourly run. The first run only records what exists.
+
+Setup: create a bot with @BotFather, make it an administrator of the channel with permission to
+post, set `telegram: "<handle>"` in `instancias/<slug>/instancia.ts`, and store the token:
+
+    npx wrangler secret put TELEGRAM_BOT_TOKEN      # name first, then paste the token as the value
+    POST /admin/telegram/probar                     # checks the token, posts a test message
+    POST /admin/telegram/enviar                     # posts the digest now instead of at 08:00
+
 ## Pleno minutes (`/pleno`)
 
 What the Pleno decides and how each group votes, read from the minutes (actas) the council
