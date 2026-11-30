@@ -126,6 +126,8 @@ function cleanSedeTitle(title: string): string {
   const t = title
     .replace(/^(?:BOP\s+|ANUNCIO\s+(?:DE\s+)?|EDICTO\s+|Anuncio Portal Transparencia\s+|DEFINITIVO\s+|APROBACI[ÓO]N\s+(?:INICIAL|DEFINITIVA)\s+(?:DE\s+(?:LA\s+)?)?|APROB\.\s+DEFINITIVA\s+)+/i, "")
     .replace(/,?\s*BOP\b.*$/i, "")
+    // e-office titles written like file names: "ORDENANZA-nº 22 POR-TASA-DE-…"
+    .replace(/(?<=\p{L})-(?=\p{L})/gu, " ")
     .replace(/[.\s]+$/, "")
     .trim();
   const lower = t === t.toUpperCase() ? t.toLowerCase() : t;
