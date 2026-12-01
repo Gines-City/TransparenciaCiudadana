@@ -2076,7 +2076,7 @@ async function pendingWork(env: Env) {
   if (I.contratosMenores) {
     const failedIds = Object.entries((copias?.fallos ?? {}) as Record<string, number>).filter(([, n]) => n >= CONTRACT_COPY_MAX_FAILURES).map(([id]) => id);
     const byId = new Map(contracts.map((c) => [c.id, c]));
-    const copyFailed = failedIds.map((id) => byId.get(id)).filter((c): c is MinorContract => Boolean(c)).map((c) => ({ titulo: `${c.fecha ?? c.año ?? ""} · ${truncate(c.titulo, 140)}`, enlace: c.url }));
+    const copyFailed = failedIds.map((id) => byId.get(id)).filter((c): c is MinorContract => Boolean(c)).map((c) => ({ titulo: `${c.fecha ? c.fecha.split("-").reverse().join("/") : (c.año ?? "")} · ${truncate(c.titulo, 140)}`, enlace: c.url }));
     pending("Contratos", (contratosSync?.pending ?? []).length, "contrato por leer", "contratos por leer");
     pending("Contratos", Math.max(0, (copias?.faltan ?? 0) - failedIds.length), "contrato por copiar", "contratos por copiar");
     failed("Contratos", copyFailed, "contrato que no se pudo copiar", "contratos que no se pudieron copiar");
@@ -2088,7 +2088,7 @@ async function pendingWork(env: Env) {
   if (I.actasJunta) {
     pending("Junta de Gobierno", juntaStatus?.scans, "acta escaneada de la Junta por leer", "actas escaneadas de la Junta por leer");
     pending("Junta de Gobierno", juntaStatus?.withoutCopy, "acta de la Junta por copiar", "actas de la Junta por copiar");
-    failed("Junta de Gobierno", junta.filter((x) => !x.copia && (x.copiaFallos ?? 0) >= JUNTA_COPY_MAX_FAILURES).map((x) => ({ titulo: `${x.fecha ?? ""} · ${x.titulo}`, enlace: x.enlace })), "acta de la Junta que no se pudo copiar", "actas de la Junta que no se pudieron copiar");
+    failed("Junta de Gobierno", junta.filter((x) => !x.copia && (x.copiaFallos ?? 0) >= JUNTA_COPY_MAX_FAILURES).map((x) => ({ titulo: `${x.fecha ? x.fecha.split("-").reverse().join("/") : ""} · ${x.titulo}`, enlace: x.enlace })), "acta de la Junta que no se pudo copiar", "actas de la Junta que no se pudieron copiar");
   }
   const ocr = Object.values((normativaSync?.ocr ?? {}) as Record<string, { textos: string[]; total: number }>).reduce((n, p) => n + Math.max(0, p.total - p.textos.length), 0);
   pending("Normativa", ocr, "página escaneada de normativa por leer", "páginas escaneadas de normativa por leer");
