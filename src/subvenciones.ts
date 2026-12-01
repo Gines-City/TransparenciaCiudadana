@@ -162,7 +162,7 @@ const eur = (v: number) => `${fmt(Math.round(v))} €`;
 const eurShort = (v: number) => (v >= 1e6 ? `${(v / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 1 })} M€` : v >= 1e3 ? `${fmt(Math.round(v / 1e3))} mil €` : `${fmt(Math.round(v))} €`);
 const dmy = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
 // "DIRECCIÓN GENERAL DEL LIBRO, DEL CÓMIC Y DE LA LECTURA" -> "Dirección General del Libro, del Cómic y de la Lectura".
-const SMALL = new Set(["de", "del", "la", "las", "los", "el", "y", "e", "en", "para", "por", "a", "al", "con"]);
+const SMALL = new Set(["de", "del", "la", "las", "lo", "los", "el", "y", "e", "en", "para", "por", "a", "al", "con"]);
 export const title = (s: string) =>
   s
     .toLowerCase()
