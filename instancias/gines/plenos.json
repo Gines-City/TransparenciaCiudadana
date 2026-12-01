@@ -1,6 +1,7 @@
 [
  {
   "id": "9f238cde-e943-46e0-8d7e-d80e71e01a12",
+  "version": 4,
   "numero": "2019-0007",
   "fecha": "2019-06-15",
   "tipo": "constitutiva",
@@ -29,6 +30,7 @@
  },
  {
   "id": "67ee2117-fc12-4472-ade7-88b334daac9b",
+  "version": 4,
   "numero": "2019-0008",
   "fecha": "2019-07-15",
   "tipo": "extraordinaria",
@@ -50,14 +52,21 @@
    "PP": [
     "Reyes Pérez Aroca",
     "María del Mar Hurtado Oria",
-    "José Luis Montiel Domínguez",
+    "José Luis Montiel Domínguez"
+   ],
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
     "Isidro Pérez Pérez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "Manuel Camino Garrido",
+    "grupo": "PSOE"
+   }
+  ],
   "presidente": null,
   "puntos": [
    {
@@ -74,7 +83,11 @@
      },
      {
       "grupo": "PP",
-      "concejales": 4
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
      },
      {
       "grupo": "Cs",
@@ -102,6 +115,79 @@
     "titulo": "COMPOSICIÓN DE LOS GRUPOS POLÍTICOS Y SUS PORTAVOCES.",
     "tipo": "otro",
     "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 4,
+    "titulo": "PERIODICIDAD DE SESIONES DEL AYUNTAMIENTO PLENO.",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     }
+    ],
+    "enContra": [],
+    "abstencion": [
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 5,
+    "titulo": "CREACIÓN Y COMPOSICIÓN DE LAS COMISIONES INFORMATIVAS.",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 6,
+    "titulo": "NOMBRAMIENTO DE REPRESENTANTES DE LA CORPORACIÓN EN ÓRGANOS COLEGIADOS QUE SON COMPETENCIA DE PLENO.",
+    "tipo": "propuesta",
+    "proponente": null,
     "resultado": "aprobado",
     "unanimidad": false,
     "aFavor": [
@@ -114,12 +200,30 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
-      "concejales": 1
-     },
-     {
       "grupo": "Cs",
       "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 7,
+    "titulo": "RÉGIMEN DE RETRIBUCIONES Y ASIGNACIONES A ÓRGANOS MUNICIPALES Y FUNCIONARIOS EVENTUALES.",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
      }
     ],
     "enContra": [
@@ -128,7 +232,37 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 8,
+    "titulo": "DELEGACIÓN DE COMPETENCIAS EN LA JUNTA DE GOBIERNO LOCAL.",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -146,6 +280,7 @@
  },
  {
   "id": "3fca6b32-ed98-479c-b0c6-1dca339368f0",
+  "version": 4,
   "numero": "2019-0009",
   "fecha": "2019-07-30",
   "tipo": "extraordinaria",
@@ -165,14 +300,29 @@
    "PP": [
     "María de los Reyes Pérez Aroca",
     "María del Mar Hurtado Oria",
-    "José Luis Montiel Domínguez",
+    "José Luis Montiel Domínguez"
+   ],
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
     "Isidro Pérez Pérez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "Manuel Camino Garrido",
+    "grupo": "PSOE"
+   },
+   {
+    "concejal": "Diego Tirado León",
+    "grupo": "PSOE"
+   },
+   {
+    "concejal": "Ramón Carlos Peralías García",
+    "grupo": "PSOE"
+   }
+  ],
   "presidente": null,
   "puntos": [
    {
@@ -195,7 +345,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -231,7 +381,11 @@
      },
      {
       "grupo": "PP",
-      "concejales": 4
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
      },
      {
       "grupo": "Cs",
@@ -248,7 +402,125 @@
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 9
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     }
+    ],
+    "enContra": [],
+    "abstencion": [
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 5,
+    "titulo": "FIESTAS LOCALES PARA EL AÑO 2020.",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 9
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 6,
+    "titulo": "APROBACIÓN Y ADHESIÓN AL CONVENIO CON LA EXCMA. DIPUTACIÓN PROVINCIAL RELATIVO A LA RED TARSIS.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
     "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 9
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 7,
+    "titulo": "APROBACIÓN INICIAL, SI PROCEDE, DEL PRESUPUESTO GENERAL DEL EJERCICIO DE 2019.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 9
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 9,
+    "titulo": "MOCIÓN DEL GRUPO POPULAR: “MOCIÓN PARA DOTAR DE MÁS EFECTIVOS LA POLICÍA LOCAL DEL AYUNTAMIENTO DE GINES.",
+    "tipo": "mocion",
+    "proponente": "PP",
+    "resultado": "rechazado",
+    "unanimidad": false,
     "aFavor": [
      {
       "grupo": "PP",
@@ -259,6 +531,28 @@
       "concejales": 1
      }
     ],
+    "enContra": [
+     {
+      "grupo": "PSOE",
+      "concejales": 9
+     }
+    ],
+    "abstencion": [
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 10,
+    "titulo": "RUEGOS Y PREGUNTAS.",
+    "tipo": "ruegos",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
     "enContra": [],
     "abstencion": [],
     "expedientes": []
@@ -274,21 +568,21 @@
    },
    {
     "concejal": "Alejandra Gálvez Rodríguez",
-    "grupo": "PP",
+    "grupo": "Adelante",
     "tipo": "pregunta",
     "texto": "PREGUNTA de Dª Alejandra Gálvez Rodríguez, Portavoz del Grupo Adelante Gines: Podemos, Izquierda Unida Andalucía, sobre si conocen qué modificación presupuestaria conlleva el aumento de las retribuciones del equipo de gobierno.",
     "reiterada": false
    },
    {
     "concejal": "Alejandra Gálvez Rodríguez",
-    "grupo": "PP",
+    "grupo": "Adelante",
     "tipo": "pregunta",
     "texto": "PREGUNTA de Dª Alejandra Gálvez Rodríguez, Portavoz del Grupo Adelante Gines: Podemos, Izquierda Unida Andalucía, sobre cuando se recepcionarán las obras de la piscina municipal solicitando se les de información sobre las mismas.",
     "reiterada": false
    },
    {
     "concejal": "Alejandra Gálvez Rodríguez",
-    "grupo": "PP",
+    "grupo": "Adelante",
     "tipo": "ruego",
     "texto": "RUEGO de Dª Alejandra Gálvez Rodríguez, Portavoz del Grupo Adelante Gines: Podemos, Izquierda Unida Andalucía, se de respuesta a la moción presentada por su grupo sobre convocatoria de Plenos y Comisión Informativa con antelación, peridioci",
     "reiterada": false
@@ -334,6 +628,7 @@
  },
  {
   "id": "564a8975-a16c-4b47-8e4f-d176f8cf2cef",
+  "version": 4,
   "numero": "2019-0011",
   "fecha": "2019-10-16",
   "tipo": "extraordinaria",
@@ -349,14 +644,16 @@
     "Maria Jesús de los Santos Alonso",
     "David Ostos Ruiz",
     "Miguel Ángel Antunez Moreno",
-    "Manuel Camino Garrido, Grupo PSOE",
-    "Diego Tirado León, Grupo PSOE",
-    "Ramón Carlos Peralías García, Grupo PSOE"
+    "Manuel Camino Garrido",
+    "Diego Tirado León",
+    "Ramón Carlos Peralías García"
    ],
    "PP": [
     "María del Mar Hurtado Oria",
     "Reyes Pérez Aroca",
-    "José Luis Montiel Domínguez",
+    "José Luis Montiel Domínguez"
+   ],
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
@@ -385,6 +682,7 @@
  },
  {
   "id": "ebeef02c-bfdf-4203-8e78-afbf76af0960",
+  "version": 4,
   "numero": "2020-0003",
   "fecha": "2020-05-29",
   "tipo": "ordinaria",
@@ -409,17 +707,21 @@
    "PP": [
     "José Luis Montiel Domínguez",
     "María del Carmen Yáñez-Barnuevo Fernández",
-    "Domingo Camino Vega",
+    "Domingo Camino Vega"
+   ],
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez",
-    "Marta Ramírez Penado de León",
-    "Eva María Magdaleno Mayenco, Concejal del Grupo PSOE"
+    "Isidro Pérez Pérez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "Eva María Magdaleno Mayenco",
+    "grupo": "PSOE"
+   }
+  ],
   "presidente": null,
   "puntos": [
    {
@@ -439,7 +741,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -492,7 +794,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -537,7 +839,7 @@
     "enContra": [],
     "abstencion": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -551,8 +853,40 @@
    },
    {
     "numero": 7,
-    "titulo": "PROCEDIMIENTO",
+    "titulo": "PERSONAS BENEFICIARIAS Y REQUISITOS",
     "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     }
+    ],
+    "enContra": [],
+    "abstencion": [
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "expedientes": [
+     "1307/2020"
+    ]
+   },
+   {
+    "numero": 8,
+    "titulo": "APROBACIÓN, SI PROCEDE, DE LA MODIFICACIÓN DE CRÉDITOS DE TRANSFERENCIA DE CRÉDITOS 3/2020.",
+    "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": true,
@@ -566,7 +900,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -576,12 +910,10 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": [
-     "1307/2020"
-    ]
+    "expedientes": []
    },
    {
-    "numero": 8,
+    "numero": 9,
     "titulo": "APROBACIÓN, SI PROCEDE, DE LA MODIFICACIÓN DE LA ORDENANZA Nº 12 POR OCUPACIÓN DE TERRENOS DE USO PÚBLICO POR MESAS, SILLAS Y MARQUESINAS CON FINALIDAD LUCRATIVA.",
     "tipo": "propuesta",
     "proponente": null,
@@ -593,7 +925,7 @@
       "concejales": 11
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -612,7 +944,7 @@
     ]
    },
    {
-    "numero": 9,
+    "numero": 10,
     "titulo": "RATIFICACIÓN DE ACUERDO DE SUBVENCIÓN ACTUACIONES SUPERA VIII.",
     "tipo": "propuesta",
     "proponente": null,
@@ -628,7 +960,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -641,7 +973,7 @@
     "expedientes": []
    },
    {
-    "numero": 10,
+    "numero": 11,
     "titulo": "MOCIÓN DEL GRUPO POPULAR: RELATIVA A LA LIBERACIÓN DEL SUPERÁVIT DE LOS AYUNTAMIENTOS PARA LUCHAR CONTRA LOS EFECTOS DEL COVID-19.",
     "tipo": "mocion",
     "proponente": "PP",
@@ -657,7 +989,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -670,7 +1002,7 @@
     "expedientes": []
    },
    {
-    "numero": 11,
+    "numero": 12,
     "titulo": "MOCIÓN DEL GRUPO CIUDADANOS: RELATIVA AL PROTOCOLO DE USO DE LAS REDES SOCIALES Y MEDIOS DE COMUNICACIÓN INSTITUCIONALES.",
     "tipo": "mocion",
     "proponente": "Cs",
@@ -682,7 +1014,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -700,15 +1032,15 @@
     "expedientes": []
    },
    {
-    "numero": 12,
+    "numero": 13,
     "titulo": "MOCIÓN DEL GRUPO PSOE: RELATIVA AL REFUERZO DEL SISTEMA PÚBLICO DE SERVICIOS SOCIALES PARA LA PROTECCIÓN DE LAS PERSONAS MÁS VULNERABLES DE ANDALUCÍA.",
     "tipo": "mocion",
     "proponente": "PSOE",
-    "resultado": "aprobado",
+    "resultado": "rechazado",
     "unanimidad": true,
     "aFavor": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -720,6 +1052,18 @@
       "concejales": 3
      }
     ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 14,
+    "titulo": "RUEGOS Y PREGUNTAS.",
+    "tipo": "ruegos",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
     "enContra": [],
     "abstencion": [],
     "expedientes": []
@@ -746,6 +1090,7 @@
  },
  {
   "id": "04bee0c9-4af2-4692-9494-f2719fed01aa",
+  "version": 4,
   "numero": "2020-0004",
   "fecha": "2020-06-02",
   "tipo": "extraordinaria",
@@ -770,17 +1115,21 @@
    "PP": [
     "José Luis Montiel Domínguez",
     "María del Carmen Yáñez-Barnuevo Fernández",
-    "Domingo Camino Vega",
+    "Domingo Camino Vega"
+   ],
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez",
-    "Marta Ramírez Penado de León",
-    "Eva María Magdaleno Mayenco, Concejal del Grupo PSOE"
+    "Isidro Pérez Pérez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "Eva María Magdaleno Mayenco",
+    "grupo": "PSOE"
+   }
+  ],
   "presidente": null,
   "puntos": [
    {
@@ -800,7 +1149,7 @@
     "titulo": "APROBACIÓN, SI PROCEDE, DE LA MOCIÓN CONJUNTA DE LOS GRUPOS MUNICIPALES DEL PARTIDO POPULAR, ADELANTE GINES Y CIUDADANOS GINES SOBRE MEDIDAS PARA HACER FRENTE A LA SITUACIÓN DERIVADA DEL ESTADO DE ALARMA POR COVID-19.",
     "tipo": "mocion",
     "proponente": "Varios grupos",
-    "resultado": "aprobado",
+    "resultado": "rechazado",
     "unanimidad": false,
     "aFavor": [
      {
@@ -812,7 +1161,12 @@
       "concejales": 1
      }
     ],
-    "enContra": [],
+    "enContra": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     }
+    ],
     "abstencion": [],
     "expedientes": []
    }
@@ -823,6 +1177,7 @@
  },
  {
   "id": "e750ff83-8767-41ff-aaf2-597cf8fb49ae",
+  "version": 4,
   "numero": "2020-0007",
   "fecha": "2020-11-26",
   "tipo": "ordinaria",
@@ -832,7 +1187,7 @@
    "PSOE": [
     "Mª José Posada Vera",
     "Rocío Míguez Espino",
-    "M.ª Mercedes Camino Villadiego, que se incorpora a la sesión siendo las 12:48 horas",
+    "M.ª Mercedes Camino Villadiego",
     "David Ostos Ruiz",
     "Miguel Ángel Antúnez Moreno",
     "Diego Tirado León",
@@ -844,17 +1199,21 @@
    "PP": [
     "José Luis Montiel Domínguez",
     "María del Carmen Yáñez-Barnuevo Fernández",
-    "Domingo Camino Vega",
+    "Domingo Camino Vega"
+   ],
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez",
-    "Marta Ramírez Penado de León",
-    "Eva María Magdaleno Mayenco, Concejala del Grupo PSOE"
+    "Isidro Pérez Pérez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "Eva María Magdaleno Mayenco",
+    "grupo": "PSOE"
+   }
+  ],
   "presidente": null,
   "puntos": [
    {
@@ -874,7 +1233,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -903,9 +1262,61 @@
     "titulo": "APROBACIÓN INICIAL DE LA MODIFICACIÓN DEL REGLAMENTO ORGÁNICO DEL AYUNTAMIENTO DE GINES.",
     "tipo": "propuesta",
     "proponente": null,
-    "resultado": "aprobado",
-    "unanimidad": true,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 5,
+    "titulo": "MOCIÓN DEL GRUPO CIUDADANOS GINES: IMPULSO DESDE EL AYUNTAMIENTO DE GINES PARA REVITALIZAR EL CENTRO DE GINES.",
+    "tipo": "mocion",
+    "proponente": "Cs",
+    "resultado": "rechazado",
+    "unanimidad": false,
     "aFavor": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PSOE",
+      "concejales": 10
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 6,
+    "titulo": "MOCIÓN PSOE: RELATIVA A MEDIDAS PARA EVITAR RECORTES EN LAS UNIVERSIDADES DE SEVILLA",
+    "tipo": "mocion",
+    "proponente": "PSOE",
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 10
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
      {
       "grupo": "PP",
       "concejales": 3
@@ -915,15 +1326,106 @@
       "concejales": 1
      }
     ],
-    "enContra": [],
     "abstencion": [],
     "expedientes": []
    },
    {
-    "numero": 4,
-    "titulo": "MODIFICACIÓN DE CRÉDITO: MODALIDAD TRANSFERENCIA DE CRÉDITO.",
-    "tipo": "propuesta",
-    "proponente": null,
+    "numero": 7,
+    "titulo": "MOCIÓN PSOE: RELATIVA AL DÍA INTERNACIONAL DE LA ELIMINACIÓN DE LA VIOLENCIA CONTRA LA MUJER.",
+    "tipo": "mocion",
+    "proponente": "PSOE",
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     }
+    ],
+    "abstencion": [
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 8,
+    "titulo": "MOCIÓN ADELANTE GINES PODEMOS IZQUIERDA UNIDA ANDALUCÍA: RELATIVA A FRENAR PROLIFERACION CASAS DE APUESTAS.",
+    "tipo": "mocion",
+    "proponente": "Adelante",
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     }
+    ],
+    "abstencion": [
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 9,
+    "titulo": "MOCIÓN ADELANTE GINES, PODEMOS IZQUIERDA UNIDA ANDALUCÍA: RELATIVA A LA ADHESIÓN RED DE ENTIDADES LOCALES PARA DESARROLLAR LOS ODS DE LA AGENDA 2030\" DE LA FEMP.",
+    "tipo": "mocion",
+    "proponente": "Adelante",
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 10,
+    "titulo": "MOCIÓN ADELANTE GINES PODEMOS IZQUIERDA UNIDA ANDALUCÍA: DÍA INTERNACIONAL CONTRA LA VIOLENCIA HACIA LAS MUJERES.",
+    "tipo": "mocion",
+    "proponente": "Adelante",
     "resultado": "aprobado",
     "unanimidad": true,
     "aFavor": [
@@ -934,8 +1436,127 @@
      {
       "grupo": "Cs",
       "concejales": 1
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
      }
     ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 11,
+    "titulo": "MOCIÓN ADELANTE GINES PODEMOS IZQUIERDA UNIDA ANDALUCIA: DE APOYO AL PUEBLO SAHARAUI.",
+    "tipo": "mocion",
+    "proponente": "Adelante",
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 12,
+    "titulo": "MOCIÓN GRUPO POPULAR RELATIVA A LA NUEVA LEY EDUCATIVA.",
+    "tipo": "mocion",
+    "proponente": "PP",
+    "resultado": "rechazado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 4,
+    "titulo": "MODIFICACIÓN DE CRÉDITO: MODALIDAD TRANSFERENCIA DE CRÉDITO.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 13,
+    "titulo": "INCLUSIÓN POR RAZONES DE URGENCIA DE ASUNTOS NO CONTENIDOS EN EL ORDEN DEL DÍA.",
+    "tipo": "urgencia",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 14,
+    "titulo": "RUEGOS Y PREGUNTAS.",
+    "tipo": "ruegos",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
     "enContra": [],
     "abstencion": [],
     "expedientes": []
@@ -947,6 +1568,7 @@
  },
  {
   "id": "79152c5c-0a0d-42b3-b036-6b918a2e57a7",
+  "version": 4,
   "numero": "2020-0008",
   "fecha": "2020-12-21",
   "tipo": "extraordinaria",
@@ -958,7 +1580,7 @@
   "grupos": {
    "PSOE": [
     "Mª José Posada Vera",
-    "Rocío Míguez Espino, incorporándose a la sesión a las 13:10 horas",
+    "Rocío Míguez Espino",
     "M.ª Mercedes Camino Villadiego",
     "David Ostos Ruiz",
     "Miguel Ángel Antunez Moreno",
@@ -971,17 +1593,23 @@
    "PP": [
     "José Luis Montiel Domínguez",
     "María del Carmen Yáñez-Barnuevo Fernández",
-    "Domingo Camino Vega",
+    "Domingo Camino Vega"
+   ],
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
-   "Cs": [
-    "Pablo Luis Rodríguez Sánchez",
-    "Marta Ramírez Penado de León",
-    "Maria Jesús de los Santos Alonso , Concejala del Grupo PSOE",
-    "Isidro Pérez Pérez, Concejal del Grupo Ciudadanos Gines"
-   ]
+   "Cs": []
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "Maria Jesús de los Santos Alonso",
+    "grupo": "PSOE"
+   },
+   {
+    "concejal": "Isidro Pérez Pérez",
+    "grupo": "Cs"
+   }
+  ],
   "presidente": null,
   "puntos": [
    {
@@ -993,7 +1621,7 @@
     "unanimidad": true,
     "aFavor": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -1018,7 +1646,7 @@
     "unanimidad": true,
     "aFavor": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -1043,6 +1671,7 @@
  },
  {
   "id": "d48f128f-87a0-4ede-93ae-5c313a36c614",
+  "version": 4,
   "numero": "2020-0009",
   "fecha": "2020-12-21",
   "tipo": "urgente",
@@ -1067,16 +1696,21 @@
    "PP": [
     "José Luis Montiel Domínguez",
     "María del Carmen Yáñez-Barnuevo Fernández",
-    "Domingo Camino Vega",
+    "Domingo Camino Vega"
+   ],
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez",
-    "Marta Ramírez Penado de León"
+    "Isidro Pérez Pérez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "María Jesús de los Santos Alonso",
+    "grupo": "PSOE"
+   }
+  ],
   "presidente": null,
   "puntos": [
    {
@@ -1103,7 +1737,7 @@
     "enContra": [],
     "abstencion": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -1124,7 +1758,7 @@
     ],
     "enContra": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -1146,6 +1780,7 @@
  },
  {
   "id": "f1a8976a-f1cd-47a0-90c6-73de86be070f",
+  "version": 4,
   "numero": "2021-0001",
   "fecha": "2021-02-05",
   "tipo": "ordinaria",
@@ -1155,7 +1790,7 @@
    "PSOE": [
     "Mª José Posada Vera",
     "Rocío Míguez Espino",
-    "M.ª Mercedes Camino Villadiego, se incorpora a durante el debate del punto SEXTO",
+    "M.ª Mercedes Camino Villadiego",
     "David Ostos Ruiz",
     "Miguel Ángel Antúnez Moreno",
     "Diego Tirado León",
@@ -1168,13 +1803,13 @@
    "PP": [
     "José Luis Montiel Domínguez",
     "María del Carmen Yáñez-Barnuevo Fernández",
-    "Domingo Camino Vega",
+    "Domingo Camino Vega"
+   ],
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez",
-    "Marta Ramírez Penado de León"
+    "Isidro Pérez Pérez"
    ]
   },
   "ausentes": [],
@@ -1197,7 +1832,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -1235,11 +1870,15 @@
      },
      {
       "grupo": "PP",
-      "concejales": 4
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
      },
      {
       "grupo": "Cs",
-      "concejales": 3
+      "concejales": 1
      }
     ],
     "enContra": [],
@@ -1285,7 +1924,7 @@
       "concejales": 12
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -1307,7 +1946,7 @@
     "titulo": "RECONOCIMIENTO EXTRAJUDICIAL DE CRÉDITO N.º 1/2021.",
     "tipo": "otro",
     "proponente": null,
-    "resultado": "rechazado",
+    "resultado": "aprobado",
     "unanimidad": false,
     "aFavor": [
      {
@@ -1326,7 +1965,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -1357,7 +1996,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -1380,7 +2019,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -1405,7 +2044,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -1435,7 +2074,7 @@
       "concejales": 12
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -1507,6 +2146,7 @@
  },
  {
   "id": "3dd6edf9-f058-414a-b3f9-b119dbbb6321",
+  "version": 4,
   "numero": "2021-0002",
   "fecha": "2021-02-26",
   "tipo": "extraordinaria",
@@ -1519,7 +2159,7 @@
    "PSOE": [
     "Mª José Posada Vera",
     "Rocío Míguez Espino",
-    "M.ª Mercedes Camino Villadiego, se incorpora a las 13:01 horas",
+    "M.ª Mercedes Camino Villadiego",
     "David Ostos Ruiz",
     "Miguel Ángel Antúnez Moreno",
     "Diego Tirado León",
@@ -1532,13 +2172,13 @@
    "PP": [
     "José Luis Montiel Domínguez",
     "María del Carmen Yáñez-Barnuevo Fernández",
-    "Domingo Camino Vega",
+    "Domingo Camino Vega"
+   ],
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez",
-    "Marta Ramírez Penado de León"
+    "Isidro Pérez Pérez"
    ]
   },
   "ausentes": [],
@@ -1577,7 +2217,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -1587,7 +2227,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "294/2021"
+    ]
    },
    {
     "numero": 3,
@@ -1631,7 +2273,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -1644,6 +2286,7 @@
  },
  {
   "id": "0fce3365-3b40-4f60-bbd8-ee782de05a34",
+  "version": 4,
   "numero": "2021-0003",
   "fecha": "2021-03-31",
   "tipo": "extraordinaria",
@@ -1668,13 +2311,11 @@
     "María del Carmen Yáñez-Barnuevo Fernández",
     "Domingo Camino Vega"
    ],
-   "IU": [
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez",
-    "Marta Ramírez Penado de León"
+    "Isidro Pérez Pérez"
    ]
   },
   "ausentes": [],
@@ -1697,7 +2338,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -1738,12 +2379,12 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
       "grupo": "Cs",
-      "concejales": 3
+      "concejales": 1
      }
     ],
     "enContra": [],
@@ -1790,7 +2431,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -1833,7 +2474,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -1860,7 +2501,7 @@
     "enContra": [],
     "abstencion": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -1887,7 +2528,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -1912,7 +2553,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -1953,7 +2594,7 @@
       "concejales": 12
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -1982,7 +2623,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2026,21 +2667,21 @@
    },
    {
     "concejal": "Alejandra Gálvez Rodríguez",
-    "grupo": "IU",
+    "grupo": "Adelante",
     "tipo": "pregunta",
     "texto": "Dª Alejandra Gálvez Rodríguez. Pregunta sobre Urbanización El Lorón. Le ha sorprendido que no es privada, aunque lo parece. Estando prevista una intervención, ¿se tiene previsto algún trámite para revertir la situación de privacidad de El L",
     "reiterada": false
    },
    {
     "concejal": "Alejandra Gálvez Rodríguez",
-    "grupo": "IU",
+    "grupo": "Adelante",
     "tipo": "pregunta",
     "texto": "Sobre Pacto de Estado de Violencia de Género, no incorporado en los Presupuestos, ya hay una resolución de transferencias del ministerio de igualdad, en la que ve que no hay financiación para el Ayuntamiento de Gines, por no haberse comprom",
     "reiterada": false
    },
    {
     "concejal": "Alejandra Gálvez Rodríguez",
-    "grupo": "IU",
+    "grupo": "Adelante",
     "tipo": "ruego",
     "texto": "Ruega que siempre que sea posible se evite pleno que pueda afectar a la conciliación de la vida familiar y laboral. El ejemplo de este Pleno, que se ha convocado para un Miércoles Santo.",
     "reiterada": false
@@ -2058,6 +2699,7 @@
  },
  {
   "id": "2cef9967-4c7c-4811-8bd9-ceaa64d36601",
+  "version": 4,
   "numero": "2021-0005",
   "fecha": "2021-07-08",
   "tipo": "extraordinaria",
@@ -2079,18 +2721,16 @@
     "José Luis Montiel Domínguez",
     "Domingo Camino Vega"
    ],
-   "IU": [
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez",
-    "Josefa Domínguez Jiménez"
+    "Isidro Pérez Pérez"
    ]
   },
   "ausentes": [
    {
-    "concejal": "Manuel Camino Garrido.",
+    "concejal": "Manuel Camino Garrido",
     "grupo": "PSOE"
    },
    {
@@ -2109,9 +2749,14 @@
     "titulo": "APROBACIÓN DE LA MODIFICACIÓN DE LA RELACIÓN DE PUESTOS DE TRABAJO DEL AYUNTAMIENTO DE GINES.",
     "tipo": "propuesta",
     "proponente": null,
-    "resultado": "rechazado",
+    "resultado": "aprobado",
     "unanimidad": false,
-    "aFavor": [],
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 10
+     }
+    ],
     "enContra": [
      {
       "grupo": "Cs",
@@ -2120,7 +2765,11 @@
     ],
     "abstencion": [
      {
-      "grupo": "IU",
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2136,6 +2785,14 @@
     "resultado": "aprobado",
     "unanimidad": true,
     "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 10
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
      {
       "grupo": "Cs",
       "concejales": 1
@@ -2163,7 +2820,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2177,15 +2834,24 @@
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": false,
-    "aFavor": [],
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 10
+     }
+    ],
     "enContra": [],
     "abstencion": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
      {
       "grupo": "Cs",
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2198,6 +2864,7 @@
  },
  {
   "id": "e602e402-33d4-4aa5-b68c-9190c0af8a97",
+  "version": 4,
   "numero": "2021-0006",
   "fecha": "2021-07-30",
   "tipo": "extraordinaria",
@@ -2219,25 +2886,27 @@
     "José Luis Montiel Domínguez",
     "Domingo Camino Vega"
    ],
-   "IU": [
-    "Alejandra Gálvez Rodríguez",
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez",
-    "Marta Ramírez Penado de León"
-   ]
+   "Adelante": [
+    "Alejandra Gálvez Rodríguez"
+   ],
+   "Cs": []
   },
   "ausentes": [
    {
+    "concejal": "Isidro Pérez Pérez",
+    "grupo": "Cs"
+   },
+   {
     "concejal": "Rocío Míguez Espino",
-    "grupo": null
+    "grupo": "PSOE"
    },
    {
     "concejal": "Diego Tirado León",
-    "grupo": null
+    "grupo": "PSOE"
    },
    {
     "concejal": "María del Carmen Yáñez-Barnuevo Fernández",
-    "grupo": null
+    "grupo": "PP"
    }
   ],
   "presidente": null,
@@ -2263,7 +2932,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2300,8 +2969,8 @@
       "concejales": 2
      },
      {
-      "grupo": "IU",
-      "concejales": 4
+      "grupo": "Adelante",
+      "concejales": 1
      }
     ],
     "enContra": [],
@@ -2334,7 +3003,7 @@
     ],
     "abstencion": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -2370,7 +3039,7 @@
     "enContra": [],
     "abstencion": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2391,7 +3060,7 @@
     ],
     "enContra": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -2429,7 +3098,7 @@
     ],
     "enContra": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2459,7 +3128,7 @@
       "concejales": 10
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2471,7 +3140,7 @@
     "titulo": "INCLUSIÓN POR RAZONES DE URGENCIAS DE ASUNTOS NO COMPRENDIDOS EN EL ORDEN DEL DÍA.",
     "tipo": "urgencia",
     "proponente": null,
-    "resultado": "aprobado",
+    "resultado": "rechazado",
     "unanimidad": true,
     "aFavor": [
      {
@@ -2479,7 +3148,7 @@
       "concejales": 2
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -2531,6 +3200,7 @@
  },
  {
   "id": "8b954461-a255-4bb4-8f04-24d3df28f785",
+  "version": 4,
   "numero": "2021-0007",
   "fecha": "2021-09-20",
   "tipo": "urgente",
@@ -2555,12 +3225,11 @@
     "Domingo Camino Vega",
     "María del Carmen Yáñez-Barnuevo Fernández"
    ],
-   "IU": [
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez"
+    "Isidro Pérez Pérez"
    ]
   },
   "ausentes": [],
@@ -2586,7 +3255,7 @@
     "enContra": [],
     "abstencion": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -2620,7 +3289,7 @@
     "enContra": [],
     "abstencion": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2633,6 +3302,7 @@
  },
  {
   "id": "ac3eb2d2-fa57-4fff-8c60-cef1d2cc0147",
+  "version": 4,
   "numero": "2021-0010",
   "fecha": "2021-10-27",
   "tipo": "extraordinaria",
@@ -2657,12 +3327,11 @@
     "Domingo Camino Vega",
     "María del Carmen Yáñez-Barnuevo Fernández"
    ],
-   "IU": [
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez"
+    "Isidro Pérez Pérez"
    ]
   },
   "ausentes": [],
@@ -2681,7 +3350,7 @@
       "concejales": 12
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2689,6 +3358,10 @@
      {
       "grupo": "Cs",
       "concejales": 1
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
      }
     ],
     "abstencion": [
@@ -2718,7 +3391,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -2734,9 +3407,14 @@
     "titulo": "MODIFICACION DE LA ORDENANZA FISCAL Nº 17, TASA POR EXPEDICION DE DOCUMENTOS",
     "tipo": "propuesta",
     "proponente": null,
-    "resultado": "rechazado",
+    "resultado": "aprobado",
     "unanimidad": false,
-    "aFavor": [],
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     }
+    ],
     "enContra": [
      {
       "grupo": "PP",
@@ -2749,7 +3427,7 @@
     ],
     "abstencion": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2764,6 +3442,7 @@
  },
  {
   "id": "ece836d2-dc19-471b-9f43-da31adb50e43",
+  "version": 4,
   "numero": "2022-0002",
   "fecha": "2021-11-30",
   "tipo": "ordinaria",
@@ -2776,7 +3455,7 @@
    "PSOE": [
     "Mª José Posada Vera",
     "Rocío Míguez Espino",
-    "M.ª Mercedes Camino Villadiego , se incorpora al iniciar el punto QUINTO",
+    "M.ª Mercedes Camino Villadiego",
     "Miguel Ángel Antúnez Moreno",
     "Diego Tirado León",
     "Ramón Carlos Peralías García",
@@ -2789,14 +3468,13 @@
    "PP": [
     "José Luis Montiel Domínguez",
     "Domingo Camino Vega",
-    "María del Carmen Yáñez-Barnuevo Fernández, se incorpora al iniciar el punto SEGUNDO"
+    "María del Carmen Yáñez-Barnuevo Fernández"
    ],
-   "IU": [
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez"
+    "Isidro Pérez Pérez"
    ]
   },
   "ausentes": [],
@@ -2821,7 +3499,11 @@
     ],
     "enContra": [
      {
-      "grupo": "IU",
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2849,7 +3531,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2886,12 +3568,12 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
       "grupo": "Cs",
-      "concejales": 2
+      "concejales": 1
      }
     ],
     "enContra": [],
@@ -2927,7 +3609,7 @@
     "enContra": [],
     "abstencion": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2935,7 +3617,7 @@
    },
    {
     "numero": 6,
-    "titulo": "RECONOCIMIENTO DE MEDALLAS AL MÉRITO POLICIAL DEL CUERPO DE POLICIA LOCAL DEL MUNICIPIO DE GINES EN LAS CATEGORÍAS DE PLATA Y",
+    "titulo": "RECONOCIMIENTO DE MEDALLAS AL MÉRITO POLICIAL DEL CUERPO DE POLICIA LOCAL DEL MUNICIPIO DE GINES EN LAS CATEGORÍAS DE PLATA Y BRONCE.",
     "tipo": "otro",
     "proponente": null,
     "resultado": "aprobado",
@@ -2954,7 +3636,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -2983,7 +3665,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -3004,7 +3686,11 @@
       "concejales": 12
      },
      {
-      "grupo": "IU",
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -3035,6 +3721,7 @@
  },
  {
   "id": "3f3d7c93-7d60-49bd-a6e6-602e46898d30",
+  "version": 4,
   "numero": "2021-0011",
   "fecha": "2021-12-30",
   "tipo": "urgente",
@@ -3061,19 +3748,83 @@
     "Domingo Camino Vega",
     "María del Carmen Yáñez-Barnuevo Fernández"
    ],
-   "IU": [
+   "Adelante": [
     "Alejandra Gálvez Rodríguez"
    ],
    "Cs": [
     "Isidro Pérez Pérez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "María Jesús de los Santos Alonso",
+    "grupo": "PSOE"
+   }
+  ],
   "presidente": null,
   "puntos": [
    {
     "numero": 1,
     "titulo": "RATIFICACIÓN DEL CARÁCTER TELEMÁTICO DE LA SESIÓN.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 2,
+    "titulo": "PRONUNCIAMIENTO DEL PLENO SOBRE LA URGENCIA DE LA SESIÓN.",
+    "tipo": "urgencia",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 3,
+    "titulo": "APROBACIÓN, SI PROCEDE,. DEL CONVENIO DE COLABORACIÓN CON ALJARAFESA PARA LA MEJORA DE INFRAESTRUCTURAS DE ABASTECIMIENTO Y SANEAMIENTO Y REURBANIZACIÓN, RENOVACIÓN DE LAS REDES DE",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -3088,7 +3839,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -3107,6 +3858,7 @@
  },
  {
   "id": "5a446429-7250-4206-8e49-f6dbd776a617",
+  "version": 4,
   "numero": "2022-0001",
   "fecha": "2022-01-19",
   "tipo": "extraordinaria",
@@ -3135,12 +3887,15 @@
     "María del Carmen Yáñez-Barnuevo Fernández"
    ],
    "Cs": [
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez",
-    "Alejandra Gálvez Rodríguez"
+    "Isidro Pérez Pérez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "Alejandra Gálvez Rodríguez",
+    "grupo": "Adelante"
+   }
+  ],
   "presidente": null,
   "puntos": [
    {
@@ -3202,6 +3957,7 @@
  },
  {
   "id": "2b802237-cb09-4d6a-94fa-d59c723a82c6",
+  "version": 4,
   "numero": "2022-0003",
   "fecha": "2022-01-31",
   "tipo": "ordinaria",
@@ -3228,17 +3984,17 @@
     "Domingo Camino Vega",
     "María del Carmen Yáñez-Barnuevo Fernández"
    ],
-   "IU": [
-    "Alejandra Gálvez Rodríguez",
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez",
-    "Marta Ramírez Penado de León"
+   "Adelante": [
+    "Alejandra Gálvez Rodríguez"
+   ],
+   "Cs": [
+    "Isidro Pérez Pérez"
    ]
   },
   "ausentes": [
    {
     "concejal": "David Ostos Ruiz",
-    "grupo": null
+    "grupo": "PSOE"
    }
   ],
   "presidente": null,
@@ -3262,7 +4018,11 @@
     ],
     "enContra": [
      {
-      "grupo": "IU",
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -3335,7 +4095,7 @@
     "titulo": "MOCION GRUPO PP APOYO SECTOR CÁRNICO",
     "tipo": "mocion",
     "proponente": "PP",
-    "resultado": "aprobado",
+    "resultado": "rechazado",
     "unanimidad": false,
     "aFavor": [
      {
@@ -3347,7 +4107,16 @@
       "concejales": 1
      }
     ],
-    "enContra": [],
+    "enContra": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
     "abstencion": [],
     "expedientes": []
    },
@@ -3364,15 +4133,7 @@
       "concejales": 10
      },
      {
-      "grupo": "IU",
-      "concejales": 1
-     },
-     {
-      "grupo": "PP",
-      "concejales": 3
-     },
-     {
-      "grupo": "Cs",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -3405,7 +4166,7 @@
   "intervenciones": [
    {
     "concejal": "Isidro Pérez Pérez",
-    "grupo": "IU",
+    "grupo": "Cs",
     "tipo": "pregunta",
     "texto": "Por el Grupo Ciudadanos Gines, su portavoz D. Isidro Pérez Pérez, pregunta a la concejal Dª Eva María Magdaleno Mayenco, sobre las pruebas que dice que se realizaron sin su conocimiento y que motivaron su cese.",
     "reiterada": false
@@ -3451,6 +4212,7 @@
  },
  {
   "id": "6245d96a-08ba-4566-a54e-e5c53fe412b8",
+  "version": 4,
   "numero": "2022-0005",
   "fecha": "2022-03-31",
   "tipo": "ordinaria",
@@ -3475,11 +4237,11 @@
     "Domingo Camino Vega",
     "María del Carmen Yáñez-Barnuevo Fernández"
    ],
-   "IU": [
-    "Alejandra Gálvez Rodríguez",
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez",
-    "Marta Ramírez Penado de León"
+   "Adelante": [
+    "Alejandra Gálvez Rodríguez"
+   ],
+   "Cs": [
+    "Isidro Pérez Pérez"
    ]
   },
   "ausentes": [],
@@ -3506,7 +4268,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -3543,8 +4305,12 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
-      "concejales": 4
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
      }
     ],
     "enContra": [],
@@ -3581,12 +4347,21 @@
      }
     ],
     "enContra": [],
-    "abstencion": [],
+    "abstencion": [
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
     "expedientes": []
    },
    {
     "numero": 6,
-    "titulo": "DESIGNACIÓN DE JUEZ DE PAZ TITULAR Y SUPLENTE DEL MUNICIPIO DE",
+    "titulo": "DESIGNACIÓN DE JUEZ DE PAZ TITULAR Y SUPLENTE DEL MUNICIPIO DE GINES.",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -3601,8 +4376,12 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
-      "concejales": 4
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
      }
     ],
     "enContra": [],
@@ -3655,7 +4434,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -3684,7 +4463,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -3708,14 +4487,14 @@
   "intervenciones": [
    {
     "concejal": "Isidro Pérez Pérez",
-    "grupo": "IU",
+    "grupo": "Cs",
     "tipo": "ruego",
     "texto": "D. Isidro Pérez Pérez, portavoz del Grupo Ciudadanos Gines,ruega al Secretario que las preguntas realizadas por la oposición, en si caso el grupo ciudadanos, fueran contestadas, puesto que no lo han sido.",
     "reiterada": false
    },
    {
     "concejal": "Isidro Pérez Pérez",
-    "grupo": "IU",
+    "grupo": "Cs",
     "tipo": "pregunta",
     "texto": "D. Isidro Pérez Pérez, portavoz del Grupo Ciudadanos Gines, pregunta en relación al Carnaval, a la vista de la respuesta dada, recordando que su grupo no ataca a los Carnavales, sólo le interesa saber la situación y cuanto ha reportado.",
     "reiterada": false
@@ -3747,6 +4526,7 @@
  },
  {
   "id": "50f27679-32d1-4a78-a24f-16e42fd083d0",
+  "version": 4,
   "numero": "2022-0004",
   "fecha": "2022-05-23",
   "tipo": "extraordinaria",
@@ -3766,7 +4546,7 @@
     "Eva María Magdaleno Mayenco",
     "Manuel Camino Garrido",
     "David Ostos Ruiz",
-    "María Jesús de los Santos Alonso, Concejala del Grupo PSOE"
+    "María Jesús de los Santos Alonso"
    ],
    "PP": [
     "José Luis Montiel Domínguez",
@@ -3774,18 +4554,17 @@
     "María del Carmen Yáñez-Barnuevo Fernández"
    ],
    "Cs": [
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez"
+    "Isidro Pérez Pérez"
    ]
   },
   "ausentes": [
    {
-    "concejal": "Alejandra Gálvez Rodríguez, Concejala del Grupo Adelante Gines: Podemos, Izquierda Unida",
-    "grupo": null
+    "concejal": "Alejandra Gálvez Rodríguez",
+    "grupo": "Adelante"
    },
    {
-    "concejal": "M.ª Mercedes Camino Villadiego, Concejala del Grupo PSOE",
-    "grupo": null
+    "concejal": "M.ª Mercedes Camino Villadiego",
+    "grupo": "PSOE"
    }
   ],
   "presidente": null,
@@ -3807,7 +4586,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -3819,6 +4598,18 @@
     ],
     "abstencion": [],
     "expedientes": []
+   },
+   {
+    "numero": 2,
+    "titulo": "SORTEO MIEMBROS MESAS ELECTORALES. ELECCIONES PARLAMENTO ANDALUZ 2022.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
    }
   ],
   "intervenciones": [],
@@ -3827,6 +4618,7 @@
  },
  {
   "id": "d32d9e94-8912-4aca-bbaf-1396a1009584",
+  "version": 4,
   "numero": "2022-0008",
   "fecha": "2022-05-31",
   "tipo": "ordinaria",
@@ -3854,11 +4646,11 @@
     "Domingo Camino Vega",
     "María del Carmen Yáñez-Barnuevo Fernández"
    ],
-   "IU": [
-    "Alejandra Gálvez Rodríguez",
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez",
-    "Marta Ramírez Penado de León"
+   "Adelante": [
+    "Alejandra Gálvez Rodríguez"
+   ],
+   "Cs": [
+    "Isidro Pérez Pérez"
    ]
   },
   "ausentes": [],
@@ -3887,7 +4679,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -3898,6 +4690,150 @@
     "numero": 2,
     "titulo": "APROBACIÓN, SI PROCEDE, DEL ACTA DE LA SESIÓN ORDINARIA DE 31 DE MARZO DE 2022",
     "tipo": "acta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 3,
+    "titulo": "DAR CUENTA DE DECRETOS DE ALCALDÍA.",
+    "tipo": "dacion",
+    "proponente": null,
+    "resultado": "enterado",
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 4,
+    "titulo": "DAR CUENTA ACTUALIZACIÓN INVENTARIO DE BIENES INCLUSIÓN UNIDADES SEÑALIZACIÓN TURÍSTICA.",
+    "tipo": "dacion",
+    "proponente": null,
+    "resultado": "enterado",
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 5,
+    "titulo": "CORRECCIÓN DE ERROR MATERIAL EN ACUERDO DE PLENO DE 26 DE FEBRERO DE 2022 DE LA RELACIÓN DE PUESTOS DE TRABAJO DEL AYUNTAMIENO DE GINES.",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": [
+     "5727/2020"
+    ]
+   },
+   {
+    "numero": 6,
+    "titulo": "INICIO DE EXPEDIENTE DE REVERSIÓN DE CESIÓN GRATUITA DE LOS TERRENOS SITO EN LA CALLE VERDIAL, Nº 40.",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 7,
+    "titulo": "APROBACIÓN DE LA APLICACIÓN DE MECANISMO EXTRAORDINARIO DE REVISIÓN DE PRECIOS DEL AYUNTAMIENTO DE GINES.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     }
+    ],
+    "abstencion": [
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 8,
+    "titulo": "APROBACIÓN DE MODIFICACIÓN DE RPT POR APROBACIÓN DE VALORACIÓN DE PUESTOS DE TRABAJO.",
+    "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": true,
@@ -3915,30 +4851,143 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
     "enContra": [],
     "abstencion": [],
     "expedientes": [
-     "5727/2020",
-     "2760/2022",
+     "2760/2022"
+    ]
+   },
+   {
+    "numero": 9,
+    "titulo": "DAR CUENTA DE LA LIQUIDACIÓN DEL PRESUPUESTO DE 2021.",
+    "tipo": "dacion",
+    "proponente": null,
+    "resultado": "enterado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 11,
+    "titulo": "APROBACIÓN, SI PROCEDE, DEL RECONOCIMIENTIO EXTRAJUDICIAL DE CRÉDITOS Nº 1/2022.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 12,
+    "titulo": "APROBACIÓN, SI PROCEDE, DE LA MODIFICACIÓN DE LA ORDENANZA FISCAL Nº 4 DEL IMPUESTO SOBRE EL INCREMENTO DEL VALOR DE LOS TERRENOS DE NATURALEZA URBANA.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": [
      "2173/2022"
     ]
+   },
+   {
+    "numero": 13,
+    "titulo": "INCLUSIÓN POR LA VÍA DE URGENCIA DE ASUNTOS NO INCLUIDOS EN EL ORDEN DEL DÍA.",
+    "tipo": "urgencia",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 14,
+    "titulo": "RUEGOS Y PREGUNTAS.",
+    "tipo": "ruegos",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
    }
   ],
   "intervenciones": [
    {
     "concejal": "Isidro Pérez Pérez",
-    "grupo": "IU",
+    "grupo": "Cs",
     "tipo": "pregunta",
     "texto": "Ruego en relación plan estratégico facilitado por Diego, para ponerlo en común Dª Alejandra Gálvez Rodríguez, portavoz del Grupo Adelante Gines: Podemos, Izquierda Unida Andalucía, pregunta sobre aparcamiento zona peatonal C/ José Luis Caro",
     "reiterada": false
    },
    {
     "concejal": "Isidro Pérez Pérez",
-    "grupo": "IU",
+    "grupo": "Cs",
     "tipo": "pregunta",
     "texto": "Pregunta sobre liquidación 2021, partida 619, que se modifica y se queda a cero, pero se incrementa y posteriormente no se gasta totalmente. Igual con la 61902, que no se ejecutó completamente. Pregunta sobre su ejecución.",
     "reiterada": false
@@ -3970,6 +5019,7 @@
  },
  {
   "id": "c91201f2-1059-4828-a34a-e9e276964ff2",
+  "version": 4,
   "numero": "2022-0007",
   "fecha": "2022-06-10",
   "tipo": "extraordinaria",
@@ -3996,15 +5046,19 @@
     "Domingo Camino Vega",
     "María del Carmen Yáñez-Barnuevo Fernández"
    ],
-   "IU": [
-    "Alejandra Gálvez Rodríguez",
-    "Isidro Pérez Pérez",
-    "Pablo Luis Rodríguez Sánchez",
-    "Marta Ramírez Penado de León",
-    "M.ª Mercedes Camino Villadiego, grupo PSOE"
+   "Adelante": [
+    "Alejandra Gálvez Rodríguez"
+   ],
+   "Cs": [
+    "Isidro Pérez Pérez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "M.ª Mercedes Camino Villadiego",
+    "grupo": "PSOE"
+   }
+  ],
   "presidente": null,
   "puntos": [
    {
@@ -4026,7 +5080,11 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4050,7 +5108,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4065,7 +5123,7 @@
    },
    {
     "numero": 3,
-    "titulo": "APROBACIÓN, SI PROCEDE, DE LA MOCIÓN CONJUNTA DE LOS GRUPOS MUNICIPALES DEL PARTIDO POPULAR, ADELANTE GINES Y CIUDADANOS DE GINES SOBRE EL USO DE LOS MEDIOS DE COMUNICACIÓN DEL AYUNTAMIENTO DE",
+    "titulo": "APROBACIÓN, SI PROCEDE, DE LA MOCIÓN CONJUNTA DE LOS GRUPOS MUNICIPALES DEL PARTIDO POPULAR, ADELANTE GINES Y CIUDADANOS DE GINES SOBRE EL USO DE LOS MEDIOS DE COMUNICACIÓN DEL AYUNTAMIENTO DE GINES.",
     "tipo": "mocion",
     "proponente": "Varios grupos",
     "resultado": "rechazado",
@@ -4080,7 +5138,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4110,7 +5168,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4130,6 +5188,7 @@
  },
  {
   "id": "a1646d21-2d13-48c7-97de-492d8888dd5f",
+  "version": 4,
   "numero": "2022-0009",
   "fecha": "2022-07-12",
   "tipo": "extraordinaria",
@@ -4155,15 +5214,19 @@
     "Domingo Camino Vega",
     "María del Carmen Yáñez-Barnuevo Fernández"
    ],
-   "IU": [
-    "Alejandra Gálvez Rodríguez",
-    "Isidro Pérez Pérez",
-    "M.ª Miriam Cornejo García",
-    "Marta Ramírez Penado de León",
-    "José Luis Montiel Domínguez, Grupo Popular"
+   "Adelante": [
+    "Alejandra Gálvez Rodríguez"
+   ],
+   "Cs": [
+    "Isidro Pérez Pérez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "José Luis Montiel Domínguez",
+    "grupo": "PP"
+   }
+  ],
   "presidente": null,
   "puntos": [
    {
@@ -4185,7 +5248,11 @@
     ],
     "enContra": [
      {
-      "grupo": "IU",
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4194,7 +5261,36 @@
    },
    {
     "numero": 2,
-    "titulo": "MODIFICACIÓN DE LOS ARTÍCULOS DEL CONVENIO COLECTIVO DEL PERSONAL LABORAL Y REGLAMENTO DE FUNCIONARIOS DEL AYUNTAMIENTO DE GINES, PARA SU ADAPTACIÓN AL SISTEMA RETRIBUTIVO APROBADO EN LA",
+    "titulo": "MODIFICACIÓN DE LOS ARTÍCULOS DEL CONVENIO COLECTIVO DEL PERSONAL LABORAL Y REGLAMENTO DE FUNCIONARIOS DEL AYUNTAMIENTO DE GINES, PARA SU ADAPTACIÓN AL SISTEMA RETRIBUTIVO APROBADO EN LA VPT.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 10
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 3,
+    "titulo": "MODIFICACIÓN DEL ARTÍCULO 12 DEL CONVENIO COLECTIVO DEL PERSONAL LABORAL Y ARTÍCULO 30 DEL REGLAMENTO DE FUNCIONARIOS DEL AYUNTAMIENTO DE GINES.",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -4213,7 +5309,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4222,7 +5318,7 @@
     "expedientes": []
    },
    {
-    "numero": 3,
+    "numero": 4,
     "titulo": "APROBACIÓN FIESTAS LOCALES 2023.",
     "tipo": "propuesta",
     "proponente": null,
@@ -4244,7 +5340,7 @@
     ],
     "enContra": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4252,7 +5348,7 @@
     "expedientes": []
    },
    {
-    "numero": 4,
+    "numero": 5,
     "titulo": "APROBACIÓN INICIAL, SI PROCEDE, DE LA MODIFICACIÓN DE CRÉDITOS Nº",
     "tipo": "propuesta",
     "proponente": null,
@@ -4275,14 +5371,14 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
     "expedientes": []
    },
    {
-    "numero": 5,
+    "numero": 6,
     "titulo": "APROBACIÓN INICIAL, SI PROCEDE, DE LA MODIFICACIÓN DE CRÉDITOS Nº",
     "tipo": "propuesta",
     "proponente": null,
@@ -4296,7 +5392,7 @@
     ],
     "enContra": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4313,7 +5409,7 @@
     "expedientes": []
    },
    {
-    "numero": 6,
+    "numero": 7,
     "titulo": "APROBACIÓN, SI PROCEDE, DEL RECONOCIMIENTO EXTRAJUDICIAL DE CRÉDITO Nº 2/2022.",
     "tipo": "propuesta",
     "proponente": null,
@@ -4336,18 +5432,18 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
     "expedientes": []
    },
    {
-    "numero": 7,
+    "numero": 8,
     "titulo": "APROBACIÓN, SI PROCEDE, DEL ACUERDO SOBRE LOS EXTREMOS A COMPROBAR EN EL EJERCICIO DE LA FUNCIÓN INTERVENTORA EN EL RÉGIMEN DE REQUISITOS BÁSICOS.",
     "tipo": "propuesta",
     "proponente": null,
-    "resultado": "aprobado",
+    "resultado": "rechazado",
     "unanimidad": true,
     "aFavor": [
      {
@@ -4359,22 +5455,14 @@
       "concejales": 2
      },
      {
-      "grupo": "IU",
-      "concejales": 5
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
      }
     ],
-    "enContra": [],
-    "abstencion": [],
-    "expedientes": []
-   },
-   {
-    "numero": 8,
-    "titulo": "Aprobación de atrasos a favor de empleados públicos. Autorización y Disposición del gasto.",
-    "tipo": "propuesta",
-    "proponente": null,
-    "resultado": "rechazado",
-    "unanimidad": false,
-    "aFavor": [],
     "enContra": [],
     "abstencion": [],
     "expedientes": []
@@ -4386,6 +5474,7 @@
  },
  {
   "id": "3a1cdae4-438e-46e8-851d-be2a8b9ebd59",
+  "version": 4,
   "numero": "2022-0010",
   "fecha": "2022-07-29",
   "tipo": "ordinaria",
@@ -4411,15 +5500,19 @@
     "María del Carmen Yáñez-Barnuevo Fernández",
     "José Luis Montiel Domíguez"
    ],
-   "IU": [
-    "Alejandra Gálvez Rodríguez",
-    "Isidro Pérez Pérez",
-    "M.ª Miriam Cornejo García",
-    "Marta Ramírez Penado de León",
-    "Diego Tirado León, Grupo PSOE"
+   "Adelante": [
+    "Alejandra Gálvez Rodríguez"
+   ],
+   "Cs": [
+    "Isidro Pérez Pérez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "Diego Tirado León",
+    "grupo": "PSOE"
+   }
+  ],
   "presidente": null,
   "puntos": [
    {
@@ -4441,7 +5534,11 @@
     ],
     "enContra": [
      {
-      "grupo": "IU",
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4469,7 +5566,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4484,15 +5581,25 @@
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": false,
-    "aFavor": [],
-    "enContra": [],
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     }
+    ],
     "abstencion": [
      {
       "grupo": "Cs",
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4505,15 +5612,25 @@
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": false,
-    "aFavor": [],
-    "enContra": [],
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     }
+    ],
     "abstencion": [
      {
       "grupo": "Cs",
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4526,7 +5643,16 @@
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": false,
-    "aFavor": [],
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     }
+    ],
     "enContra": [],
     "abstencion": [
      {
@@ -4534,7 +5660,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4553,11 +5679,15 @@
       "concejales": 11
      },
      {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
       "grupo": "Cs",
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4576,12 +5706,20 @@
      {
       "grupo": "PSOE",
       "concejales": 11
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
      }
     ],
     "enContra": [],
     "abstencion": [
      {
       "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4602,6 +5740,10 @@
       "concejales": 11
      },
      {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
       "grupo": "Cs",
       "concejales": 1
      }
@@ -4609,7 +5751,7 @@
     "enContra": [],
     "abstencion": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4628,11 +5770,15 @@
       "concejales": 11
      },
      {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
       "grupo": "Cs",
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4681,10 +5827,26 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
-      "concejales": 5
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
      }
     ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 13,
+    "titulo": "RUEGOS Y PREGUNTAS.",
+    "tipo": "ruegos",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
     "enContra": [],
     "abstencion": [],
     "expedientes": []
@@ -4696,6 +5858,7 @@
  },
  {
   "id": "e0ae9acb-e327-4b6d-a6df-59779b448f40",
+  "version": 4,
   "numero": "2022-0012",
   "fecha": "2022-09-09",
   "tipo": "urgente",
@@ -4722,14 +5885,19 @@
     "María del Carmen Yáñez-Barnuevo Fernández",
     "José Luis Montiel Domíguez"
    ],
-   "IU": [
-    "Alejandra Gálvez Rodríguez",
-    "Isidro Pérez Pérez",
-    "M.ª Miriam Cornejo García",
-    "Mercedes Camino Villadiego"
+   "Adelante": [
+    "Alejandra Gálvez Rodríguez"
+   ],
+   "Cs": [
+    "Isidro Pérez Pérez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "Mercedes Camino Villadiego",
+    "grupo": "PSOE"
+   }
+  ],
   "presidente": null,
   "puntos": [
    {
@@ -4751,7 +5919,11 @@
     ],
     "enContra": [
      {
-      "grupo": "IU",
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4775,8 +5947,12 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
-      "concejales": 4
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
      }
     ],
     "enContra": [],
@@ -4796,17 +5972,23 @@
       "concejales": 11
      },
      {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
       "grupo": "Cs",
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "3630/2021"
+    ]
    }
   ],
   "intervenciones": [],
@@ -4815,6 +5997,7 @@
  },
  {
   "id": "a869c83f-ca17-42d8-aad2-1ff184459d5d",
+  "version": 4,
   "numero": "2022-0013",
   "fecha": "2022-09-29",
   "tipo": "ordinaria",
@@ -4838,8 +6021,10 @@
     "María del Carmen Yáñez-Barnuevo Fernández",
     "José Luis Montiel Domíguez"
    ],
-   "IU": [
-    "Alejandra Gálvez Rodríguez",
+   "Adelante": [
+    "Alejandra Gálvez Rodríguez"
+   ],
+   "Cs": [
     "Isidro Pérez Pérez"
    ]
   },
@@ -4865,7 +6050,11 @@
     ],
     "enContra": [
      {
-      "grupo": "IU",
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4874,7 +6063,7 @@
    },
    {
     "numero": 2,
-    "titulo": "Aprobación, si procede de los borradores de las actas de las sesiones ordinarias de 29 de",
+    "titulo": "Aprobación, si procede de los borradores de las actas de las sesiones ordinarias de 29 de julio y extraordinaria y urgente de 9 de septiembre de 2022.",
     "tipo": "acta",
     "proponente": null,
     "resultado": "aprobado",
@@ -4893,7 +6082,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4906,9 +6095,18 @@
     "titulo": "Expediente 2028/2022. Aprobación definitiva Estudio de Detalle calle Virgen del Valle nº",
     "tipo": "propuesta",
     "proponente": null,
-    "resultado": "rechazado",
+    "resultado": "aprobado",
     "unanimidad": false,
-    "aFavor": [],
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
     "enContra": [
      {
       "grupo": "PP",
@@ -4917,20 +6115,31 @@
     ],
     "abstencion": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "2028/2022"
+    ]
    },
    {
     "numero": 4,
     "titulo": "Expediente 6379/2021. Aprobación definitiva Estudio de Detalle de Avda de Europa, 35B",
     "tipo": "propuesta",
     "proponente": null,
-    "resultado": "rechazado",
+    "resultado": "aprobado",
     "unanimidad": false,
-    "aFavor": [],
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
     "enContra": [
      {
       "grupo": "PP",
@@ -4939,27 +6148,34 @@
     ],
     "abstencion": [
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "6379/2021"
+    ]
    },
    {
     "numero": 5,
     "titulo": "Expediente 1276/2020. Aprobación definitiva del Reformado II del Estudio de Detalle API-",
     "tipo": "propuesta",
     "proponente": null,
-    "resultado": "rechazado",
+    "resultado": "aprobado",
     "unanimidad": false,
-    "aFavor": [],
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     }
+    ],
     "enContra": [
      {
       "grupo": "PP",
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -4969,7 +6185,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "1276/2020"
+    ]
    },
    {
     "numero": 6,
@@ -4992,13 +6210,15 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "4991/2022"
+    ]
    },
    {
     "numero": 7,
@@ -5013,7 +6233,7 @@
       "concejales": 12
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -5056,12 +6276,14 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "5321/2022"
+    ]
    },
    {
     "numero": 9,
@@ -5087,7 +6309,9 @@
       "concejales": 3
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "5264/2022"
+    ]
    },
    {
     "numero": 10,
@@ -5136,7 +6360,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -5177,6 +6401,7 @@
  },
  {
   "id": "4fba8005-5187-4ab7-b9b9-18d8e6b397ed",
+  "version": 4,
   "numero": "2023-0002",
   "fecha": "2023-02-23",
   "tipo": "extraordinaria",
@@ -5202,8 +6427,10 @@
     "María del Carmen Yáñez-Barnuevo Fernández",
     "José Luis Montiel Domínguez"
    ],
-   "IU": [
-    "Alejandra Gálvez Rodríguez",
+   "Adelante": [
+    "Alejandra Gálvez Rodríguez"
+   ],
+   "Cs": [
     "Isidro Pérez Pérez"
    ]
   },
@@ -5219,7 +6446,11 @@
     "unanimidad": false,
     "aFavor": [
      {
-      "grupo": "IU",
+      "grupo": "PSOE",
+      "concejales": 10
+     },
+     {
+      "grupo": "Adelante",
       "concejales": 1
      },
      {
@@ -5227,7 +6458,12 @@
       "concejales": 1
      }
     ],
-    "enContra": [],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     }
+    ],
     "abstencion": [],
     "expedientes": []
    },
@@ -5252,13 +6488,15 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "1121/2023"
+    ]
    }
   ],
   "intervenciones": [],
@@ -5267,6 +6505,7 @@
  },
  {
   "id": "5859c8fe-58d9-439c-9735-f45904517e83",
+  "version": 4,
   "numero": "2023-0005",
   "fecha": "2023-03-27",
   "tipo": "ordinaria",
@@ -5291,8 +6530,10 @@
     "María del Carmen Yáñez-Barnuevo Fernández",
     "José Luis Montiel Domínguez"
    ],
-   "IU": [
-    "Alejandra Gálvez Rodríguez",
+   "Adelante": [
+    "Alejandra Gálvez Rodríguez"
+   ],
+   "Cs": [
     "Isidro Pérez Pérez"
    ]
   },
@@ -5301,7 +6542,7 @@
   "puntos": [
    {
     "numero": 1,
-    "titulo": "Aprobación de los borradores de las acta de las sesiones ordinaria de 31 de enero y",
+    "titulo": "Aprobación de los borradores de las acta de las sesiones ordinaria de 31 de enero y extraordinaria y urgente de 23 de febrero de 2023.",
     "tipo": "acta",
     "proponente": null,
     "resultado": "aprobado",
@@ -5320,7 +6561,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -5349,13 +6590,15 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "3593/2021"
+    ]
    },
    {
     "numero": 3,
@@ -5374,7 +6617,7 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -5385,7 +6628,9 @@
       "concejales": 3
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "1263/2023"
+    ]
    },
    {
     "numero": 4,
@@ -5408,19 +6653,20 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
     "enContra": [],
     "abstencion": [],
     "expedientes": [
+     "449/2023",
      "448/2023"
     ]
    },
    {
     "numero": 5,
-    "titulo": "Expediente 448/2023. Aprobación definitiva de la Modificación de la Plantilla de",
+    "titulo": "Expediente 448/2023. Aprobación definitiva de la Modificación de la Plantilla de Personal.",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -5439,7 +6685,7 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
@@ -5451,7 +6697,7 @@
    },
    {
     "numero": 6,
-    "titulo": "Expediente 608/2023. Aprobación del III Plan Estratégico Transversal Municipal en",
+    "titulo": "Expediente 608/2023. Aprobación del III Plan Estratégico Transversal Municipal en pro de la Equidad y para la Erradicación de las Violencias de Género “Gines Camina",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -5470,13 +6716,15 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "608/2023"
+    ]
    },
    {
     "numero": 7,
@@ -5499,13 +6747,15 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "2922/2021"
+    ]
    },
    {
     "numero": 8,
@@ -5525,6 +6775,18 @@
     "tipo": "dacion",
     "proponente": null,
     "resultado": "enterado",
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 10,
+    "titulo": "Otras Peticiones: Moción conjunta de todos los grupos municipales relativa a la ampliación del Trazado de la Linea 2 de Metro hacia el Aljarafe Norte con Estaciones en Camas, Castilleja de la Cuesta y Gines.",
+    "tipo": "mocion",
+    "proponente": "Varios grupos",
+    "resultado": "aprobado",
     "unanimidad": true,
     "aFavor": [
      {
@@ -5540,10 +6802,22 @@
       "concejales": 3
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 11,
+    "titulo": "Ruegos y preguntas",
+    "tipo": "ruegos",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
     "enContra": [],
     "abstencion": [],
     "expedientes": []
@@ -5555,6 +6829,7 @@
  },
  {
   "id": "d04e1402-7f0f-4d47-9bf2-c6728b3307b8",
+  "version": 4,
   "numero": "2023-0004",
   "fecha": "2023-04-28",
   "tipo": "extraordinaria",
@@ -5579,8 +6854,10 @@
     "María del Carmen Yáñez-Barnuevo Fernández",
     "José Luis Montiel Domínguez"
    ],
-   "IU": [
-    "Alejandra Gálvez Rodríguez",
+   "Adelante": [
+    "Alejandra Gálvez Rodríguez"
+   ],
+   "Cs": [
     "Isidro Pérez Pérez"
    ]
   },
@@ -5608,13 +6885,15 @@
       "concejales": 1
      },
      {
-      "grupo": "IU",
+      "grupo": "Adelante",
       "concejales": 1
      }
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "2294/2023"
+    ]
    },
    {
     "numero": 2,
@@ -5626,20 +6905,26 @@
     "aFavor": [
      {
       "grupo": "PSOE",
-      "concejales": 11
+      "concejales": 12
      },
      {
       "grupo": "PP",
       "concejales": 3
      },
      {
-      "grupo": "IU",
-      "concejales": 2
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
      }
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "894/2019"
+    ]
    }
   ],
   "intervenciones": [],
@@ -5648,6 +6933,7 @@
  },
  {
   "id": "9e080fce-980a-4526-b43e-6c93f8e36b05",
+  "version": 4,
   "numero": "2023-0007",
   "fecha": "2023-06-17",
   "tipo": "constitutiva",
@@ -5676,6 +6962,7 @@
  },
  {
   "id": "d10d2021-ff30-45f2-b241-45bb73296afd",
+  "version": 4,
   "numero": "2023-0008",
   "fecha": "2023-06-26",
   "tipo": "extraordinaria",
@@ -5730,8 +7017,45 @@
      {
       "grupo": "PP",
       "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
      }
     ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 2,
+    "titulo": "Composición de los Grupos Políticos y sus portavoces.",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 3,
+    "titulo": "DELEGACIÓN DE SOSTENIBILIDAD, URBANISMO Y VIVIENDA: D. Ramón Carlos Peralías",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [],
     "enContra": [],
     "abstencion": [],
     "expedientes": []
@@ -5743,6 +7067,7 @@
  },
  {
   "id": "8707d20e-0c86-4b1d-ab93-d7d72c5138fc",
+  "version": 4,
   "numero": "2023-0010",
   "fecha": "2023-09-29",
   "tipo": "ordinaria",
@@ -5768,7 +7093,9 @@
     "Rafael González Vela"
    ],
    "Vox": [
-    "Alejandro Baeza Serrano",
+    "Alejandro Baeza Serrano"
+   ],
+   "IU": [
     "Alejandra Gálvez Rodríguez"
    ]
   },
@@ -5783,6 +7110,10 @@
     "resultado": "aprobado",
     "unanimidad": true,
     "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
      {
       "grupo": "PP",
       "concejales": 2
@@ -5818,12 +7149,18 @@
      },
      {
       "grupo": "Vox",
-      "concejales": 2
+      "concejales": 1
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
      }
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "3194/2023"
+    ]
    },
    {
     "numero": 3,
@@ -5834,6 +7171,10 @@
     "unanimidad": true,
     "aFavor": [
      {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
       "grupo": "PP",
       "concejales": 2
      },
@@ -5848,7 +7189,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "3369/2023"
+    ]
    },
    {
     "numero": 4,
@@ -5857,15 +7200,27 @@
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": false,
-    "aFavor": [],
-    "enContra": [],
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     }
+    ],
     "abstencion": [
      {
       "grupo": "IU",
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "4331/2023"
+    ]
    },
    {
     "numero": 5,
@@ -5875,6 +7230,10 @@
     "resultado": "aprobado",
     "unanimidad": false,
     "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
      {
       "grupo": "Vox",
       "concejales": 1
@@ -5891,7 +7250,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "3124/2023"
+    ]
    },
    {
     "numero": 6,
@@ -5901,6 +7262,10 @@
     "resultado": "aprobado",
     "unanimidad": false,
     "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
      {
       "grupo": "IU",
       "concejales": 1
@@ -5918,6 +7283,7 @@
      }
     ],
     "expedientes": [
+     "4349/2023",
      "5727/2020",
      "4294/2021"
     ]
@@ -5930,6 +7296,10 @@
     "resultado": "aprobado",
     "unanimidad": false,
     "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
      {
       "grupo": "IU",
       "concejales": 1
@@ -5946,7 +7316,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "4824/2023"
+    ]
    },
    {
     "numero": 8,
@@ -5955,7 +7327,12 @@
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": true,
-    "aFavor": [],
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     }
+    ],
     "enContra": [],
     "abstencion": [],
     "expedientes": [
@@ -5996,6 +7373,10 @@
     "unanimidad": false,
     "aFavor": [
      {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
       "grupo": "Vox",
       "concejales": 1
      }
@@ -6020,6 +7401,7 @@
  },
  {
   "id": "bb187da5-a589-4acb-8cca-7f8468f8763d",
+  "version": 4,
   "numero": null,
   "fecha": "2023-11-30",
   "tipo": "ordinaria",
@@ -6047,13 +7429,15 @@
     "Rafael González Vela"
    ],
    "Vox": [
-    "Alejandro Baeza Serrano",
+    "Alejandro Baeza Serrano"
+   ],
+   "IU": [
     "Alejandra Gálvez Rodríguez"
    ]
   },
   "ausentes": [
    {
-    "concejal": "David Ostos Ruiz: «paternidad» Así queda se hace constar verbalmente",
+    "concejal": "David Ostos Ruiz",
     "grupo": null
    }
   ],
@@ -6116,7 +7500,9 @@
       "concejales": 2
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "6408/2023"
+    ]
    },
    {
     "numero": 3,
@@ -6179,7 +7565,11 @@
      },
      {
       "grupo": "Vox",
-      "concejales": 2
+      "concejales": 1
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
      }
     ],
     "enContra": [],
@@ -6191,7 +7581,55 @@
     "titulo": "INMIGRACIÓN ILEGAL. GRUPO VOX",
     "tipo": "otro",
     "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 7,
+    "titulo": "MANIFIESTO DEFENSA CONSTITUCIÓN IGUALDAD ESPAÑOLES. GRUPO POPULAR.",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 8,
+    "titulo": "MOCIÓN PATRICA. PSOE",
+    "tipo": "mocion",
+    "proponente": null,
     "resultado": "retirado",
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 9,
+    "titulo": "Declaración Institucional grupo PSOE",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 10,
+    "titulo": "Ruegos y preguntas",
+    "tipo": "ruegos",
+    "proponente": null,
+    "resultado": null,
     "unanimidad": false,
     "aFavor": [],
     "enContra": [],
@@ -6202,14 +7640,14 @@
   "intervenciones": [
    {
     "concejal": "Alejandra Gálvez Rodríguez",
-    "grupo": "Vox",
+    "grupo": "IU",
     "tipo": "pregunta",
     "texto": "Interviene la portavoz del grupo IU GINES, Dª. Alejandra Gálvez Rodríguez para manifestar que no se han respondido las preguntas que su grupo hizo en el pleno anterior.",
     "reiterada": false
    },
    {
     "concejal": "Alejandra Gálvez Rodríguez",
-    "grupo": "Vox",
+    "grupo": "IU",
     "tipo": "pregunta",
     "texto": "A continuación se produce una conversación entre el portavoz del grupo PSOE y de IU GINES, aclarándose el sentido de las preguntas del pleno anterior. Interviene el Sr. Alcalde para decir que se le contestará lo más breve posible.",
     "reiterada": false
@@ -6283,6 +7721,7 @@
  },
  {
   "id": "50b62784-8764-4002-945e-c811f5b49dd3",
+  "version": 4,
   "numero": "2023-0013",
   "fecha": "2023-12-26",
   "tipo": "urgente",
@@ -6310,7 +7749,9 @@
     "Rafael González Vela"
    ],
    "Vox": [
-    "Alejandro Baeza Serrano",
+    "Alejandro Baeza Serrano"
+   ],
+   "IU": [
     "Alejandra Gálvez Rodríguez"
    ]
   },
@@ -6403,7 +7844,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "3424/2023"
+    ]
    }
   ],
   "intervenciones": [],
@@ -6412,6 +7855,7 @@
  },
  {
   "id": "2adba205-1950-4452-a61b-283ee9b7f270",
+  "version": 4,
   "numero": "2024-0001",
   "fecha": "2024-01-31",
   "tipo": "ordinaria",
@@ -6440,7 +7884,9 @@
     "Rafael González Vela"
    ],
    "Vox": [
-    "Alejandro Baeza Serrano",
+    "Alejandro Baeza Serrano"
+   ],
+   "IU": [
     "Alejandra Gálvez Rodríguez"
    ]
   },
@@ -6449,7 +7895,7 @@
   "puntos": [
    {
     "numero": 1,
-    "titulo": "Aprobación de las actas de las sesiones ordinaria de 30 de noviembre y extraordinaria y",
+    "titulo": "Aprobación de las actas de las sesiones ordinaria de 30 de noviembre y extraordinaria y urgente de 26 de diciembre de 2023.",
     "tipo": "acta",
     "proponente": null,
     "resultado": "aprobado",
@@ -6478,12 +7924,16 @@
    },
    {
     "numero": 2,
-    "titulo": "Expediente 3800/2022. Aprobación inicial REGLAMENTO MUNICIPAL DE",
+    "titulo": "Expediente 3800/2022. Aprobación inicial REGLAMENTO MUNICIPAL DE INTERVENCIÓN EN MATERIA DE AYUDAS ECONÓMICAS DE EMERGENCIAS Y/O",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "rechazado",
     "unanimidad": false,
     "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
      {
       "grupo": "IU",
       "concejales": 1
@@ -6500,16 +7950,22 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "3800/2022"
+    ]
    },
    {
     "numero": 3,
-    "titulo": "CONCEPTO DE LA AYUDA DE EMERGENCIA SOCIAL MUNICIPAL",
-    "tipo": "otro",
+    "titulo": "Inclusión por la vía de urgencia de asuntos nos incluidos en el orden del día.",
+    "tipo": "urgencia",
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": true,
     "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
      {
       "grupo": "IU",
       "concejales": 1
@@ -6525,6 +7981,18 @@
      "630/2024",
      "629/2024"
     ]
+   },
+   {
+    "numero": 4,
+    "titulo": "Ruegos y preguntas",
+    "tipo": "ruegos",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
    }
   ],
   "intervenciones": [
@@ -6548,6 +8016,7 @@
  },
  {
   "id": "2d1c9c4e-5a55-4e66-b882-46a2a203a14a",
+  "version": 4,
   "numero": "2024-0002",
   "fecha": "2024-02-27",
   "tipo": "extraordinaria",
@@ -6591,6 +8060,10 @@
     "unanimidad": true,
     "aFavor": [
      {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
       "grupo": "PP",
       "concejales": 2
      },
@@ -6612,6 +8085,10 @@
     "unanimidad": true,
     "aFavor": [
      {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
       "grupo": "PP",
       "concejales": 2
      },
@@ -6622,7 +8099,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "1142/2024"
+    ]
    }
   ],
   "intervenciones": [],
@@ -6631,6 +8110,7 @@
  },
  {
   "id": "3f2038be-31ec-4b0c-93e4-9be513b4b3e5",
+  "version": 4,
   "numero": "2024-0003",
   "fecha": "2024-03-27",
   "tipo": "ordinaria",
@@ -6674,6 +8154,10 @@
     "unanimidad": false,
     "aFavor": [
      {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
       "grupo": "PP",
       "concejales": 2
      },
@@ -6713,19 +8197,44 @@
      }
     ],
     "enContra": [],
-    "abstencion": [],
-    "expedientes": []
+    "abstencion": [
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "expedientes": [
+     "6084/2023"
+    ]
    },
    {
     "numero": 3,
-    "titulo": "Expediente 925/2024. AMPLIACIÓN DE ANUALIDADES DEL CONTRATO DE",
+    "titulo": "Expediente 925/2024. AMPLIACIÓN DE ANUALIDADES DEL CONTRATO DE SUMINISTRO DE ENERGÍA ELÉCTRICA PARA EL AYUNTAMIENTO DE GINES",
     "tipo": "otro",
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": false,
-    "aFavor": [],
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     }
+    ],
     "enContra": [],
-    "abstencion": [],
+    "abstencion": [
+     {
+      "grupo": "IU",
+      "concejales": 1
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
     "expedientes": [
      "925/2024"
     ]
@@ -6777,6 +8286,18 @@
     "enContra": [],
     "abstencion": [],
     "expedientes": []
+   },
+   {
+    "numero": 8,
+    "titulo": "Ruegos y preguntas",
+    "tipo": "ruegos",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
    }
   ],
   "intervenciones": [],
@@ -6785,6 +8306,7 @@
  },
  {
   "id": "c2380c2b-c002-4c76-b541-8d3929ae7e25",
+  "version": 4,
   "numero": "2024-0004",
   "fecha": "2024-05-07",
   "tipo": "extraordinaria",
@@ -6818,7 +8340,12 @@
     "Alejandra Gálvez Rodríguez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "David Ostos Ruiz",
+    "grupo": null
+   }
+  ],
   "presidente": null,
   "puntos": [
    {
@@ -6917,6 +8444,7 @@
  },
  {
   "id": "fccac89b-dee8-4eb3-82aa-88a2291c914f",
+  "version": 4,
   "numero": "2024-0007",
   "fecha": "2024-05-29",
   "tipo": "ordinaria",
@@ -6993,7 +8521,7 @@
    },
    {
     "numero": 2,
-    "titulo": "Expediente 6084/2023. APROBACIÓN DEFINITIVA DE LA ORDENANZA MUNICIPAL",
+    "titulo": "Expediente 6084/2023. APROBACIÓN DEFINITIVA DE LA ORDENANZA MUNICIPAL DE OCUPACIÓN DEL SUELO CON PUESTOS DE MERCADILLO SEGUNDA MANO, ARTESANÍA Y COLECCIONISMO.",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -7018,7 +8546,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "6084/2023"
+    ]
    },
    {
     "numero": 3,
@@ -7064,7 +8594,16 @@
     "proponente": "Vox",
     "resultado": "rechazado",
     "unanimidad": false,
-    "aFavor": [],
+    "aFavor": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
     "enContra": [
      {
       "grupo": "IU",
@@ -7073,14 +8612,6 @@
      {
       "grupo": "PSOE",
       "concejales": 12
-     },
-     {
-      "grupo": "PP",
-      "concejales": 2
-     },
-     {
-      "grupo": "Vox",
-      "concejales": 1
      }
     ],
     "abstencion": [],
@@ -7107,14 +8638,6 @@
      {
       "grupo": "PSOE",
       "concejales": 12
-     },
-     {
-      "grupo": "PP",
-      "concejales": 2
-     },
-     {
-      "grupo": "Vox",
-      "concejales": 1
      }
     ],
     "abstencion": [
@@ -7152,14 +8675,6 @@
      {
       "grupo": "PSOE",
       "concejales": 12
-     },
-     {
-      "grupo": "PP",
-      "concejales": 2
-     },
-     {
-      "grupo": "Vox",
-      "concejales": 1
      }
     ],
     "expedientes": []
@@ -7178,14 +8693,6 @@
      },
      {
       "grupo": "IU",
-      "concejales": 1
-     },
-     {
-      "grupo": "PP",
-      "concejales": 2
-     },
-     {
-      "grupo": "Vox",
       "concejales": 1
      }
     ],
@@ -7217,10 +8724,6 @@
      {
       "grupo": "IU",
       "concejales": 1
-     },
-     {
-      "grupo": "PP",
-      "concejales": 2
      }
     ],
     "enContra": [
@@ -7256,9 +8759,19 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": [
-     "6084/2023"
-    ]
+    "expedientes": []
+   },
+   {
+    "numero": 11,
+    "titulo": "Ruegos y preguntas",
+    "tipo": "ruegos",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
    }
   ],
   "intervenciones": [],
@@ -7267,6 +8780,7 @@
  },
  {
   "id": "51252a20-8326-4f2e-9b3c-e2508d0f5895",
+  "version": 4,
   "numero": null,
   "fecha": "2024-06-28",
   "tipo": "extraordinaria",
@@ -7334,7 +8848,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "1293/2024"
+    ]
    },
    {
     "numero": 2,
@@ -7363,7 +8879,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "720/2022"
+    ]
    },
    {
     "numero": 3,
@@ -7393,7 +8911,9 @@
      }
     ],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "4517/2024"
+    ]
    },
    {
     "numero": 4,
@@ -7418,41 +8938,14 @@
      {
       "grupo": "PP",
       "concejales": 1
-     },
-     {
-      "grupo": "Vox",
-      "concejales": 1
      }
     ],
     "expedientes": [
+     "7184/2023",
      "1293/2024",
      "720/2022",
      "4517/2024"
     ]
-   },
-   {
-    "numero": 5,
-    "titulo": "2.1. 5.2.2. 5.2.3.",
-    "tipo": "otro",
-    "proponente": null,
-    "resultado": null,
-    "unanimidad": false,
-    "aFavor": [],
-    "enContra": [],
-    "abstencion": [],
-    "expedientes": []
-   },
-   {
-    "numero": 6,
-    "titulo": "2.1. 6.2.2. 6.2.3.",
-    "tipo": "otro",
-    "proponente": null,
-    "resultado": null,
-    "unanimidad": false,
-    "aFavor": [],
-    "enContra": [],
-    "abstencion": [],
-    "expedientes": []
    }
   ],
   "intervenciones": [],
@@ -7461,6 +8954,7 @@
  },
  {
   "id": "1db36c77-d225-40d3-b489-041796a02407",
+  "version": 4,
   "numero": "2024-0008",
   "fecha": "2024-07-31",
   "tipo": "ordinaria",
@@ -7515,6 +9009,53 @@
       "concejales": 13
      },
      {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 3,
+    "titulo": "Expediente 4807/2023. Aprobación provisional de la modificación de la Ordenanza",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": [
+     "4807/2023"
+    ]
+   },
+   {
+    "numero": 4,
+    "titulo": "Expediente 1514/2024. APROBACIÓN INICIAL DE LAS ORDENANZAS REGULADORAS DE TENENCIA DE ANIMALES Y BIENESTAR ANIMAL.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
       "grupo": "IU",
       "concejales": 1
      }
@@ -7522,11 +9063,238 @@
     "enContra": [],
     "abstencion": [],
     "expedientes": [
-     "4807/2023",
-     "1514/2024",
-     "5330/2024",
+     "1514/2024"
+    ]
+   },
+   {
+    "numero": 5,
+    "titulo": "Expediente 5330/2024.MODIFICACIÓN DE LA FORMA DE GESTIÓN DEL SERVICIO DE LIMPIEZA VIARIA",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": [
+     "5330/2024"
+    ]
+   },
+   {
+    "numero": 6,
+    "titulo": "Expediente 3068/2021.ADHESION AL CONSORCIO DE PREVENCIÓN Y EXTINCIÓN DE INCENDIOS Y SALVAMENTO DE LA PROVINCIA DE SEVILLA.",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": [
      "3068/2021"
     ]
+   },
+   {
+    "numero": 7,
+    "titulo": "DAR CUENTA DECRETOS DE ALCALDIA",
+    "tipo": "dacion",
+    "proponente": null,
+    "resultado": "enterado",
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 8,
+    "titulo": "GRUPO VOX. MOCIÓN PARA RECLAMAR AL MINISTERIO DEL INTERIOR LA CONSTRUCCIÓN DE LA NUEVA CASA CUARTEL DE LA GUARDIA CIVIL.",
+    "tipo": "mocion",
+    "proponente": "Vox",
+    "resultado": "rechazado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     }
+    ],
+    "abstencion": [
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 9,
+    "titulo": "GRUPO VOX. MOCIÓN DE RECONOCIMIENTO A LA TRAYECTORIA DEPORTIVA",
+    "tipo": "mocion",
+    "proponente": "Vox",
+    "resultado": "rechazado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 10,
+    "titulo": "GRUPO PP. MOCIÓN PARA EL AUMENTO DE LA DOTACIÓN DE LA POLICIA LOCAL DE GINES",
+    "tipo": "mocion",
+    "proponente": "PP",
+    "resultado": "rechazado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 11,
+    "titulo": "GRUPO PSOE. MOCION RELATIVA A LA GARANTÍA DE ATENCIÓN SANITARIA A LA POBLACIÓN ANDALUZA DURANTE EL VERANO 2024",
+    "tipo": "mocion",
+    "proponente": "PSOE",
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 12,
+    "titulo": "GRUPO PSOE. MOCIÓN RELATIVA A FONDOS \"PATRICA\"",
+    "tipo": "mocion",
+    "proponente": "PSOE",
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     }
+    ],
+    "abstencion": [
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 13,
+    "titulo": "RUEGOS Y PREGUNTAS",
+    "tipo": "ruegos",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
    }
   ],
   "intervenciones": [],
@@ -7535,6 +9303,7 @@
  },
  {
   "id": "75c74e32-f43c-4688-9381-9bf78e5eb56b",
+  "version": 4,
   "numero": "2024-0009",
   "fecha": "2024-09-27",
   "tipo": "ordinaria",
@@ -7578,6 +9347,10 @@
     "unanimidad": true,
     "aFavor": [
      {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
       "grupo": "PP",
       "concejales": 2
      },
@@ -7603,82 +9376,9 @@
     "unanimidad": false,
     "aFavor": [
      {
-      "grupo": "IU",
-      "concejales": 1
-     }
-    ],
-    "enContra": [],
-    "abstencion": [
-     {
-      "grupo": "PP",
-      "concejales": 2
+      "grupo": "PSOE",
+      "concejales": 13
      },
-     {
-      "grupo": "Vox",
-      "concejales": 1
-     }
-    ],
-    "expedientes": []
-   },
-   {
-    "numero": 3,
-    "titulo": "Expediente 6638/2024. Aprobar el expediente de modificación presupuestaria mediante",
-    "tipo": "propuesta",
-    "proponente": null,
-    "resultado": "rechazado",
-    "unanimidad": false,
-    "aFavor": [],
-    "enContra": [
-     {
-      "grupo": "IU",
-      "concejales": 1
-     },
-     {
-      "grupo": "PP",
-      "concejales": 2
-     },
-     {
-      "grupo": "Vox",
-      "concejales": 1
-     }
-    ],
-    "abstencion": [],
-    "expedientes": []
-   },
-   {
-    "numero": 4,
-    "titulo": "Expediente 6650/2024. Aprobación inicial modificación de suplemento de crédito",
-    "tipo": "propuesta",
-    "proponente": null,
-    "resultado": "aprobado",
-    "unanimidad": false,
-    "aFavor": [
-     {
-      "grupo": "IU",
-      "concejales": 1
-     }
-    ],
-    "enContra": [],
-    "abstencion": [
-     {
-      "grupo": "PP",
-      "concejales": 2
-     },
-     {
-      "grupo": "Vox",
-      "concejales": 1
-     }
-    ],
-    "expedientes": []
-   },
-   {
-    "numero": 5,
-    "titulo": "Expediente 5863/2024. APROBACIÓN DEL PLAN ESTRATÉGICO DE SUBVENCIONES",
-    "tipo": "propuesta",
-    "proponente": null,
-    "resultado": "aprobado",
-    "unanimidad": false,
-    "aFavor": [
      {
       "grupo": "IU",
       "concejales": 1
@@ -7696,6 +9396,103 @@
      }
     ],
     "expedientes": [
+     "3068/2021"
+    ]
+   },
+   {
+    "numero": 3,
+    "titulo": "Expediente 6638/2024. Aprobar el expediente de modificación presupuestaria mediante",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "IU",
+      "concejales": 1
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": [
+     "6638/2024"
+    ]
+   },
+   {
+    "numero": 4,
+    "titulo": "Expediente 6650/2024. Aprobación inicial modificación de suplemento de crédito",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "expedientes": [
+     "6650/2024"
+    ]
+   },
+   {
+    "numero": 5,
+    "titulo": "Expediente 5863/2024. APROBACIÓN DEL PLAN ESTRATÉGICO DE SUBVENCIONES DEL AYUNTAMIENTO DE GINES 2024-2026",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "expedientes": [
+     "5863/2024",
      "694/2023"
     ]
    },
@@ -7713,7 +9510,7 @@
    },
    {
     "numero": 7,
-    "titulo": "Moción Conjunta Grupos PP y VOX Gines. MOCIÓN EN DEFENSA DE UN SISTEMA DE",
+    "titulo": "Moción Conjunta Grupos PP y VOX Gines. MOCIÓN EN DEFENSA DE UN SISTEMA DE FINANCIACIÓN JUSTO Y SOLIDARIO ENTRE LAS COMUNIDADES Y CIUDADES",
     "tipo": "mocion",
     "proponente": "Varios grupos",
     "resultado": "rechazado",
@@ -7773,7 +9570,7 @@
    },
    {
     "numero": 9,
-    "titulo": "Moción Grupo Izquierda Unida Gines RELATIVA A LA APERTURA URGENTE DE",
+    "titulo": "Moción Grupo Izquierda Unida Gines RELATIVA A LA APERTURA URGENTE DE CENTROS DE CRISIS DE ATENCIÓN 24 HORAS A VICTIMAS DE VIOLENCIA SEXUAL",
     "tipo": "mocion",
     "proponente": "IU",
     "resultado": "aprobado",
@@ -7785,14 +9582,6 @@
      },
      {
       "grupo": "IU",
-      "concejales": 1
-     },
-     {
-      "grupo": "PP",
-      "concejales": 2
-     },
-     {
-      "grupo": "Vox",
       "concejales": 1
      }
     ],
@@ -7885,6 +9674,7 @@
  },
  {
   "id": "ed8b3821-3b94-4a6e-a114-c7699e926f24",
+  "version": 4,
   "numero": "2024-0010",
   "fecha": "2024-11-08",
   "tipo": "urgente",
@@ -7915,10 +9705,6 @@
      },
      {
       "grupo": "Vox",
-      "concejales": 1
-     },
-     {
-      "grupo": "IU",
       "concejales": 1
      }
     ],
@@ -7962,11 +9748,125 @@
    },
    {
     "numero": 3,
-    "titulo": "Expediente 7707/2024. Modificación de la Relación de Puestos de Trabajo del",
+    "titulo": "Expediente 7707/2024. Modificación de la Relación de Puestos de Trabajo del Ayuntamiento de Gines.",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": [
+     "7707/2024"
+    ]
+   },
+   {
+    "numero": 4,
+    "titulo": "Expediente 5755/2024. Fondo Financiero Extraordinario de Anticipos Reintegrables a Ayuntamientos, Entidades Locales Autónomas, Mancomunidades y Consorcios de la provincia de Sevilla 2024 |",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     }
+    ],
+    "enContra": [],
+    "abstencion": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "expedientes": [
+     "5755/2024"
+    ]
+   },
+   {
+    "numero": 5,
+    "titulo": "Expediente 4208/2024. Aprobación Cuenta General de 2023.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     }
+    ],
+    "enContra": [],
+    "abstencion": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "expedientes": [
+     "4208/2024"
+    ]
+   },
+   {
+    "numero": 6,
+    "titulo": "Expediente 8226/2024. MODIFICACION ORDENANZAS FISCALES Nº 1.- IMPUESTO SOBRE BIENES INMUEBLES.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     },
+     {
+      "grupo": "PP",
+      "concejales": 1
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": [
+     "8226/2024"
+    ]
+   },
+   {
+    "numero": 7,
+    "titulo": "Expediente 8507/2024. IMODIFICACION ORDENANZA FISCAL Nº 4 IMPUESTO SOBRE EL INCREMENTO DEL VALOR DE LOS TERRENOS DE NATURALEZA URBANA.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
     "aFavor": [
      {
       "grupo": "PSOE",
@@ -7978,12 +9878,19 @@
      }
     ],
     "enContra": [],
-    "abstencion": [],
+    "abstencion": [
+     {
+      "grupo": "IU",
+      "concejales": 1
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
     "expedientes": [
-     "5755/2024",
-     "4208/2024",
-     "8226/2024",
-     "8507/2024"
+     "8507/2024",
+     "8226/2024"
     ]
    }
   ],
@@ -7993,6 +9900,7 @@
  },
  {
   "id": "8e41d694-cef4-4397-b75a-772c1958bc7b",
+  "version": 4,
   "numero": "2024-0011",
   "fecha": "2024-11-29",
   "tipo": "ordinaria",
@@ -8032,10 +9940,345 @@
   "puntos": [
    {
     "numero": 1,
-    "titulo": "Expediente 8761/2024. MODIFICACIÓN PARCIAL RPT - CREACION PUESTOS",
+    "titulo": "Aprobación borrador del acta de la sesión anterior",
     "tipo": "propuesta",
     "proponente": null,
-    "resultado": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 2,
+    "titulo": "Expediente 5456/2024. Aprobación y ampliación de anualidades del CONTRATO DE SERVICIO PARA LA LIMPIEZA VIARIA URBANA EN EL MUNICIPIO DE GINES",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": [
+     "5456/2024"
+    ]
+   },
+   {
+    "numero": 3,
+    "titulo": "Expediente 8761/2024. MODIFICACIÓN PARCIAL RPT - CREACION PUESTOS APAREJADOR/A Y TRABAJADOR/A SOCIAL",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": [
+     "8761/2024"
+    ]
+   },
+   {
+    "numero": 4,
+    "titulo": "Expediente 8959/2024. MODIFICACIÓN PLANTILLA PERSONAL- APAREJADOR/A Y TRABAJADOR/A SOCIAL.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "expedientes": [
+     "8959/2024"
+    ]
+   },
+   {
+    "numero": 5,
+    "titulo": "Expediente 9155/2024. MODIFICACIÓN PRESUPUESTARIA. SUPLEMENTO DE CRÉDITO 2.24.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "IU",
+      "concejales": 1
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": [
+     "9155/2024"
+    ]
+   },
+   {
+    "numero": 6,
+    "titulo": "INCLUSIÓN POR LA VÍA DE URGENCIA DE ASUNTOS NO INCLUIDOS EN EL ORDEN DEL DÍA.",
+    "tipo": "urgencia",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 7,
+    "titulo": "Expediente 1719/2024. APROBACIÓN INICIAL REGLAMENTO SOBRE EL FUNCIONAMIENTO DE LA DELEGACIÓN DE DEPORTES Y NORMATIVA DE LAS INSTALACIONES DEPORTIVAS MUNICIPALES.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "expedientes": [
+     "1719/2024"
+    ]
+   },
+   {
+    "numero": 8,
+    "titulo": "MOCIÓN DEL GRUPO VOX: \"DÍA INTERNACIONAL CONTRA LA VIOLENCIA DE GÉNERO\"",
+    "tipo": "mocion",
+    "proponente": "Vox",
+    "resultado": "rechazado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 9,
+    "titulo": "MOCIÓN DEL GRUPO IZQUIERDA UNIDA: \"25 NOVIEMBRE, DÍA INTERNACIONAL CONTRA LA VIOLENCIA DE GÉNERO 2024\".",
+    "tipo": "mocion",
+    "proponente": "IU",
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 1
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 10,
+    "titulo": "MOCIÓN IZQUIERDA UNIDA: POR LA FORMACIÓN DE UNA RED DE ENTIDADES LOCALES PARA LA DEFENSA Y EL EJERCICIO DE LOS SERVICIOS",
+    "tipo": "mocion",
+    "proponente": "IU",
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [
+     {
+      "grupo": "PP",
+      "concejales": 1
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 11,
+    "titulo": "MOCIÓN DE IZQUIERDA UNIDA: PARA EL IMPULSO DE MEDIDAS PARA ACTUACIÓN INMEDIATA ANTE LAS CONSECUENCIAS DE LA DANA Y DE PREVENCIÓN ANTE SIMILARES FENÓMENOS METEREOLÓGICOS FUTUROS.",
+    "tipo": "mocion",
+    "proponente": "IU",
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 1
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 12,
+    "titulo": "DAR CUENTA DECRETOS DE ALCALDÍA",
+    "tipo": "dacion",
+    "proponente": null,
+    "resultado": "enterado",
     "unanimidad": false,
     "aFavor": [],
     "enContra": [],
@@ -8043,9 +10286,9 @@
     "expedientes": []
    },
    {
-    "numero": 2,
-    "titulo": "Expediente 1719/2024. APROBACIÓN INICIAL REGLAMENTO SOBRE EL",
-    "tipo": "propuesta",
+    "numero": 13,
+    "titulo": "RUEGOS Y PREGUNTAS",
+    "tipo": "ruegos",
     "proponente": null,
     "resultado": null,
     "unanimidad": false,
@@ -8069,6 +10312,7 @@
  },
  {
   "id": "9889fa21-fbf1-4b5d-8b92-1a756ee55c69",
+  "version": 4,
   "numero": null,
   "fecha": "2025-01-31",
   "tipo": "ordinaria",
@@ -8104,8 +10348,8 @@
   },
   "ausentes": [
    {
-    "concejal": "Antonio Lara Falcón grupo PSOE",
-    "grupo": null
+    "concejal": "Antonio Lara Falcón",
+    "grupo": "PSOE"
    }
   ],
   "presidente": null,
@@ -8167,7 +10411,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "8756/2024"
+    ]
    },
    {
     "numero": 3,
@@ -8228,7 +10474,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "269/2025"
+    ]
    },
    {
     "numero": 5,
@@ -8336,7 +10584,7 @@
    },
    {
     "numero": 9,
-    "titulo": "Dar cuenta modificación del régimen de delegación de competencias de la Delegación de",
+    "titulo": "Dar cuenta modificación del régimen de delegación de competencias de la Delegación de Presidencia, Educación, Integración y Transparencia.",
     "tipo": "dacion",
     "proponente": null,
     "resultado": "enterado",
@@ -8441,6 +10689,7 @@
  },
  {
   "id": "dfaf3ade-0e4c-43cb-be2d-8b7d0610f314",
+  "version": 4,
   "numero": "2025-0003",
   "fecha": "2025-02-20",
   "tipo": "urgente",
@@ -8476,8 +10725,8 @@
   },
   "ausentes": [
    {
-    "concejal": "María Jesús de Los Santos Alonso grupo PSOE",
-    "grupo": null
+    "concejal": "María Jesús de Los Santos Alonso",
+    "grupo": "PSOE"
    }
   ],
   "presidente": null,
@@ -8513,7 +10762,7 @@
    },
    {
     "numero": 2,
-    "titulo": "Expediente 1385/2025. CONVENIO INTERADMINISTRATIVO DE COLABORACIÓN",
+    "titulo": "Expediente 1385/2025. CONVENIO INTERADMINISTRATIVO DE COLABORACIÓN AYUNTAMIENTO DE ESPARTINAS Y AYUNTAMIENTO DE GINES A LOS EFECTOS DE CONSTITUIR UN AREA URBANA FUNCIONAL Y CONCURRIR A LOS FONDOS FEDER 2021-2027",
     "tipo": "otro",
     "proponente": null,
     "resultado": "aprobado",
@@ -8538,11 +10787,13 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "1385/2025"
+    ]
    },
    {
     "numero": 3,
-    "titulo": "Expediente 1360/2025. Honores y distinciones a los ginenses/as del año, DÍA DE",
+    "titulo": "Expediente 1360/2025. Honores y distinciones a los ginenses/as del año, DÍA DE ANDALUCÍA 2025",
     "tipo": "otro",
     "proponente": null,
     "resultado": "aprobado",
@@ -8567,7 +10818,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "1360/2025"
+    ]
    }
   ],
   "intervenciones": [],
@@ -8576,6 +10829,7 @@
  },
  {
   "id": "18fdebb3-6406-4e5d-a29f-e602dc84a9f3",
+  "version": 4,
   "numero": "2025-0002",
   "fecha": "2025-02-26",
   "tipo": "urgente",
@@ -8644,7 +10898,7 @@
    },
    {
     "numero": 2,
-    "titulo": "Expediente 1798/2025. ELABORACIÓN Y APROBACIÓN DE ESTRATEGIA DE",
+    "titulo": "Expediente 1798/2025. ELABORACIÓN Y APROBACIÓN DE ESTRATEGIA DE DESARROLLO INTEGRADO LOCAL (EDIL) Y PLAN DE ACTUACIÓN INTEGRADO",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -8672,18 +10926,6 @@
     "expedientes": [
      "1798/2025"
     ]
-   },
-   {
-    "numero": 3,
-    "titulo": "DESCRIPCIÓN DE UN ENFOQUE INTEGRADO ..................................................................... 50",
-    "tipo": "otro",
-    "proponente": null,
-    "resultado": "aprobado",
-    "unanimidad": false,
-    "aFavor": [],
-    "enContra": [],
-    "abstencion": [],
-    "expedientes": []
    }
   ],
   "intervenciones": [],
@@ -8692,6 +10934,7 @@
  },
  {
   "id": "07c7d521-ccdd-4e6c-acc8-8acad06bca8a",
+  "version": 4,
   "numero": "2025-0004",
   "fecha": "2025-03-31",
   "tipo": "ordinaria",
@@ -8790,7 +11033,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "2682/2025"
+    ]
    },
    {
     "numero": 3,
@@ -8819,7 +11064,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "269/2025"
+    ]
    },
    {
     "numero": 4,
@@ -8914,7 +11161,7 @@
    },
    {
     "numero": 7,
-    "titulo": "Moción Grupo PSOE \"No Supresión Unidades públicas para el próximo proceso de",
+    "titulo": "Moción Grupo PSOE \"No Supresión Unidades públicas para el próximo proceso de escolarización\"",
     "tipo": "mocion",
     "proponente": "PSOE",
     "resultado": "aprobado",
@@ -9021,6 +11268,7 @@
  },
  {
   "id": "2dd5edcd-163a-4375-bb9b-e2a404fcf2f9",
+  "version": 4,
   "numero": "2025-0005",
   "fecha": "2025-05-02",
   "tipo": "extraordinaria",
@@ -9049,8 +11297,7 @@
     "Alejandro Baeza Serrano"
    ],
    "IU": [
-    "Alejandra Gálvez Rodríguez",
-    "Pilar Ezcurra Atayde"
+    "Alejandra Gálvez Rodríguez"
    ]
   },
   "ausentes": [],
@@ -9085,16 +11332,22 @@
       "concejales": 2
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "9086/2024"
+    ]
    },
    {
     "numero": 2,
-    "titulo": "Expediente 3229/2025. APROBACIÓN DEL EXPEDIENTE DEL CONTRATO DE",
+    "titulo": "Expediente 3229/2025. APROBACIÓN DEL EXPEDIENTE DEL CONTRATO DE SERVICIO PARA LA LIMPIEZA VIARIA URBANA EN EL MUNICIPIO DE GINES.",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": false,
     "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
      {
       "grupo": "PP",
       "concejales": 2
@@ -9104,7 +11357,12 @@
       "concejales": 1
      }
     ],
-    "enContra": [],
+    "enContra": [
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
     "abstencion": [],
     "expedientes": [
      "3229/2025"
@@ -9112,7 +11370,7 @@
    },
    {
     "numero": 3,
-    "titulo": "Expediente 3099/2024. DAR CUENTA PARTICIPACIÓN DIPUTACIÓN PROYECTO",
+    "titulo": "Expediente 3099/2024. DAR CUENTA PARTICIPACIÓN DIPUTACIÓN PROYECTO SUBVENCIONADO \"REDACCIÓN DEL PLAN DE ORDENACIÓN URBANA\".",
     "tipo": "dacion",
     "proponente": null,
     "resultado": "enterado",
@@ -9120,11 +11378,13 @@
     "aFavor": [],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "3099/2024"
+    ]
    },
    {
     "numero": 4,
-    "titulo": "Expediente 1919/2024. DAR CUENTA PARTICIPACIÓN DIPUTACIÓN PROYECTO",
+    "titulo": "Expediente 1919/2024. DAR CUENTA PARTICIPACIÓN DIPUTACIÓN PROYECTO SUBVENCIONADO \"UNA PARÁ EN GINES 2024\".",
     "tipo": "dacion",
     "proponente": null,
     "resultado": "enterado",
@@ -9132,7 +11392,9 @@
     "aFavor": [],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "1919/2024"
+    ]
    }
   ],
   "intervenciones": [],
@@ -9141,6 +11403,7 @@
  },
  {
   "id": "294d78ce-6b52-4ed5-9dfb-d47d72b73801",
+  "version": 4,
   "numero": "2025-0006",
   "fecha": "2025-05-30",
   "tipo": "ordinaria",
@@ -9216,7 +11479,7 @@
    },
    {
     "numero": 2,
-    "titulo": "Expediente 269/2025. RECTIFICACIÓN ERROR MATERIAL ACUERDO CONCESIÓN",
+    "titulo": "Expediente 269/2025. RECTIFICACIÓN ERROR MATERIAL ACUERDO CONCESIÓN MEDALLAS AL MERITO POLICIAL",
     "tipo": "otro",
     "proponente": null,
     "resultado": "aprobado",
@@ -9241,7 +11504,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "269/2025"
+    ]
    },
    {
     "numero": 3,
@@ -9270,11 +11535,13 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "3816/2025"
+    ]
    },
    {
     "numero": 4,
-    "titulo": "Expediente 752/2022. Aprobación definitiva REFORMADO DEL ESTUDIO DE",
+    "titulo": "Expediente 752/2022. Aprobación definitiva REFORMADO DEL ESTUDIO DE DETALLE EN LA CALLE COLÓN N.º 23.",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -9299,7 +11566,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "752/2022"
+    ]
    },
    {
     "numero": 5,
@@ -9328,7 +11597,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "3787/2024"
+    ]
    },
    {
     "numero": 6,
@@ -9343,14 +11614,25 @@
       "concejales": 12
      }
     ],
-    "enContra": [],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 1
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
     "abstencion": [
      {
       "grupo": "IU",
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "4394/2025"
+    ]
    },
    {
     "numero": 7,
@@ -9380,7 +11662,9 @@
      }
     ],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "4403/2025"
+    ]
    },
    {
     "numero": 8,
@@ -9396,8 +11680,23 @@
      }
     ],
     "enContra": [],
-    "abstencion": [],
-    "expedientes": []
+    "abstencion": [
+     {
+      "grupo": "IU",
+      "concejales": 1
+     },
+     {
+      "grupo": "PP",
+      "concejales": 1
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "expedientes": [
+     "4439/2025"
+    ]
    },
    {
     "numero": 9,
@@ -9518,8 +11817,22 @@
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": false,
-    "aFavor": [],
-    "enContra": [],
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 1
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
     "abstencion": [],
     "expedientes": []
    },
@@ -9558,7 +11871,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "4736/2025"
+    ]
    },
    {
     "numero": 16,
@@ -9613,6 +11928,7 @@
  },
  {
   "id": "a891a9b2-9495-4bdb-8741-dd40698f6f11",
+  "version": 4,
   "numero": "2025-0007",
   "fecha": "2025-07-31",
   "tipo": "ordinaria",
@@ -9729,7 +12045,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "7052/2021"
+    ]
    },
    {
     "numero": 4,
@@ -9758,11 +12076,13 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "2408/2025"
+    ]
    },
    {
     "numero": 5,
-    "titulo": "Expediente 6300/2025. APROBACIÓN PROVISIONAL MODIFICACIÓN ORDENANZA",
+    "titulo": "Expediente 6300/2025. APROBACIÓN PROVISIONAL MODIFICACIÓN ORDENANZA Nº 13. TASA PUESTOS, BARRACAS, CASETAS DE VENTA, ESPECTÁCULOS O ATRACCIONES SITUADOS EN TERRENOS DE USO PÚBLICO, E INDUSTRIAS CALLEJERAS Y AMBULANTES Y RODAJE CINEMATOGRÁFICO.",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -9787,11 +12107,13 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "6300/2025"
+    ]
    },
    {
     "numero": 6,
-    "titulo": "Expediente 5796/2025. MODIFICACIÓN DEL PLAN ESTRATÉGICO DE",
+    "titulo": "Expediente 5796/2025. MODIFICACIÓN DEL PLAN ESTRATÉGICO DE SUBVENCIONES 2024-2026.",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -9812,7 +12134,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "5796/2025"
+    ]
    },
    {
     "numero": 7,
@@ -9828,6 +12152,10 @@
      },
      {
       "grupo": "Vox",
+      "concejales": 1
+     },
+     {
+      "grupo": "IU",
       "concejales": 1
      }
     ],
@@ -9845,7 +12173,7 @@
     "titulo": "MOCION PP: Rechazo al agravio del Gobierno de España en la financiación del sistema",
     "tipo": "mocion",
     "proponente": "PP",
-    "resultado": "aprobado",
+    "resultado": "rechazado",
     "unanimidad": true,
     "aFavor": [
      {
@@ -9883,7 +12211,9 @@
     "aFavor": [],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "832/2025"
+    ]
    },
    {
     "numero": 11,
@@ -9899,7 +12229,7 @@
    },
    {
     "numero": 12,
-    "titulo": "RUEGOS Y PREGUNTAS RUEGOS.-",
+    "titulo": "RUEGOS Y PREGUNTAS",
     "tipo": "ruegos",
     "proponente": null,
     "resultado": null,
@@ -9945,6 +12275,7 @@
  },
  {
   "id": "53f22488-1003-4161-9899-2abed30b2866",
+  "version": 4,
   "numero": "2025-0008",
   "fecha": "2025-09-30",
   "tipo": "ordinaria",
@@ -10041,7 +12372,7 @@
    },
    {
     "numero": 3,
-    "titulo": "Expediente 7727/2025. Aprobación inicial expediente de modificación presupuestaria de",
+    "titulo": "Expediente 7727/2025. Aprobación inicial expediente de modificación presupuestaria de suplemento de crédito n.º 1/2",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -10067,7 +12398,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "7727/2025"
+    ]
    },
    {
     "numero": 4,
@@ -10098,7 +12431,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "2494/2025"
+    ]
    },
    {
     "numero": 5,
@@ -10127,7 +12462,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "7830/2025"
+    ]
    },
    {
     "numero": 6,
@@ -10157,7 +12494,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "6412/2025"
+    ]
    },
    {
     "numero": 7,
@@ -10307,6 +12646,7 @@
  },
  {
   "id": "5227318d-6d0b-47f6-9d8b-8c1bbd6d9c48",
+  "version": 4,
   "numero": "2025-0009",
   "fecha": "2025-11-27",
   "tipo": "ordinaria",
@@ -10339,7 +12679,16 @@
     "Alejandra Gálvez Rodríguez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "Ramón Carlos Peralías García. «BAJA MÉDICA»",
+    "grupo": "PSOE"
+   },
+   {
+    "concejal": "Antonio Lara Falcón",
+    "grupo": "PSOE"
+   }
+  ],
   "presidente": "Romualdo Garrido Sánchez",
   "puntos": [
    {
@@ -10399,11 +12748,13 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "1871/2025"
+    ]
    },
    {
     "numero": 3,
-    "titulo": "Expediente 4679/2025. Aprobación modificación de la Relación de Puestos de Trabajo de",
+    "titulo": "Expediente 4679/2025. Aprobación modificación de la Relación de Puestos de Trabajo de este Ayuntamiento",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -10430,16 +12781,31 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "4679/2025"
+    ]
    },
    {
     "numero": 4,
-    "titulo": "Expediente 9911/2025. Aprobación MODIFICACIÓN PARCIAL RPT- CREACIÓN DE",
+    "titulo": "Expediente 9911/2025. Aprobación MODIFICACIÓN PARCIAL RPT- CREACIÓN DE UN PUESTO DE TRABAJADOR/A SOCIAL (PERSONAL FUNCIONARIO)",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": false,
-    "aFavor": [],
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
     "enContra": [],
     "abstencion": [
      {
@@ -10447,11 +12813,13 @@
       "concejales": 2
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "9911/2025"
+    ]
    },
    {
     "numero": 5,
-    "titulo": "Expediente 9564/2025. Aprobación inicial de la modificación de la Plantilla de Personal de",
+    "titulo": "Expediente 9564/2025. Aprobación inicial de la modificación de la Plantilla de Personal de este Ayuntamiento.",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -10462,7 +12830,12 @@
       "concejales": 11
      }
     ],
-    "enContra": [],
+    "enContra": [
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
     "abstencion": [
      {
       "grupo": "PP",
@@ -10473,7 +12846,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "9564/2025"
+    ]
    },
    {
     "numero": 6,
@@ -10581,7 +12956,7 @@
    },
    {
     "numero": 10,
-    "titulo": "Expediente 9691/2025. APROBACIÓN INICIAL MODIFICACIÓN ORDENANZA",
+    "titulo": "Expediente 9691/2025. APROBACIÓN INICIAL MODIFICACIÓN ORDENANZA LIMPIEZA VIARIA",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -10607,7 +12982,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "9691/2025"
+    ]
    },
    {
     "numero": 11,
@@ -10761,6 +13138,7 @@
  },
  {
   "id": "7ba4afad-3e6f-4bcc-9a98-237858e4ad17",
+  "version": 4,
   "numero": "2026-0001",
   "fecha": "2026-01-30",
   "tipo": "ordinaria",
@@ -10880,11 +13258,13 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "8015/2025"
+    ]
    },
    {
     "numero": 4,
-    "titulo": "Expediente 4679/2025. Rectificación error en ficha de funciones del puesto de",
+    "titulo": "Expediente 4679/2025. Rectificación error en ficha de funciones del puesto de administrativo del Área Técnica.",
     "tipo": "otro",
     "proponente": null,
     "resultado": "aprobado",
@@ -10910,7 +13290,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "4679/2025"
+    ]
    },
    {
     "numero": 5,
@@ -10931,7 +13313,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "28/2026"
+    ]
    },
    {
     "numero": 6,
@@ -10968,7 +13352,7 @@
     "titulo": "GRUPO VOX. PROPUESTA ACUERDO PARA \"LLEVAR A CABO MINUTO DE SILENCIO POR TODAS LAS VICTIMAS DE VIOLENCIA DOMÉSTICA EN 2025 SIN DISTINCIÓN DE SEXO O EDAD\"",
     "tipo": "propuesta",
     "proponente": null,
-    "resultado": "aprobado",
+    "resultado": "rechazado",
     "unanimidad": true,
     "aFavor": [
      {
@@ -10986,7 +13370,7 @@
    },
    {
     "numero": 8,
-    "titulo": "GRUPO PP. Moción para la adopción de medidas urgentes ante el abandono de la",
+    "titulo": "GRUPO PP. Moción para la adopción de medidas urgentes ante el abandono de la seguridad ciudadana en Gines",
     "tipo": "mocion",
     "proponente": "PP",
     "resultado": "rechazado",
@@ -11133,6 +13517,7 @@
  },
  {
   "id": "4445556e-36c4-444d-83a4-ee2585d1de6f",
+  "version": 4,
   "numero": "2026-0002",
   "fecha": "2026-02-23",
   "tipo": "extraordinaria",
@@ -11198,12 +13583,16 @@
    },
    {
     "numero": 2,
-    "titulo": "Expediente 1460/2026. HONORES Y DISTINCIONES DE LOS/AS GINENSES DEL AÑO",
+    "titulo": "Expediente 1460/2026. HONORES Y DISTINCIONES DE LOS/AS GINENSES DEL AÑO DÍA DE ANDALUCÍA 2026",
     "tipo": "otro",
     "proponente": null,
     "resultado": "aprobado",
     "unanimidad": false,
     "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
      {
       "grupo": "IU",
       "concejales": 1
@@ -11219,7 +13608,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "1460/2026"
+    ]
    },
    {
     "numero": 3,
@@ -11248,7 +13639,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "5978/2025"
+    ]
    }
   ],
   "intervenciones": [],
@@ -11257,6 +13650,7 @@
  },
  {
   "id": "a95839e1-5c69-4185-863c-1d2f5d369d12",
+  "version": 4,
   "numero": "2026-0004",
   "fecha": "2026-03-27",
   "tipo": "ordinaria",
@@ -11307,6 +13701,10 @@
     "unanimidad": true,
     "aFavor": [
      {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
       "grupo": "PP",
       "concejales": 2
      },
@@ -11350,14 +13748,16 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "938/2026"
+    ]
    },
    {
     "numero": 3,
     "titulo": "GRUPO POPULAR. MOCIÓN EN DEFENSA DE UNA FINANCIACIÓN JUSTA, EQUITATIVA Y NO DISCRIMINATORIA DEL SISTEMA PARA LA AUTONOMÍA Y ATENCIÓN A LA DEPENDENCIA (SAAD) Y COMPROMISO DEL GOBIERNO DE ESPAÑA PARA GARANTIZAR SU SUFICIENCIA Y SOSTENIBILIDAD.",
     "tipo": "mocion",
     "proponente": "PP",
-    "resultado": "aprobado",
+    "resultado": "rechazado",
     "unanimidad": false,
     "aFavor": [
      {
@@ -11370,6 +13770,10 @@
      }
     ],
     "enContra": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
      {
       "grupo": "IU",
       "concejales": 1
@@ -11383,7 +13787,7 @@
     "titulo": "GRUPO VOX. MOCIÓN PARA LA REGULACIÓN ACCESO A DEPENDENCIAS MUNICIPALES EN CASO DE OCULTACIÓN INTEGRAL DEL ROSTRO",
     "tipo": "mocion",
     "proponente": "Vox",
-    "resultado": "aprobado",
+    "resultado": "rechazado",
     "unanimidad": false,
     "aFavor": [
      {
@@ -11397,6 +13801,10 @@
     ],
     "enContra": [
      {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
       "grupo": "IU",
       "concejales": 1
      }
@@ -11409,7 +13817,7 @@
     "titulo": "GRUPO VOX. MOCIÓN RELATIVA A PLAZA DE APARCAMIENTO PERSONAS CON",
     "tipo": "mocion",
     "proponente": "Vox",
-    "resultado": "aprobado",
+    "resultado": "rechazado",
     "unanimidad": false,
     "aFavor": [
      {
@@ -11418,6 +13826,10 @@
      }
     ],
     "enContra": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
      {
       "grupo": "IU",
       "concejales": 1
@@ -11580,6 +13992,7 @@
  },
  {
   "id": "9a7a4333-6c78-4996-9613-bc522ffac684",
+  "version": 4,
   "numero": "2026-0005",
   "fecha": "2026-04-22",
   "tipo": "extraordinaria",
@@ -11654,7 +14067,9 @@
      }
     ],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "9672/2025"
+    ]
    }
   ],
   "intervenciones": [],
@@ -11663,6 +14078,7 @@
  },
  {
   "id": "1293ef35-8699-4fd3-93b7-9f872569b6cb",
+  "version": 4,
   "numero": "2026-0006",
   "fecha": "2026-04-29",
   "tipo": "urgente",
@@ -11692,7 +14108,24 @@
    ],
    "IU": []
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "Manuel Camino Garrido",
+    "grupo": "PSOE"
+   },
+   {
+    "concejal": "David Ostos Ruiz",
+    "grupo": "PSOE"
+   },
+   {
+    "concejal": "María Jesús de Los Santos Alonso",
+    "grupo": "PSOE"
+   },
+   {
+    "concejal": "Alejandra Gálvez Rodríguez",
+    "grupo": "IU"
+   }
+  ],
   "presidente": "Romualdo Garrido Sánchez",
   "puntos": [
    {
@@ -11739,6 +14172,7 @@
  },
  {
   "id": "0fe3fb28-8f1d-4a4d-a6c6-de8bc41dad98",
+  "version": 4,
   "numero": "2026-0003",
   "fecha": "2026-05-15",
   "tipo": "extraordinaria",
@@ -11812,6 +14246,7 @@
  },
  {
   "id": "f7b78b69-d044-487a-bdef-380b60e2446e",
+  "version": 4,
   "numero": "2026-0007",
   "fecha": "2026-05-29",
   "tipo": "ordinaria",
@@ -11887,6 +14322,10 @@
     "unanimidad": false,
     "aFavor": [
      {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
       "grupo": "PP",
       "concejales": 2
      },
@@ -11913,6 +14352,10 @@
     "unanimidad": false,
     "aFavor": [
      {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
       "grupo": "PP",
       "concejales": 1
      },
@@ -11928,11 +14371,13 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "4783/2026"
+    ]
    },
    {
     "numero": 4,
-    "titulo": "PROPOSICIÓN GRUPO VOX - Propuesta de Acuerdo relativa al refuerzo de",
+    "titulo": "PROPOSICIÓN GRUPO VOX - Propuesta de Acuerdo relativa al refuerzo de medios, protección y operatividad de la Guardia Civil frente al narcotráfico y la criminalidad organizada\"",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "rechazado",
@@ -11985,6 +14430,10 @@
      {
       "grupo": "PP",
       "concejales": 2
+     },
+     {
+      "grupo": "PSOE",
+      "concejales": 13
      }
     ],
     "abstencion": [],
@@ -12090,6 +14539,7 @@
  },
  {
   "id": "a30c0243-fd64-451c-ba9c-4083aa0dd724",
+  "version": 4,
   "numero": "2026-0008",
   "fecha": "2026-07-01",
   "tipo": "urgente",
@@ -12189,6 +14639,10 @@
     "unanimidad": true,
     "aFavor": [
      {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
       "grupo": "PP",
       "concejales": 2
      },
@@ -12199,7 +14653,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "5960/2026"
+    ]
    },
    {
     "numero": 4,
@@ -12209,6 +14665,10 @@
     "resultado": "aprobado",
     "unanimidad": false,
     "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
      {
       "grupo": "Vox",
       "concejales": 1
@@ -12221,7 +14681,9 @@
       "concejales": 2
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "5178/2026"
+    ]
    }
   ],
   "intervenciones": [],
@@ -12230,6 +14692,7 @@
  },
  {
   "id": "f2e3d2d5-6fdb-40df-b5ef-f1e0a1b4cfd0",
+  "version": 4,
   "numero": "2026-0009",
   "fecha": "2026-07-31",
   "tipo": "ordinaria",
@@ -12344,14 +14807,16 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "8158/2025"
+    ]
    },
    {
     "numero": 4,
-    "titulo": "Proposición grupo PP - PROPUESTA DE INICIATIVA SOLIDARIA “TODOS CON",
+    "titulo": "Proposición grupo PP - PROPUESTA DE INICIATIVA SOLIDARIA “TODOS CON VENEZUELA",
     "tipo": "propuesta",
     "proponente": null,
-    "resultado": "aprobado",
+    "resultado": "rechazado",
     "unanimidad": false,
     "aFavor": [
      {
@@ -12367,7 +14832,12 @@
       "concejales": 1
      }
     ],
-    "enContra": [],
+    "enContra": [
+     {
+      "grupo": "PSOE",
+      "concejales": 10
+     }
+    ],
     "abstencion": [
      {
       "grupo": "IU",
@@ -12408,7 +14878,7 @@
    },
    {
     "numero": 6,
-    "titulo": "Moción grupo VOX - INCLUSIÓN DE UN MIEMBRO DE LA OPOSICIÓN EN EL",
+    "titulo": "Moción grupo VOX - INCLUSIÓN DE UN MIEMBRO DE LA OPOSICIÓN EN EL ÓRGANO MUNICIPAL QUE ESTABLECE A QUIÉN SE LE HACEN LOS CONTRATOS",
     "tipo": "mocion",
     "proponente": "Vox",
     "resultado": "rechazado",
@@ -12438,7 +14908,7 @@
    },
    {
     "numero": 7,
-    "titulo": "Moción grupo VOX - CONDENAR LA CORRUPCIÓN DEL GOBIERNO Y PEDIR LA",
+    "titulo": "Moción grupo VOX - CONDENAR LA CORRUPCIÓN DEL GOBIERNO Y PEDIR LA CONVOCATORIA DE ELECCIONES GENERALES",
     "tipo": "mocion",
     "proponente": "Vox",
     "resultado": "rechazado",
@@ -12505,7 +14975,7 @@
    },
    {
     "numero": 10,
-    "titulo": "RUEGOS Y PREGUNTAS",
+    "titulo": "Ruegos y preguntas",
     "tipo": "ruegos",
     "proponente": null,
     "resultado": null,
@@ -12537,6 +15007,7 @@
  },
  {
   "id": "e756f676-27cf-48ce-ad0a-74b802ce16af",
+  "version": 4,
   "numero": "2026-0011",
   "fecha": "2026-09-28",
   "tipo": "ordinaria",
@@ -12634,7 +15105,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "938/2026"
+    ]
    },
    {
     "numero": 3,
@@ -12646,11 +15119,13 @@
     "aFavor": [],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "3496/2026"
+    ]
    },
    {
     "numero": 4,
-    "titulo": "Expediente 7784/2026. Aprobación inicial modificación de suplemento de crédito 2.26 del",
+    "titulo": "Expediente 7784/2026. Aprobación inicial modificación de suplemento de crédito 2.26 del Presupuesto en vigor",
     "tipo": "propuesta",
     "proponente": null,
     "resultado": "aprobado",
@@ -12677,7 +15152,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "7784/2026"
+    ]
    },
    {
     "numero": 5,
@@ -12707,7 +15184,9 @@
       "concejales": 1
      }
     ],
-    "expedientes": []
+    "expedientes": [
+     "6508/2026"
+    ]
    },
    {
     "numero": 6,
@@ -12746,7 +15225,7 @@
    },
    {
     "numero": 7,
-    "titulo": "GRUPO VOX. MOCIÓN SOBRE LA SOBERANÍA ESPAÑOLA Y LA INVASIÓN DE",
+    "titulo": "GRUPO VOX. MOCIÓN SOBRE LA SOBERANÍA ESPAÑOLA Y LA INVASIÓN DE CEUTA",
     "tipo": "mocion",
     "proponente": "Vox",
     "resultado": "rechazado",
@@ -12914,7 +15393,9 @@
     "aFavor": [],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "3086/2026"
+    ]
    },
    {
     "numero": 13,
@@ -12926,7 +15407,9 @@
     "aFavor": [],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "7310/2024"
+    ]
    },
    {
     "numero": 14,
@@ -12942,7 +15425,7 @@
    },
    {
     "numero": 15,
-    "titulo": "Expediente 8138/2026.SOLICITUD DE SUBVENCIÓN PREMIOS ANUALES",
+    "titulo": "Expediente 8138/2026.SOLICITUD DE SUBVENCIÓN PREMIOS ANUALES «EDUCACIUDAD» 2026",
     "tipo": "otro",
     "proponente": null,
     "resultado": "aprobado",
@@ -12967,7 +15450,9 @@
     ],
     "enContra": [],
     "abstencion": [],
-    "expedientes": []
+    "expedientes": [
+     "8138/2026"
+    ]
    },
    {
     "numero": 16,
@@ -13064,6 +15549,7 @@
  },
  {
   "id": "42907f2a-2850-45f2-90d1-318ad6ee6962",
+  "version": 4,
   "numero": "2026-0010",
   "fecha": "2026-11-03",
   "tipo": "extraordinaria",
@@ -13094,7 +15580,12 @@
     "Alejandra Gálvez Rodríguez"
    ]
   },
-  "ausentes": [],
+  "ausentes": [
+   {
+    "concejal": "Virginia Montiel Martín",
+    "grupo": "PSOE"
+   }
+  ],
   "presidente": "Romualdo Garrido Sánchez",
   "puntos": [
    {

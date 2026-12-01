@@ -23,7 +23,7 @@ export type Intervencion = { concejal: string; grupo: string | null; tipo: "preg
 
 // Bump when the parser changes what it extracts: the weekly sync re-parses older sessions from
 // their archived copy (src/plenoSync.ts).
-export const PARSER_VERSION = 3;
+export const PARSER_VERSION = 4;
 
 export type Sesion = {
   id: string; // e-office document id
@@ -204,20 +204,34 @@ function votesIn(segment: string): Voto[] {
 }
 
 function parseVotes(body: string) {
-  const flat = unabbreviate(body.replace(/\s+/g, " "));
+  // Digits split by the PDF inside a seat count: "PSOE (1 3 )" → "PSOE (13)".
+  const flat = unabbreviate(body.replace(/\s+/g, " ")).replace(/\(\s*(\d)\s?(\d)?\s*\)/g, (_, a, b = "") => `(${a}${b})`);
   const unanimidad = /\bunanimidad\b/i.test(flat);
   // The last vote of an item is its decision (earlier ones may be on amendments or urgency).
   const starts = [...flat.matchAll(/(?:somet\w+\s+a\s+votaci[óo]n|con el voto a favor|votos? a favor|votos? favorables?|con la abstenci[óo]n|con el voto en contra)/gi)].map((m) => m.index!);
-  const from = starts.length ? starts[starts.length - 1] - 400 : 0;
+  const last = starts.length ? starts[starts.length - 1] : 0;
+  // From where that vote is called ("se somete a votación…", "se pasa al turno de votación"),
+  // else a little before it: an amendment voted just before must not count.
+  const called = [...flat.matchAll(/s\s?omet\w*\s+(?:\S+\s+){0,8}?a\s+votaci[óo]n|turno de votaci[óo]n|pasa\w*\s+a\s+(?:la\s+)?votaci[óo]n/gi)]
+    .map((m) => m.index!)
+    .filter((i) => i <= last);
+  const from = Math.max(last - 400, called.length ? called[called.length - 1] : -1);
   const tail = flat.slice(Math.max(0, from));
+  // The first mention with seat counts: the lead-in may quote the law ("el voto favorable de la
+  // mayoría simple…") before the actual vote.
   const seg = (re: RegExp) => {
-    const m = tail.match(re);
-    return m ? m[1] : "";
+    for (const m of tail.matchAll(re)) {
+      // "…a favor del grupo PSOE (12), grupo IU (1) y en contra del grupo Popular (2)": each list
+      // ends where the next one starts.
+      const votes = votesIn(m[1].split(/\ben\s+contra\b|\babstenci|\ba\s+favor\b/i)[0]);
+      if (votes.length) return votes;
+    }
+    return [];
   };
-  const end = "(?=\\s*(?:,?\\s*(?:y\\s+)?(?:la|las|el|los)\\s+(?:abstenci|voto)|con el qu[óo]rum|,?\\s*quedando|\\.\\s|$))";
-  const aFavor = votesIn(seg(new RegExp(`(?:a favor|votos? favorables?)\\s+(.*?)${end}`, "i")));
-  const enContra = votesIn(seg(new RegExp(`en contra\\s+(.*?)${end}`, "i")));
-  const abstencion = votesIn(seg(new RegExp(`abstenci[óo]n(?:es)?\\s+(.*?)${end}`, "i")));
+  const end = "(?=\\s*(?:,?\\s*(?:y\\s+)?(?:la|las|el|los)\\s+(?:abstenci|voto)|\\s(?:(?:con\\s+)?(?:el|los)\\s+votos?\\s+)?a\\s+favor\\b|con el qu[óo]rum|,?\\s*quedando|\\.\\s|$))";
+  const aFavor = seg(new RegExp(`(?:a favor|votos? favorables?)\\s+(.*?)${end}`, "gi"));
+  const enContra = seg(new RegExp(`en contra\\s+(.*?)${end}`, "gi"));
+  const abstencion = seg(new RegExp(`abstenci[óo]n(?:es)?\\s+(.*?)${end}`, "gi"));
   return { unanimidad, aFavor, enContra, abstencion, tail };
 }
 
@@ -251,7 +265,7 @@ function result(kind: Punto["tipo"], body: string, votes: ReturnType<typeof pars
   const flat = votes.tail;
   if (kind === "dacion") return "enterado";
   if (/\bse retira\b|queda retirad|retirad[oa] (?:del orden|la moci)/i.test(body)) return "retirado";
-  if (/(?:queda|resulta|es)\s+rechazad|no (?:prospera|se aprueba)|desestim/i.test(flat)) return "rechazado";
+  if (/(?:queda|resulta|es)\s+rechazad|no (?:prospera|se aprueba|aprobad)|desestim/i.test(flat)) return "rechazado";
   if (votes.unanimidad) return "aprobado";
   const favor = votes.aFavor.reduce((s, v) => s + v.concejales, 0);
   const contra = votes.enContra.reduce((s, v) => s + v.concejales, 0);
@@ -265,31 +279,104 @@ function result(kind: Punto["tipo"], body: string, votes: ReturnType<typeof pars
 // look the same, so the next number only opens an item once the current one has closed (a
 // vote or "se da cuenta"), or when the line reads as a heading.
 const CLOSED = /somet\w*\s+a\s+votaci[óo]n|con el voto a favor|votos? a favor de|con la abstenci[óo]n|con el voto en contra|qu[óo]rum de|por unanimidad|se da cuenta|quedan?\s+enterad|dan? por enterad|darse por enterad|toma(?:n)?\s+(?:conocimiento|raz[óo]n)|se retira|queda(?:n)?\s+(?:aprobad|informad)|no se produce|sin intervenciones|ruegos y preguntas/i;
-const HEADING = /^(?:grupo\b|expediente\b|expte\.?|moci[óo]n|mociones|propuesta|proposici[óo]n|daci[óo]n|dar cuenta|ruegos|asuntos? urgente|aprobaci[óo]n|inclusi[óo]n por (?:la )?v[íi]a de urgencia|toma de posesi[óo]n|designaci[óo]n|elecci[óo]n|declaraci[óo]n|nombramiento|ratificaci[óo]n|modificaci[óo]n|informe|cuenta general|presupuesto|ordenanza|reconocimiento|sorteo|conocimiento|resoluciones|decretos)|^[^a-záéíóúñ]{12,}$/i;
+// Words an agenda heading starts with; any line in capitals reads as a heading too.
+const HEADING_WORD = /^(?:grupo\b|expediente\b|expte\.?|moci[óo]n|mociones|propuesta|proposici[óo]n|daci[óo]n|dar cuenta|ruegos|asuntos? urgente|aprobaci[óo]n|inclusi[óo]n por (?:la )?v[íi]a de urgencia|toma de posesi[óo]n|designaci[óo]n|elecci[óo]n|declaraci[óo]n|nombramiento|ratificaci[óo]n|modificaci[óo]n|informe|cuenta general|presupuesto|ordenanza|reconocimiento|sorteo|conocimiento|resoluciones|decretos)/i;
+const HEADING = new RegExp(`${HEADING_WORD.source}|^[^a-záéíóúñ]{12,}$`, "i");
+// "13.1.- …" (an urgent matter under item 13) is not item 13.
+const NUMBERED = /^(\d{1,2})(?!\s*\.\s*\d)\s*([.ºª°]*)\s*([-–.])\s*(.{3,})$/;
+// "C) RUEGOS Y PREGUNTAS", "RUEGOS Y PREGUNTAS", "13ª.- Ruegos y preguntas."
+const QUESTIONS = /^(?:[A-Z]\)\s*)?(?:\d{1,2}\s*[.ºª°]*\s*[-–.]\s*)?ruegos\s+y\s+preguntas\.?:?$/i;
+// Header and footer of every page, which can fall in the middle of a title.
+const PAGE_FURNITURE = /^(?:Ayuntamiento de [\p{L} ]+|.*\bTfno\.?.*|P[áa]gina \d+ de \d+|SECRETAR[ÍI]A)$/u;
+const FILE_LEAD = /^(?:expediente|expte\.?)\s*(?:n\.?\s*[º°o]\.?)?\s*:?\s*\d{1,6}\s*\/\s*20\d{2}\.?\s*/i;
 
 function splitByHeadings(lines: string[]) {
   const items: { numero: number; titulo: string; body: string[] }[] = [];
+  const used = new Set<number>();
   let expect = 1;
+  let previous = "";
+  let plain = 0; // items headed "N." rather than "N.-" or "Nº"
   for (const raw of lines) {
     const line = raw.trim();
-    const m = line.match(/^(\d{1,2})\s*[.º]*\s*[-–.]\s*(.{3,})$/);
-    if (m && Number(m[1]) === expect) {
+    if (PAGE_FURNITURE.test(line)) continue;
+    const last = items[items.length - 1];
+    // The questions close the session: what follows (annexes) has no items.
+    if (last && /ruegos\s+y\s+preguntas/i.test(last.titulo)) {
+      last.body.push(line);
+      continue;
+    }
+    // Some minutes head the questions without a number ("C) RUEGOS Y PREGUNTAS").
+    if (last && QUESTIONS.test(line) && !NUMBERED.test(line)) {
+      items.push({ numero: expect, titulo: "Ruegos y preguntas", body: [] });
+      used.add(expect);
+      expect += 1;
+      continue;
+    }
+    const before = previous;
+    if (line) previous = line;
+    const m = line.match(NUMBERED);
+    // An entry of a table of contents ("6.- Aprobación del PAI ........ 50") is not a heading.
+    if (m && !/\.{4,}|…{2,}/.test(m[4])) {
+      const n = Number(m[1]);
       const current = items[items.length - 1];
-      const closed = !current || CLOSED.test(current.body.join(" "));
-      const title = m[2].trim();
+      const text = current ? current.body.join(" ") : "";
+      const closed = !current || CLOSED.test(text);
+      const title = m[4].trim().replace(/^[-–.\s]+/, "");
       // Adopted texts (regulations, bases) are pasted after the vote with their own numbering,
       // so after a closed item a plain sentence is still not a new item.
       const plainHeading = title.length <= 110 && !/[.;:,]$/.test(title) && !/^(?:se|el|la|los|las|en|de|del|por|para|que|un|una|con|sin|cuando|si|no)\b/i.test(title);
-      if (!current || HEADING.test(title) || (closed && plainHeading && /^[A-ZÁÉÍÓÚÑ]/.test(title) && title === title.toUpperCase())) {
-        items.push({ numero: expect, titulo: m[2].trim(), body: [] });
-        expect += 1;
+      const caps = title.replace(FILE_LEAD, "");
+      const upper = /^[A-ZÁÉÍÓÚÑ"“«]/.test(caps) && caps.replace(/[^\p{L}]/gu, "").length >= 10 && caps.slice(0, 40) === caps.slice(0, 40).toUpperCase();
+      // Headings in sentence case ("2.- Composición de los Grupos Políticos.") follow the end of
+      // a paragraph; the items of a list ("1.- De 1 a 5 concejales: 75 €") do not.
+      const marked = m[3] !== "." || /[ºª°]/.test(m[2]);
+      // "N." right after "N-1." is the next entry of a list (sections of a form, articles).
+      // Once the items are headed "N.-", a plain "N." in capitals is a section of an annex.
+      const offStyle = items.length >= 2 && plain === 0;
+      const listed = !marked && !HEADING_WORD.test(title) && (offStyle || (current?.body ?? []).slice(-15).some((b) => b.match(NUMBERED)?.[1] === String(n - 1)));
+      const sentenceHeading = marked && closed && title.length <= 110 && /^[A-ZÁÉÍÓÚÑ]/.test(title) && !/[;:,]$/.test(title) && !/^(?:se|el|la|los|las|en|de|del|por|para|que|un|una|con|sin|cuando|si|no)\b/i.test(title) && (!before || /[.”"»)]$/.test(before)) &&
+        // Not the next clause of a numbered list in the current item ("3º- Excluir…", "4º- Clasificar…").
+        !(current?.body ?? []).some((b) => b.match(NUMBERED)?.[1] === String(n - 1));
+      if (n === expect && !listed && (!current || HEADING.test(title) || (closed && plainHeading && /^[A-ZÁÉÍÓÚÑ]/.test(title) && title === title.toUpperCase()) || sentenceHeading || (marked && upper && (/[ºª°]/.test(m[2]) || /\bgrupos?\b|moci[óo]n|\b(?:PSOE|PP|VOX|IU)\b/i.test(title))))) {
+        items.push({ numero: n, titulo: title, body: [] });
+        used.add(n);
+        if (!marked) plain += 1;
+        expect = n + 1;
+        continue;
+      }
+      // The minutes are not always numbered right: a number skipped or repeated ("2º- Actas",
+      // "2.- Dar cuenta"), an item deferred to the end of the session ("4º" after "12.-"). Once
+      // the current item has closed, a line written as an agenda heading ("N.-", "Nº", or a file
+      // number or keyword in capitals) still opens the next item. Not after the questions, which
+      // close the session, and not "1. DATOS …" lists of forms and regulations.
+      const strong = (FILE_LEAD.test(title) || upper) && (marked || HEADING.test(title.replace(FILE_LEAD, "")));
+      // The first item may be missed too (its heading cut by the PDF).
+      const near = n >= expect && n <= expect + (current ? 3 : 2);
+      const repeated = used.has(n) && n === expect - 1;
+      const deferred = !used.has(n) && n < expect && /[ºª°]/.test(m[2]);
+      if (closed && strong && marked && (near || repeated || deferred) && !(current && /ruegos\s+y\s+preguntas/i.test(current.titulo))) {
+        const numero = repeated ? expect : n;
+        items.push({ numero, titulo: title, body: [] });
+        used.add(numero);
+        expect = Math.max(expect, numero + 1);
         continue;
       }
     }
     const current = items[items.length - 1];
     if (!current) continue;
     // A heading wrapped over two lines: the second line still belongs to the title.
-    if (!current.body.length && /^[^a-záéíóúñ]{8,}$/.test(line) && !/^\d/.test(line) && current.titulo === current.titulo.toUpperCase()) {
+    // The title may be led by its file number in mixed case ("Expediente 3229/2025. APROBACIÓN …").
+    const heading = current.titulo.replace(FILE_LEAD, "");
+    // Dot leaders under a "heading": it was an entry of a table of contents.
+    if (!current.body.length && /^[.…\s]{4,}\d*$/.test(line)) {
+      items.pop();
+      used.delete(current.numero);
+      expect = current.numero;
+      continue;
+    }
+    // A title cut after "DE", "DEL", "Y"… goes on whatever its case.
+    const cut = /\s(?:de|del|y|e|la|las|el|los|en|a|al|para|por|con|sobre|que)$/i.test(current.titulo);
+    if (!current.body.length && !/^\d/.test(line) && line.length >= 3 && ((/^[^a-záéíóúñ]{8,}$/.test(line) && heading === heading.toUpperCase()) || cut)) {
       current.titulo = `${current.titulo} ${line}`;
       continue;
     }
@@ -433,11 +520,11 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
     (presidente ? roster.get(nameKey(presidente))?.group : undefined) ??
     Object.entries(grupos).sort((a, b) => b[1].length - a[1].length)[0]?.[0] ??
     null;
-  const start = lines.findIndex((l) => /PARTE RESOLUTIVA|ORDEN DEL D[ÍI]A/i.test(l) && !/remitido|incluidos/i.test(l));
+  const start = lines.findIndex((l) => /PARTE RESOLUTIVA|ORDEN DEL D[ÍI]A/i.test(l) && (!/remitido|incluidos/i.test(l) || /deliberaci[óo]n/i.test(l)));
   const items = splitItems(lines.slice(Math.max(0, start)));
   const puntos: Punto[] = [];
   // Questions: from the last line that is just the "Ruegos y preguntas" heading to the end.
-  const qStart = lines.reduce((last, l, n) => (/^(?:[A-Z]\)\s*)?(?:\d{1,2}\s*[.º]*\s*[-–.]\s*)?ruegos\s+y\s+preguntas\.?:?$/i.test(l.trim()) ? n : last), -1);
+  const qStart = lines.reduce((last, l, n) => (QUESTIONS.test(l.trim()) ? n : last), -1);
   const qBody = qStart >= 0 ? lines.slice(qStart + 1).join("\n").split(/no habiendo m[áa]s asuntos que tratar/i)[0] : "";
   const intervenciones = qBody ? parseQuestions(qBody, roster, presidente, governing) : [];
   for (const item of items) {
@@ -457,7 +544,7 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
     votes.aFavor = mergeVotes(votes.aFavor.filter(real).map((v) => ({ ...v, grupo: asGroup(v.grupo) })));
     votes.enContra = mergeVotes(votes.enContra.filter(real).map((v) => ({ ...v, grupo: asGroup(v.grupo) })));
     votes.abstencion = mergeVotes(votes.abstencion.filter(real).map((v) => ({ ...v, grupo: asGroup(v.grupo) })));
-    const expedientes = [...new Set([...body.matchAll(EXPEDIENTE)].map((m) => `${Number(m[1])}/${m[2]}`))];
+    const expedientes = [...new Set([...`${item.titulo}\n${body}`.matchAll(EXPEDIENTE)].map((m) => `${Number(m[1])}/${m[2]}`))];
     puntos.push({
       numero: item.numero,
       titulo: item.titulo.replace(/\s+/g, " ").slice(0, 300),
