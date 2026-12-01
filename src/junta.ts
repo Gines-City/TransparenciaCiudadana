@@ -13,7 +13,7 @@
 // members of the Junta), identity numbers, e-mails, phones, and any name given in `hide`
 // (natural persons who won contracts); emergency social aid keeps only its category and amounts.
 
-export const JUNTA_PARSER_VERSION = 1;
+export const JUNTA_PARSER_VERSION = 2;
 
 export type Categoria =
   | "subvenciones"
@@ -302,11 +302,12 @@ function titleCase(name: string): string {
 const START = /^\s*(\d{1,2})\s*[º°]?\s*(?:\.\s*(\d{1,2}))?\s*\.?\s*[-–]+\s*(\S.*)$/;
 // Since ~2024 items are "1. Expediente …" or even "5.Expediente …": a plain dot, then a heading.
 const START_DOT = /^\s*(\d{1,2})\s*\.\s*((?:expediente|expte|aprobaci[oó]n|ratificaci[oó]n|daci[oó]n|dar cuenta|inclusi[oó]n|lectura|asuntos|ruegos|propuesta|moci[oó]n|toma de conocimiento)\b.*|[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ,.()"“”-]{11,}.*)$/i;
-const matchStart = (line: string): [string, string | undefined, string] | null => {
+// The fourth value says how the number was written: "dash" ("10.- …") or "dot" ("10. …").
+const matchStart = (line: string): [string, string | undefined, string, "dash" | "dot"] | null => {
   const m = line.match(START);
-  if (m) return [m[1], m[2], m[3]];
+  if (m) return [m[1], m[2], m[3], "dash"];
   const d = line.match(START_DOT);
-  return d ? [d[1], undefined, d[2]] : null;
+  return d ? [d[1], undefined, d[2], "dot"] : null;
 };
 const TITLE_STOP = /^\s*(?:Abierto el punto|No se present|Favorable|Desfavorable|Tipo de votaci|El Sr\.|La Sra\.|Visto|Vista|Vistos|De conformidad|Sometido|Se presenta|Se da cuenta|“|"|Por (?:la|el) |Dada cuenta|Considerando|Resultando|Antecedentes|Habi[eé]ndose|Conocid[oa]|PRIMERO)/i;
 
@@ -324,22 +325,39 @@ function headingLike(title: string): boolean {
   return HEAD_WORDS.test(t) || upperShare(t) >= 0.6;
 }
 
+// Documents quoted inside an item (a contract's specifications, a report) have numbered
+// sections of their own, and their numbers can happen to continue the agenda ("13.- Expediente
+// …" then "14. ASPECTOS A CONSIDERAR…"). So an item that doesn't start "Expediente …" must be
+// written like the session's earlier items: with the same "N.-" or "N." style, and, when they
+// all start with a heading word ("Expediente", "Aprobación", "Ruegos"…), with one too.
+function fitsSession(title: string, style: "dash" | "dot", seen: { style: "dash" | "dot"; head: boolean }[]): boolean {
+  // "Expediente 1234/2025. …" is always an item: the council mixes "N." and "N.-" in one
+  // session, but quoted sections never start like that.
+  if (/^(?:expediente|expte)\b/i.test(title.trim())) return true;
+  if (seen.length >= 2 && seen.every((x) => x.style !== style)) return false;
+  const rest = seen.slice(1); // the first item is often "Aprobación del acta"
+  if (rest.length >= 3 && rest.every((x) => x.head) && !HEAD_WORDS.test(title.trim())) return false;
+  return true;
+}
+
 function splitItems(all: string[]): Raw[] {
   const items: Raw[] = [];
   let top = 0;
   let sub = 0;
   let current: Raw | null = null;
+  const seen: { style: "dash" | "dot"; head: boolean }[] = [];
   for (let i = 0; i < all.length; i += 1) {
     const m = matchStart(all[i]);
     let accept = false;
     if (m) {
       const a = Number(m[0]);
       const b = m[1] ? Number(m[1]) : null;
-      if (b === null && a === top + 1 && headingLike(m[2])) accept = true;
+      if (b === null && a === top + 1 && headingLike(m[2]) && fitsSession(m[2], m[3], seen)) accept = true;
       // Sub-items: the next one, or the first of a later item (whose own heading has no number).
       else if (b !== null && ((a === top && b === sub + 1) || (a > top && a <= top + 6 && b === 1))) accept = true;
       // A heading that skips numbers is still an item when it reads like one.
-      else if (b === null && a > top + 1 && a <= top + 3 && /^(?:expediente|expte)\b/i.test(m[2])) accept = true;
+      else if (b === null && a > top + 1 && a <= top + 3 && /^(?:expediente|expte)\b/i.test(m[2]) && fitsSession(m[2], m[3], seen)) accept = true;
+      if (accept && b === null) seen.push({ style: m[3], head: /^(?:expediente|expte)\b/i.test(m[2].trim()) || HEAD_WORDS.test(m[2].trim()) });
       if (accept) {
         if (b === null) { top = a; sub = 0; } else { top = a; sub = b; }
       }
