@@ -195,7 +195,7 @@ engines index them.
 ## Runs
 
 - `0 6 * * *`: full run (new notices, summary retries, archiving).
-- `30 * * * *`: new notices and archiving only (no summary retries, so no extra AI cost).
+- `7 * * * *`: new notices and archiving only (no summary retries, so no extra AI cost). Not at :30: the e-office board answered 522 to Cloudflare three hours running at :30 (December 2026) and fine minutes later.
 - `POST /admin/run` with `Authorization: Bearer $ADMIN_TOKEN`: a full run on demand.
 
 Each run handles a capped number of documents (originally sized for the Workers Free plan's 50
@@ -432,7 +432,7 @@ with a few articles does not replace the full text. Scanned BOP notices are left
 ## Running on its own
 
 Nothing needs the operator's computer. Cloudflare crons (wrangler.toml; weekdays as names,
-because Cloudflare counts 1 = Sunday): board and contract copies hourly at :30 plus the daily
+because Cloudflare counts 1 = Sunday): board and contract copies hourly at :07 plus the daily
 06:00 run, BOP :15, regulations :40, Junta de Gobierno :50, minor contracts and new major
 contracts Mondays 05:00, Pleno Mondays 05:45. GitHub Actions: tenders daily
 (licitaciones.yml), OCR of scanned Junta minutes daily (ocr-junta.yml), open-data copy
