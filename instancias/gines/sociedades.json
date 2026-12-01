@@ -1,0 +1,401 @@
+{
+ "generado": "2026-12-01",
+ "fuente": "Ministerio de Hacienda (Inventario de Entes del Sector Público Local) y Plataforma de Rendición de Cuentas de las Entidades Locales",
+ "enlaces": {
+  "cuentas": "https://www.rendiciondecuentas.es/es/consultadeentidadesycuentas/buscarCuentas/consultarCuentasEjercicios.html?idEntidad=6098",
+  "inventario": "https://serviciostelematicosext.hacienda.gob.es/sgcief/InventarioBDGEL/Home/ConsultaInventario"
+ },
+ "sociedades": [
+  {
+   "nombre": "Sodegines, S.L.",
+   "nif": "B91430470",
+   "codigo": "01-41-047-A-P-001",
+   "tipo": "Sociedad Mercantil",
+   "constitucion": "2005-04-19",
+   "disolucion": null,
+   "socios": [
+    {
+     "nombre": "Gines",
+     "porcentaje": 100,
+     "desde": "2005-04-19",
+     "hasta": null
+    }
+   ],
+   "inventario": "https://serviciostelematicosext.hacienda.gob.es/sgcief/InventarioBDGEL/Ente/Index/21765",
+   "años": [
+    {
+     "año": 2012,
+     "estado": "no rendida",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2013,
+     "estado": "no rendida",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2014,
+     "estado": "rendida",
+     "cifras": {
+      "activoTotal": 9234438.58,
+      "efectivo": -45050.11,
+      "patrimonioNeto": 1690219.99,
+      "capital": 6345312.03,
+      "resultadosAnteriores": -3393840.2,
+      "aportacionesSocios": 0.0,
+      "pasivoNoCorriente": 5113215.19,
+      "pasivoCorriente": 2431003.4,
+      "deudasLargoPlazo": 5113215.19,
+      "deudasCortoPlazo": 2061384.16,
+      "deudasGrupoCorto": 0.0,
+      "acreedoresComerciales": 369619.24,
+      "cifraNegocios": 0.0,
+      "otrosIngresos": 28691.86,
+      "aprovisionamientos": -527663.55,
+      "gastosPersonal": -33037.23,
+      "otrosGastos": -76500.99,
+      "resultadoExplotacion": -671553.12,
+      "resultado": -1354347.51,
+      "deudasBancos": 6518399.13
+     },
+     "fuenteCifras": "cuenta de 2014"
+    },
+    {
+     "año": 2015,
+     "estado": "rendida",
+     "cifras": {
+      "activoTotal": 1419899.36,
+      "efectivo": -43259.37,
+      "patrimonioNeto": 1762516.58,
+      "capital": 6345312.03,
+      "resultadosAnteriores": -5706349.78,
+      "aportacionesSocios": -2494574.5,
+      "subvencionesCapital": 0.0,
+      "pasivoNoCorriente": 739905.56,
+      "pasivoCorriente": 2442510.38,
+      "deudasLargoPlazo": 739905.56,
+      "deudasCortoPlazo": 2061384.16,
+      "deudasGrupoCorto": 0.0,
+      "acreedoresComerciales": 381126.22,
+      "cifraNegocios": 2287985.18,
+      "otrosIngresos": 0.0,
+      "aprovisionamientos": -3437169.1,
+      "gastosPersonal": 0.0,
+      "otrosGastos": -89.06,
+      "resultadoExplotacion": -2494574.5,
+      "resultado": -2494574.5,
+      "deudasBancos": 2145089.5
+     },
+     "fuenteCifras": "cuenta de 2015",
+     "descuadre": -3525033.16
+    },
+    {
+     "año": 2016,
+     "estado": "rendida",
+     "cifras": {
+      "activoTotal": 1406658.24,
+      "efectivo": -58596.15,
+      "patrimonioNeto": -1775757.7,
+      "capital": 6345312.03,
+      "resultadosAnteriores": -8200924.28,
+      "aportacionesSocios": 0.0,
+      "subvencionesCapital": 0.0,
+      "pasivoNoCorriente": 739905.56,
+      "pasivoCorriente": 2442510.38,
+      "deudasLargoPlazo": 739905.56,
+      "deudasCortoPlazo": 2061384.16,
+      "deudasGrupoCorto": 0.0,
+      "acreedoresComerciales": 381126.22,
+      "cifraNegocios": 0.0,
+      "otrosIngresos": 0.0,
+      "aprovisionamientos": 0.0,
+      "gastosPersonal": 0.0,
+      "otrosGastos": -13272.01,
+      "resultadoExplotacion": -13272.01,
+      "resultado": -13241.12,
+      "deudasBancos": 2145089.5
+     },
+     "fuenteCifras": "cuenta de 2016"
+    },
+    {
+     "año": 2017,
+     "estado": "rendida",
+     "cifras": {},
+     "fuenteCifras": null,
+     "vacia": true
+    },
+    {
+     "año": 2018,
+     "estado": "no rendida (tampoco la cuenta del Ayuntamiento)",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2019,
+     "estado": "no rendida",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2020,
+     "estado": "no rendida (tampoco la cuenta del Ayuntamiento)",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2021,
+     "estado": "no rendida",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2022,
+     "estado": "no rendida (tampoco la cuenta del Ayuntamiento)",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2023,
+     "estado": "no rendida",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2024,
+     "estado": "no rendida",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2025,
+     "estado": "no rendida",
+     "cifras": {},
+     "fuenteCifras": null
+    }
+   ],
+   "busqueda": [
+    "B91430470",
+    "sodegines"
+   ]
+  },
+  {
+   "nombre": "Centro Especial de Empleo Gines Integra S.L.",
+   "nif": "B91812172",
+   "codigo": "01-41-047-A-P-002",
+   "tipo": "Sociedad Mercantil",
+   "constitucion": "2009-04-21",
+   "disolucion": null,
+   "socios": [
+    {
+     "nombre": "Gines",
+     "porcentaje": 100,
+     "desde": "2009-04-21",
+     "hasta": null
+    }
+   ],
+   "inventario": "https://serviciostelematicosext.hacienda.gob.es/sgcief/InventarioBDGEL/Ente/Index/22850",
+   "años": [
+    {
+     "año": 2012,
+     "estado": "no rendida",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2013,
+     "estado": "no rendida",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2014,
+     "estado": "no rendida",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2015,
+     "estado": "no rendida",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2016,
+     "estado": "no rendida",
+     "cifras": {
+      "activoTotal": 16894.25,
+      "efectivo": 1008.64,
+      "patrimonioNeto": 5820.43,
+      "capital": 3100.0,
+      "pasivoNoCorriente": 0.0,
+      "pasivoCorriente": 11073.82,
+      "acreedoresComerciales": 11073.82,
+      "cifraNegocios": 336254.8,
+      "otrosIngresos": 103768.17,
+      "aprovisionamientos": 0.0,
+      "gastosPersonal": -420128.26,
+      "otrosGastos": -17361.42,
+      "resultadoExplotacion": 1686.83,
+      "resultado": 776.48
+     },
+     "fuenteCifras": "cuenta de 2017 (columna del año anterior)"
+    },
+    {
+     "año": 2017,
+     "estado": "rendida",
+     "cifras": {
+      "activoTotal": 14830.83,
+      "efectivo": 94942.23,
+      "patrimonioNeto": 8113.25,
+      "capital": 3100.0,
+      "resultadosAnteriores": 0.0,
+      "aportacionesSocios": 0.0,
+      "subvencionesCapital": 0.0,
+      "pasivoNoCorriente": 0.0,
+      "pasivoCorriente": 6717.58,
+      "deudasLargoPlazo": 0.0,
+      "deudasCortoPlazo": 0.0,
+      "deudasGrupoCorto": 0.0,
+      "acreedoresComerciales": 6717.58,
+      "cifraNegocios": 164856.55,
+      "otrosIngresos": 237845.8,
+      "aprovisionamientos": -29.0,
+      "gastosPersonal": -381421.75,
+      "otrosGastos": -16349.17,
+      "resultadoExplotacion": 3684.04,
+      "resultado": 2292.82,
+      "deudasBancos": 0
+     },
+     "fuenteCifras": "cuenta de 2017"
+    },
+    {
+     "año": 2018,
+     "estado": "no rendida (tampoco la cuenta del Ayuntamiento)",
+     "cifras": {
+      "activoTotal": 20172.28,
+      "efectivo": 995.34,
+      "patrimonioNeto": 11372.63,
+      "capital": 3100.0,
+      "pasivoNoCorriente": 0.0,
+      "pasivoCorriente": 5006.63,
+      "deudasCortoPlazo": 126.81,
+      "acreedoresComerciales": 4879.82,
+      "cifraNegocios": 432070.35,
+      "otrosIngresos": 0.0,
+      "aprovisionamientos": -4061.03,
+      "gastosPersonal": -410900.06,
+      "otrosGastos": -15619.83,
+      "resultadoExplotacion": 4606.13,
+      "resultado": 3259.38,
+      "deudasBancos": 126.81
+     },
+     "fuenteCifras": "cuenta de 2019 (columna del año anterior)",
+     "descuadre": 3793.02
+    },
+    {
+     "año": 2019,
+     "estado": "rendida",
+     "cifras": {
+      "activoTotal": 20172.28,
+      "efectivo": 97553.41,
+      "patrimonioNeto": 14558.18,
+      "capital": 3100.0,
+      "resultadosAnteriores": 0.0,
+      "aportacionesSocios": 0.0,
+      "subvencionesCapital": 0.0,
+      "pasivoNoCorriente": 0.0,
+      "pasivoCorriente": 5614.1,
+      "deudasLargoPlazo": 0.0,
+      "deudasCortoPlazo": 126.81,
+      "deudasGrupoCorto": 0.0,
+      "acreedoresComerciales": 5487.29,
+      "cifraNegocios": 319725.91,
+      "otrosIngresos": 246084.55,
+      "aprovisionamientos": -9754.17,
+      "gastosPersonal": -532659.15,
+      "otrosGastos": -18041.79,
+      "resultadoExplotacion": 4611.48,
+      "resultado": 3185.55,
+      "deudasBancos": 126.81
+     },
+     "fuenteCifras": "cuenta de 2019"
+    },
+    {
+     "año": 2020,
+     "estado": "no rendida (tampoco la cuenta del Ayuntamiento)",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2021,
+     "estado": "rendida",
+     "cifras": {},
+     "fuenteCifras": null,
+     "vacia": true
+    },
+    {
+     "año": 2022,
+     "estado": "no rendida (tampoco la cuenta del Ayuntamiento)",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2023,
+     "estado": "no rendida",
+     "cifras": {},
+     "fuenteCifras": null
+    },
+    {
+     "año": 2024,
+     "estado": "no rendida",
+     "cifras": {
+      "activoTotal": 134199.27,
+      "efectivo": -103902.59,
+      "patrimonioNeto": 21348.66,
+      "capital": 3100.0,
+      "pasivoNoCorriente": 0.0,
+      "pasivoCorriente": 112850.61,
+      "deudasCortoPlazo": 91649.88,
+      "acreedoresComerciales": 21200.73,
+      "cifraNegocios": 398902.59,
+      "otrosIngresos": 328070.98,
+      "gastosPersonal": -696945.92,
+      "otrosGastos": -25146.21,
+      "resultadoExplotacion": 2972.86,
+      "resultado": 1141.49,
+      "deudasBancos": 92000.0
+     },
+     "fuenteCifras": "cuenta de 2025 (columna del año anterior)"
+    },
+    {
+     "año": 2025,
+     "estado": "rendida",
+     "cifras": {
+      "activoTotal": 54969.54,
+      "efectivo": 18426.71,
+      "patrimonioNeto": 22581.79,
+      "capital": 3100.0,
+      "pasivoNoCorriente": 0.0,
+      "pasivoCorriente": 32387.75,
+      "deudasCortoPlazo": 1449.06,
+      "acreedoresComerciales": 30938.69,
+      "cifraNegocios": 649274.31,
+      "otrosIngresos": 288592.42,
+      "gastosPersonal": -888080.59,
+      "otrosGastos": -45998.91,
+      "resultadoExplotacion": 2924.9,
+      "resultado": 1233.13,
+      "deudasBancos": 1799.18
+     },
+     "fuenteCifras": "cuenta de 2025"
+    }
+   ],
+   "busqueda": [
+    "B91812172",
+    "ginesintegra"
+   ]
+  }
+ ]
+}

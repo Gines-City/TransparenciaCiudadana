@@ -29,7 +29,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "cifras" | "feeds" | "datos" | "metodo";
+  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
@@ -84,6 +84,7 @@ export function layout(options: LayoutOptions): string {
     ["transparencia", "/transparencia", "Transparencia"],
     ...(I.bdns ? [["subvenciones", "/subvenciones", "Subvenciones"]] : []),
     ["deuda", "/deuda-y-pagos", "Deuda y pagos"],
+    ["sociedades", "/sociedades-municipales", "Sociedades municipales"],
     ...(I.prensa ? [["prensa", "/prensa", "Periódico municipal"]] : []),
     ["cifras", "/cifras", "Cifras"],
     ["feeds", "/feeds", "Canales RSS"],
