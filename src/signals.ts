@@ -192,7 +192,7 @@ export function renderSignalsPage(origin: string, s: Signals): string {
         <h2 id="sg-anual">Suma anual por empresa por encima del límite</h2>
         <p>Empresas cuyos contratos menores de un mismo año suman más de ${eur(LIMIT_SERVICES)} (años con importes publicados). No es ilegal por sí mismo si son prestaciones distintas, pero es donde suele mirarse si un contrato se ha fraccionado.</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Suma anual por empresa"><table class="budget-table data-table">
-          <thead><tr><th scope="col">Año</th><th scope="col">Empresa</th><th scope="col">Contratos</th><th scope="col">Suma</th></tr></thead>
+          <thead><tr><th scope="col">Año</th><th scope="col">Empresa</th><th scope="col">Contratos</th><th scope="col" data-bars>Suma</th></tr></thead>
           <tbody>${s.overYear.map((r) => `<tr><td>${esc(r.year)}</td><td>${companyLink(r.company, null)}</td><td>${r.n}</td><td>${eur(r.total)}</td></tr>`).join("") || '<tr><td colspan="4">Ninguna.</td></tr>'}</tbody>
         </table></div>
       </section>

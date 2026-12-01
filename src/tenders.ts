@@ -127,7 +127,7 @@ export function renderTendersPage(origin: string, contracts: MinorContract[]): s
         <h2 id="lc-adjudicadas">Adjudicadas</h2>
         <p>Importes sin IVA. La baja es cuánto menos se adjudicó que el presupuesto de licitación. Una sola oferta no es una irregularidad, pero quiere decir que no hubo competencia.</p>
         ${rows ? `<div class="table-scroll" tabindex="0" role="region" aria-label="Licitaciones adjudicadas"><table class="budget-table data-table">
-          <thead><tr><th scope="col">Adjudicación</th><th scope="col">Contrato</th><th scope="col">Ofertas</th><th scope="col">Presupuesto</th><th scope="col">Adjudicado</th><th scope="col">Baja</th><th scope="col">Empresa</th></tr></thead>
+          <thead><tr><th scope="col">Adjudicación</th><th scope="col">Contrato</th><th scope="col">Ofertas</th><th scope="col">Presupuesto</th><th scope="col" data-bars>Adjudicado</th><th scope="col">Baja</th><th scope="col">Empresa</th></tr></thead>
           <tbody>${rows}</tbody>
         </table></div>` : "<p>Todavía no hay adjudicaciones leídas.</p>"}
       </section>

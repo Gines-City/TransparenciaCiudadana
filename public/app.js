@@ -11,14 +11,22 @@ const nextBtn = document.getElementById("nextPage");
 const pageInfoEl = document.getElementById("pageInfo");
 const form = document.getElementById("filters");
 const qEl = document.getElementById("q");
-const sourceEl = document.getElementById("source");
 const categoryEl = document.getElementById("category");
 const fromEl = document.getElementById("from");
 const toEl = document.getElementById("to");
+const activeEl = document.getElementById("activeFilters");
+const toggleEl = document.getElementById("filtersToggle");
+const countEl = document.getElementById("filtersCount");
+const quickDates = [...form.querySelectorAll(".quick-date")];
 
 let items = [];
 let visible = [];
 let page = 1;
+let words = [];
+let categoryTotal = new Map();
+
+const sourceValue = () => form.elements.source.value;
+const SOURCE_NAMES = { tablon: "Tablón", bop: "BOP" };
 
 function dateValue(value) {
   const [d, m, y] = (value || "").split("/").map(Number);
@@ -27,6 +35,48 @@ function dateValue(value) {
 
 function normalize(text) {
   return (text || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+// The words of the search, marked in a text without regard to accents or case.
+function highlighted(text) {
+  if (!words.length || !text) return [document.createTextNode(text || "")];
+  // Normalised text, with each of its characters mapped back to the original.
+  let flat = "";
+  const origin = [];
+  for (let i = 0; i < text.length; i++) {
+    const n = normalize(text[i]);
+    for (const c of n) {
+      flat += c;
+      origin.push(i);
+    }
+  }
+  const ranges = [];
+  for (const word of words) {
+    let at = flat.indexOf(word);
+    while (at !== -1) {
+      ranges.push([origin[at], origin[at + word.length - 1] + 1]);
+      at = flat.indexOf(word, at + word.length);
+    }
+  }
+  if (!ranges.length) return [document.createTextNode(text)];
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const r of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+    else merged.push([...r]);
+  }
+  const nodes = [];
+  let pos = 0;
+  for (const [a, b] of merged) {
+    if (a > pos) nodes.push(document.createTextNode(text.slice(pos, a)));
+    const mark = document.createElement("mark");
+    mark.textContent = text.slice(a, b);
+    nodes.push(mark);
+    pos = b;
+  }
+  if (pos < text.length) nodes.push(document.createTextNode(text.slice(pos)));
+  return nodes;
 }
 
 function fromEntry(entry) {
@@ -108,10 +158,16 @@ function renderCard(item) {
   if (item.subtitle) meta.append(el("span", "", item.subtitle));
 
   const title = el("h3");
-  title.append(link(item.page, item.title));
+  const titleLink = link(item.page, "");
+  titleLink.append(...highlighted(item.title));
+  title.append(titleLink);
   card.append(meta, title);
 
-  if (item.hasSummary) card.append(el("p", "card-summary", item.summary));
+  if (item.hasSummary) {
+    const summary = el("p", "card-summary");
+    summary.append(...highlighted(item.summary));
+    card.append(summary);
+  }
   else if (item.kind === "tablon") {
     const reason = item.copy
       ? "Documento escaneado: no tiene texto que resumir. Puedes consultar la copia."
@@ -143,25 +199,95 @@ function renderCard(item) {
   return card;
 }
 
+// Quick periods: the last 7 or 30 days, or this year, up to today (dates as the inputs write them).
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function periodStart(key) {
+  const today = new Date();
+  if (key === "year") return `${today.getFullYear()}-01-01`;
+  const d = new Date(today);
+  d.setDate(d.getDate() - Number(key) + 1);
+  return isoDay(d);
+}
+const periodName = (key) => (key === "year" ? "Este año" : `Últimos ${key} días`);
+const currentPeriod = () => quickDates.find((b) => fromEl.value === periodStart(b.dataset.days) && !toEl.value)?.dataset.days ?? null;
+
+const dayName = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+
 function applyFilters() {
   const q = normalize(qEl.value.trim());
-  const source = sourceEl.value;
+  words = q ? q.split(/\s+/) : [];
+  const source = sourceValue();
   const category = categoryEl.value;
   const from = fromEl.value ? Date.parse(`${fromEl.value}T00:00:00Z`) : 0;
   const to = toEl.value ? Date.parse(`${toEl.value}T00:00:00Z`) : 0;
-  visible = items.filter(
+  const others = items.filter(
     (item) =>
       (!source || item.kind === source) &&
-      (!category || item.category === category) &&
       (!from || item.time >= from) &&
       (!to || item.time <= to) &&
-      (!q || q.split(/\s+/).every((word) => item.search.includes(word)))
+      (!words.length || words.every((word) => item.search.includes(word)))
   );
+  visible = category ? others.filter((item) => item.category === category) : others;
+  updateCategoryCounts(others);
+  updateActive();
   page = 1;
-  render();
+  render(true);
 }
 
-function render() {
+// Each category with how many publications the other filters leave in it.
+function updateCategoryCounts(list) {
+  const counts = new Map();
+  for (const item of list) if (item.category) counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+  for (const option of categoryEl.options) {
+    const n = option.value ? counts.get(option.value) ?? 0 : list.length;
+    option.textContent = `${option.value || "Todas"} (${n.toLocaleString("es-ES")})`;
+  }
+}
+
+// The filters in use, as chips that remove one each; the phone toggle shows how many.
+function updateActive() {
+  const chips = [];
+  const chip = (text, clear) => {
+    const button = el("button", "active-chip");
+    button.type = "button";
+    button.setAttribute("aria-label", `Quitar filtro: ${text}`);
+    button.append(el("span", "", text), el("span", "x", "✕"));
+    button.addEventListener("click", () => {
+      clear();
+      applyFilters();
+      qEl.focus({ preventScroll: true });
+    });
+    chips.push(button);
+  };
+  if (qEl.value.trim()) chip(`«${qEl.value.trim()}»`, () => (qEl.value = ""));
+  if (sourceValue()) chip(SOURCE_NAMES[sourceValue()], () => (form.querySelector('input[name="source"][value=""]').checked = true));
+  if (categoryEl.value) chip(categoryEl.value, () => (categoryEl.value = ""));
+  const period = currentPeriod();
+  quickDates.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.days === period)));
+  const clearDates = () => {
+    fromEl.value = "";
+    toEl.value = "";
+  };
+  if (period) chip(periodName(period), clearDates);
+  else if (fromEl.value && toEl.value) chip(`${dayName(fromEl.value)} – ${dayName(toEl.value)}`, clearDates);
+  else if (fromEl.value) chip(`Desde ${dayName(fromEl.value)}`, () => (fromEl.value = ""));
+  else if (toEl.value) chip(`Hasta ${dayName(toEl.value)}`, () => (toEl.value = ""));
+  if (chips.length > 1) {
+    const all = el("button", "active-chip clear-all", "Quitar todos");
+    all.type = "button";
+    all.addEventListener("click", () => form.reset());
+    chips.push(all);
+  }
+  activeEl.replaceChildren(...chips);
+  activeEl.hidden = !chips.length;
+  // The toggle counts the filters it hides (not the search box).
+  const hidden = [sourceValue(), categoryEl.value, fromEl.value || toEl.value].filter(Boolean).length;
+  countEl.textContent = String(hidden);
+  countEl.hidden = !hidden;
+}
+
+let lastCount = null;
+function render(refresh = false) {
   cardsEl.replaceChildren();
   if (!visible.length) {
     statusEl.hidden = false;
@@ -172,12 +298,22 @@ function render() {
   const pages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
   page = Math.min(Math.max(1, page), pages);
   statusEl.hidden = false;
-  statusEl.textContent = `${visible.length.toLocaleString("es-ES")} publicaciones`;
+  statusEl.textContent = `${visible.length.toLocaleString("es-ES")} ${visible.length === 1 ? "publicación" : "publicaciones"}`;
+  if (refresh && lastCount !== null && lastCount !== visible.length) replay(statusEl, "is-changed");
+  lastCount = visible.length;
   for (const item of visible.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)) cardsEl.append(renderCard(item));
+  replay(cardsEl, "is-refreshing");
   paginationEl.hidden = pages <= 1;
   pageInfoEl.textContent = `Página ${page} de ${pages}`;
   prevBtn.disabled = page <= 1;
   nextBtn.disabled = page >= pages;
+}
+
+// Restart a CSS animation (styles.css) by removing and adding its class.
+function replay(node, className) {
+  node.classList.remove(className);
+  void node.offsetWidth;
+  node.classList.add(className);
 }
 
 async function load() {
@@ -194,6 +330,8 @@ async function load() {
       categoryEl.append(new Option(category, category));
     }
     visible = items;
+    updateCategoryCounts(items);
+    lastCount = items.length;
     render();
   } catch {
     statusEl.textContent = "No se pudo cargar la información en este momento.";
@@ -211,6 +349,19 @@ nextBtn.addEventListener("click", () => {
   cardsEl.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 form.addEventListener("input", applyFilters);
+quickDates.forEach((button) =>
+  button.addEventListener("click", () => {
+    const on = button.getAttribute("aria-pressed") === "true";
+    fromEl.value = on ? "" : periodStart(button.dataset.days);
+    toEl.value = "";
+    applyFilters();
+  })
+);
+toggleEl.addEventListener("click", () => {
+  const open = !form.classList.contains("is-open");
+  form.classList.toggle("is-open", open);
+  toggleEl.setAttribute("aria-expanded", String(open));
+});
 form.addEventListener("submit", (event) => event.preventDefault());
 form.addEventListener("reset", () => setTimeout(applyFilters, 0));
 

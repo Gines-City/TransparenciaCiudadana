@@ -19,6 +19,11 @@ const PARTIES: Record<string, Party> = {
   Independiente: { initials: "Ind", key: "ind", title: "Independiente" }
 };
 
+// The class key of a party ("psoe", "pp"…), for colours set in styles.css; undefined if unknown.
+export function partyKey(name: string | null | undefined): string | undefined {
+  return name ? PARTIES[name]?.key : undefined;
+}
+
 // The mark alone (decorative: the name is always written next to it).
 export function partyMark(name: string | null | undefined): string {
   const p = name ? PARTIES[name] : undefined;

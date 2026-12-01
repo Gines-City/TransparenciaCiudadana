@@ -4,7 +4,7 @@
 
 import gobierno from "@instancia/gobierno.json";
 import { esc } from "./pages";
-import { partyLabel } from "./parties";
+import { partyKey, partyLabel } from "./parties";
 
 type Mayor = { nombre: string; partido: string; desde: number; hasta: number };
 type Data = {
@@ -51,9 +51,10 @@ function surname(name: string): string {
 
 // Consecutive years with the same mayor(s), as bands under a year chart. labels are the
 // chart's x labels ("2019", "2025*", "2021 (sin datos)"); non-year labels break a band.
-export function governmentBands(labels: string[]): { start: number; end: number; label: string; title: string }[] {
+// party is the class key of the governing party when there was a single mayor (its colour).
+export function governmentBands(labels: string[]): { start: number; end: number; label: string; title: string; party?: string }[] {
   if (!hasGovernment) return [];
-  const bands: { start: number; end: number; label: string; title: string }[] = [];
+  const bands: { start: number; end: number; label: string; title: string; party?: string }[] = [];
   labels.forEach((label, i) => {
     const year = Number(label.match(/^(\d{4})/)?.[1]);
     const list = year ? mayorsIn(year) : [];
@@ -61,7 +62,7 @@ export function governmentBands(labels: string[]): { start: number; end: number;
     const short = list.map((m) => `${m.partido ? `${m.partido} · ` : ""}${surname(m.nombre)}`).join(" → ");
     const last = bands[bands.length - 1];
     if (key && last && last.end === i - 1 && last.title === `Alcaldía: ${key}`) last.end = i;
-    else bands.push({ start: i, end: i, label: key ? short : "", title: key ? `Alcaldía: ${key}` : "" });
+    else bands.push({ start: i, end: i, label: key ? short : "", title: key ? `Alcaldía: ${key}` : "", party: list.length === 1 ? partyKey(list[0].partido) : undefined });
   });
   return bands;
 }

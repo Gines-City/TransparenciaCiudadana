@@ -86,9 +86,139 @@ function makeSortable(table) {
       headers.forEach((h) => h.removeAttribute("aria-sort"));
       th.setAttribute("aria-sort", desc ? "descending" : "ascending");
       body.append(...keyed.map((x) => x.r), ...fixed);
+      // Tint the sorted column (styles.css: .is-sorted-col).
+      table.querySelectorAll(".is-sorted-col").forEach((c) => c.classList.remove("is-sorted-col"));
+      sortable.forEach((r) => r.cells[i]?.classList.add("is-sorted-col"));
     });
   });
   table.classList.add("is-sortable");
 }
 
+// Amount bars: a header cell with data-bars gets a thin bar under each number of its column,
+// as long as the column's largest value. Tables whose headers share a data-bars name share
+// the scale (a table split in two, "Ver las otras…").
+function addCellBars() {
+  const groups = new Map();
+  document.querySelectorAll("th[data-bars]").forEach((th, n) => {
+    const table = th.closest("table");
+    if (!table) return;
+    const name = th.dataset.bars || `bars-${n}`;
+    const cells = [...table.tBodies].flatMap((b) => [...b.rows]).map((r) => r.cells[th.cellIndex]).filter((c) => c && c.colSpan === 1);
+    groups.set(name, [...(groups.get(name) ?? []), ...cells]);
+  });
+  for (const cells of groups.values()) {
+    const values = cells.map((c) => {
+      const s = cellText(c);
+      return isEmpty(s) ? null : asNumber(s);
+    });
+    const max = Math.max(0, ...values.filter((v) => v !== null));
+    if (!max) continue;
+    cells.forEach((cell, n) => {
+      const v = values[n];
+      if (!(v > 0)) return;
+      const bar = document.createElement("span");
+      bar.className = `cell-bar w-${Math.max(1, Math.min(100, Math.round((v / max) * 100)))}`;
+      bar.setAttribute("aria-hidden", "true");
+      cell.append(bar);
+    });
+  }
+}
+
+addCellBars();
 document.querySelectorAll("table").forEach(makeSortable);
+
+// Scrolling tables. A table that fits its box lets the box overflow so its header can stick
+// under the site header while the page scrolls; a wider one scrolls sideways with its first
+// column pinned, a shadow once scrolled and a fade on the side with more to see (and, when
+// long, scrolls down inside a box of limited height, with its header stuck to the top).
+const root = document.documentElement;
+const siteHeader = document.querySelector(".site-header");
+const resizer = "ResizeObserver" in window ? new ResizeObserver((entries) => entries.forEach((e) => e.target._update?.())) : null;
+if (siteHeader) {
+  const setHeader = () => root.style.setProperty("--header-h", `${siteHeader.offsetHeight}px`);
+  siteHeader._update = setHeader;
+  setHeader();
+  resizer?.observe(siteHeader);
+}
+document.querySelectorAll(".table-scroll").forEach((box) => {
+  const table = box.querySelector("table");
+  if (!table) return;
+  const update = () => {
+    const fits = table.offsetWidth <= box.clientWidth + 1;
+    box.classList.toggle("fits", fits);
+    box.classList.toggle("is-scrolled", !fits && box.scrollLeft > 2);
+    box.classList.toggle("more-right", !fits && box.scrollLeft + box.clientWidth < box.scrollWidth - 2);
+    // A long, wide table scrolls inside its own box so its header can still stick.
+    box.classList.toggle("is-tall", !fits && (table.tBodies[0]?.rows.length ?? 0) > 15);
+  };
+  box._update = table._update = update;
+  box.addEventListener("scroll", update, { passive: true });
+  resizer?.observe(box);
+  resizer?.observe(table);
+  update();
+});
+
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const canObserve = "IntersectionObserver" in window;
+
+// Charts: bars grow in, one after another, the first time a chart comes into view.
+if (!reduceMotion && canObserve) {
+  const grow = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.classList.replace("is-pending", "is-growing");
+        grow.unobserve(e.target);
+      }
+    },
+    { rootMargin: "0px 0px -8% 0px" }
+  );
+  document.querySelectorAll(".chart").forEach((chart) => {
+    const marks = chart.querySelectorAll(".hbar-fill, .vchart-cols li");
+    if (!marks.length) return;
+    const step = Math.min(40, 600 / marks.length);
+    marks.forEach((m, i) => m.style.setProperty("--delay", `${Math.round(i * step)}ms`));
+    chart.classList.add("is-pending");
+    grow.observe(chart);
+  });
+}
+
+// Chart tooltips (data-tip) show on hover; on a touch screen a tap shows one and hides the rest.
+let tipShown = null;
+document.addEventListener("click", (event) => {
+  const mark = event.target.closest?.(".chart [data-tip]");
+  if (tipShown && tipShown !== mark) tipShown.classList.remove("show-tip");
+  tipShown = mark && !mark.classList.contains("show-tip") ? mark : null;
+  mark?.classList.toggle("show-tip", Boolean(tipShown));
+});
+
+// Headline numbers count up from zero when first seen ("1.234", "56", "12.345 €").
+function countUp(el) {
+  const text = el.textContent.trim();
+  const m = text.match(/^(\d{1,3}(?:\.\d{3})+|\d+)(\s*€)?$/);
+  if (!m) return;
+  const target = Number(m[1].replace(/\./g, ""));
+  if (target < 10) return;
+  const dots = m[1].includes(".");
+  const show = (n) => (dots ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".") : String(n)) + (m[2] ?? "");
+  const start = performance.now();
+  const duration = 900;
+  const frame = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    el.textContent = show(Math.round(target * (1 - Math.pow(1 - t, 3))));
+    if (t < 1) requestAnimationFrame(frame);
+  };
+  el.textContent = show(0);
+  requestAnimationFrame(frame);
+}
+
+if (!reduceMotion && canObserve) {
+  const counter = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      counter.unobserve(e.target);
+      countUp(e.target);
+    }
+  });
+  document.querySelectorAll(".tile-value").forEach((el) => counter.observe(el));
+}

@@ -1,7 +1,8 @@
 // Charts drawn in HTML so their text stays real, readable text at every screen width.
 // Bar lengths use the percentage classes in styles.css (w-/h-/l-/b-0…100) because the
 // Content Security Policy does not allow inline styles. Every chart keeps its data
-// table under "Ver datos" and a native tooltip (title) per mark.
+// table under "Ver datos" and a tooltip per mark (data-tip, drawn by styles.css; public/ui.js
+// shows it on tap). Bars grow in when the chart is first scrolled into view (public/ui.js).
 
 const escape = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -37,7 +38,7 @@ export function hbars(title: string, rows: HBarRow[], o: HBarOptions): string {
       const peerValue = compare
         ? `<span class="hbar-peer-value"><span class="sr-only">${escape(o.peerShort ?? "Media")}: </span>${(r.peer ?? 0) > 0 ? escape(o.format(r.peer!)) : "—"}</span>`
         : "";
-      return `<li class="hbar" title="${escape(r.tip ?? `${r.label}: ${o.format(r.value)}`)}"><span class="hbar-label">${escape(r.label)}</span><span class="hbar-track" aria-hidden="true"><span class="hbar-fill w-${share(r.value, max)}"></span>${tick}</span><span class="hbar-value">${escape(o.format(r.value))}</span>${peerValue}</li>`;
+      return `<li class="hbar" data-tip="${escape(r.tip ?? `${r.label}: ${o.format(r.value)}`)}"><span class="hbar-label">${escape(r.label)}</span><span class="hbar-track" aria-hidden="true"><span class="hbar-fill w-${share(r.value, max)}"></span>${tick}</span><span class="hbar-value">${escape(o.format(r.value))}</span>${peerValue}</li>`;
     })
     .join("");
   const legend = compare
@@ -57,13 +58,15 @@ export type ColumnOptions = {
   valueFormat?: (v: number) => string; // value written above a bar (default: format)
   labelIndexes?: number[]; // columns whose value is written above the bar (default: the last)
   // Labelled spans under the columns (e.g. who governed): column indexes, inclusive.
-  bands?: { start: number; end: number; label: string; title: string }[];
+  // party: class key of the governing party, drawn in its colour.
+  bands?: { start: number; end: number; label: string; title: string; party?: string }[];
 };
 
 // Vertical columns over time. Axis labels are thinned to fit, counting back from the
 // latest (always labelled): the step is estimated separately for a phone (about 250px of
 // plot) and a desktop (about 800px). A parenthetical note in a label ("2026 (previsto)")
-// is dropped on phones; the data table keeps the full label.
+// is dropped on phones; the data table keeps the full label. A provisional figure ("2025*",
+// "2026 (previsto)") is drawn hatched.
 export function vcolumns(title: string, data: ColumnDatum[], o: ColumnOptions): string {
   if (!data.length) return "";
   const n = data.length;
@@ -82,7 +85,10 @@ export function vcolumns(title: string, data: ColumnDatum[], o: ColumnOptions): 
   const cols = data
     .map((d, i) => {
       const fromEnd = n - 1 - i;
-      const classes = [fromEnd % phoneStep ? "m-hide" : "", fromEnd % deskStep ? "d-hide" : ""].filter(Boolean).join(" ");
+      const estimate = /\*$/.test(parts[i].main) || /previst|avance|provisional|estimad/i.test(parts[i].note);
+      // Tooltips near an edge open towards the middle so they stay inside the chart.
+      const tipSide = i < n / 3 ? "tip-start" : i >= (2 * n) / 3 ? "tip-end" : "";
+      const classes = [fromEnd % phoneStep ? "m-hide" : "", fromEnd % deskStep ? "d-hide" : "", estimate ? "is-estimate" : "", tipSide].filter(Boolean).join(" ");
       const bars = d.values
         .map((v, j) => `<span class="vbar${two && j === 0 ? " vbar-outline" : ""} h-${share(v, max)}"></span>`)
         .join("");
@@ -96,7 +102,7 @@ export function vcolumns(title: string, data: ColumnDatum[], o: ColumnOptions): 
           : "";
       const tip = `${d.label}: ${d.values.map((v, j) => (two ? `${o.names[j]} ${o.format(v)}` : o.format(v))).join(" · ")}`;
       const label = `${escape(parts[i].main)}${parts[i].note ? `<span class="label-note">${escape(parts[i].note)}</span>` : ""}`;
-      return `<li${classes ? ` class="${classes}"` : ""} title="${escape(tip)}"><span class="vbar-plot">${bars}${value}</span><span class="vbar-label">${label}</span></li>`;
+      return `<li${classes ? ` class="${classes}"` : ""} data-tip="${escape(tip)}"><span class="vbar-plot">${bars}${value}</span><span class="vbar-label">${label}</span></li>`;
     })
     .join("");
   const legend = two
@@ -104,7 +110,7 @@ export function vcolumns(title: string, data: ColumnDatum[], o: ColumnOptions): 
     : "";
   const bands = o.bands?.some((b) => b.label)
     ? `<ol class="vchart-bands">${o.bands
-        .map((b) => `<li class="gs-${Math.min(40, b.end - b.start + 1)}${b.label ? "" : " is-empty"}"${b.title ? ` title="${escape(b.title)}"` : ""}><span>${escape(b.label)}</span></li>`)
+        .map((b) => `<li class="gs-${Math.min(40, b.end - b.start + 1)}${b.label ? "" : " is-empty"}${b.party ? ` band-${b.party}` : ""}"${b.title ? ` title="${escape(b.title)}"` : ""}><span>${escape(b.label)}</span></li>`)
         .join("")}</ol>`
     : "";
   return `<figure class="chart"><figcaption>${escape(title)}</figcaption>${legend}<div class="vchart" aria-hidden="true"><div class="vchart-axis"><span class="at-top">${escape(o.axisFormat(max))}</span><span class="at-mid">${escape(o.axisFormat(max / 2))}</span><span class="at-base">${escape(o.axisFormat(0))}</span></div><ol class="vchart-cols${two ? " paired" : ""}">${cols}</ol>${bands}</div>${o.table}</figure>`;

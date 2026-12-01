@@ -338,28 +338,40 @@ export function renderPublicationsPage(origin: string, entries: BoardEntry[], bo
             <span>Buscar</span>
             <input type="search" id="q" placeholder="Pleno, subvención, expediente…" autocomplete="off" />
           </label>
-          <label class="field">
-            <span>Fuente</span>
-            <select id="source">
-              <option value="">Todas</option>
-              <option value="tablon">Tablón</option>
-              <option value="bop">BOP</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Categoría</span>
-            <select id="category"><option value="">Todas</option></select>
-          </label>
-          <label class="field">
-            <span>Desde</span>
-            <input type="date" id="from" />
-          </label>
-          <label class="field">
-            <span>Hasta</span>
-            <input type="date" id="to" />
-          </label>
-          <button type="reset" class="button secondary">Limpiar</button>
+          <button type="button" class="button secondary filters-toggle" id="filtersToggle" aria-expanded="false" aria-controls="filtersMore">Filtros <span class="filters-count" id="filtersCount" hidden></span></button>
+          <div class="filters-more" id="filtersMore">
+            <fieldset class="field segmented">
+              <legend>Fuente</legend>
+              <div class="pill-row">
+                <label class="pill"><input type="radio" name="source" value="" checked /><span>Todas</span></label>
+                <label class="pill"><input type="radio" name="source" value="tablon" /><span>Tablón</span></label>
+                <label class="pill"><input type="radio" name="source" value="bop" /><span>BOP</span></label>
+              </div>
+            </fieldset>
+            <label class="field">
+              <span>Categoría</span>
+              <select id="category"><option value="">Todas</option></select>
+            </label>
+            <div class="field">
+              <span id="period-label">Periodo</span>
+              <div class="pill-row" role="group" aria-labelledby="period-label">
+                <button type="button" class="quick-date" data-days="7" aria-pressed="false">7 días</button>
+                <button type="button" class="quick-date" data-days="30" aria-pressed="false">30 días</button>
+                <button type="button" class="quick-date" data-days="year" aria-pressed="false">Este año</button>
+              </div>
+            </div>
+            <label class="field">
+              <span>Desde</span>
+              <input type="date" id="from" />
+            </label>
+            <label class="field">
+              <span>Hasta</span>
+              <input type="date" id="to" />
+            </label>
+            <button type="reset" class="button secondary">Limpiar</button>
+          </div>
         </form>
+        <div id="activeFilters" class="active-filters" role="group" aria-label="Filtros activos" hidden></div>
         <p id="status" class="status" role="status">Cargando publicaciones…</p>
         <div id="cards" class="cards"></div>
         <nav id="pagination" class="pagination" aria-label="Páginas" hidden>

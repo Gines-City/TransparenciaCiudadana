@@ -167,7 +167,7 @@ const majorAmount = (m: MajorContract) => {
 };
 function majorTable(list: MajorContract[], label: string, withCompany = true): string {
   return `<div class="table-scroll" tabindex="0" role="region" aria-label="${esc(label)}"><table class="budget-table data-table pleno-table">
-          <thead><tr><th scope="col">Fecha</th><th scope="col">Contrato</th>${withCompany ? '<th scope="col">Adjudicatario</th>' : ""}<th scope="col">Importe</th></tr></thead>
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Contrato</th>${withCompany ? '<th scope="col">Adjudicatario</th>' : ""}<th scope="col" data-bars>Importe</th></tr></thead>
           <tbody>${list
             .map(
               (m) =>
@@ -188,7 +188,7 @@ export function renderCompaniesPage(origin: string, all: MinorContract[], pendin
     `<tr><th scope="row"><a href="/empresas/${c.slug}">${esc(c.name)}</a></th>${years
       .map((y) => `<td>${c.byYear[y]?.n ? fmt(c.byYear[y].n) : ""}</td>`)
       .join("")}<td><strong>${fmt(c.contracts.length)}</strong></td><td>${c.withAmount ? eur(c.amount) : "—"}${c.withAmount && c.withAmount < c.contracts.length ? `<span class="muted"> (${fmt(c.withAmount)} de ${fmt(c.contracts.length)})</span>` : ""}</td><td>${c.major.length ? `${fmt(c.major.length)}${c.majorPaid ? ` · ${eur(c.majorPaid)}` : ""}` : ""}</td></tr>`;
-  const head = `<thead><tr><th scope="col">Empresa</th>${years.map((y) => `<th scope="col">${y}</th>`).join("")}<th scope="col">Total</th><th scope="col">Importe publicado</th><th scope="col">Contratos mayores</th></tr></thead>`;
+  const head = `<thead><tr><th scope="col">Empresa</th>${years.map((y) => `<th scope="col">${y}</th>`).join("")}<th scope="col">Total</th><th scope="col" data-bars="empresas-importe">Importe publicado</th><th scope="col">Contratos mayores</th></tr></thead>`;
   const spending = majorContracts.filter((m) => m.tipo === "gasto");
   const fees = majorContracts.filter((m) => m.tipo === "ingreso");
   const spent = spending.reduce((n, m) => n + (majorPaid(m) ?? 0), 0);
@@ -324,7 +324,7 @@ export function renderCompanyPage(origin: string, all: MinorContract[], slug: st
       ${c.contracts.length ? `<section class="panel" aria-labelledby="co-years">
         <h2 id="co-years">Por año</h2>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Contratos por año"><table class="budget-table">
-          <thead><tr><th scope="col">Año</th><th scope="col">Contratos</th><th scope="col">Importe publicado</th></tr></thead>
+          <thead><tr><th scope="col">Año</th><th scope="col">Contratos</th><th scope="col" data-bars="empresas-importe">Importe publicado</th></tr></thead>
           <tbody>${yearsRows}</tbody>
         </table></div>
       </section>
