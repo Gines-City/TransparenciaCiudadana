@@ -120,7 +120,8 @@ export function budgetYears(data: BudgetData): string[] {
     .sort();
 }
 
-export function renderBudgetPage(origin: string, data: BudgetData, requested?: string): string | null {
+// extra: blocks built from other data (the transparency summary, src/transparency.ts).
+export function renderBudgetPage(origin: string, data: BudgetData, requested?: string, extra = ""): string | null {
   const years = budgetYears(data);
   const year = requested ?? years[years.length - 1];
   const y = data.años[year];
@@ -322,6 +323,8 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
       }
 
       ${renderAnnexSection(year)}
+
+      ${extra}
 
       <section class="panel" aria-labelledby="b-method">
         <h2 id="b-method">De dónde salen estos datos</h2>

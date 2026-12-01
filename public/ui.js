@@ -222,3 +222,60 @@ if (!reduceMotion && canObserve) {
   });
   document.querySelectorAll(".tile-value").forEach((el) => counter.observe(el));
 }
+
+// Status line at the top of the footer: what the readers still have to read or copy
+// (/api/pendiente), with a progress bar, or "Todo al día".
+const statusBox = document.getElementById("site-status");
+if (statusBox) {
+  const ago = (iso) => {
+    const min = Math.round((Date.now() - Date.parse(iso)) / 60000);
+    if (!(min >= 0)) return "";
+    if (min < 2) return "hace un momento";
+    if (min < 60) return `hace ${min} min`;
+    const h = Math.round(min / 60);
+    return h < 48 ? `hace ${h} h` : `hace ${Math.round(h / 24)} días`;
+  };
+  fetch("/api/pendiente")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((s) => {
+      if (!s) return;
+      const node = (tag, className, text) => {
+        const n = document.createElement(tag);
+        if (className) n.className = className;
+        if (text !== undefined) n.textContent = text;
+        return n;
+      };
+      const when = s.revisado ? ` · revisado ${ago(s.revisado)}` : "";
+      statusBox.classList.toggle("is-busy", !s.alDia);
+      const line = node("p", "site-status-line");
+      line.append(node("span", "site-status-dot"));
+      if (s.alDia) {
+        line.append(node("strong", "", "Todo al día"), node("span", "muted", `: no queda nada por leer ni copiar${when}.`));
+        statusBox.append(line);
+      } else {
+        const done = Math.max(0, s.total - s.pendiente);
+        const share = s.total ? done / s.total : 0;
+        line.append(
+          node("strong", "", `${s.pendiente.toLocaleString("es-ES")} ${s.pendiente === 1 ? "documento pendiente" : "documentos pendientes"}`),
+          node("span", "muted", ` de leer o copiar (${Math.floor(share * 1000) / 10} % al día)${when}.`)
+        );
+        const bar = node("span", "site-status-bar");
+        bar.setAttribute("aria-hidden", "true");
+        const fill = node("span", "site-status-fill");
+        fill.style.setProperty("--done", share.toFixed(4));
+        bar.append(fill);
+        const more = node("details", "site-status-more");
+        more.append(node("summary", "", "Qué falta"));
+        const list = node("ul");
+        for (const item of s.items) {
+          const li = node("li");
+          li.append(node("span", "muted", `${item.fuente}: `), document.createTextNode(item.texto));
+          list.append(li);
+        }
+        more.append(list);
+        statusBox.append(line, bar, more);
+      }
+      statusBox.hidden = false;
+    })
+    .catch(() => {});
+}

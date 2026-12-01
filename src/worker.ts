@@ -42,6 +42,7 @@ import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr"
 import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
 import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
 import { extractPdfPages } from "./extract";
+import { renderTransparencyPage, transparencyByYear, transparencySummary, type TransparencyInput } from "./transparency";
 import { esc, buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
 
 export type BoardEntry = {
@@ -164,7 +165,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -216,8 +217,13 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
         "public, max-age=300, s-maxage=900, stale-while-revalidate=600"
       );
 
-    // Budget pages need no KV: the data is bundled (instancias/<slug>/presupuesto.json, see tools/conprel).
+    // Budget pages: the data is bundled (instancias/<slug>/presupuesto.json, see tools/conprel); only
+    // the transparency summary reads contracts and minutes.
     const budgetMatch = url.pathname.match(/^\/presupuesto(?:\/(\d{4}))?\/?$/);
+    if (url.pathname === "/transparencia" || url.pathname === "/transparencia/") {
+      return htmlPage(renderTransparencyPage(url.origin, await transparencyInput(env)));
+    }
+
     if (url.pathname === "/fiestas" || url.pathname === "/fiestas/") {
       return htmlPage(renderFiestasPage(url.origin, budgetData as unknown as BudgetData, await loadPublicContracts(env), await companyLookup(env)));
     }
@@ -271,7 +277,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
 
     if (budgetMatch) {
-      const html = renderBudgetPage(url.origin, budgetData as unknown as BudgetData, budgetMatch[1]);
+      const html = renderBudgetPage(url.origin, budgetData as unknown as BudgetData, budgetMatch[1], transparencySummary(await transparencyInput(env)));
       return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/presupuesto`), 404);
     }
 
@@ -510,6 +516,17 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       );
     }
 
+  // What is still waiting to be read or copied, for the status line in every page's footer
+  // (public/ui.js). Kept for five minutes at the edge: it is read on every page view.
+  if (url.pathname === "/api/pendiente") {
+    const key = new Request(`${url.origin}/api/pendiente`, { method: "GET" });
+    const hit = await caches.default.match(key);
+    if (hit) return hit;
+    const response = withSecurityHeaders(jsonResponse(await pendingWork(env)), "public, max-age=300, s-maxage=300");
+    ctx.waitUntil(caches.default.put(key, response.clone()));
+    return response;
+  }
+
   if (url.pathname === "/api/status") {
     const response = jsonResponse({ ...(await loadStatus(env)), codigo: sourceInfo() });
     return withSecurityHeaders(response, "no-store");
@@ -556,7 +573,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const [normas, sessions, junta] = await Promise.all([loadNormativa(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([])]);
     const all = dedupe(sessions);
     const juntaPaths = I.actasJunta ? ["/junta-de-gobierno", ...[...new Set(junta.map((s) => s.fecha?.slice(0, 4)).filter(Boolean))].map((y) => `/junta-de-gobierno/${y}`), ...dedupeJunta(junta).filter((s) => !s.escaneada).map((s) => `/junta-de-gobierno/${s.id}`)] : [];
-    const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/empresas/senales", "/empresas/licitaciones", "/publicaciones", "/plazos", "/fiestas", "/cifras", "/datos", "/metodo", "/feeds",
+    const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/empresas/senales", "/empresas/licitaciones", "/publicaciones", "/plazos", "/fiestas", "/transparencia", "/cifras", "/datos", "/metodo", "/feeds",
       ...(shownTerms(budgetData as unknown as BudgetData).length ? ["/mandatos"] : []), ...shownTerms(budgetData as unknown as BudgetData).map((t) => `/mandatos/${t.slug}`), ...shownTenures(budgetData as unknown as BudgetData).map((t) => `/alcaldes/${t.slug}`),
       ...normas.map((n) => `/normativa/${n.slug}`), ...all.map((s) => sessionHref(s, all)), ...juntaPaths];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${url.origin}${p}</loc></url>`).join("\n")}\n</urlset>\n`;
@@ -1977,6 +1994,56 @@ async function adminState(env: Env) {
   };
 }
 
+// What /transparencia measures: contracts, Pleno and Junta minutes, budget (src/transparency.ts).
+async function transparencyInput(env: Env): Promise<TransparencyInput> {
+  const [contracts, sessions, junta] = await Promise.all([loadPublicContracts(env), I.actasPleno ? loadSessions(env.TRANSPARENCIA_KV) : Promise.resolve([]), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([])]);
+  return { budget: budgetData as unknown as BudgetData, contracts, plenos: dedupe(sessions), junta };
+}
+
+// The public backlog: documents found but not yet read (summary, minutes, contract) or not yet
+// copied, by source, out of everything each reader has. Only work the scheduled jobs (or the
+// operator) still have to do: documents given up on (no text, failed too often) are not counted.
+type PendingItem = { fuente: string; texto: string; n: number };
+async function pendingWork(env: Env) {
+  const kv = env.TRANSPARENCIA_KV;
+  const get = async (key: string) => {
+    try {
+      return JSON.parse((await kv.get(key)) ?? "null");
+    } catch {
+      return null;
+    }
+  };
+  const [status, bopStatus, contratosSync, copias, plenosStatus, juntaStatus, normativaSync, nuevos, entries, contracts] = await Promise.all([
+    get("status"), get("bopStatus"), get("contratosSync"), get("contratosCopias"), get("plenosStatus"), get("juntaStatus"), get("normativaSync"), get("mayoresNuevos"),
+    loadEntries(env), loadContracts(kv)
+  ]);
+  const items: PendingItem[] = [];
+  const add = (fuente: string, n: unknown, one: string, many: string) => {
+    const count = typeof n === "number" && n > 0 ? n : 0;
+    if (count) items.push({ fuente, n: count, texto: `${count.toLocaleString("es-ES")} ${count === 1 ? one : many}` });
+  };
+  add("Tablón", (status?.pendingRetries ?? 0) + (status?.pendingRedo ?? 0), "anuncio por resumir", "anuncios por resumir");
+  add("Tablón", status?.pendingArchive, "anuncio por copiar", "anuncios por copiar");
+  add("BOP", bopStatus?.pending, "anuncio del BOP por copiar", "anuncios del BOP por copiar");
+  if (I.contratosMenores) {
+    add("Contratos", (contratosSync?.pending ?? []).length, "contrato por leer", "contratos por leer");
+    add("Contratos", copias?.faltan, "contrato por copiar", "contratos por copiar");
+  }
+  add("Contratos mayores", (nuevos?.pendientes ?? []).length, "contrato mayor nuevo por revisar", "contratos mayores nuevos por revisar");
+  if (I.actasPleno) add("Pleno", plenosStatus?.porReleer, "acta del Pleno por releer", "actas del Pleno por releer");
+  if (I.actasJunta) {
+    add("Junta de Gobierno", juntaStatus?.scans, "acta escaneada de la Junta por leer", "actas escaneadas de la Junta por leer");
+    add("Junta de Gobierno", juntaStatus?.withoutCopy, "acta de la Junta por copiar", "actas de la Junta por copiar");
+  }
+  const ocr = Object.values((normativaSync?.ocr ?? {}) as Record<string, { textos: string[]; total: number }>).reduce((n, p) => n + Math.max(0, p.total - p.textos.length), 0);
+  add("Normativa", ocr, "página escaneada de normativa por leer", "páginas escaneadas de normativa por leer");
+
+  const pending = items.reduce((n, i) => n + i.n, 0);
+  const total = entries.length + (bopStatus?.total ?? 0) + (I.contratosMenores ? contracts.length : 0) + (plenosStatus?.sessions ?? 0) + (juntaStatus?.sessions ?? 0);
+  const runs = [status?.lastRun, bopStatus?.lastRun, plenosStatus?.lastRun, juntaStatus?.lastRun].filter((d): d is string => typeof d === "string").sort();
+  return { alDia: pending === 0, pendiente: pending, total: Math.max(total, pending), revisado: runs[runs.length - 1] ?? null, items };
+}
+
 // Regulations: a few documents and scanned pages per hourly run, on their own cron (src/normativa.ts).
 const NORMATIVA_CRON = "40 * * * *";
 function runNormativa(env: Env, options: { forceList?: boolean } = {}) {
@@ -2366,6 +2433,14 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
       return I.contratosMenores
         ? { eyebrow: `${I.ayuntamiento} · contratos menores`, title: "Qué empresas contratan con el Ayuntamiento y cuánto cobran", detail: "Contratos menores por empresa y año, con el importe cuando el anuncio lo publica." }
         : null;
+    case "transparencia": {
+      const last = transparencyByYear(await transparencyInput(env)).scores.filter((x) => x.score !== null && !x.current).pop();
+      return {
+        eyebrow: `${I.ayuntamiento} · transparencia`,
+        title: "Cuánto publica el Ayuntamiento cada año",
+        detail: `Una nota de 0 a 100 según los contratos con su importe, las actas, el presupuesto y las cuentas${last ? `: ${last.score} en ${last.year}` : ""}.`
+      };
+    }
     case "cifras":
       return { eyebrow: `${I.ayuntamiento} · últimos 12 meses`, title: "Qué publica el Ayuntamiento, cuánto y qué pasa con esos documentos", detail: "Anuncios por mes y por tema, documentos retirados, Pleno y tiempos de cada procedimiento." };
     case "feeds":

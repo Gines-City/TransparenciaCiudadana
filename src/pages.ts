@@ -26,7 +26,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "cifras" | "feeds" | "datos" | "metodo";
+  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "cifras" | "feeds" | "datos" | "metodo";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
@@ -78,13 +78,14 @@ export function layout(options: LayoutOptions): string {
     ["empresas", "/empresas", "Empresas"],
     ["procedimientos", "/procedimientos", "Procedimientos"],
     ["fiestas", "/fiestas", "Fiestas"],
+    ["transparencia", "/transparencia", "Transparencia"],
     ["cifras", "/cifras", "Cifras"],
     ["feeds", "/feeds", "Canales RSS"],
     ["datos", "/datos", "Datos abiertos"],
     ["metodo", "/metodo", "Método"]
   ];
   const inMore = more.some(([key]) => key === active);
-  const nav = `${main.map(link).join("")}<details class="nav-more"><summary${inMore ? ' class="is-active"' : ""}>Más</summary><ul>${more.map((item) => `<li>${link(item)}</li>`).join("")}</ul></details>`;
+  const nav = `${main.map(link).join("")}<details class="nav-more"><summary${inMore ? ' class="is-active"' : ""}>Más</summary><ul>${more.map((item) => `<li>${link(item)}</li>`).join("")}<li class="theme-item"><button class="theme-toggle theme-toggle-menu" type="button">Modo oscuro</button></li></ul></details>`;
 
   return newTabLinks(`<!doctype html>
 <html lang="es">
@@ -120,6 +121,7 @@ export function layout(options: LayoutOptions): string {
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}" />
+    <script src="/theme.js?v=${ASSET_VERSION}"></script>
   </head>
   <body id="arriba">
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -131,16 +133,20 @@ export function layout(options: LayoutOptions): string {
           <span class="brand-text"><strong>${SITE_NAME}</strong><small>${TOWN}</small></span>
         </a>
         <nav class="site-nav" aria-label="Secciones">${nav}</nav>
-        <a class="search-icon" href="/buscar" aria-label="Buscar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></a>
-        <form class="site-search" action="/buscar" method="get" role="search" aria-label="Buscar en el sitio">
-          <input type="search" name="q" placeholder="Buscar…" aria-label="Buscar" autocomplete="off" />
-        </form>
+        <div class="header-tools">
+          <button class="theme-toggle" type="button" aria-label="Cambiar entre modo claro y oscuro"><svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg><svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></button>
+          <a class="search-icon" href="/buscar" aria-label="Buscar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></a>
+          <form class="site-search" action="/buscar" method="get" role="search" aria-label="Buscar en el sitio">
+            <input type="search" name="q" placeholder="Buscar…" aria-label="Buscar" autocomplete="off" />
+          </form>
+        </div>
       </div>
     </header>
     <main id="contenido" class="wrap">
 ${body}
     </main>
     <footer class="site-footer">
+      <div class="wrap"><div class="site-status" id="site-status" role="status" hidden></div></div>
       <div class="wrap footer-grid">
         <div>
           <p><strong>${SITE_NAME}</strong> explica lo que publica el ${I.ayuntamiento} en su tablón de anuncios y en el ${I.boletin.nombreLargo}, y guarda una copia de cada documento.</p>

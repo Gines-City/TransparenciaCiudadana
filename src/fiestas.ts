@@ -7,6 +7,7 @@ import { type BudgetData, budgetYears, compareBars, eur, eurShort, pairedColumns
 import { esc, fmt, layout, tile } from "./pages";
 import I from "@instancia/instancia";
 import { governmentOf } from "./government";
+import { hbars } from "./charts";
 
 export const EVENTS = I.eventos;
 
@@ -72,6 +73,10 @@ export function renderFiestasPage(origin: string, data: BudgetData, contracts: M
       return { label: y2, value: ff.total / yy.poblacion, peer: ff.comparacionPorHabitante, detail: `${eur(ff.total)} en total${mayor ? `; alcaldía: ${mayor}` : ""}` };
     });
 
+  const shares = shareOfSpending(data, years);
+  const latestShare = shares[shares.length - 1];
+  const firstShare = shares[0];
+
   const body = `
       <section class="intro">
         <p class="eyebrow">Ayuntamiento de ${esc(data.entidad.nombre)} · fiestas populares y festejos</p>
@@ -82,6 +87,7 @@ export function renderFiestasPage(origin: string, data: BudgetData, contracts: M
           ${over !== null ? tile(`${over >= 0 ? "+" : ""}${pct(over)}`, over >= 0 ? "por encima del presupuesto inicial" : "por debajo del presupuesto inicial", undefined, `Presupuestado: ${eur(initial!)}`) : ""}
           ${culture ? tile(pct(f.total / culture), "de todo el gasto en cultura", undefined, `Cultura: ${eur(culture)}`) : ""}
           ${tile(pct(f.total ? goods / f.total : 0), "en contrataciones y servicios", undefined, `${eur(goods)} en bienes y servicios; ${eur(grants)} en subvenciones a entidades`)}
+          ${latestShare && firstShare && latestShare !== firstShare ? tile(share1(latestShare.share), `de todo el gasto municipal en ${latestShare.year}`, "#f-share", `En ${firstShare.year}: ${share1(firstShare.share)}${latestShare.peer ? `. Municipios similares: ${share1(latestShare.peer)}` : ""}`) : ""}
         </div>
         ${y.liquidacion!.estado === "avance" ? `<p class="note">Las cuentas de ${latest} son provisionales (avance del Ministerio).</p>` : ""}
       </section>
@@ -97,6 +103,8 @@ export function renderFiestasPage(origin: string, data: BudgetData, contracts: M
         <p>Gasto en fiestas por habitante cada año. La marca negra es la media de los ${esc(peerGroup(data))}.</p>
         ${compareBars("Gasto en fiestas por habitante", perResident, data.entidad.nombre, "Media de municipios similares")}
       </section>
+
+      ${shares.length > 1 ? renderShares(shares, data) : ""}
 
       ${renderEvents(contracts, companyOf)}
 
@@ -121,6 +129,56 @@ export function renderFiestasPage(origin: string, data: BudgetData, contracts: M
     active: "fiestas",
     body
   });
+}
+
+// Festivities as a share of everything the council spent that year (and of the income it
+// recognised), next to the same share for similar municipalities: a bigger budget alone does
+// not raise the share.
+type Share = { year: string; share: number; income: number | null; peer: number | null; total: number; spent: number };
+
+const share1 = (rate: number) => `${(rate * 100).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+
+function shareOfSpending(data: BudgetData, years: string[]): Share[] {
+  return years.flatMap((year) => {
+    const l = data.años[year].liquidacion;
+    if (!l?.fiestas || !l.total) return [];
+    const income = Object.values(l.ingresos ?? {}).reduce((n, i) => n + (i.derechos ?? 0), 0);
+    const peerTotal = Object.values(l.comparacion?.gastosPorHabitante ?? {}).reduce((n, v) => n + v, 0);
+    return [{
+      year,
+      share: l.fiestas.total / l.total,
+      income: income > 0 ? l.fiestas.total / income : null,
+      peer: peerTotal > 0 && l.fiestas.comparacionPorHabitante ? l.fiestas.comparacionPorHabitante / peerTotal : null,
+      total: l.total,
+      spent: l.fiestas.total
+    }];
+  });
+}
+
+function renderShares(shares: Share[], data: BudgetData): string {
+  const first = shares[0];
+  const last = shares[shares.length - 1];
+  const times = first.share ? last.share / first.share : 0;
+  const peerTimes = first.peer && last.peer ? last.peer / first.peer : null;
+  const table = `<details class="chart-table"><summary>Ver datos</summary><div class="table-scroll" tabindex="0" role="region" aria-label="Fiestas sobre el gasto total: datos"><table><caption class="sr-only">Fiestas sobre el gasto total</caption><thead><tr><th scope="col">Año</th><th scope="col">Fiestas</th><th scope="col">Gasto total</th><th scope="col">% del gasto</th><th scope="col">% de los ingresos</th><th scope="col">Municipios similares (% del gasto)</th></tr></thead><tbody>${shares
+    .map((s) => `<tr><td>${esc(s.year)}</td><td>${eur(s.spent)}</td><td>${eur(s.total)}</td><td>${share1(s.share)}</td><td>${s.income !== null ? share1(s.income) : "—"}</td><td>${s.peer !== null ? share1(s.peer) : "—"}</td></tr>`)
+    .join("")}</tbody></table></div></details>`;
+  const chart = hbars(
+    "Fiestas: porcentaje del gasto total del Ayuntamiento",
+    shares.map((s) => ({
+      label: s.year + (data.años[s.year].liquidacion?.estado === "avance" ? "*" : ""),
+      value: s.share * 100,
+      peer: s.peer !== null ? s.peer * 100 : undefined,
+      tip: `${s.year}: ${share1(s.share)} del gasto (${eur(s.spent)} de ${eur(s.total)})${s.income !== null ? `; ${share1(s.income)} de los ingresos` : ""}${s.peer !== null ? `. Municipios similares: ${share1(s.peer)}` : ""}`
+    })),
+    { format: (v) => share1(v / 100), seriesName: data.entidad.nombre, peerName: "Media de municipios similares", peerShort: "Media", table }
+  );
+  return `<section class="panel" aria-labelledby="f-share-h" id="f-share">
+        <h2 id="f-share-h">En proporción a todo el gasto</h2>
+        <p>Si el presupuesto crece, el gasto en fiestas puede crecer sin pesar más. Por eso aquí se mide qué parte de todo lo que gastó el Ayuntamiento cada año fue a fiestas. En ${esc(first.year)} fue el ${share1(first.share)}; en ${esc(last.year)}, el ${share1(last.share)}${times >= 1.5 ? `, ${times.toLocaleString("es-ES", { maximumFractionDigits: 1 })} veces más` : ""}.${peerTimes !== null ? ` En los municipios similares pasó del ${share1(first.peer!)} al ${share1(last.peer!)}.` : ""}</p>
+        ${chart}
+        <p class="note">Gasto total: obligaciones reconocidas de todo el presupuesto (cuentas enviadas al Ministerio de Hacienda). La tabla también da el porcentaje sobre los ingresos del año (derechos reconocidos). La marca negra es la media de los ${esc(peerGroup(data))}.${shares.some((s) => data.años[s.year].liquidacion?.estado === "avance") ? " * Datos provisionales." : ""}</p>
+      </section>`;
 }
 
 function yearOf(c: MinorContract): string | null {

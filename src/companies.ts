@@ -241,6 +241,7 @@ export function renderCompaniesPage(origin: string, all: MinorContract[], pendin
       <section class="panel" aria-labelledby="c-all">
         <h2 id="c-all">Contratos menores por empresa y año</h2>
         <p>Ordenadas por número de contratos. Cada empresa enlaza a la lista de sus contratos, con el anuncio oficial de cada uno.</p>
+        <p class="note">Cuántos contratos se publican cada año y cuántos dicen su importe: <a href="/transparencia">transparencia año a año</a>.</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: contratos de cada empresa por año"><table class="budget-table company-table">
           ${head}
           <tbody>${companies.slice(0, TOP).map(row).join("")}</tbody>

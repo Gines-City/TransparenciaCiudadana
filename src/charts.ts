@@ -85,7 +85,7 @@ export function vcolumns(title: string, data: ColumnDatum[], o: ColumnOptions): 
   const cols = data
     .map((d, i) => {
       const fromEnd = n - 1 - i;
-      const estimate = /\*$/.test(parts[i].main) || /previst|avance|provisional|estimad/i.test(parts[i].note);
+      const estimate = /\*$/.test(parts[i].main) || /previst|avance|provisional|estimad|en curso/i.test(parts[i].note);
       // Tooltips near an edge open towards the middle so they stay inside the chart.
       const tipSide = i < n / 3 ? "tip-start" : i >= (2 * n) / 3 ? "tip-end" : "";
       const classes = [fromEnd % phoneStep ? "m-hide" : "", fromEnd % deskStep ? "d-hide" : "", estimate ? "is-estimate" : "", tipSide].filter(Boolean).join(" ");
