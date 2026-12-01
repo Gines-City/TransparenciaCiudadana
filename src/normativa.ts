@@ -13,7 +13,7 @@ import { citations, hasShiftedText, isolateNotice, parseRegulation, repairShifte
 import { FULL_PAGE_MAX_NEURONS, OCR_MODEL, scanPages, transcribePage } from "./ocr";
 
 // Bump when the text processing changes: documents are re-read from their archived copy.
-export const NORMATIVA_VERSION = 4;
+export const NORMATIVA_VERSION = 5;
 const NEW_PER_RUN = 4;
 const BOP_PER_RUN = 3;
 const REDO_PER_RUN = 6;
@@ -373,15 +373,16 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
     }
 
     // 4. Documents read by an older version: again from the archived copy.
-    for (const norma of [...byId.values()].filter((n) => n.version < NORMATIVA_VERSION && !n.lectura.ocr && n.seccion !== "BOP de Sevilla").slice(0, REDO_PER_RUN)) {
+    // Regulations taken from the BOP too: their notice is the archived copy, and the bulletin
+    // reference is kept from the first reading.
+    for (const norma of [...byId.values()].filter((n) => n.version < NORMATIVA_VERSION && !n.lectura.ocr).slice(0, REDO_PER_RUN)) {
       if (!timeLeft()) break;
       const buffer = norma.copia ? await deps.readArchive(norma.copia) : null;
       if (!buffer) continue;
-      const listed = (state.listado ?? []).find((l) => l.id === norma.id) ?? { id: norma.id, link: norma.enlace, seccion: norma.seccion, estado: norma.estado };
+      const listed = (state.listado ?? []).find((l) => l.id === norma.id) ?? { id: norma.id, link: norma.enlace, seccion: norma.seccion, estado: norma.estado, boletin: norma.boletin };
       const pages = await deps.extractPdfPages(buffer, { pages: 400, tight: true });
-      // A new slug from the new title (these pages are new: nothing links to the old one yet).
-      taken.delete(norma.slug);
-      const { norma: built, texto } = await build(deps, pages, listed, norma.tituloSede, false, taken, { ...norma, slug: "" });
+      // The slug is kept: these pages are linked and shared.
+      const { norma: built, texto } = await build(deps, pages, listed, norma.tituloSede, false, taken, norma);
       built.copia = norma.copia;
       redone += 1;
       if (!isRegulation(built, texto)) {

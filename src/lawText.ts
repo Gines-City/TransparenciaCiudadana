@@ -161,25 +161,50 @@ function splitHeadingRest(rest: string): { titulo: string | null; texto: string 
   return { titulo: null, texto: r };
 }
 
-// Lines → paragraphs: a line ending a sentence followed by one that starts like a new
-// paragraph (capital, number, list marker) starts a new paragraph.
+// Lines → paragraphs. A new paragraph starts with a line that starts like one (capital, number,
+// list marker) when the text before it ends a sentence, when the line before stopped well short
+// of the usual width (the PDF broke the paragraph there), or when the line carries the next
+// number or letter of a list ("2." after "1.", "b)" after "a)") even if "1." ends without a stop.
+const LIST_MARK = /^(?:(\d{1,3})[.)º°ª]|([a-zñ])\))\s/;
 function paragraphs(lines: string[]): string[] {
   const out: string[] = [];
+  const widths = lines.map((l) => l.trim().length).filter((n) => n >= 20).sort((a, b) => a - b);
+  // The usual line width of this text; with few lines it can't be told, and the rule is off.
+  const usual = widths.length >= 6 ? widths[Math.floor(widths.length * 0.75)] : Infinity;
   let current = "";
+  let prevLine = "";
+  let lastMark: { n: number | null; letter: string | null } | null = null;
+  const nextInList = (line: string) => {
+    const m = line.match(LIST_MARK);
+    if (!m || !lastMark) return false;
+    if (m[1] && lastMark.n !== null) return Number(m[1]) === lastMark.n + 1;
+    if (m[2] && lastMark.letter) return m[2].charCodeAt(0) === lastMark.letter.charCodeAt(0) + 1;
+    return false;
+  };
   for (const raw of lines) {
     const line = raw.trim();
     if (!line) {
       if (current) out.push(current), (current = "");
+      prevLine = "";
       continue;
     }
     const startsNew = /^(?:[A-ZÁÉÍÓÚÑ¿¡«"“(]|\d+[.)º°ª]|[a-zñ]\)|[–—•·\-]\s)/.test(line);
-    if (current && /[.:;»”)]$/.test(current) && startsNew) {
+    const ended = /[.:;»”)]$/.test(current);
+    // A short line ending in a comma or a word that needs what follows ("de los", "el") was cut
+    // by the layout, not by the end of the paragraph.
+    const shortBefore = prevLine.length > 0 && prevLine.length < usual * 0.6 && !/(?:[a-záéíóúñ]-|,|\b(?:de|del|la|el|lo|los|las|un|una|unos|unas|al|a|en|y|e|o|u|ni|que|por|para|con|sin|sobre|entre|su|sus|se|cuyo|cuya))$/i.test(prevLine);
+    if (current && ((ended || shortBefore) && startsNew || nextInList(line))) {
       out.push(current);
       current = line;
     } else if (current) {
       // Words cut at the end of a line ("adminis-" + "tración"), else a space.
       current = /[a-záéíóúñ]-$/.test(current) && /^[a-záéíóúñ]/.test(line) ? current.slice(0, -1) + line : `${current} ${line}`;
     } else current = line;
+    if (current === line) {
+      const m = line.match(LIST_MARK);
+      if (m) lastMark = { n: m[1] ? Number(m[1]) : null, letter: m[2] ?? null };
+    }
+    prevLine = line;
   }
   if (current) out.push(current);
   return out.map((p) => p.replace(/\s+/g, " ").trim()).filter(Boolean);
@@ -191,7 +216,10 @@ function heading(line: string, prev: string): Heading | null {
   const l = line.trim();
   // A heading starts after the end of a sentence (or a previous heading), never mid-sentence.
   const afterBreak = !prev || /[.:;»”)\]]$/.test(prev.trim()) || UPPER_SHARE(prev) > 0.8 || prev.trim().length < 60 || (prev !== line && heading(prev, "") !== null);
-  if (!afterBreak) return null;
+  // "Artículo 32. Ejecución subsidiaria." at the start of a line is a heading even after a list
+  // item without its full stop, unless the line before leads into it ("previsto en / Artículo 5").
+  const articleAtStart = H_ARTICULO.test(l) && !/(?:,|\b(?:de|del|el|la|los|las|al|a|en|y|e|o|según|conforme|por|con|sus?))$/i.test(prev.trim());
+  if (!afterBreak && !articleAtStart) return null;
   let m: RegExpMatchArray | null;
   if (H_PREAMBULO.test(l)) return { tipo: "preambulo", etiqueta: sentenceCase(l), titulo: null, ancla: "preambulo", texto: "" };
   if ((m = l.match(H_TITULO))) {
