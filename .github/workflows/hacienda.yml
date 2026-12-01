@@ -1,6 +1,7 @@
-# Debt and supplier payment times from the Ministry of Finance (tools/hacienda/build.py),
-# monthly: payment times are published every month and debt once a year. hacienda.json is
-# committed only if a figure changed; the commit deploys the site.
+# Debt and supplier payment times from the Ministry of Finance (tools/hacienda/build.py) and the
+# annual accounts filed on rendiciondecuentas.es (tools/cuentas/build.py), monthly: payment
+# times are published every month, debt and accounts once a year. hacienda.json and
+# cuentas.json are committed only if a figure changed; the commit deploys the site.
 name: Deuda y pago a proveedores (Hacienda)
 
 on:
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   hacienda:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -29,36 +30,42 @@ jobs:
           python3 -m venv "$T/venv"
           "$T/venv/bin/pip" install -q openpyxl xlrd
           "$T/venv/bin/python" -I tools/hacienda/build.py 41 047 Gines instancias/gines/presupuesto.json "$T/hacienda.json"
+          python3 -I tools/cuentas/build.py 6098 P4104700B 1 41 Gines "$T/cuentas.json"
 
       - name: Guardar si cambió alguna cifra
         run: |
           T="$RUNNER_TEMP/hacienda"
-          python3 -I - "$T/hacienda.json" instancias/gines/hacienda.json <<'PY'
-          import json, shutil, sys
-          new, old = sys.argv[1], sys.argv[2]
-          a = json.load(open(new))
-          try:
-              b = json.load(open(old))
-          except FileNotFoundError:
-              b = {}
-          # A failed download must not wipe the figures already published.
-          if len(a.get("deuda", [])) < len(b.get("deuda", [])) or len(a.get("pmp", [])) < len(b.get("pmp", [])):
-              sys.exit("menos datos que antes: no se guarda")
-          a2, b2 = dict(a), dict(b)
-          a2.pop("generado", None); b2.pop("generado", None)
-          if a2 != b2:
-              shutil.copy(new, old)
-              print("hacienda.json actualizado")
-          else:
-              print("sin cambios en las cifras")
+          python3 -I - "$T" instancias/gines <<'PY'
+          import json, os, shutil, sys
+          src, dst = sys.argv[1], sys.argv[2]
+
+          def size(d):
+              # How much a file holds: debt years and quarters, or years with figures.
+              return (len(d.get("deuda", [])), len(d.get("pmp", [])), sum(1 for y in d.get("años", []) if y.get("cifras")), len(d.get("años", [])))
+
+          for name in ("hacienda.json", "cuentas.json"):
+              new, old = os.path.join(src, name), os.path.join(dst, name)
+              a = json.load(open(new))
+              b = json.load(open(old)) if os.path.exists(old) else {}
+              # A failed download must not wipe the figures already published.
+              if any(x < y for x, y in zip(size(a), size(b))):
+                  print(f"{name}: menos datos que antes, no se guarda")
+                  continue
+              a2, b2 = dict(a), dict(b)
+              a2.pop("generado", None); b2.pop("generado", None)
+              if a2 != b2:
+                  shutil.copy(new, old)
+                  print(f"{name} actualizado")
+              else:
+                  print(f"{name}: sin cambios en las cifras")
           PY
-          if git diff --quiet instancias/gines/hacienda.json; then
+          if git diff --quiet instancias/gines/hacienda.json instancias/gines/cuentas.json; then
             echo "Sin cambios"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add instancias/gines/hacienda.json
-          git commit -m "Deuda y pago a proveedores: actualización desde el Ministerio de Hacienda"
+          git add instancias/gines/hacienda.json instancias/gines/cuentas.json
+          git commit -m "Deuda, pagos y cuentas anuales: actualización desde Hacienda y rendiciondecuentas.es"
           git pull --rebase
           git push

@@ -2,6 +2,7 @@ import * as cheerio from "cheerio";
 import { type AiProvenance, cleanText, EXTRACTION_PROMPT, promptVersion, EXTRACTION_SCHEMA, extractPdfText, findReferences, normalizeExtraction, safeJson, SUMMARY_MODEL } from "./extract";
 import budgetData from "@instancia/presupuesto.json";
 import haciendaData from "@instancia/hacienda.json";
+import cuentasData from "@instancia/cuentas.json";
 import I from "@instancia/instancia";
 import { eur, renderBudgetPage, type BudgetData } from "./budget";
 import { itemsFrom, jsonFeedItem, renderAtom, renderFeedsPage, renderJsonFeed, renderRss, topicBySlug, topicItems, TOPICS } from "./feeds";
@@ -43,7 +44,7 @@ import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr"
 import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
 import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
 import { extractPdfPages } from "./extract";
-import { renderHaciendaPage, type HaciendaData } from "./hacienda";
+import { renderHaciendaPage, type CuentasData, type HaciendaData } from "./hacienda";
 import { loadSubvenciones, renderSubvencionesPage, syncSubvenciones } from "./subvenciones";
 import { loadPrensa, PRENSA_MAX_FAILURES, renderPrensaPage, syncPrensa, type Publicacion } from "./prensa";
 import { renderTransparencyPage, transparencyByYear, transparencySummary, type TransparencyInput } from "./transparency";
@@ -229,7 +230,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
 
     if (url.pathname === "/deuda-y-pagos" || url.pathname === "/deuda-y-pagos/") {
-      return htmlPage(renderHaciendaPage(url.origin, haciendaData as unknown as HaciendaData, budgetData as unknown as BudgetData));
+      return htmlPage(renderHaciendaPage(url.origin, haciendaData as unknown as HaciendaData, budgetData as unknown as BudgetData, cuentasData as unknown as CuentasData));
     }
 
     if (I.prensa && (url.pathname === "/prensa" || url.pathname === "/prensa/")) {
@@ -2109,6 +2110,10 @@ async function adminState(env: Env) {
       deuda: hacienda.deuda.at(-1) ?? null,
       ultimoTrimestre: hacienda.pmp.filter((q) => q.dias !== null).at(-1) ?? null,
       sinComunicar: hacienda.pmp.filter((q) => !q.comunicado).length,
+      cuentas: (() => {
+        const c = cuentasData as unknown as CuentasData;
+        return { generado: c.generado, años: c.años.length, noRendidas: c.años.filter((a) => a.estado === "no rendida").map((a) => a.año), ultimaRendida: c.años.filter((a) => a.estado === "rendida").at(-1)?.año ?? null };
+      })(),
       flujo: `https://github.com/plaguna/TransparenciaCiudadana/actions/workflows/hacienda.yml`
     }
   };
@@ -2620,7 +2625,7 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
         ? { eyebrow: `${I.ayuntamiento} · subvenciones`, title: "El dinero que recibe de otras administraciones y el que reparte", detail: "Según la Base de Datos Nacional de Subvenciones: quién da, cuánto y para qué." }
         : null;
     case "deuda":
-      return { eyebrow: `${I.ayuntamiento} · Ministerio de Hacienda`, title: "Cuánto debe y cuánto tarda en pagar a sus proveedores", detail: "La deuda viva año a año y los días de pago frente al límite legal de 30." };
+      return { eyebrow: `${I.ayuntamiento} · Ministerio de Hacienda`, title: "Cuánto debe, cuánto tarda en pagar y si rinde sus cuentas a tiempo", detail: "Deuda, días de pago frente al límite legal de 30, caja, facturas pendientes y plazos de la Cuenta General." };
     case "prensa":
       return I.prensa
         ? { eyebrow: `${I.ayuntamiento} · lo que dijo`, title: "El periódico y las revistas del Ayuntamiento, guardados", detail: "Cada número, con su original y una copia, para comparar lo que se anunció con lo que se hizo." }

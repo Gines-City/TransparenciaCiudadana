@@ -54,6 +54,7 @@ fallthrough = true
 "@instancia/contratos-mayores.json" = "./instancias/gines/contratos-mayores.json"
 "@instancia/licitaciones.json" = "./instancias/gines/licitaciones.json"
 "@instancia/hacienda.json" = "./instancias/gines/hacienda.json"
+"@instancia/cuentas.json" = "./instancias/gines/cuentas.json"
 "fs" = "./src/shims/empty.js"
 "path" = "./src/shims/empty.js"
 "harfbuzzjs" = "./src/shims/harfbuzz.js"

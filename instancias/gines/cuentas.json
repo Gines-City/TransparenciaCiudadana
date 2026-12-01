@@ -1,0 +1,415 @@
+{
+ "entidad": "Gines",
+ "generado": "2026-12-01",
+ "fuente": "Tribunal de Cuentas y órganos de control externo: Plataforma de Rendición de Cuentas de las Entidades Locales",
+ "enlace": "https://www.rendiciondecuentas.es/es/consultadeentidadesycuentas/buscarCuentas/consultarCuentasEjercicios.html?idEntidad=6098",
+ "años": [
+  {
+   "año": 2012,
+   "estado": "rendida",
+   "fechas": {
+    "presupuesto": "2012-08-03",
+    "presentacionPleno": "2014-11-07",
+    "aprobacion": "2014-07-24",
+    "envio": "2014-11-28"
+   },
+   "dependientes": [
+    "CENTRO ESPECIAL DE EMPLEO GINES-INTEGRA S.L.",
+    "Sodegines, S.L"
+   ],
+   "cifras": {
+    "resultadoPresupuestario": 2387594.07,
+    "resultadoAjustado": 1615674.75,
+    "deudasBancos": 2015759.81
+   },
+   "fuenteCifras": "cuenta de 2012"
+  },
+  {
+   "año": 2013,
+   "estado": "rendida",
+   "fechas": {
+    "presupuesto": "2014-06-28",
+    "presentacionPleno": "2014-11-07",
+    "aprobacion": "2014-11-07",
+    "envio": "2014-11-28"
+   },
+   "dependientes": [
+    "CENTRO ESPECIAL DE EMPLEO GINES-INTEGRA S.L.",
+    "Sodegines, S.L"
+   ],
+   "cifras": {
+    "resultadoPresupuestario": 933608.66,
+    "resultadoAjustado": 872372.26,
+    "deudasBancos": 1687810.45
+   },
+   "fuenteCifras": "cuenta de 2013"
+  },
+  {
+   "año": 2014,
+   "estado": "rendida",
+   "fechas": {
+    "presupuesto": "2014-06-28",
+    "liquidacion": "2015-04-24",
+    "formacion": "2015-04-29",
+    "comision": "2017-03-07",
+    "exposicion": "2017-03-25",
+    "presentacionPleno": "2017-05-29",
+    "aprobacion": "2017-05-29",
+    "envio": "2017-10-04"
+   },
+   "dependientes": [
+    "CENTRO ESPECIAL DE EMPLEO GINES-INTEGRA S.L.",
+    "Sodegines, S.L"
+   ],
+   "cifras": {
+    "resultadoPresupuestario": 1489713.05,
+    "resultadoAjustado": 270269.25,
+    "deudasBancos": 2577319.26
+   },
+   "fuenteCifras": "cuenta de 2014"
+  },
+  {
+   "año": 2015,
+   "estado": "rendida",
+   "fechas": {
+    "presupuesto": "2015-11-12",
+    "liquidacion": "2016-07-15",
+    "formacion": "2017-03-01",
+    "comision": "2017-03-07",
+    "exposicion": "2017-03-25",
+    "presentacionPleno": "2017-05-29",
+    "aprobacion": "2017-05-29",
+    "envio": "2017-06-14"
+   },
+   "dependientes": [
+    "CENTRO ESPECIAL DE EMPLEO GINES-INTEGRA S.L.",
+    "Sodegines, S.L"
+   ],
+   "cifras": {
+    "fondosLiquidos": 3237347.53,
+    "pendienteCobro": 4302701.94,
+    "pendientePago": 1412245.69,
+    "remanenteTotal": 6660459.53,
+    "dudosoCobro": 2743581.66,
+    "excesoFinanciacion": 2187017.05,
+    "remanenteGastosGenerales": 1729860.82,
+    "deudasLargoPlazo": 2456371.49,
+    "deudasCortoPlazo": 1055077.91,
+    "acreedoresCortoPlazo": 1652059.08,
+    "activoTotal": 37436264.51,
+    "resultadoPresupuestario": 714087.16,
+    "resultadoAjustado": 327070.11,
+    "deudasBancos": 2093361.36
+   },
+   "fuenteCifras": "cuenta de 2015"
+  },
+  {
+   "año": 2016,
+   "estado": "rendida",
+   "fechas": {
+    "presupuesto": "2016-06-30",
+    "liquidacion": "2017-09-19",
+    "formacion": "2018-07-26",
+    "comision": "2018-09-29",
+    "exposicion": "2018-10-08",
+    "presentacionPleno": "2018-11-28",
+    "aprobacion": "2018-11-28",
+    "envio": "2018-12-04"
+   },
+   "dependientes": [
+    "CENTRO ESPECIAL DE EMPLEO GINES-INTEGRA S.L.",
+    "Sodegines, S.L"
+   ],
+   "cifras": {
+    "fondosLiquidos": 4742491.66,
+    "pendienteCobro": 4122357.01,
+    "pendientePago": 1327036.04,
+    "remanenteTotal": 7775637.0,
+    "dudosoCobro": 2623553.94,
+    "excesoFinanciacion": 3024288.11,
+    "remanenteGastosGenerales": 2127794.95,
+    "deudasLargoPlazo": 2104899.96,
+    "deudasCortoPlazo": 1095085.54,
+    "acreedoresCortoPlazo": 2147587.24,
+    "activoTotal": 39359653.13,
+    "resultadoPresupuestario": 1408895.86,
+    "resultadoAjustado": 199497.98,
+    "deudasBancos": 1157556.35
+   },
+   "fuenteCifras": "cuenta de 2016"
+  },
+  {
+   "año": 2017,
+   "estado": "rendida",
+   "fechas": {
+    "presupuesto": "2017-10-04",
+    "liquidacion": "2018-05-14",
+    "formacion": "2018-11-08",
+    "comision": "2018-11-23",
+    "exposicion": "2018-12-03",
+    "presentacionPleno": "2019-01-31",
+    "aprobacion": "2019-01-31",
+    "envio": "2019-02-19"
+   },
+   "dependientes": [
+    "CENTRO ESPECIAL DE EMPLEO GINES-INTEGRA S.L.",
+    "Sodegines, S.L"
+   ],
+   "cifras": {
+    "fondosLiquidos": 5947295.73,
+    "pendienteCobro": 4854793.9,
+    "pendientePago": 1943571.06,
+    "remanenteTotal": 8301056.58,
+    "dudosoCobro": 2623553.94,
+    "excesoFinanciacion": 2514189.27,
+    "remanenteGastosGenerales": 3163313.37,
+    "deudasLargoPlazo": 2402179.66,
+    "deudasCortoPlazo": 1212018.58,
+    "acreedoresCortoPlazo": 2391047.72,
+    "activoTotal": 42098544.73,
+    "resultadoPresupuestario": 793362.2,
+    "resultadoAjustado": 1680539.61,
+    "deudasBancos": 983751.51
+   },
+   "fuenteCifras": "cuenta de 2017"
+  },
+  {
+   "año": 2018,
+   "estado": "no rendida",
+   "fechas": {},
+   "dependientes": [],
+   "cifras": {
+    "fondosLiquidos": 6887184.27,
+    "pendienteCobro": 4601116.88,
+    "pendientePago": 1808131.48,
+    "remanenteTotal": 9305509.74,
+    "dudosoCobro": 1336000.5,
+    "excesoFinanciacion": 3213287.51,
+    "remanenteGastosGenerales": 4756221.73,
+    "deudasLargoPlazo": 1680737.5,
+    "deudasCortoPlazo": 882001.66,
+    "acreedoresCortoPlazo": 1359207.17,
+    "activoTotal": 44281447.11,
+    "deudasBancos": 742566.33
+   },
+   "fuenteCifras": "cuenta de 2019 (columna del año anterior)"
+  },
+  {
+   "año": 2019,
+   "estado": "rendida",
+   "fechas": {
+    "presupuesto": "2019-12-31",
+    "liquidacion": "2020-07-30",
+    "formacion": "2020-10-19",
+    "comision": "2020-10-29",
+    "exposicion": "2020-10-30",
+    "presentacionPleno": "2020-12-21",
+    "aprobacion": "2020-12-21",
+    "envio": "2021-01-21"
+   },
+   "dependientes": [
+    "CENTRO ESPECIAL DE EMPLEO GINES-INTEGRA S.L.",
+    "Sodegines, S.L"
+   ],
+   "cifras": {
+    "fondosLiquidos": 5633324.99,
+    "pendienteCobro": 4580050.07,
+    "pendientePago": 1727382.0,
+    "remanenteTotal": 8490249.43,
+    "dudosoCobro": 1447423.71,
+    "excesoFinanciacion": 3597982.22,
+    "remanenteGastosGenerales": 3444843.5,
+    "deudasLargoPlazo": 1881904.72,
+    "deudasCortoPlazo": 1029456.49,
+    "acreedoresCortoPlazo": 871522.07,
+    "activoTotal": 45894264.99,
+    "resultadoPresupuestario": -337384.33,
+    "resultadoAjustado": 957699.27,
+    "deudasBancos": 541332.49
+   },
+   "fuenteCifras": "cuenta de 2019"
+  },
+  {
+   "año": 2020,
+   "estado": "no rendida",
+   "fechas": {},
+   "dependientes": [],
+   "cifras": {
+    "fondosLiquidos": 4950257.42,
+    "pendienteCobro": 4555384.48,
+    "pendientePago": 1336029.11,
+    "remanenteTotal": 8205189.71,
+    "dudosoCobro": 1544051.71,
+    "excesoFinanciacion": 2127513.01,
+    "remanenteGastosGenerales": 4533624.99,
+    "deudasLargoPlazo": 2766036.39,
+    "deudasCortoPlazo": 817697.9,
+    "acreedoresCortoPlazo": 549141.36,
+    "activoTotal": 46168798.5,
+    "deudasBancos": 340098.65
+   },
+   "fuenteCifras": "cuenta de 2021 (columna del año anterior)"
+  },
+  {
+   "año": 2021,
+   "estado": "rendida",
+   "fechas": {
+    "presupuesto": "2022-07-08",
+    "liquidacion": "2022-07-26",
+    "formacion": "2022-07-26",
+    "comision": "2022-07-26",
+    "exposicion": "2022-08-04",
+    "presentacionPleno": "2022-09-29",
+    "aprobacion": "2022-09-29",
+    "envio": "2022-12-21"
+   },
+   "dependientes": [
+    "CENTRO ESPECIAL DE EMPLEO GINES-INTEGRA S.L.",
+    "Sodegines, S.L"
+   ],
+   "cifras": {
+    "fondosLiquidos": 7473732.33,
+    "pendienteCobro": 4999129.94,
+    "pendientePago": 1487594.09,
+    "remanenteTotal": 10161788.81,
+    "dudosoCobro": 1560991.86,
+    "excesoFinanciacion": 3478787.4,
+    "remanenteGastosGenerales": 5122009.55,
+    "deudasLargoPlazo": 2229687.98,
+    "deudasCortoPlazo": 899275.83,
+    "acreedoresCortoPlazo": 1739376.47,
+    "activoTotal": 50343259.22,
+    "resultadoPresupuestario": 2106225.58,
+    "resultadoAjustado": 1250741.24,
+    "deudasBancos": 138864.79
+   },
+   "fuenteCifras": "cuenta de 2021"
+  },
+  {
+   "año": 2022,
+   "estado": "no rendida",
+   "fechas": {},
+   "dependientes": [],
+   "cifras": {
+    "fondosLiquidos": 5969114.56,
+    "pendienteCobro": 4423727.82,
+    "pendientePago": 2497590.24,
+    "remanenteTotal": 7909690.16,
+    "dudosoCobro": 1606438.21,
+    "excesoFinanciacion": 2753378.01,
+    "remanenteGastosGenerales": 3549873.94,
+    "deudasLargoPlazo": 2581322.71,
+    "deudasCortoPlazo": 1616204.37,
+    "acreedoresCortoPlazo": 1000914.82,
+    "activoTotal": 52095462.48,
+    "deudasBancos": 5674.06
+   },
+   "fuenteCifras": "cuenta de 2023 (columna del año anterior)"
+  },
+  {
+   "año": 2023,
+   "estado": "rendida",
+   "fechas": {
+    "presupuesto": "2023-07-31",
+    "liquidacion": "2024-02-20",
+    "formacion": "2024-07-17",
+    "comision": "2024-07-26",
+    "exposicion": "2024-08-05",
+    "presentacionPleno": "2024-11-08",
+    "aprobacion": "2024-11-08",
+    "envio": "2025-10-28"
+   },
+   "dependientes": [
+    "CENTRO ESPECIAL DE EMPLEO GINES-INTEGRA S.L.",
+    "Sodegines, S.L"
+   ],
+   "cifras": {
+    "fondosLiquidos": 2843062.65,
+    "pendienteCobro": 4677012.5,
+    "pendientePago": 2075076.42,
+    "remanenteTotal": 5450840.04,
+    "dudosoCobro": 1627644.74,
+    "excesoFinanciacion": 2797776.49,
+    "remanenteGastosGenerales": 1025418.81,
+    "deudasLargoPlazo": 1723299.67,
+    "deudasCortoPlazo": 1596054.58,
+    "acreedoresCortoPlazo": 1245466.81,
+    "activoTotal": 52807432.75,
+    "resultadoPresupuestario": -2055251.34,
+    "resultadoAjustado": 487184.58,
+    "deudasBancos": 0.0
+   },
+   "fuenteCifras": "cuenta de 2023"
+  },
+  {
+   "año": 2024,
+   "estado": "rendida",
+   "fechas": {
+    "presupuesto": "2024-07-23",
+    "liquidacion": "2025-03-28",
+    "formacion": "2025-07-28",
+    "comision": "2025-07-28",
+    "exposicion": "2025-08-04",
+    "presentacionPleno": "2025-09-30",
+    "aprobacion": "2025-09-30",
+    "envio": "2025-10-14"
+   },
+   "dependientes": [
+    "CENTRO ESPECIAL DE EMPLEO GINES-INTEGRA S.L.",
+    "Sodegines, S.L"
+   ],
+   "cifras": {
+    "fondosLiquidos": 5454661.76,
+    "pendienteCobro": 4784928.36,
+    "pendientePago": 2117805.74,
+    "remanenteTotal": 8023861.83,
+    "dudosoCobro": 1757885.62,
+    "excesoFinanciacion": 5626698.83,
+    "remanenteGastosGenerales": 639277.38,
+    "deudasLargoPlazo": 2355240.89,
+    "deudasCortoPlazo": 1577446.27,
+    "acreedoresCortoPlazo": 1196253.68,
+    "activoTotal": 56156883.62,
+    "resultadoPresupuestario": 3073898.19,
+    "resultadoAjustado": 392340.82,
+    "deudasBancos": 0.0
+   },
+   "fuenteCifras": "cuenta de 2024"
+  },
+  {
+   "año": 2025,
+   "estado": "rendida",
+   "fechas": {
+    "presupuesto": "2025-05-27",
+    "liquidacion": "2026-03-24",
+    "formacion": "2026-07-20",
+    "comision": "2026-07-27",
+    "exposicion": "2026-07-29",
+    "presentacionPleno": "2026-09-28",
+    "aprobacion": "2026-09-28",
+    "envio": "2026-10-21"
+   },
+   "dependientes": [
+    "CENTRO ESPECIAL DE EMPLEO GINES-INTEGRA S.L.",
+    "Sodegines, S.L"
+   ],
+   "cifras": {
+    "fondosLiquidos": 4543990.26,
+    "pendienteCobro": 4496671.8,
+    "pendientePago": 2919966.86,
+    "remanenteTotal": 5148943.07,
+    "dudosoCobro": 1846084.47,
+    "excesoFinanciacion": 2524522.05,
+    "remanenteGastosGenerales": 778336.55,
+    "deudasLargoPlazo": 1856314.11,
+    "deudasCortoPlazo": 2364803.15,
+    "acreedoresCortoPlazo": 2254517.69,
+    "activoTotal": 57850462.75,
+    "resultadoPresupuestario": -2477690.19,
+    "resultadoAjustado": 564350.52,
+    "deudasBancos": 0.0
+   },
+   "fuenteCifras": "cuenta de 2025"
+  }
+ ]
+}

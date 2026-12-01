@@ -233,11 +233,12 @@ function render(s) {
     flow.href = hc.flujo;
     flow.target = "_blank";
     flow.rel = "noopener";
-    grid.append(card("Deuda y pagos (Hacienda)", [
+    grid.append(card("Deuda, pagos y cuentas", [
       ["Datos del", hc.generado ? new Date(hc.generado).toLocaleDateString("es-ES") : "—"],
       ["Deuda viva", hc.deuda ? `${fmt(hc.deuda.euros)} € a final de ${hc.deuda.año}` : "—"],
       ["Último periodo de pago", hc.ultimoTrimestre ? `${fmt(hc.ultimoTrimestre.dias)} días (${hc.ultimoTrimestre.trimestre})` : "—"],
       ["Trimestres sin comunicar", fmt(hc.sinComunicar)],
+      ["Cuentas anuales", hc.cuentas ? `última rendida: ${hc.cuentas.ultimaRendida ?? "—"} · sin rendir: ${hc.cuentas.noRendidas.join(", ") || "ninguna"}` : "—"],
       ["Se actualiza", "cada mes, con GitHub Actions"],
       ["", flow]
     ]));

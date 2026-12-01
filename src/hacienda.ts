@@ -18,6 +18,86 @@ export type HaciendaData = {
   comparacion: string;
 };
 
+// The annual accounts as filed on rendiciondecuentas.es (instancias/<slug>/cuentas.json, built
+// by tools/cuentas/build.py): filing status and dates per year, and the key figures.
+export type CuentasData = {
+  generado: string;
+  enlace: string;
+  años: {
+    año: number;
+    estado: string; // "rendida" | "no rendida" | "rendida no disponible"
+    fechas: Partial<Record<"presupuesto" | "liquidacion" | "formacion" | "comision" | "exposicion" | "presentacionPleno" | "aprobacion" | "envio", string>>;
+    dependientes: string[];
+    cifras: Partial<Record<"fondosLiquidos" | "pendienteCobro" | "pendientePago" | "remanenteTotal" | "dudosoCobro" | "excesoFinanciacion" | "remanenteGastosGenerales" | "deudasLargoPlazo" | "deudasCortoPlazo" | "deudasBancos" | "acreedoresCortoPlazo" | "activoTotal" | "resultadoPresupuestario" | "resultadoAjustado", number>>;
+    fuenteCifras: string | null;
+  }[];
+};
+
+// Legal deadlines (Texto refundido de la Ley Reguladora de las Haciendas Locales, RDL 2/2004),
+// for the accounts of year y.
+const DEADLINES: { key: keyof CuentasData["años"][number]["fechas"]; label: string; due: (y: number) => string; law: string }[] = [
+  { key: "presupuesto", label: "Presupuesto aprobado", due: (y) => `${y - 1}-12-31`, law: "antes del 31 de diciembre del año anterior (art. 169.2)" },
+  { key: "liquidacion", label: "Liquidación aprobada", due: (y) => `${y + 1}-03-01`, law: "antes del 1 de marzo del año siguiente (art. 191.3)" },
+  { key: "aprobacion", label: "Cuenta General aprobada por el Pleno", due: (y) => `${y + 1}-10-01`, law: "antes del 1 de octubre del año siguiente (art. 212.4)" },
+  { key: "envio", label: "Cuenta General enviada", due: (y) => `${y + 1}-10-15`, law: "antes del 15 de octubre del año siguiente (art. 223.2)" }
+];
+
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+const dmyDate = (iso: string) => iso.split("-").reverse().join("/");
+// "3 meses tarde", "1 año y 2 meses tarde", "a tiempo".
+function lateness(due: string, actual: string): { late: boolean; text: string } {
+  const d = daysBetween(due, actual);
+  if (d <= 0) return { late: false, text: "a tiempo" };
+  const months = Math.round(d / 30.44);
+  if (months < 1) return { late: true, text: `${d} ${d === 1 ? "día" : "días"} tarde` };
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  return { late: true, text: `${y ? `${y} ${y === 1 ? "año" : "años"}${m ? " y " : ""}` : ""}${m ? `${m} ${m === 1 ? "mes" : "meses"}` : ""} tarde` };
+}
+
+function cashChart(c: CuentasData): string {
+  const rows = c.años.filter((a) => a.cifras.remanenteGastosGenerales !== undefined);
+  if (!rows.length) return "";
+  const title = "Remanente de tesorería para gastos generales a 31 de diciembre";
+  const labels = rows.map((a) => (a.estado === "rendida" ? String(a.año) : `${a.año} (no rendida)`));
+  const cell = (v: number | undefined) => (v === undefined ? "—" : eur(v));
+  const table = `<details class="chart-table"><summary>Ver datos</summary><div class="table-scroll" tabindex="0" role="region" aria-label="${esc(title)}: datos"><table><caption class="sr-only">${esc(title)}</caption><thead><tr><th scope="col">Año</th><th scope="col">Dinero en caja</th><th scope="col">Remanente para gastos generales</th><th scope="col">Facturas y pagos pendientes</th><th scope="col">Acreedores a corto plazo</th><th scope="col">Deudas a largo plazo</th><th scope="col">Deudas a corto plazo</th><th scope="col">De ellas, con bancos</th><th scope="col">Resultado presupuestario ajustado</th><th scope="col">De dónde</th></tr></thead><tbody>${c.años
+    .filter((a) => Object.keys(a.cifras).length)
+    .map(
+      (a) =>
+        `<tr><td>${a.año}</td><td>${cell(a.cifras.fondosLiquidos)}</td><td>${cell(a.cifras.remanenteGastosGenerales)}</td><td>${cell(a.cifras.pendientePago)}</td><td>${cell(a.cifras.acreedoresCortoPlazo)}</td><td>${cell(a.cifras.deudasLargoPlazo)}</td><td>${cell(a.cifras.deudasCortoPlazo)}</td><td>${cell(a.cifras.deudasBancos)}</td><td>${cell(a.cifras.resultadoAjustado)}</td><td>${esc(a.fuenteCifras ?? "")}</td></tr>`
+    )
+    .join("")}</tbody></table></div>${hasGovernment ? `<p class="note">${governmentSource()}</p>` : ""}</details>`;
+  return vcolumns(title, rows.map((a, i) => ({ label: labels[i], values: [a.cifras.remanenteGastosGenerales!] })), {
+    names: ["Remanente para gastos generales"],
+    format: eur,
+    valueFormat: eurShort,
+    axisFormat: eurShort,
+    niceMax,
+    labelIndexes: rows.map((_, i) => i),
+    table,
+    bands: governmentBands(labels.map((l) => l.slice(0, 4)))
+  });
+}
+
+function deadlinesTable(c: CuentasData): string {
+  const rows = [...c.años].reverse();
+  return `<div class="table-scroll" tabindex="0" role="region" aria-label="Plazos de cada año"><table class="budget-table deadlines-table">
+          <thead><tr><th scope="col">Cuentas de</th><th scope="col">Rendidas</th>${DEADLINES.map((d) => `<th scope="col" title="${esc(d.law)}">${esc(d.label)}</th>`).join("")}</tr></thead>
+          <tbody>${rows
+            .map(
+              (a) =>
+                `<tr><th scope="row">${a.año}</th><td>${a.estado === "rendida" ? "sí" : `<span class="limit-text">${esc(a.estado === "no rendida" ? "no" : a.estado)}</span>`}</td>${DEADLINES.map((d) => {
+                  const actual = a.fechas[d.key];
+                  if (!actual) return `<td>${a.estado === "rendida" ? "—" : '<span class="muted">sin datos</span>'}</td>`;
+                  const l = lateness(d.due(a.año), actual);
+                  return `<td data-sort="${actual}" title="Plazo: ${dmyDate(d.due(a.año))}">${dmyDate(actual)}<br /><span class="${l.late ? "limit-text" : "muted"}">${l.text}</span></td>`;
+                }).join("")}</tr>`
+            )
+            .join("")}</tbody>
+        </table></div>`;
+}
+
 const LIMIT_DAYS = 30;
 const eur = (v: number) => `${fmt(Math.round(v))} €`;
 const eurShort = (v: number) => (v >= 1e6 ? `${(v / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 1 })} M€` : v >= 1e3 ? `${fmt(Math.round(v / 1e3))} mil €` : `${fmt(Math.round(v))} €`);
@@ -93,8 +173,15 @@ function pmpChart(data: HaciendaData, rows: PmpYear[]): string {
   });
 }
 
-export function renderHaciendaPage(origin: string, data: HaciendaData, budget: BudgetData): string {
+export function renderHaciendaPage(origin: string, data: HaciendaData, budget: BudgetData, cuentas?: CuentasData): string {
   const rows = years(data, budget);
+  const filed = cuentas?.años ?? [];
+  const notFiled = filed.filter((a) => a.estado === "no rendida");
+  const withCash = filed.filter((a) => a.cifras.remanenteGastosGenerales !== undefined);
+  const lastCash = withCash[withCash.length - 1];
+  const bestCash = withCash.reduce<(typeof withCash)[number] | null>((m, a) => (!m || a.cifras.remanenteGastosGenerales! > m.cifras.remanenteGastosGenerales! ? a : m), null);
+  const sentLate = filed.filter((a) => a.fechas.envio && lateness(`${a.año + 1}-10-15`, a.fechas.envio).late).length;
+  const sent = filed.filter((a) => a.fechas.envio).length;
   const last = rows[rows.length - 1];
   const peak = rows.reduce((m, r) => ((r.deuda ?? 0) > (m.deuda ?? 0) ? r : m), rows[0]);
   const pmpYears = pmpByYear(data);
@@ -115,6 +202,7 @@ export function renderHaciendaPage(origin: string, data: HaciendaData, budget: B
           ${ratio !== null ? tile(pct(ratio), "de los ingresos corrientes de un año", undefined, "el límite legal es el 110 %") : ""}
           ${lastQ ? tile(days(lastQ.dias!), `en pagar una factura (${quarterText(lastQ.trimestre)})`, undefined, `el límite legal es de ${LIMIT_DAYS} días`) : ""}
           ${tile(String(missing.length), missing.length === 1 ? "trimestre sin comunicar" : "trimestres sin comunicar", undefined, `de ${data.pmp.length} desde ${data.pmp[0]?.trimestre.slice(0, 4) ?? ""}`)}
+          ${filed.length ? tile(String(notFiled.length), notFiled.length === 1 ? "año sin rendir cuentas" : "años sin rendir cuentas", undefined, `de ${filed.length} desde ${filed[0].año}${notFiled.length ? `: ${notFiled.map((a) => a.año).join(", ")}` : ""}`) : ""}
         </div>
       </section>
 
@@ -132,19 +220,41 @@ export function renderHaciendaPage(origin: string, data: HaciendaData, budget: B
         <p class="note">Para comparar: la mediana de ${esc(data.comparacion.charAt(0).toLowerCase() + data.comparacion.slice(1))}, trimestre a trimestre, en «Ver datos por trimestre».</p>
       </section>
 
+      ${
+        cuentas && filed.length
+          ? `<section class="panel" aria-labelledby="h-caja">
+        <h2 id="h-caja">Caja, facturas pendientes y otras deudas</h2>
+        <p>De la Cuenta General de cada año: el dinero en caja a 31 de diciembre, lo que queda pendiente de pagar y el <strong>remanente de tesorería para gastos generales</strong>, el colchón que queda libre una vez apartado lo que se debe, lo que probablemente no se cobrará y lo que ya tiene un destino fijado. ${
+            lastCash && bestCash && bestCash !== lastCash
+              ? `Llegó a ${eur(bestCash.cifras.remanenteGastosGenerales!)} en ${bestCash.año}; a final de ${lastCash.año} era de ${eur(lastCash.cifras.remanenteGastosGenerales!)}${lastCash.cifras.pendientePago !== undefined ? `, con ${eur(lastCash.cifras.pendientePago)} pendientes de pago` : ""}.`
+              : ""
+          }</p>
+        ${cashChart(cuentas)}
+        <p class="note">Las deudas del balance incluyen, además de los préstamos de bancos, lo que se debe a otras administraciones (por ejemplo, anticipos que hay que devolver); por eso pueden no coincidir con la deuda viva del Ministerio. Los años sin cuenta rendida toman las cifras de la cuenta del año siguiente, que trae el año anterior como comparación. Hasta 2014 se usaba otro plan contable y solo se recogen la deuda con bancos y el resultado presupuestario.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="h-plazos">
+        <h2 id="h-plazos">¿Se aprueban y se rinden las cuentas a tiempo?</h2>
+        <p>La ley fija plazos para cada paso: el presupuesto debe estar aprobado antes de que empiece el año, y la Cuenta General aprobada por el Pleno antes del 1 de octubre del año siguiente y enviada al Tribunal de Cuentas (y a la Cámara de Cuentas de Andalucía) antes del 15 de octubre. ${notFiled.length ? `<strong>Las cuentas de ${notFiled.map((a) => a.año).join(", ")} no se han rendido.</strong> ` : ""}${sent ? `De las ${sent} que se enviaron, ${sentLate} llegaron tarde.` : ""} Pasa el ratón por una fecha para ver su plazo.</p>
+        ${deadlinesTable(cuentas)}
+      </section>
+`
+          : ""
+      }
       <section class="panel" aria-labelledby="h-method">
         <h2 id="h-method">De dónde salen los datos</h2>
         <ul class="method">
           <li>Deuda viva: <a href="${esc(data.enlaces.deuda)}" rel="noopener">Ministerio de Hacienda, deuda viva de las entidades locales</a>, un fichero por año con todos los ayuntamientos (en miles de euros).</li>
           <li>Periodo medio de pago: <a href="${esc(data.enlaces.pmp)}" rel="noopener">Ministerio de Hacienda, periodo medio de pago de las administraciones públicas</a>, series trimestrales por ayuntamiento.</li>
           <li>Ingresos corrientes y población: las cuentas que el Ayuntamiento envía al Ministerio (las mismas de <a href="/presupuesto">Dinero</a>).</li>
+          ${cuentas ? `<li>Cuentas anuales: <a href="${esc(cuentas.enlace)}" rel="noopener">Plataforma de Rendición de Cuentas de las Entidades Locales</a> (Tribunal de Cuentas y órganos de control externo), con el estado de cada año, las fechas de cada paso y los estados de la cuenta (remanente de tesorería, balance y resultado presupuestario).</li>` : ""}
           <li>Se actualiza cada mes; última comprobación: ${esc(data.generado.split("-").reverse().join("/"))}.</li>
         </ul>
       </section>`;
 
   return layout({
     title: "Deuda y pago a proveedores",
-    description: `Deuda viva del ${I.ayuntamiento} desde ${rows[0]?.año ?? ""} y días que tarda en pagar a sus proveedores, frente al límite legal de 30 días.`,
+    description: `Deuda viva del ${I.ayuntamiento} desde ${rows[0]?.año ?? ""}, días que tarda en pagar a sus proveedores frente al límite legal de 30, caja y facturas pendientes, y si rinde sus cuentas a tiempo.`,
     canonical: `${origin}/deuda-y-pagos`,
     origin,
     active: "deuda",
