@@ -1934,11 +1934,23 @@ async function retryUnparsedContracts(env: Env, limit = 20) {
   if (!todo.length) return result;
   const contracts = await loadContracts(kv);
   const known = new Set(contracts.map((c) => c.id));
+  let budgetLeft = true;
   for (const id of todo) {
     const object = await env.ARCHIVE.get(`contratos/${id}.pdf`);
-    const read = object ? await documentText(env, await object.arrayBuffer(), true) : { text: "", error: "no archived copy" };
-    // A missing budget is not the notice's fault: try again next time without counting it.
-    if (read.error?.startsWith("AI:")) break;
+    const read = object ? await documentText(env, await object.arrayBuffer(), budgetLeft) : { text: "", error: "no archived copy" };
+    // A scan with no AI budget left waits for another day without counting a try; the notices
+    // behind it that have a text layer are still read (a break here used to leave them stuck).
+    if (read.error?.startsWith("AI: daily")) {
+      budgetLeft = false;
+      continue;
+    }
+    if (!read.text && !budgetLeft && !read.error) continue; // a scan seen after the budget ran out
+    if (read.error?.startsWith("AI:")) {
+      tries[id] = (tries[id] ?? 0) + 1;
+      result.failed.push(id);
+      console.error("retryUnparsedContracts", id, read.error);
+      continue;
+    }
     const contract = read.text ? parseNotice(read.text, `${I.sede}/preview-document/${id}`) : null;
     if (contract && !known.has(id)) {
       contracts.push(contract);
