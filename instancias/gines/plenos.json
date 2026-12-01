@@ -1,7 +1,7 @@
 [
  {
   "id": "9f238cde-e943-46e0-8d7e-d80e71e01a12",
-  "version": 4,
+  "version": 5,
   "numero": "2019-0007",
   "fecha": "2019-06-15",
   "tipo": "constitutiva",
@@ -30,7 +30,7 @@
  },
  {
   "id": "67ee2117-fc12-4472-ade7-88b334daac9b",
-  "version": 4,
+  "version": 5,
   "numero": "2019-0008",
   "fecha": "2019-07-15",
   "tipo": "extraordinaria",
@@ -280,7 +280,7 @@
  },
  {
   "id": "3fca6b32-ed98-479c-b0c6-1dca339368f0",
-  "version": 4,
+  "version": 5,
   "numero": "2019-0009",
   "fecha": "2019-07-30",
   "tipo": "extraordinaria",
@@ -628,7 +628,7 @@
  },
  {
   "id": "564a8975-a16c-4b47-8e4f-d176f8cf2cef",
-  "version": 4,
+  "version": 5,
   "numero": "2019-0011",
   "fecha": "2019-10-16",
   "tipo": "extraordinaria",
@@ -682,7 +682,7 @@
  },
  {
   "id": "ebeef02c-bfdf-4203-8e78-afbf76af0960",
-  "version": 4,
+  "version": 5,
   "numero": "2020-0003",
   "fecha": "2020-05-29",
   "tipo": "ordinaria",
@@ -1090,7 +1090,7 @@
  },
  {
   "id": "04bee0c9-4af2-4692-9494-f2719fed01aa",
-  "version": 4,
+  "version": 5,
   "numero": "2020-0004",
   "fecha": "2020-06-02",
   "tipo": "extraordinaria",
@@ -1177,7 +1177,7 @@
  },
  {
   "id": "e750ff83-8767-41ff-aaf2-597cf8fb49ae",
-  "version": 4,
+  "version": 5,
   "numero": "2020-0007",
   "fecha": "2020-11-26",
   "tipo": "ordinaria",
@@ -1537,6 +1537,63 @@
     "titulo": "INCLUSIÓN POR RAZONES DE URGENCIA DE ASUNTOS NO CONTENIDOS EN EL ORDEN DEL DÍA.",
     "tipo": "urgencia",
     "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 13,
+    "apartado": 1,
+    "titulo": "APROBACIÒN DEFINITIVA DEL TEXTO DEL CONVENIO URBANÍSTICO DE LAS PARCELAS SITA EN CALLE JUAN MALDONADO VARELA Y AVDA. II DUQUE",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 13,
+    "apartado": 2,
+    "titulo": "MOCIÓN DEL GRUPO PSOE RELATIVA A R E A LI D A D DE L A S CONDIC I ONES",
+    "tipo": "mocion",
+    "proponente": "PSOE",
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 13,
+    "apartado": 3,
+    "titulo": "MOCIÓN GRUPO PSOE DE APOYO AL COMERCIO DE CERCANÍA Y A LA HOSTELERÍA EN ANDALUCÍA.",
+    "tipo": "mocion",
+    "proponente": "PSOE",
     "resultado": "aprobado",
     "unanimidad": true,
     "aFavor": [
@@ -1545,6 +1602,19 @@
       "concejales": 11
      }
     ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 13,
+    "apartado": 4,
+    "titulo": "MOCIÓN GRUPO PP PRESENCIA DE LOS GRUPOS POLÍTICOS DE LA OPOSICIÓN EN LOS MEDIOS DE COMUNICACIÓN MUNICIPALES.",
+    "tipo": "mocion",
+    "proponente": "PP",
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
     "enContra": [],
     "abstencion": [],
     "expedientes": []
@@ -1568,7 +1638,7 @@
  },
  {
   "id": "79152c5c-0a0d-42b3-b036-6b918a2e57a7",
-  "version": 4,
+  "version": 5,
   "numero": "2020-0008",
   "fecha": "2020-12-21",
   "tipo": "extraordinaria",
@@ -1671,7 +1741,7 @@
  },
  {
   "id": "d48f128f-87a0-4ede-93ae-5c313a36c614",
-  "version": 4,
+  "version": 5,
   "numero": "2020-0009",
   "fecha": "2020-12-21",
   "tipo": "urgente",
@@ -1780,7 +1850,7 @@
  },
  {
   "id": "f1a8976a-f1cd-47a0-90c6-73de86be070f",
-  "version": 4,
+  "version": 5,
   "numero": "2021-0001",
   "fecha": "2021-02-05",
   "tipo": "ordinaria",
@@ -2074,6 +2144,36 @@
       "concejales": 12
      },
      {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 11,
+    "apartado": 1,
+    "titulo": "MOCIÓN DEL DEL GRUPO ADELANTE GINES PODEMOS IZQUIERDA UNIDA",
+    "tipo": "mocion",
+    "proponente": "Adelante",
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
       "grupo": "Adelante",
       "concejales": 1
      }
@@ -2146,7 +2246,7 @@
  },
  {
   "id": "3dd6edf9-f058-414a-b3f9-b119dbbb6321",
-  "version": 4,
+  "version": 5,
   "numero": "2021-0002",
   "fecha": "2021-02-26",
   "tipo": "extraordinaria",
@@ -2286,7 +2386,7 @@
  },
  {
   "id": "0fce3365-3b40-4f60-bbd8-ee782de05a34",
-  "version": 4,
+  "version": 5,
   "numero": "2021-0003",
   "fecha": "2021-03-31",
   "tipo": "extraordinaria",
@@ -2611,6 +2711,37 @@
      {
       "grupo": "PSOE",
       "concejales": 12
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 12,
+    "apartado": 1,
+    "titulo": "APROBACIÓN INICIAL, SI PROCEDE, DEL REGLAMENTO SOBRE CONTROL",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
      }
     ],
     "enContra": [
@@ -2699,7 +2830,7 @@
  },
  {
   "id": "2cef9967-4c7c-4811-8bd9-ceaa64d36601",
-  "version": 4,
+  "version": 5,
   "numero": "2021-0005",
   "fecha": "2021-07-08",
   "tipo": "extraordinaria",
@@ -2864,7 +2995,7 @@
  },
  {
   "id": "e602e402-33d4-4aa5-b68c-9190c0af8a97",
-  "version": 4,
+  "version": 5,
   "numero": "2021-0006",
   "fecha": "2021-07-30",
   "tipo": "extraordinaria",
@@ -3140,9 +3271,43 @@
     "titulo": "INCLUSIÓN POR RAZONES DE URGENCIAS DE ASUNTOS NO COMPRENDIDOS EN EL ORDEN DEL DÍA.",
     "tipo": "urgencia",
     "proponente": null,
-    "resultado": "rechazado",
+    "resultado": "aprobado",
     "unanimidad": true,
     "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 10
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 9,
+    "apartado": 1,
+    "titulo": "RESOLUCIÓN DE ALEGACIONES Y APROBACIÓN DEFINITIVA DE LA ORDENANZA MUNICIPAL REGULADORA DE LAS BASES PARA LA CONCESIÓN",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 10
+     },
      {
       "grupo": "PP",
       "concejales": 2
@@ -3160,9 +3325,80 @@
     "abstencion": [],
     "expedientes": [
      "1860/2021",
-     "3008/2021",
-     "2914/2021"
+     "3008/2021"
     ]
+   },
+   {
+    "numero": 9,
+    "apartado": 2,
+    "titulo": "RESOLUCIÓN DE ALEGACIONES Y APROBACIÓN DEFINITIVA DE LA ORDENANZA GENERAL REGULADORA DE LOS PRECIOS PÚBLICOS DEL MUNICIPIO DE GINES",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 10
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": [
+     "2914/2021",
+     "3008/2021"
+    ]
+   },
+   {
+    "numero": 9,
+    "apartado": 3,
+    "titulo": "MOCIÓN DEL GRUPO CIUDADANOS GINES: PARA LA COLOCACIÓN DE BOCAS DE RIEGOS EN LOS PARQUES DE LAS BRI- SAS – PINAR DE SAN GINES –",
+    "tipo": "mocion",
+    "proponente": "Cs",
+    "resultado": "rechazado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 9,
+    "apartado": 4,
+    "titulo": "MOCIÓN DEL GRUPO CIUDADANOS: Grupo Municipal CIUDADANOS GINES PARA LA COLOCACION DE MESAS DE AJEDREZ EN PARQUES PARA FOMENTO",
+    "tipo": "mocion",
+    "proponente": "Cs",
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
    }
   ],
   "intervenciones": [
@@ -3200,7 +3436,7 @@
  },
  {
   "id": "8b954461-a255-4bb4-8f04-24d3df28f785",
-  "version": 4,
+  "version": 5,
   "numero": "2021-0007",
   "fecha": "2021-09-20",
   "tipo": "urgente",
@@ -3302,7 +3538,7 @@
  },
  {
   "id": "ac3eb2d2-fa57-4fff-8c60-cef1d2cc0147",
-  "version": 4,
+  "version": 5,
   "numero": "2021-0010",
   "fecha": "2021-10-27",
   "tipo": "extraordinaria",
@@ -3442,7 +3678,7 @@
  },
  {
   "id": "ece836d2-dc19-471b-9f43-da31adb50e43",
-  "version": 4,
+  "version": 5,
   "numero": "2022-0002",
   "fecha": "2021-11-30",
   "tipo": "ordinaria",
@@ -3703,6 +3939,62 @@
     "expedientes": []
    },
    {
+    "numero": 8,
+    "apartado": 1,
+    "titulo": "MANIFIESTO 25 DE NOVIEMBRE 2021.",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 8,
+    "apartado": 2,
+    "titulo": "CONCESIÓN FELICITACIONES PÚBLICAS A AGENTES DEL CUERPO DE POLICÍA LOCAL DEL AYUNTAMIENTO DE GINES.",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
     "numero": 9,
     "titulo": "RUEGOS Y PREGUNTAS.-",
     "tipo": "ruegos",
@@ -3721,7 +4013,7 @@
  },
  {
   "id": "3f3d7c93-7d60-49bd-a6e6-602e46898d30",
-  "version": 4,
+  "version": 5,
   "numero": "2021-0011",
   "fecha": "2021-12-30",
   "tipo": "urgente",
@@ -3858,7 +4150,7 @@
  },
  {
   "id": "5a446429-7250-4206-8e49-f6dbd776a617",
-  "version": 4,
+  "version": 5,
   "numero": "2022-0001",
   "fecha": "2022-01-19",
   "tipo": "extraordinaria",
@@ -3957,7 +4249,7 @@
  },
  {
   "id": "2b802237-cb09-4d6a-94fa-d59c723a82c6",
-  "version": 4,
+  "version": 5,
   "numero": "2022-0003",
   "fecha": "2022-01-31",
   "tipo": "ordinaria",
@@ -4130,6 +4422,99 @@
     "aFavor": [
      {
       "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "expedientes": []
+   },
+   {
+    "numero": 7,
+    "apartado": 1,
+    "titulo": "APROBACIÓN DE LOS MÉRITOS ESPECÍFICOS ASÍ COMO PROPUESTA DE BASES ESPECÍFICAS PARA EL CONCURSO ORDINARIO PARA LA PROVISIÓN DEL PUESTO DE TRABAJO DE VICESECRETARÍA DEL AYUNTAMIENTO DE GINES .",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 7,
+    "apartado": 2,
+    "titulo": "MOCIÓN C O N J U N T A D E L O S G R U P O S P S O E Y A D E L A N T E G I N E S",
+    "tipo": "mocion",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 11
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     }
+    ],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 7,
+    "apartado": 3,
+    "titulo": "MOCIÓN DEL GRUPO ADELANTE GINES RELATIVA AL BLINDAJE",
+    "tipo": "mocion",
+    "proponente": "Adelante",
+    "resultado": "aprobado",
+    "unanimidad": false,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
       "concejales": 10
      },
      {
@@ -4212,7 +4597,7 @@
  },
  {
   "id": "6245d96a-08ba-4566-a54e-e5c53fe412b8",
-  "version": 4,
+  "version": 5,
   "numero": "2022-0005",
   "fecha": "2022-03-31",
   "tipo": "ordinaria",
@@ -4472,6 +4857,79 @@
     "expedientes": []
    },
    {
+    "numero": 9,
+    "apartado": 1,
+    "titulo": "MANIFIESTO C O N J U N T O D E L O S G R U P O S P S O E , A D E L A N T E G I N E S : P O D E M O S , I Z Q U I E R D A U N I D A A N D A L U C Í A , P O P U L A R Y C I U D A D A N O S , “ NO A LA GUERRA”",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 9,
+    "apartado": 2,
+    "titulo": "DAR CUENTA INFORME DEL AREA DE ASISTENCIA INFORMATICA RELATIVO",
+    "tipo": "dacion",
+    "proponente": null,
+    "resultado": "enterado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 9,
+    "apartado": 3,
+    "titulo": "“MOCIÓN RELATIVA AL PROCESO DE DESCONOLONIZACIÓN DEL SÁHARA OCCIDENTAL Y DE APOYO AL PUEBLO SAHARAUI",
+    "tipo": "mocion",
+    "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
     "numero": 10,
     "titulo": "RUEGOS Y PREGUNTAS",
     "tipo": "ruegos",
@@ -4526,7 +4984,7 @@
  },
  {
   "id": "50f27679-32d1-4a78-a24f-16e42fd083d0",
-  "version": 4,
+  "version": 5,
   "numero": "2022-0004",
   "fecha": "2022-05-23",
   "tipo": "extraordinaria",
@@ -4618,7 +5076,7 @@
  },
  {
   "id": "d32d9e94-8912-4aca-bbaf-1396a1009584",
-  "version": 4,
+  "version": 5,
   "numero": "2022-0008",
   "fecha": "2022-05-31",
   "tipo": "ordinaria",
@@ -5019,7 +5477,7 @@
  },
  {
   "id": "c91201f2-1059-4828-a34a-e9e276964ff2",
-  "version": 4,
+  "version": 5,
   "numero": "2022-0007",
   "fecha": "2022-06-10",
   "tipo": "extraordinaria",
@@ -5188,7 +5646,7 @@
  },
  {
   "id": "a1646d21-2d13-48c7-97de-492d8888dd5f",
-  "version": 4,
+  "version": 5,
   "numero": "2022-0009",
   "fecha": "2022-07-12",
   "tipo": "extraordinaria",
@@ -5474,7 +5932,7 @@
  },
  {
   "id": "3a1cdae4-438e-46e8-851d-be2a8b9ebd59",
-  "version": 4,
+  "version": 5,
   "numero": "2022-0010",
   "fecha": "2022-07-29",
   "tipo": "ordinaria",
@@ -5858,7 +6316,7 @@
  },
  {
   "id": "e0ae9acb-e327-4b6d-a6df-59779b448f40",
-  "version": 4,
+  "version": 5,
   "numero": "2022-0012",
   "fecha": "2022-09-09",
   "tipo": "urgente",
@@ -5997,7 +6455,7 @@
  },
  {
   "id": "a869c83f-ca17-42d8-aad2-1ff184459d5d",
-  "version": 4,
+  "version": 5,
   "numero": "2022-0013",
   "fecha": "2022-09-29",
   "tipo": "ordinaria",
@@ -6366,6 +6824,36 @@
     ],
     "enContra": [],
     "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 11,
+    "apartado": 1,
+    "titulo": "ROTULACIÓN DEL CENTRO DE EDUCACIÓN PERMANENTE DE ADULTOS",
+    "tipo": "otro",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "PP",
+      "concejales": 3
+     },
+     {
+      "grupo": "Cs",
+      "concejales": 1
+     },
+     {
+      "grupo": "Adelante",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
     "expedientes": [
      "5474/2022"
     ]
@@ -6401,7 +6889,7 @@
  },
  {
   "id": "4fba8005-5187-4ab7-b9b9-18d8e6b397ed",
-  "version": 4,
+  "version": 5,
   "numero": "2023-0002",
   "fecha": "2023-02-23",
   "tipo": "extraordinaria",
@@ -6505,7 +6993,7 @@
  },
  {
   "id": "5859c8fe-58d9-439c-9735-f45904517e83",
-  "version": 4,
+  "version": 5,
   "numero": "2023-0005",
   "fecha": "2023-03-27",
   "tipo": "ordinaria",
@@ -6829,7 +7317,7 @@
  },
  {
   "id": "d04e1402-7f0f-4d47-9bf2-c6728b3307b8",
-  "version": 4,
+  "version": 5,
   "numero": "2023-0004",
   "fecha": "2023-04-28",
   "tipo": "extraordinaria",
@@ -6933,7 +7421,7 @@
  },
  {
   "id": "9e080fce-980a-4526-b43e-6c93f8e36b05",
-  "version": 4,
+  "version": 5,
   "numero": "2023-0007",
   "fecha": "2023-06-17",
   "tipo": "constitutiva",
@@ -6962,7 +7450,7 @@
  },
  {
   "id": "d10d2021-ff30-45f2-b241-45bb73296afd",
-  "version": 4,
+  "version": 5,
   "numero": "2023-0008",
   "fecha": "2023-06-26",
   "tipo": "extraordinaria",
@@ -7067,7 +7555,7 @@
  },
  {
   "id": "8707d20e-0c86-4b1d-ab93-d7d72c5138fc",
-  "version": 4,
+  "version": 5,
   "numero": "2023-0010",
   "fecha": "2023-09-29",
   "tipo": "ordinaria",
@@ -7325,6 +7813,19 @@
     "titulo": "Inclusión por la vía de urgencia de asuntos no incluidos en el orden del día.",
     "tipo": "urgencia",
     "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 8,
+    "apartado": 1,
+    "titulo": "Expte. 5030/2023. Aprobación inicial del REGLAMENTO DE BOLSAS DE EMPLEO",
+    "tipo": "propuesta",
+    "proponente": null,
     "resultado": "aprobado",
     "unanimidad": true,
     "aFavor": [
@@ -7401,7 +7902,7 @@
  },
  {
   "id": "bb187da5-a589-4acb-8cca-7f8468f8763d",
-  "version": 4,
+  "version": 5,
   "numero": null,
   "fecha": "2023-11-30",
   "tipo": "ordinaria",
@@ -7721,7 +8222,7 @@
  },
  {
   "id": "50b62784-8764-4002-945e-c811f5b49dd3",
-  "version": 4,
+  "version": 5,
   "numero": "2023-0013",
   "fecha": "2023-12-26",
   "tipo": "urgente",
@@ -7855,7 +8356,7 @@
  },
  {
   "id": "2adba205-1950-4452-a61b-283ee9b7f270",
-  "version": 4,
+  "version": 5,
   "numero": "2024-0001",
   "fecha": "2024-01-31",
   "tipo": "ordinaria",
@@ -7959,6 +8460,43 @@
     "titulo": "Inclusión por la vía de urgencia de asuntos nos incluidos en el orden del día.",
     "tipo": "urgencia",
     "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 3,
+    "apartado": 1,
+    "titulo": "Expediente 630/2024. Modificación plantilla presupuestaria.",
+    "tipo": "propuesta",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": [
+     "630/2024"
+    ]
+   },
+   {
+    "numero": 3,
+    "apartado": 2,
+    "titulo": "Expediente 629/2024. Modificación Relación de puestos de trabajo.",
+    "tipo": "propuesta",
+    "proponente": null,
     "resultado": "aprobado",
     "unanimidad": true,
     "aFavor": [
@@ -7978,7 +8516,6 @@
     "enContra": [],
     "abstencion": [],
     "expedientes": [
-     "630/2024",
      "629/2024"
     ]
    },
@@ -8016,7 +8553,7 @@
  },
  {
   "id": "2d1c9c4e-5a55-4e66-b882-46a2a203a14a",
-  "version": 4,
+  "version": 5,
   "numero": "2024-0002",
   "fecha": "2024-02-27",
   "tipo": "extraordinaria",
@@ -8110,7 +8647,7 @@
  },
  {
   "id": "3f2038be-31ec-4b0c-93e4-9be513b4b3e5",
-  "version": 4,
+  "version": 5,
   "numero": "2024-0003",
   "fecha": "2024-03-27",
   "tipo": "ordinaria",
@@ -8306,7 +8843,7 @@
  },
  {
   "id": "c2380c2b-c002-4c76-b541-8d3929ae7e25",
-  "version": 4,
+  "version": 5,
   "numero": "2024-0004",
   "fecha": "2024-05-07",
   "tipo": "extraordinaria",
@@ -8444,7 +8981,7 @@
  },
  {
   "id": "fccac89b-dee8-4eb3-82aa-88a2291c914f",
-  "version": 4,
+  "version": 5,
   "numero": "2024-0007",
   "fecha": "2024-05-29",
   "tipo": "ordinaria",
@@ -8780,7 +9317,7 @@
  },
  {
   "id": "51252a20-8326-4f2e-9b3c-e2508d0f5895",
-  "version": 4,
+  "version": 5,
   "numero": null,
   "fecha": "2024-06-28",
   "tipo": "extraordinaria",
@@ -8954,7 +9491,7 @@
  },
  {
   "id": "1db36c77-d225-40d3-b489-041796a02407",
-  "version": 4,
+  "version": 5,
   "numero": "2024-0008",
   "fecha": "2024-07-31",
   "tipo": "ordinaria",
@@ -9303,7 +9840,7 @@
  },
  {
   "id": "75c74e32-f43c-4688-9381-9bf78e5eb56b",
-  "version": 4,
+  "version": 5,
   "numero": "2024-0009",
   "fecha": "2024-09-27",
   "tipo": "ordinaria",
@@ -9674,7 +10211,7 @@
  },
  {
   "id": "ed8b3821-3b94-4a6e-a114-c7699e926f24",
-  "version": 4,
+  "version": 5,
   "numero": "2024-0010",
   "fecha": "2024-11-08",
   "tipo": "urgente",
@@ -9900,7 +10437,7 @@
  },
  {
   "id": "8e41d694-cef4-4397-b75a-772c1958bc7b",
-  "version": 4,
+  "version": 5,
   "numero": "2024-0011",
   "fecha": "2024-11-29",
   "tipo": "ordinaria",
@@ -10312,7 +10849,7 @@
  },
  {
   "id": "9889fa21-fbf1-4b5d-8b92-1a756ee55c69",
-  "version": 4,
+  "version": 5,
   "numero": null,
   "fecha": "2025-01-31",
   "tipo": "ordinaria",
@@ -10689,7 +11226,7 @@
  },
  {
   "id": "dfaf3ade-0e4c-43cb-be2d-8b7d0610f314",
-  "version": 4,
+  "version": 5,
   "numero": "2025-0003",
   "fecha": "2025-02-20",
   "tipo": "urgente",
@@ -10829,7 +11366,7 @@
  },
  {
   "id": "18fdebb3-6406-4e5d-a29f-e602dc84a9f3",
-  "version": 4,
+  "version": 5,
   "numero": "2025-0002",
   "fecha": "2025-02-26",
   "tipo": "urgente",
@@ -10934,7 +11471,7 @@
  },
  {
   "id": "07c7d521-ccdd-4e6c-acc8-8acad06bca8a",
-  "version": 4,
+  "version": 5,
   "numero": "2025-0004",
   "fecha": "2025-03-31",
   "tipo": "ordinaria",
@@ -11194,6 +11731,89 @@
     "titulo": "INCLUSIÓN POR LA VÍA DE URGENCIAS DE ASUNTOS NO INCLUIDOS EN EL ORDEN DEL DÍA",
     "tipo": "urgencia",
     "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 8,
+    "apartado": 1,
+    "titulo": "MOCIÓN DEL GRUPO PSOE EN DEFENSA DE LOS INTERESES DE ANDALUCÍA",
+    "tipo": "mocion",
+    "proponente": "PSOE",
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 8,
+    "apartado": 2,
+    "titulo": "MOCIÓN GRUPO IZQUIERDA UNIDA GINES EN DEFENSA DE LA EDUCACIÓN",
+    "tipo": "mocion",
+    "proponente": "IU",
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 8,
+    "apartado": 3,
+    "titulo": "MOCIÓN DE APOYO AL RECONOCIMIENTO DE LA NACIONALIDAD",
+    "tipo": "mocion",
+    "proponente": null,
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 12
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 8,
+    "apartado": 4,
+    "titulo": "MOCIÓN GRUPO PP PARA EL CONTROL Y PREVENCIÓN DEL VIRUS DEL NILO",
+    "tipo": "mocion",
+    "proponente": "PP",
     "resultado": "aprobado",
     "unanimidad": true,
     "aFavor": [
@@ -11268,7 +11888,7 @@
  },
  {
   "id": "2dd5edcd-163a-4375-bb9b-e2a404fcf2f9",
-  "version": 4,
+  "version": 5,
   "numero": "2025-0005",
   "fecha": "2025-05-02",
   "tipo": "extraordinaria",
@@ -11403,7 +12023,7 @@
  },
  {
   "id": "294d78ce-6b52-4ed5-9dfb-d47d72b73801",
-  "version": 4,
+  "version": 5,
   "numero": "2025-0006",
   "fecha": "2025-05-30",
   "tipo": "ordinaria",
@@ -11701,8 +12321,8 @@
    {
     "numero": 9,
     "titulo": "PROPOSICIÓN GRUPO VOX: PROBLEMA DE LA ESCASEZ DE APARCAMIENTOS EN EL HOSPITAL DE BORMUJOS.",
-    "tipo": "otro",
-    "proponente": null,
+    "tipo": "mocion",
+    "proponente": "Vox",
     "resultado": "aprobado",
     "unanimidad": false,
     "aFavor": [
@@ -11726,8 +12346,8 @@
    {
     "numero": 10,
     "titulo": "PROPOSICIÓN GRUPO VOX: ACUERDO SOBRE EL PROGRAMA DE LENGUA ÁRABE Y CULTURA MARROQUÍ.",
-    "tipo": "otro",
-    "proponente": null,
+    "tipo": "mocion",
+    "proponente": "Vox",
     "resultado": "rechazado",
     "unanimidad": false,
     "aFavor": [
@@ -11783,8 +12403,8 @@
    {
     "numero": 12,
     "titulo": "PROPOSICIÓN GRUPO PSOE: PLAN PARA COMBATIR FIEBRE DEL NILO.",
-    "tipo": "otro",
-    "proponente": null,
+    "tipo": "mocion",
+    "proponente": "PSOE",
     "resultado": "aprobado",
     "unanimidad": false,
     "aFavor": [
@@ -11813,8 +12433,8 @@
    {
     "numero": 13,
     "titulo": "PROPOSICION GRUPO PSOE: DEFENSA DE LA PAZ Y LOS VALORES HUMANISTAS EN LA FRANJA DE GAZA.",
-    "tipo": "otro",
-    "proponente": null,
+    "tipo": "mocion",
+    "proponente": "PSOE",
     "resultado": "aprobado",
     "unanimidad": false,
     "aFavor": [
@@ -11928,7 +12548,7 @@
  },
  {
   "id": "a891a9b2-9495-4bdb-8741-dd40698f6f11",
-  "version": 4,
+  "version": 5,
   "numero": "2025-0007",
   "fecha": "2025-07-31",
   "tipo": "ordinaria",
@@ -12275,7 +12895,7 @@
  },
  {
   "id": "53f22488-1003-4161-9899-2abed30b2866",
-  "version": 4,
+  "version": 5,
   "numero": "2025-0008",
   "fecha": "2025-09-30",
   "tipo": "ordinaria",
@@ -12646,7 +13266,7 @@
  },
  {
   "id": "5227318d-6d0b-47f6-9d8b-8c1bbd6d9c48",
-  "version": 4,
+  "version": 5,
   "numero": "2025-0009",
   "fecha": "2025-11-27",
   "tipo": "ordinaria",
@@ -13138,7 +13758,7 @@
  },
  {
   "id": "7ba4afad-3e6f-4bcc-9a98-237858e4ad17",
-  "version": 4,
+  "version": 5,
   "numero": "2026-0001",
   "fecha": "2026-01-30",
   "tipo": "ordinaria",
@@ -13435,6 +14055,49 @@
     "titulo": "INCLUSIÓN POR LA VÍA DE URGENCIA DE ASUNTOS NO INCLUIDOS EN EL ORDEN DEL DÍA.",
     "tipo": "urgencia",
     "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 10,
+    "apartado": 1,
+    "titulo": "GRUPO IU GINES. MOCIÓN POR UN TRANSPORTE PÚBLICO DE CALIDAD",
+    "tipo": "mocion",
+    "proponente": "IU",
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "PSOE",
+      "concejales": 13
+     },
+     {
+      "grupo": "PP",
+      "concejales": 2
+     },
+     {
+      "grupo": "IU",
+      "concejales": 1
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 10,
+    "apartado": 2,
+    "titulo": "GRUPO IU GINES. Proposición para Instar a la Junta de Andalucía a tramitar por la vía",
+    "tipo": "mocion",
+    "proponente": "IU",
     "resultado": "aprobado",
     "unanimidad": true,
     "aFavor": [
@@ -13517,7 +14180,7 @@
  },
  {
   "id": "4445556e-36c4-444d-83a4-ee2585d1de6f",
-  "version": 4,
+  "version": 5,
   "numero": "2026-0002",
   "fecha": "2026-02-23",
   "tipo": "extraordinaria",
@@ -13650,7 +14313,7 @@
  },
  {
   "id": "a95839e1-5c69-4185-863c-1d2f5d369d12",
-  "version": 4,
+  "version": 5,
   "numero": "2026-0004",
   "fecha": "2026-03-27",
   "tipo": "ordinaria",
@@ -13992,7 +14655,7 @@
  },
  {
   "id": "9a7a4333-6c78-4996-9613-bc522ffac684",
-  "version": 4,
+  "version": 5,
   "numero": "2026-0005",
   "fecha": "2026-04-22",
   "tipo": "extraordinaria",
@@ -14078,7 +14741,7 @@
  },
  {
   "id": "1293ef35-8699-4fd3-93b7-9f872569b6cb",
-  "version": 4,
+  "version": 5,
   "numero": "2026-0006",
   "fecha": "2026-04-29",
   "tipo": "urgente",
@@ -14172,7 +14835,7 @@
  },
  {
   "id": "0fe3fb28-8f1d-4a4d-a6c6-de8bc41dad98",
-  "version": 4,
+  "version": 5,
   "numero": "2026-0003",
   "fecha": "2026-05-15",
   "tipo": "extraordinaria",
@@ -14246,7 +14909,7 @@
  },
  {
   "id": "f7b78b69-d044-487a-bdef-380b60e2446e",
-  "version": 4,
+  "version": 5,
   "numero": "2026-0007",
   "fecha": "2026-05-29",
   "tipo": "ordinaria",
@@ -14378,8 +15041,8 @@
    {
     "numero": 4,
     "titulo": "PROPOSICIÓN GRUPO VOX - Propuesta de Acuerdo relativa al refuerzo de medios, protección y operatividad de la Guardia Civil frente al narcotráfico y la criminalidad organizada\"",
-    "tipo": "propuesta",
-    "proponente": null,
+    "tipo": "mocion",
+    "proponente": "Vox",
     "resultado": "rechazado",
     "unanimidad": false,
     "aFavor": [
@@ -14539,7 +15202,7 @@
  },
  {
   "id": "a30c0243-fd64-451c-ba9c-4083aa0dd724",
-  "version": 4,
+  "version": 5,
   "numero": "2026-0008",
   "fecha": "2026-07-01",
   "tipo": "urgente",
@@ -14692,7 +15355,7 @@
  },
  {
   "id": "f2e3d2d5-6fdb-40df-b5ef-f1e0a1b4cfd0",
-  "version": 4,
+  "version": 5,
   "numero": "2026-0009",
   "fecha": "2026-07-31",
   "tipo": "ordinaria",
@@ -14814,8 +15477,8 @@
    {
     "numero": 4,
     "titulo": "Proposición grupo PP - PROPUESTA DE INICIATIVA SOLIDARIA “TODOS CON VENEZUELA",
-    "tipo": "propuesta",
-    "proponente": null,
+    "tipo": "mocion",
+    "proponente": "PP",
     "resultado": "rechazado",
     "unanimidad": false,
     "aFavor": [
@@ -14941,6 +15604,41 @@
     "titulo": "INCLUSIÓN POR LA VÍA DE URGENCIA DE ASUNTOS NO COMPRENDIDOS EN EL ORDEN DEL DÍA",
     "tipo": "urgencia",
     "proponente": null,
+    "resultado": null,
+    "unanimidad": false,
+    "aFavor": [],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 8,
+    "apartado": 1,
+    "titulo": "PROPOSICIÓN GRUPO IU GINES SOBRE LA SITUACIÓN ORGANIZATIVA DE LA MANCOMUNIDAD DEL GUADALQUIVIR Y SUS PRESTACIONES DE SERVICIOS",
+    "tipo": "mocion",
+    "proponente": "IU",
+    "resultado": "aprobado",
+    "unanimidad": true,
+    "aFavor": [
+     {
+      "grupo": "IU",
+      "concejales": 1
+     },
+     {
+      "grupo": "Vox",
+      "concejales": 1
+     }
+    ],
+    "enContra": [],
+    "abstencion": [],
+    "expedientes": []
+   },
+   {
+    "numero": 8,
+    "apartado": 2,
+    "titulo": "MOCIÓN GRUPO IU GINES SOBRE EL PROYECTO DE IMPLANTAR UNA MACRO",
+    "tipo": "mocion",
+    "proponente": "IU",
     "resultado": "aprobado",
     "unanimidad": true,
     "aFavor": [
@@ -15007,7 +15705,7 @@
  },
  {
   "id": "e756f676-27cf-48ce-ad0a-74b802ce16af",
-  "version": 4,
+  "version": 5,
   "numero": "2026-0011",
   "fecha": "2026-09-28",
   "tipo": "ordinaria",
@@ -15549,7 +16247,7 @@
  },
  {
   "id": "42907f2a-2850-45f2-90d1-318ad6ee6962",
-  "version": 4,
+  "version": 5,
   "numero": "2026-0010",
   "fecha": "2026-11-03",
   "tipo": "extraordinaria",

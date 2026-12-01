@@ -12,6 +12,7 @@ import { buildCompanies } from "./companies";
 import type { FeedItem } from "./feeds";
 import type { MinorContract } from "./fiestas";
 import { sessionHref } from "./plenoPages";
+import { puntoAnchor } from "./pleno";
 import type { SesionPublicada } from "./plenoSync";
 import type { Norma, NormaTexto } from "./normativa";
 import { CATEGORIAS } from "./junta";
@@ -180,7 +181,7 @@ export function buildIndex(items: FeedItem[], sessions: SesionPublicada[], contr
       docs.push({
         kind: "pleno",
         title: p.titulo,
-        url: `${href}#p-${p.numero}`,
+        url: `${href}#${puntoAnchor(p)}`,
         date: s.fecha,
         text: [p.proponente && `Propuesta de ${p.proponente}`, result].filter(Boolean).join(" · "),
         meta: when,

@@ -216,7 +216,7 @@ const TOOLS: Tool[] = [
           ausentes: s.ausentes,
           puntos: s.puntos
             .filter((p) => has(p.titulo, text) && (!group || [...p.aFavor, ...p.enContra, ...p.abstencion].some((v) => has(v.grupo, group))))
-            .map((p) => ({ numero: p.numero, titulo: p.titulo, tipo: p.tipo, proponente: p.proponente, resultado: p.resultado, unanimidad: p.unanimidad, aFavor: p.aFavor, enContra: p.enContra, abstencion: p.abstencion })),
+            .map((p) => ({ numero: p.numero, apartado: p.apartado, titulo: p.titulo, tipo: p.tipo, proponente: p.proponente, resultado: p.resultado, unanimidad: p.unanimidad, aFavor: p.aFavor, enContra: p.enContra, abstencion: p.abstencion })),
           ruegosYPreguntas: text || group ? undefined : s.intervenciones.map((i) => ({ grupo: i.grupo, tipo: i.tipo, texto: i.texto }))
         }))
         .filter((s) => !(text || group) || s.puntos.length);

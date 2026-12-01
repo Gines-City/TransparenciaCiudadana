@@ -8,6 +8,7 @@ export type Voto = { grupo: string; concejales: number };
 
 export type Punto = {
   numero: number;
+  apartado?: number; // 13.1, 13.2…: matters brought in by urgency under item 13
   titulo: string;
   tipo: "acta" | "mocion" | "propuesta" | "dacion" | "ruegos" | "urgencia" | "otro";
   proponente: string | null; // group, for motions and group proposals
@@ -23,7 +24,7 @@ export type Intervencion = { concejal: string; grupo: string | null; tipo: "preg
 
 // Bump when the parser changes what it extracts: the weekly sync re-parses older sessions from
 // their archived copy (src/plenoSync.ts).
-export const PARSER_VERSION = 4;
+export const PARSER_VERSION = 5;
 
 export type Sesion = {
   id: string; // e-office document id
@@ -43,6 +44,10 @@ export type Sesion = {
 const MONTHS: Record<string, number> = {
   enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8, septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12
 };
+
+// "13" or "13.1", and the id of its row on the session page.
+export const puntoLabel = (p: Pick<Punto, "numero" | "apartado">) => (p.apartado ? `${p.numero}.${p.apartado}` : String(p.numero));
+export const puntoAnchor = (p: Pick<Punto, "numero" | "apartado">) => `p-${puntoLabel(p).replace(".", "-")}`;
 
 // Group names as the minutes write them → one short name. Unknown names are kept, tidied.
 export function groupName(raw: string): string {
@@ -238,7 +243,7 @@ function parseVotes(body: string) {
 function itemKind(title: string): Punto["tipo"] {
   if (/ruegos\s+y\s+preguntas/i.test(title)) return "ruegos";
   if (/^aprobaci[óo]n,?\s+(?:si procede,?\s+)?(?:del?\s+)?(?:los?\s+)?(?:borrador(?:es)?\s+de\s+)?(?:las?\s+)?actas?/i.test(title)) return "acta";
-  if (/moci[óo]n/i.test(title)) return "mocion";
+  if (/moci[óo]n|proposici[óo]n\s+(?:del?\s+)?grupo|grupo\b.{0,30}proposici[óo]n/i.test(title)) return "mocion";
   if (/dar cuenta|daci[óo]n de cuenta|toma de conocimiento|informe trimestral|resoluciones de (?:la )?alcald/i.test(title)) return "dacion";
   if (/asuntos? urgentes?|urgencia/i.test(title)) return "urgencia";
   if (/propuesta|aprobaci[óo]n|modificaci[óo]n|declaraci[óo]n|nombramiento|designaci[óo]n|ratificaci|elecci[óo]n/i.test(title)) return "propuesta";
@@ -408,7 +413,38 @@ function agendaList(lines: string[]): { numero: number; titulo: string; at: numb
   return best;
 }
 
-function splitItems(lines: string[]) {
+type Item = { numero: number; apartado?: number; titulo: string; body: string[] };
+
+// Matters brought in by urgency are numbered under their item ("13.1.- MOCIÓN…", "8. 2 MOCIÓN…"),
+// each with its own votes on the urgency and on the matter: each one is an item of its own.
+function splitUrgent(items: Item[]): Item[] {
+  return items.flatMap((item) => {
+    if (!/urgen/i.test(item.titulo)) return [item];
+    const out: Item[] = [{ ...item, body: [] }];
+    for (const line of item.body) {
+      const sub = line.match(/^(\d{1,2})\s*\.\s*(\d)\s*\.?\s*(?:[-–.]\s*)*(\S.{2,})$/);
+      const title = sub ? sub[3].trim() : "";
+      const current = out[out.length - 1];
+      if (sub && Number(sub[1]) === item.numero && Number(sub[2]) === (current.apartado ?? 0) + 1 && (HEADING_WORD.test(title) || FILE_LEAD.test(title) || title.slice(0, 30) === title.slice(0, 30).toUpperCase())) {
+        out.push({ numero: item.numero, apartado: Number(sub[2]), titulo: title, body: [] });
+        continue;
+      }
+      // A title cut after "DE", "DEL"… goes on in the next line.
+      if (current.apartado && !current.body.length && /\s(?:de|del|y|e|la|las|el|los|en|a|al|para|por|con|sobre|que)$/i.test(current.titulo) && !PAGE_FURNITURE.test(line.trim())) {
+        current.titulo = `${current.titulo} ${line.trim()}`;
+        continue;
+      }
+      current.body.push(line);
+    }
+    return out;
+  });
+}
+
+function splitItems(lines: string[]): Item[] {
+  return splitUrgent(splitAgenda(lines));
+}
+
+function splitAgenda(lines: string[]): Item[] {
   const byHeadings = splitByHeadings(lines);
   const agenda = agendaList(lines);
   if (agenda.length < 4 || agenda.length <= byHeadings.length + 1) return byHeadings;
@@ -547,6 +583,7 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
     const expedientes = [...new Set([...`${item.titulo}\n${body}`.matchAll(EXPEDIENTE)].map((m) => `${Number(m[1])}/${m[2]}`))];
     puntos.push({
       numero: item.numero,
+      ...(item.apartado ? { apartado: item.apartado } : {}),
       titulo: item.titulo.replace(/\s+/g, " ").slice(0, 300),
       tipo,
       proponente: tipo === "mocion" || /grupo\s+municipal/i.test(item.titulo) ? asGroup(proposer(item.titulo, body)) : null,
