@@ -47,7 +47,7 @@ import { renderHaciendaPage, type HaciendaData } from "./hacienda";
 import { loadSubvenciones, renderSubvencionesPage, syncSubvenciones } from "./subvenciones";
 import { loadPrensa, PRENSA_MAX_FAILURES, renderPrensaPage, syncPrensa, type Publicacion } from "./prensa";
 import { renderTransparencyPage, transparencyByYear, transparencySummary, type TransparencyInput } from "./transparency";
-import { esc, buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle, truncate } from "./pages";
+import { ASSET_VERSION, THEME_TOGGLE, esc, buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle, truncate } from "./pages";
 
 export type BoardEntry = {
   id: string;
@@ -504,7 +504,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
     // The admin page (public/admin.js asks for the token and reads /admin/estado).
     if (url.pathname === "/admin" || url.pathname === "/admin/") {
-      const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Estado · ${esc(I.municipio)}</title><link rel="stylesheet" href="/styles.css" /><link rel="stylesheet" href="/admin.css" /></head><body><main class="wrap admin"><header class="admin-head"><img src="/logo.png" width="36" height="36" alt="" /><h1>Estado del sitio</h1><a href="/">Ver la web</a></header><form id="login" class="filters"><label class="field field-grow"><span>Token de administración</span><input type="password" id="token" autocomplete="current-password" required /></label><button class="button" type="submit">Entrar</button></form><p id="msg" class="muted" aria-live="polite"></p><div id="estado"></div></main><script src="/admin.js" type="module"></script></body></html>`;
+      const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Estado · ${esc(I.municipio)}</title><link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}" /><link rel="stylesheet" href="/admin.css?v=${ASSET_VERSION}" /><script src="/theme.js?v=${ASSET_VERSION}"></script></head><body><main class="wrap admin"><header class="admin-head"><img src="/logo.png" width="36" height="36" alt="" /><h1>Estado del sitio</h1><a href="/">Ver la web</a>${THEME_TOGGLE}</header><form id="login" class="filters"><label class="field field-grow"><span>Token de administración</span><input type="password" id="token" autocomplete="current-password" required /></label><button class="button" type="submit">Entrar</button></form><p id="msg" class="muted" aria-live="polite"></p><div id="estado"></div></main><script src="/admin.js" type="module"></script></body></html>`;
       return withSecurityHeaders(new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } }), "no-store");
     }
 

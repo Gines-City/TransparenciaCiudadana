@@ -13,7 +13,10 @@ import { daysBetween, madridToday, nextPleno, openDeadlines, type Deadline, type
 export const SITE_NAME = "Transparencia Ciudadana";
 const TOWN = I.municipio;
 // Stylesheet and script URLs change with every deploy, so a page never loads an older copy.
-const ASSET_VERSION = (COMMIT ?? "dev").slice(0, 12);
+export const ASSET_VERSION = (COMMIT ?? "dev").slice(0, 12);
+
+// The light/dark switch (public/theme.js), in the site header and on the admin page.
+export const THEME_TOGGLE = `<button class="theme-toggle" type="button" aria-label="Cambiar entre modo claro y oscuro"><svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg><svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></button>`;
 // "El Ayuntamiento de <town> convoca…" → "convoca…", for titles built from summaries.
 const LEAD_PREFIX = new RegExp(`^(?:El|La)\\s+(?:Ayuntamiento|Alcald[ií]a)(?:\\s+de\\s+${TOWN.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&")})?\\s+`, "i");
 const NO_SUMMARY_PREFIX = "Resumen no disponible";
@@ -137,7 +140,7 @@ export function layout(options: LayoutOptions): string {
         </a>
         <nav class="site-nav" aria-label="Secciones">${nav}</nav>
         <div class="header-tools">
-          <button class="theme-toggle" type="button" aria-label="Cambiar entre modo claro y oscuro"><svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg><svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2.1"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></button>
+          ${THEME_TOGGLE}
           <a class="search-icon" href="/buscar" aria-label="Buscar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></a>
           <form class="site-search" action="/buscar" method="get" role="search" aria-label="Buscar en el sitio">
             <input type="search" name="q" placeholder="Buscar…" aria-label="Buscar" autocomplete="off" />
