@@ -10,6 +10,7 @@ import { day, sessionHref } from "./plenoPages";
 import type { Punto, Voto } from "./pleno";
 import type { SesionPublicada } from "./plenoSync";
 import { isCompany, yearFacts } from "./yearPage";
+import { limitFlag } from "./limits";
 import type { BoardEntry, BopNotice } from "./worker";
 
 const longDay = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
@@ -69,7 +70,7 @@ function contractsBlock(contracts: MinorContract[]): string {
   if (!recent.length) return "";
   const items = recent
     .slice(0, 5)
-    .map((c) => `<li><a href="${esc(c.url)}" rel="noopener noreferrer">${esc(truncate(c.titulo, 140))}</a> <span class="muted">· ${c.fecha ? `${esc(day(c.fecha))} · ` : ""}${c.adjudicatario && isCompany(c.adjudicatario) ? `${esc(c.adjudicatario)} · ` : ""}${c.importe !== null ? euros.format(c.importe) : "importe no publicado"}</span></li>`)
+    .map((c) => `<li><a href="${esc(c.url)}" rel="noopener noreferrer">${esc(truncate(c.titulo, 140))}</a> <span class="muted">· ${c.fecha ? `${esc(day(c.fecha))} · ` : ""}${c.adjudicatario && isCompany(c.adjudicatario) ? `${esc(c.adjudicatario)} · ` : ""}${c.importe !== null ? euros.format(c.importe) : "importe no publicado"}</span>${limitFlag(c)}</li>`)
     .join("");
   return `<section class="panel" aria-labelledby="contracts-title">
       <div class="section-head"><h2 id="contracts-title">Contratos adjudicados este mes</h2><a href="/${today.slice(0, 4)}#y-contracts">Todos los de ${today.slice(0, 4)}</a></div>

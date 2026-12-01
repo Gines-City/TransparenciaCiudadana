@@ -301,3 +301,48 @@ if (statusBox) {
     })
     .catch(() => {});
 }
+
+// Floating tooltip for the warning signs next to contract amounts (.limit-flag, src/limits.ts):
+// placed against the window, so a table scrolling inside its box does not clip it. Shown on
+// hover and keyboard focus; a tap shows or hides it.
+const flags = document.querySelectorAll(".limit-flag[data-tip]");
+if (flags.length) {
+  const tip = document.createElement("div");
+  tip.className = "float-tip";
+  tip.setAttribute("aria-hidden", "true");
+  document.body.append(tip);
+  let owner = null;
+  const show = (flag) => {
+    owner = flag;
+    tip.textContent = flag.dataset.tip;
+    tip.classList.add("is-shown");
+    const r = flag.getBoundingClientRect();
+    const t = tip.getBoundingClientRect();
+    const left = Math.max(12, Math.min(innerWidth - t.width - 12, r.left + r.width / 2 - t.width / 2));
+    const above = r.top - t.height - 8;
+    tip.style.setProperty("left", `${left}px`);
+    tip.style.setProperty("top", `${above >= 8 ? above : r.bottom + 8}px`);
+  };
+  const hide = () => {
+    owner = null;
+    tip.classList.remove("is-shown");
+  };
+  flags.forEach((flag) => {
+    flag.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && show(flag));
+    flag.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && hide());
+    flag.addEventListener("focus", () => show(flag));
+    flag.addEventListener("blur", hide);
+    // A tap focuses the sign (showing it) before the click, so whether it was already open is
+    // decided when the finger comes down.
+    let wasOpen = false;
+    flag.addEventListener("pointerdown", () => (wasOpen = owner === flag));
+    flag.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (wasOpen) hide();
+      else show(flag);
+      wasOpen = false;
+    });
+  });
+  addEventListener("scroll", hide, { passive: true, capture: true });
+  addEventListener("resize", hide);
+}

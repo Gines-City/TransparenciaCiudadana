@@ -10,6 +10,7 @@ import type { MinorContract } from "./fiestas";
 import { esc, fmt, layout, tile, truncate } from "./pages";
 import { isCompany } from "./yearPage";
 import { isCodeName } from "./people";
+import { limitFlag } from "./limits";
 
 const LEGAL_FORMS: [RegExp, string][] = [
   [/SOCIEDAD\s*(DE\s*RESPONSABILIDAD\s*)?LIMITADA\s*LABORAL/g, " SLL "],
@@ -297,7 +298,7 @@ export function renderCompanyPage(origin: string, all: MinorContract[], slug: st
   const rows = c.contracts
     .map(
       (k) =>
-        `<tr><td>${k.fecha ? esc(dayFmt.format(new Date(`${k.fecha}T00:00:00Z`))) : esc(yearOf(k))}</td><td><a href="${esc(k.url)}" rel="noopener noreferrer">${esc(truncate(k.titulo, 180))}</a>${k.expediente ? ` <span class="muted">· exp. ${esc(k.expediente)}</span>` : ""}</td><td>${k.importe !== null ? eur(k.importe) : '<span class="muted">no publicado</span>'}</td><td><a href="/archivo/contratos/${esc(k.id)}.pdf">copia</a></td></tr>`
+        `<tr><td>${k.fecha ? esc(dayFmt.format(new Date(`${k.fecha}T00:00:00Z`))) : esc(yearOf(k))}</td><td><a href="${esc(k.url)}" rel="noopener noreferrer">${esc(truncate(k.titulo, 180))}</a>${k.expediente ? ` <span class="muted">· exp. ${esc(k.expediente)}</span>` : ""}</td><td>${k.importe !== null ? `${eur(k.importe)}${limitFlag(k)}` : '<span class="muted">no publicado</span>'}</td><td><a href="/archivo/contratos/${esc(k.id)}.pdf">copia</a></td></tr>`
     )
     .join("");
   const body = `

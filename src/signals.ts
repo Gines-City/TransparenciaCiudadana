@@ -12,11 +12,8 @@ import { buildCompanies } from "./companies";
 import type { MinorContract } from "./fiestas";
 import { esc, layout, truncate } from "./pages";
 import { tenderStats } from "./tenders";
+import { isWorks, LIMIT_SERVICES, LIMIT_WORKS, NEAR } from "./limits";
 
-const VAT = 1.21;
-const LIMIT_SERVICES = 15000 * VAT; // 18.150 €
-const LIMIT_WORKS = 40000 * VAT; // 48.400 €
-const NEAR = 0.9; // "close to the limit": the last 10 %
 const WINDOW_DAYS = 30;
 const LAW = "https://www.boe.es/eli/es/l/2017/11/08/9";
 
@@ -24,8 +21,8 @@ const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR
 const eur = (n: number) => euros.format(n);
 const day = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "");
 const yearOf = (c: MinorContract) => (c.fecha ?? c.año ?? "").slice(0, 4);
-const isWorks = (c: MinorContract) => /\b(?:obras?|reforma|pavimentaci[óo]n|construcci[óo]n|rehabilitaci[óo]n|urbanizaci[óo]n|demolici[óo]n|derribo|asfaltado|acerado)\b/i.test(c.titulo);
 const limitOf = (c: MinorContract) => (isWorks(c) ? LIMIT_WORKS : LIMIT_SERVICES);
+
 
 type Company = { slug: string; name: string; contracts: MinorContract[] };
 

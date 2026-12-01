@@ -28,6 +28,7 @@
   --sorted-tint: rgba(31, 111, 92, 0.06);
   --tip-bg: #1e1b16;
   --tip-ink: #ffffff;
+  --warn: #b26a00;
   --radius: 16px;
   --radius-small: 10px;
   --shadow: 0 1px 2px rgba(29, 23, 15, 0.06), 0 8px 24px rgba(29, 23, 15, 0.06);
@@ -67,6 +68,7 @@
     --sorted-tint: rgba(79, 179, 148, 0.08);
     --tip-bg: #ece7de;
     --tip-ink: #1e1b16;
+    --warn: #e9b949;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
     --edge-shadow: rgba(0, 0, 0, 0.55);
   }
@@ -99,6 +101,7 @@
   --sorted-tint: rgba(79, 179, 148, 0.08);
   --tip-bg: #ece7de;
   --tip-ink: #1e1b16;
+  --warn: #e9b949;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
   --edge-shadow: rgba(0, 0, 0, 0.55);
 }
@@ -161,8 +164,10 @@ h3 {
   font-size: 1.1rem;
 }
 
+/* Wide enough on desktops for tables with many columns; running text keeps a readable
+   measure on its own (.panel > p, .lede, .note). */
 .wrap {
-  max-width: 1080px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 0 20px;
 }
@@ -612,6 +617,13 @@ a.tile:hover {
 
 .panel > p {
   margin: 0;
+  max-width: 85ch;
+}
+
+.panel > .method,
+.panel > .plain-list,
+.panel > ul:not([class]) {
+  max-width: 95ch;
 }
 
 .stack {
@@ -3195,4 +3207,50 @@ mark {
 
 .site-status-group + ul {
   margin-top: 2px;
+}
+
+/* ---------------------------------------------------------------------------------------
+   Warning sign next to a minor contract's amount near or above its legal limit
+   (src/limits.ts). The explanation is a floating tooltip placed by public/ui.js, so tables
+   that scroll inside their box do not clip it. */
+
+.limit-flag {
+  display: inline-grid;
+  place-items: center;
+  margin-left: 4px;
+  vertical-align: -3px;
+  color: var(--warn);
+  cursor: help;
+  border-radius: 4px;
+}
+
+.limit-flag.is-over {
+  color: var(--danger);
+}
+
+.limit-flag:focus-visible {
+  outline: 3px solid var(--highlight);
+  outline-offset: 2px;
+}
+
+.float-tip {
+  position: fixed;
+  z-index: 50;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--tip-bg);
+  color: var(--tip-ink);
+  box-shadow: var(--shadow);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.float-tip.is-shown {
+  opacity: 1;
+  transform: none;
 }

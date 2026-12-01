@@ -14,6 +14,7 @@ import { esc, fmt, layout, tile, sourceChip, type Doc } from "./pages";
 import { day, sessionHref } from "./plenoPages";
 import type { SesionPublicada } from "./plenoSync";
 import { madridToday } from "./deadlines";
+import { limitFlag } from "./limits";
 
 export type YearContext = {
   budget: BudgetData;
@@ -294,7 +295,7 @@ function contractsBlock(p: Period, all: MinorContract[]): string {
         ${
           biggest.length
             ? `<h3>Los de mayor importe</h3><ul class="plain-list">${biggest
-                .map((c) => `<li><a href="${esc(c.url)}" rel="noopener noreferrer">${esc(c.titulo.length > 140 ? `${c.titulo.slice(0, 139)}…` : c.titulo)}</a> <span class="muted">· ${eur(c.importe!)}${c.adjudicatario && isCompany(c.adjudicatario) ? ` · ${esc(c.adjudicatario)}` : ""}</span></li>`)
+                .map((c) => `<li><a href="${esc(c.url)}" rel="noopener noreferrer">${esc(c.titulo.length > 140 ? `${c.titulo.slice(0, 139)}…` : c.titulo)}</a> <span class="muted">· ${eur(c.importe!)}</span>${limitFlag(c)}<span class="muted">${c.adjudicatario && isCompany(c.adjudicatario) ? ` · ${esc(c.adjudicatario)}` : ""}</span></li>`)
                 .join("")}</ul>`
             : ""
         }

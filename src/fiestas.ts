@@ -8,6 +8,7 @@ import { esc, fmt, layout, tile } from "./pages";
 import I from "@instancia/instancia";
 import { governmentOf } from "./government";
 import { hbars } from "./charts";
+import { limitFlag } from "./limits";
 
 export const EVENTS = I.eventos;
 
@@ -245,7 +246,7 @@ function renderEvents(contracts: MinorContract[], companyOf: CompanyOf): string 
           <tbody>${list
             .slice(0, 80)
             .map(
-              (c) => `<tr><td>${esc(c.fecha ? formatDate(c.fecha) : (yearOf(c) ?? ""))}</td><th scope="row"><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.titulo)}</a></th><td>${supplier(c.adjudicatario, companyOf)}</td><td>${c.importe !== null ? eur(c.importe) : '<span class="muted">no publicado</span>'}</td></tr>`
+              (c) => `<tr><td>${esc(c.fecha ? formatDate(c.fecha) : (yearOf(c) ?? ""))}</td><th scope="row"><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.titulo)}</a></th><td>${supplier(c.adjudicatario, companyOf)}</td><td>${c.importe !== null ? `${eur(c.importe)}${limitFlag(c)}` : '<span class="muted">no publicado</span>'}</td></tr>`
             )
             .join("")}</tbody>
         </table></div>
