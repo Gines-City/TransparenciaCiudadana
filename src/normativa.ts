@@ -402,6 +402,13 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
 
   const list = [...byId.values()].sort((a, b) => a.titulo.localeCompare(b.titulo, "es"));
   await kv.put("normativa", JSON.stringify(list));
+  // A complete reading posted while this run was going (POST /admin/normativa/texto, local
+  // OCR) is kept, not overwritten by this run's older copy of the state.
+  const latest = ((JSON.parse((await kv.get("normativaSync")) ?? "{}") ?? {}) as SyncState).ocr ?? {};
+  for (const [id, p] of Object.entries(latest)) {
+    const mine = state.ocr[id];
+    if (mine && p.textos.length === p.total && mine.textos.length < mine.total) state.ocr[id] = p;
+  }
   await kv.put("normativaSync", JSON.stringify(state));
   const status = { lastRun: startedAt, listed: state.listado?.length ?? 0, normas: list.length, added, fromBop: Object.keys(state.bop ?? {}).length, redone, ocrPages, ocrPending: Object.keys(state.ocr).length, lastError, ocrModel: OCR_MODEL };
   await kv.put("normativaStatus", JSON.stringify(status));

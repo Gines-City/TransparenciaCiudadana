@@ -65,5 +65,6 @@ name = "EMAIL"
 [vars]
 SITE_URL = "https://transparencia.gines.city"
 NOTIFY_FROM = "avisos@gines.city"
-# Instances on this account share the 10,000 free Workers AI neurons a day: keep the sum below it.
-AI_DAILY_NEURONS = "8000"
+# Instances on this account share the 10,000 free Workers AI neurons a day: keep the sum at or
+# below it (beyond it, Workers AI bills about $0.011 per 1,000 neurons). Gines is the only one.
+AI_DAILY_NEURONS = "10000"

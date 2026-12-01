@@ -401,6 +401,39 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
 
     // OCR of scanned Junta minutes (.github/workflows/ocr-junta.yml): the list of scans, and their text.
+    // Scanned regulations read outside the Worker (tools/ocr/normativa.py, Tesseract): the list of
+    // those with pages left, and their text page by page. The text takes the place of the AI's
+    // (normativaSync.ocr), and the next hourly run (minute 40) builds the regulation from it.
+    if (url.pathname === "/admin/normativa/escaneadas" || url.pathname === "/admin/normativa/texto") {
+      if (!(await isAuthorized(request, env)) && !(await hasToken(request, env.OCR_TOKEN))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      const kv = env.TRANSPARENCIA_KV;
+      const state = (JSON.parse((await kv.get("normativaSync")) ?? "{}") ?? {}) as { ocr?: Record<string, { textos: string[]; total: number }> };
+      const pending = Object.entries(state.ocr ?? {}).filter(([, p]) => p.textos.length < p.total);
+      if (url.pathname === "/admin/normativa/escaneadas") {
+        const normas = await loadNormativa(kv);
+        return withSecurityHeaders(
+          jsonResponse(
+            pending.flatMap(([id, p]) => {
+              const n = normas.find((x) => x.id === id);
+              return n?.copia ? [{ id, titulo: n.titulo, copia: `/archivo/${n.copia}`, paginas: p.total, leidas: p.textos.length }] : [];
+            })
+          ),
+          "no-store"
+        );
+      }
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      const body = (await request.json().catch(() => null)) as { id?: string; paginas?: unknown } | null;
+      const pages = Array.isArray(body?.paginas) && body.paginas.length <= 400 && body.paginas.every((t) => typeof t === "string") ? (body.paginas as string[]) : null;
+      if (!body?.id || !/^[0-9a-f-]{36}$/.test(body.id) || !pages?.length || pages.join("").replace(/\s+/g, "").length < 200 || pages.join("").length > 3_000_000) {
+        return withSecurityHeaders(new Response("Bad request", { status: 400 }), "no-store");
+      }
+      if (!pending.some(([id]) => id === body.id)) return withSecurityHeaders(new Response("Not waiting for OCR", { status: 404 }), "no-store");
+      // Every page from this reading, so a document is not half AI and half Tesseract.
+      state.ocr![body.id] = { textos: pages, total: pages.length };
+      await kv.put("normativaSync", JSON.stringify(state));
+      return withSecurityHeaders(jsonResponse({ id: body.id, paginas: pages.length, publica: "en la próxima pasada (minuto 40)" }), "no-store");
+    }
+
     if (url.pathname === "/admin/junta/escaneadas" || url.pathname === "/admin/junta/texto") {
       if (!(await isAuthorized(request, env)) && !(await hasToken(request, env.OCR_TOKEN))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
       if (url.pathname === "/admin/junta/escaneadas") {
