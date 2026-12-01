@@ -1,0 +1,25 @@
+# GitHub disables scheduled workflows in a public repository after 60 days without activity.
+# Once a month this re-enables every scheduled workflow, which keeps them running even if the
+# repository goes quiet. The site's daily health check alerts if any of them stops.
+name: Mantener activos los flujos programados
+
+on:
+  schedule:
+    - cron: "0 9 1 * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reactivar los flujos programados
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          for wf in licitaciones.yml ocr-junta.yml datos.yml conprel.yml keepalive.yml; do
+            gh workflow enable "$wf" --repo "$REPO" && echo "$wf activo"
+          done

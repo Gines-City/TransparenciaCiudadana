@@ -424,6 +424,25 @@ regulation (same title once "municipal", "reguladora de la", "de Gines"… are d
 page with a list of its publications; the text shown is the most complete one, so an amendment
 with a few articles does not replace the full text. Scanned BOP notices are left out for now.
 
+## Running on its own
+
+Nothing needs the operator's computer. Cloudflare crons (wrangler.toml; weekdays as names,
+because Cloudflare counts 1 = Sunday): board and contract copies hourly at :30 plus the daily
+06:00 run, BOP :15, regulations :40, Junta de Gobierno :50, minor contracts and new major
+contracts Mondays 05:00, Pleno Mondays 05:45. GitHub Actions: tenders daily
+(licitaciones.yml), OCR of scanned Junta minutes daily (ocr-junta.yml), open-data copy
+Mondays (datos.yml), budgets from CONPREL monthly (conprel.yml, with the yearly extracts in
+instancias/gines/conprel/), and keepalive.yml, which re-enables the scheduled workflows
+every month (GitHub disables them after 60 days without activity).
+
+Health (src/health.ts): after the 06:00 run the Worker checks that every job ran recently and
+without errors, that each source still produces new items, and that every GitHub workflow's
+last run succeeded. Problems go to the operator's Telegram chat (linked once with the button
+on /admin, a one-time `t.me/<bot>?start=adm_…` link) and to NOTIFY_EMAIL: when the list
+changes, every three days while it lasts, and once when it clears. `/admin/salud` shows the
+check now (`?enviar=1` also sends it). Still manual: reading new major contracts (they are
+detected, archived and listed on /empresas as pending), the budget annexes and gobierno.json.
+
 ## Junta de Gobierno Local (`/junta-de-gobierno`, `src/junta.ts`)
 
 The minutes of the Junta de Gobierno Local (e-office section 1.5.2.2, `actasJunta` in the

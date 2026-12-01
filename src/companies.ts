@@ -176,7 +176,9 @@ function majorTable(list: MajorContract[], label: string, withCompany = true): s
             .join("")}</tbody></table></div>`;
 }
 
-export function renderCompaniesPage(origin: string, all: MinorContract[]): string {
+export type PendingMajor = { id: string; titulo: string; enlace: string; detectado: string; copia?: string };
+
+export function renderCompaniesPage(origin: string, all: MinorContract[], pending: PendingMajor[] = []): string {
   const { companies, others, years } = buildCompanies(all);
   const { priced, unpriced } = pricedYears(all, years);
   const inCompanies = companies.reduce((n, c) => n + c.contracts.length, 0);
@@ -250,12 +252,18 @@ export function renderCompaniesPage(origin: string, all: MinorContract[]): strin
         }
       </section>
 
+      ${pending.length ? `<section class="panel" aria-labelledby="c-pending">
+        <h2 id="c-pending">Contratos mayores nuevos, pendientes de leer</h2>
+        <p>Publicados en la sede desde la última revisión. Ya están archivados; su importe y adjudicatario se añadirán cuando se lean y comprueben.</p>
+        <ul class="norm-list">${pending.map((p) => `<li><a href="${esc(p.enlace)}" rel="noopener noreferrer">${esc(truncate(p.titulo, 160))}</a>${p.copia ? ` · <a href="/archivo/contratos/${esc(p.id)}.pdf">copia</a>` : ""}<p class="search-meta">Detectado el ${esc(dayFmt.format(new Date(p.detectado)))}</p></li>`).join("")}</ul>
+      </section>` : ""}
+
       <section class="panel" aria-labelledby="c-method">
         <h2 id="c-method">Cómo se cuenta</h2>
         <ul class="method">
           <li>Fuente: los anuncios de adjudicación de contratos menores de la sede electrónica (${esc(I.contratosMenores?.[I.contratosMenores.length - 1]?.replace(/\.$/, "") ?? "")}), leídos cada lunes. También están en <a href="/api/contratos">/api/contratos</a>.</li>
           <li>Una misma empresa aparece escrita de varias formas («X, S.L.», «X SOCIEDAD LIMITADA»): se agrupan por su nombre sin la forma jurídica. Si dos empresas distintas tuvieran el mismo nombre, saldrían juntas.</li>
-          <li>Solo se nombran personas jurídicas (sociedades, cooperativas, asociaciones…). Los contratos con autónomos se cuentan, pero no se nombra a nadie.</li>
+          <li>Solo se nombran personas jurídicas (sociedades, cooperativas, asociaciones…). Los autónomos no se nombran: cada uno aparece con un código fijo («Adjudicatario 7K2QX») que agrupa todos sus contratos.</li>
           <li>No están todos los años completos: de ${yearList(years.filter((y) => all.filter((c) => yearOf(c) === y).length < 20))} la sede apenas tiene anuncios.</li>
           <li>Contratos mayores: los de la sección de contratos de la sede, leídos uno a uno. Cada importe y cada NIF figuran literalmente en el documento firmado (en los escaneados, en su texto reconocido por OCR), la base más el IVA da el total, y una herramienta lo comprueba (<code>tools/sede/verificar_contratos.py</code>). Los contratos con personas físicas se cuentan sin nombrarlas.</li>
         </ul>

@@ -1,0 +1,65 @@
+# Budgets and final accounts from the Ministry of Finance (CONPREL), monthly: the last three
+# years are downloaded again (the Ministry adds and revises them), extracted (tools/conprel)
+# next to the older extracts kept in instancias/gines/conprel/, and presupuesto.json is
+# rebuilt. Committed only if a figure changed; the commit deploys the site.
+name: Presupuestos (CONPREL)
+
+on:
+  schedule:
+    - cron: "15 2 3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: conprel
+  cancel-in-progress: false
+
+jobs:
+  conprel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descargar los últimos años
+        run: |
+          T="$RUNNER_TEMP/conprel"
+          mkdir -p "$T/conprel_out"
+          cp instancias/gines/conprel/*.json "$T/conprel_out/"
+          Y=$(date -u +%Y)
+          for y in $((Y - 2)) $((Y - 1)) $Y $((Y + 1)); do rm -f "$T/conprel_out/Liquidaciones$y.json" "$T/conprel_out/Presupuestos$y.json"; done
+          python3 -m venv "$T/venv"
+          "$T/venv/bin/pip" install -q access-parser
+          tools/conprel/fetch_all.sh "$T" 41047AA000 10000-20000 $((Y - 2)) $Y
+          # A year the Ministry has not published (or that failed) keeps its previous extract.
+          for f in instancias/gines/conprel/*.json; do [ -s "$T/conprel_out/$(basename "$f")" ] || cp "$f" "$T/conprel_out/"; done
+          python3 -I tools/conprel/build.py "$T/conprel_out" "$T/presupuesto.json"
+          cp "$T/conprel_out/"*.json instancias/gines/conprel/
+
+      - name: Guardar si cambió alguna cifra
+        run: |
+          T="$RUNNER_TEMP/conprel"
+          python3 -I - "$T/presupuesto.json" instancias/gines/presupuesto.json <<'PY'
+          import json, shutil, sys
+          new, old = sys.argv[1], sys.argv[2]
+          a, b = json.load(open(new)), json.load(open(old))
+          a2, b2 = dict(a), dict(b)
+          a2.pop("generado", None); b2.pop("generado", None)
+          if a2 != b2:
+              shutil.copy(new, old)
+              print("presupuesto.json actualizado")
+          else:
+              print("sin cambios en las cifras")
+          PY
+          if git diff --quiet instancias/gines/presupuesto.json; then
+            echo "Sin cambios"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add instancias/gines/presupuesto.json instancias/gines/conprel
+          git commit -m "Presupuestos: actualización desde CONPREL (Ministerio de Hacienda)"
+          git pull --rebase
+          git push

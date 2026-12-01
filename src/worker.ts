@@ -18,7 +18,7 @@ import { renderPlenoPage, renderSessionPage, sessionHref } from "./plenoPages";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
 import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
-import { loadContracts, parseNotice, syncContracts } from "./contracts";
+import { listCategory, loadContracts, parseNotice, Session, syncContracts } from "./contracts";
 import { renderFiestasPage } from "./fiestas";
 import { runTelegram, testTelegram } from "./telegram";
 import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
@@ -29,8 +29,11 @@ import { publicContracts } from "./people";
 import { handleMcp, renderMcpPage } from "./mcp";
 import { loadJunta, saveJunta, syncJunta, dedupeJunta } from "./juntaSync";
 import { renderJuntaIndex, renderJuntaSession, renderJuntaYear } from "./juntaPages";
-import { companySlug, buildCompanies, type JuntaMention } from "./companies";
+import { companySlug, buildCompanies, majorContracts, type JuntaMention, type PendingMajor } from "./companies";
 import { SENALES } from "./junta";
+import { alertText, checkHealth, shouldSend, signature, type Problem } from "./health";
+import { REPO_URL } from "./version";
+import { api as tgApi } from "./telegram";
 import { renderTendersPage } from "./tenders";
 import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr";
 import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
@@ -214,7 +217,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const companyMatch = url.pathname.match(/^\/empresas(?:\/([a-z0-9-]+))?\/?$/);
     if (companyMatch && I.contratosMenores) {
       const contracts = await loadPublicContracts(env);
-      const html = companyMatch[1] ? renderCompanyPage(url.origin, contracts, companyMatch[1], I.actasJunta ? juntaMentions(await loadJunta(env.TRANSPARENCIA_KV), companyMatch[1]) : []) : renderCompaniesPage(url.origin, contracts);
+      const html = companyMatch[1] ? renderCompanyPage(url.origin, contracts, companyMatch[1], I.actasJunta ? juntaMentions(await loadJunta(env.TRANSPARENCIA_KV), companyMatch[1]) : []) : renderCompaniesPage(url.origin, contracts, ((JSON.parse((await env.TRANSPARENCIA_KV.get("mayoresNuevos")) ?? "null") as { pendientes?: PendingMajor[] } | null)?.pendientes ?? []));
       return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/empresas`), 404);
     }
 
@@ -354,6 +357,22 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       Object.assign(s, parseJunta(body.texto, s.id, s.titulo, await personNames(env)), { ocr: true });
       await saveJunta(env.TRANSPARENCIA_KV, sessions);
       return withSecurityHeaders(jsonResponse({ id: s.id, fecha: s.fecha, puntos: s.puntos.length, escaneada: s.escaneada }), "no-store");
+    }
+
+    // Operator alerts: a one-time link that ties this person's Telegram chat to the alerts, and
+    // the health check on demand (?enviar=1 also sends the alert, as the daily run does).
+    if (url.pathname === "/admin/telegram/vincular" || url.pathname === "/admin/salud") {
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      if (url.pathname === "/admin/salud") {
+        if (url.searchParams.get("enviar") === "1") return withSecurityHeaders(jsonResponse(await runHealthCheck(env)), "no-store");
+        return withSecurityHeaders(jsonResponse({ problemas: await healthProblems(env) }), "no-store");
+      }
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!env.TELEGRAM_BOT_TOKEN) return withSecurityHeaders(jsonResponse({ error: "Telegram no está configurado" }, 400), "no-store");
+      const code = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => "ABCDEFGHJKMNPQRSTVWXYZabcdefghjkmnpqrstvwxyz23456789"[b % 52]).join("");
+      await env.TRANSPARENCIA_KV.put("telegramAdminCode", code, { expirationTtl: 900 });
+      const bot = (await tgApi(env, "getMe", {})) as { username: string };
+      return withSecurityHeaders(jsonResponse({ enlace: `https://t.me/${bot.username}?start=adm_${code}`, caduca: "15 minutos" }), "no-store");
     }
 
     if (url.pathname === "/admin/telegram/configurar") {
@@ -603,6 +622,7 @@ export default {
     };
     if (event.cron === CONTRACTS_CRON) {
       if (I.contratosMenores) await withNotifications("contracts", runContractsSync(env).then(() => retryUnparsedContracts(env)));
+      await run("major contracts", detectMajorContracts(env));
       return;
     }
     if (event.cron === PLENOS_CRON) return withNotifications("plenos", (I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(() => archiveAnnexes(env)));
@@ -621,6 +641,7 @@ export default {
       run("contract copies", archiveMissingContracts(env, { retryFailed: event.cron === FULL_RUN_CRON }).then(() => (event.cron === FULL_RUN_CRON && I.contratosMenores ? retryUnparsedContracts(env) : undefined))),
       withNotifications("monitor", runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }))
     ]);
+    if (event.cron === FULL_RUN_CRON) await run("health", runHealthCheck(env));
   }
 };
 
@@ -1486,7 +1507,122 @@ async function recordAiUsage(env: Env, usage: AiUsage | undefined, rates = { inp
 }
 
 // The model sometimes writes labels like JSON keys: "FechaDeLaSesión", "fecha_2".
-const CONTRACTS_CRON = "0 5 * * 1";
+// Cloudflare numbers weekdays from 1 = Sunday: names avoid the ambiguity.
+const CONTRACTS_CRON = "0 5 * * MON";
+
+// ---------------------------------------------------------------------------------------
+// Health check (src/health.ts): daily, after the 06:00 run. Alerts go to the operator's
+// Telegram chat (linked from /admin) and e-mail.
+
+async function workflowProblems(now: number): Promise<Problem[]> {
+  const repo = REPO_URL.replace("https://github.com/", "");
+  const expected: [string, string, number][] = [
+    ["licitaciones.yml", "Licitaciones (GitHub)", 2],
+    ["ocr-junta.yml", "OCR de la Junta (GitHub)", 2],
+    ["datos.yml", "Copia semanal de datos (GitHub)", 9],
+    ["conprel.yml", "Presupuestos CONPREL (GitHub)", 35],
+    ["keepalive.yml", "Mantener activos los flujos (GitHub)", 35]
+  ];
+  const out: Problem[] = [];
+  for (const [file, label, maxDays] of expected) {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${file}/runs?per_page=1&exclude_pull_requests=true`, { headers: { "user-agent": USER_AGENT, accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(15000) });
+      if (r.status === 404) continue; // not created yet
+      const data = (await r.json()) as { workflow_runs?: { conclusion: string | null; status: string; created_at: string; html_url: string }[] };
+      const run = data.workflow_runs?.[0];
+      if (!run) { out.push({ fuente: label, detalle: "nunca se ha ejecutado" }); continue; }
+      const days = (now - Date.parse(run.created_at)) / 86400000;
+      if (days > maxDays) out.push({ fuente: label, detalle: `no se ejecuta desde hace ${Math.round(days)} días (¿desactivado por GitHub?)` });
+      else if (run.status === "completed" && run.conclusion !== "success" && run.conclusion !== "skipped") out.push({ fuente: label, detalle: `la última ejecución terminó en «${run.conclusion}»: ${run.html_url}` });
+    } catch {
+      // GitHub unreachable: not the site's problem
+    }
+  }
+  return out;
+}
+
+async function healthProblems(env: Env): Promise<Problem[]> {
+  const kv = env.TRANSPARENCIA_KV;
+  const get = async (key: string) => { try { return JSON.parse((await kv.get(key)) ?? "null"); } catch { return null; } };
+  const now = Date.now();
+  const [status, bopStatus, contratosStatus, plenosStatus, normativaStatus, juntaStatus, copias, entries, bop, contracts, plenos, junta, nuevos] = await Promise.all([
+    get("status"), get("bopStatus"), get("contratosStatus"), get("plenosStatus"), get("normativaStatus"), get("juntaStatus"), get("contratosCopias"),
+    loadPublicEntries(env), loadPublicBop(env), loadContracts(kv), loadSessions(kv), I.actasJunta ? loadJunta(kv) : Promise.resolve([]), get("mayoresNuevos")
+  ]);
+  const max = (dates: (string | null | undefined)[]) => dates.filter((d): d is string => Boolean(d)).sort().pop() ?? null;
+  const budget = /neuron budget|presupuesto diario/i;
+  const extra: Problem[] = [...(await workflowProblems(now))];
+  const pending = ((nuevos as { pendientes?: unknown[] } | null)?.pendientes ?? []).length;
+  if (pending) extra.push({ fuente: "Contratos mayores", detalle: `${pending} ${pending === 1 ? "contrato nuevo publicado" : "contratos nuevos publicados"} en la sede, pendientes de leer (están en /empresas)` });
+  return checkHealth({
+    now,
+    statuses: {
+      tablon: { status, maxHours: 3, label: "Tablón de anuncios", ignoreErrors: budget },
+      bop: { status: bopStatus, maxHours: 3, label: "BOP de Sevilla" },
+      copias: { status: copias, maxHours: 3, label: "Copias de contratos" },
+      normativa: { status: normativaStatus, maxHours: 3, label: "Normativa", ignoreErrors: budget },
+      ...(I.actasJunta ? { junta: { status: juntaStatus, maxHours: 3, label: "Junta de Gobierno" } } : {}),
+      ...(I.contratosMenores ? { contratos: { status: contratosStatus, maxHours: 8 * 24, label: "Contratos menores" } } : {}),
+      ...(I.actasPleno ? { plenos: { status: plenosStatus, maxHours: 8 * 24, label: "Pleno" } } : {})
+    },
+    newest: [
+      { label: "Tablón de anuncios", date: max(entries.map((e) => e.fechaPublicacion)), maxDays: 10 },
+      { label: "BOP de Sevilla", date: max(bop.map((n) => n.fecha)), maxDays: 60 },
+      ...(I.contratosMenores ? [{ label: "Contratos menores", date: max(contracts.map((c) => c.fecha)), maxDays: 45 }] : []),
+      ...(I.actasPleno ? [{ label: "Pleno", date: max(plenos.map((s) => s.fecha)), maxDays: 100 }] : []),
+      ...(I.actasJunta ? [{ label: "Junta de Gobierno", date: max(junta.map((s) => s.fecha)), maxDays: 45 }] : [])
+    ],
+    extra
+  });
+}
+
+async function runHealthCheck(env: Env) {
+  const problems = await healthProblems(env);
+  const last = JSON.parse((await env.TRANSPARENCIA_KV.get("salud")) ?? "null") as { firma?: string; enviado?: string } | null;
+  const now = Date.now();
+  const state = { firma: signature(problems), enviado: last?.enviado, revisado: new Date(now).toISOString(), problemas: problems };
+  if (shouldSend(problems, last, now)) {
+    const origin = (env.SITE_URL ?? I.sitio).replace(/\/$/, "");
+    const text = alertText(problems, origin);
+    const chat = await env.TRANSPARENCIA_KV.get("telegramAdmin");
+    const sent: string[] = [];
+    if (chat && env.TELEGRAM_BOT_TOKEN) {
+      try { await tgApi(env, "sendMessage", { chat_id: Number(chat), text, link_preview_options: { is_disabled: true } }); sent.push("telegram"); } catch (e) { console.error("health telegram", e); }
+    }
+    const mail = await sendOperatorEmail(env, problems.length ? `Transparencia: ${problems.length} problema(s)` : "Transparencia: todo funciona", text);
+    if (!mail) sent.push("email");
+    if (sent.length) state.enviado = new Date(now).toISOString();
+  }
+  await env.TRANSPARENCIA_KV.put("salud", JSON.stringify(state));
+  return state;
+}
+
+// ---------------------------------------------------------------------------------------
+// New major contracts: weekly, the e-office contracts section (contratosMayores) is listed and
+// any document not yet in instancias/<slug>/contratos-mayores.json is archived and listed on
+// /empresas as pending (reading them stays a checked, manual step: see tools/sede).
+
+async function detectMajorContracts(env: Env) {
+  if (!I.contratosMayores || !env.ARCHIVE) return { skipped: true };
+  const kv = env.TRANSPARENCIA_KV;
+  const state = (JSON.parse((await kv.get("mayoresNuevos")) ?? "null") ?? { pendientes: [] }) as { pendientes: { id: string; titulo: string; enlace: string; detectado: string; copia?: string }[]; revisado?: string };
+  const known = new Set(majorContracts.map((m) => m.id));
+  state.pendientes = state.pendientes.filter((p) => !known.has(p.id));
+  const listing = await listCategory(new Session(USER_AGENT), I.contratosMayores, {});
+  let added = 0;
+  for (const link of listing.links) {
+    const id = link.slice(-36);
+    if (known.has(id) || state.pendientes.some((p) => p.id === id) || added >= 8) continue;
+    const details = await fetchDocumentDetails(link);
+    const download = details.pdfUrl ? await downloadDocument(details.pdfUrl, link, details.cookie) : null;
+    const record = download?.ok ? await storeArchive(env.ARCHIVE, `contratos/${id}`, link, details.html, download, { id, titulo: details.title, enlace: link }) : null;
+    state.pendientes.push({ id, titulo: details.title || "Contrato", enlace: link, detectado: new Date().toISOString(), copia: record && "clave" in record ? record.clave : undefined });
+    added += 1;
+  }
+  state.revisado = new Date().toISOString();
+  await kv.put("mayoresNuevos", JSON.stringify(state));
+  return { listed: listing.links.length, pending: state.pendientes.length, added };
+}
 
 // Junta de Gobierno minutes (src/juntaSync.ts): hourly, new ones and the archive copies.
 const JUNTA_CRON = "50 * * * *";
@@ -1533,7 +1669,7 @@ async function companyLookup(env: Env): Promise<(name: string) => string | null>
 }
 
 // Pleno minutes (src/plenoSync.ts): Mondays, after the contracts.
-const PLENOS_CRON = "45 5 * * 1";
+const PLENOS_CRON = "45 5 * * MON";
 
 function runPlenosSync(env: Env) {
   return syncPlenos(env.TRANSPARENCIA_KV, {
@@ -1682,9 +1818,10 @@ async function adminState(env: Env) {
       return raw;
     }
   };
-  const [status, bopStatus, bopSync, contratosStatus, contratosSync, copias, revision, plenosStatus, normativaStatus, normativaSync, telegram, telegramConfig, normas, bop, contracts, hooks, neurons] = await Promise.all([
+  const [status, bopStatus, bopSync, contratosStatus, contratosSync, copias, revision, plenosStatus, normativaStatus, normativaSync, telegram, telegramConfig, normas, bop, contracts, hooks, neurons, salud, juntaStatus, mayoresNuevos, alertChat] = await Promise.all([
     get("status"), get("bopStatus"), get("bopSync"), get("contratosStatus"), get("contratosSync"), get("contratosCopias"), get("contratosRevision"), get("plenosStatus"),
-    get("normativaStatus"), get("normativaSync"), get("telegram"), get("telegramConfig"), loadNormativa(kv), loadBop(env), loadContracts(kv), loadWebhooks(kv), aiNeuronsToday(env)
+    get("normativaStatus"), get("normativaSync"), get("telegram"), get("telegramConfig"), loadNormativa(kv), loadBop(env), loadContracts(kv), loadWebhooks(kv), aiNeuronsToday(env),
+    get("salud"), get("juntaStatus"), get("mayoresNuevos"), kv.get("telegramAdmin")
   ]);
   const ocr = Object.entries((normativaSync?.ocr ?? {}) as Record<string, { textos: string[]; total: number }>).map(([id, p]) => ({
     id,
@@ -1732,7 +1869,10 @@ async function adminState(env: Env) {
       listadoEn: normativaSync?.listadoEn ?? null
     },
     telegram: telegram ? { canal: I.telegram ? `@${I.telegram}` : null, ultimoResumen: telegram.ultimoResumen ?? null, enCola: (telegram.cola ?? []).length, ultimoError: telegram.ultimoError ?? null, presentacion: telegramConfig } : null,
-    webhooks: hooks.map((h) => ({ url: h.url.replace(/^(https?:\/\/[^/]+).*/, "$1/…"), temas: h.temas, ultimoEstado: h.ultimoEstado ?? null, fallos: h.fallos }))
+    webhooks: hooks.map((h) => ({ url: h.url.replace(/^(https?:\/\/[^/]+).*/, "$1/…"), temas: h.temas, ultimoEstado: h.ultimoEstado ?? null, fallos: h.fallos })),
+    salud: { ...(salud ?? {}), alertasTelegram: Boolean(alertChat), alertasEmail: Boolean(env.NOTIFY_EMAIL) },
+    junta: juntaStatus,
+    contratosMayoresNuevos: mayoresNuevos
   };
 }
 

@@ -20,6 +20,7 @@ const instancia: Instancia = {
     historico: "2022-12-01"
   },
   contratosMenores: ["6. INFORMACI", "6.3.", "6.3.1."],
+  contratosMayores: ["6. INFORMACI", "6.3.", "6.3.2."],
   actasPleno: ["1. INSTITUCIONAL", "1.5.", "1.5.1.", "1.5.1.2."],
   actasJunta: ["1. INSTITUCIONAL", "1.5.", "1.5.2.", "1.5.2.2."],
   telegram: "TransparenciaGines",

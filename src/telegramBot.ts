@@ -206,7 +206,16 @@ export async function handleTelegramWebhook(
   const command = match?.[1].toLowerCase();
   const argument = (match?.[2] ?? "").trim().slice(0, 200);
   let text: string;
-  if (command === "hoy") text = whatsNew(await loadItems(), origin);
+  // "/start adm_CODE" from the link on /admin: this chat receives the operator's alerts.
+  const adminCode = command === "start" ? argument.match(/^adm_([A-Za-z0-9]{8,40})$/)?.[1] : undefined;
+  if (adminCode) {
+    const expected = await env.TRANSPARENCIA_KV.get("telegramAdminCode");
+    if (expected && expected === adminCode) {
+      await env.TRANSPARENCIA_KV.put("telegramAdmin", String(message.chat.id));
+      await env.TRANSPARENCIA_KV.delete("telegramAdminCode");
+      text = "🔔 Hecho: este chat recibirá las alertas de funcionamiento del sitio (fuentes que dejan de leerse, errores, contratos mayores nuevos).";
+    } else text = "Ese enlace ha caducado. Genera otro desde la página de administración.";
+  } else if (command === "hoy") text = whatsNew(await loadItems(), origin);
   else if (command === "plazos") text = openDeadlines(await loadItems(), origin);
   else if (command === "buscar") text = searchReply(argument, argument ? await find(argument) : null, origin);
   // Plain text without a command is taken as a search: it's what people will try first.

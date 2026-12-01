@@ -33,6 +33,8 @@ export type Instancia = {
   actasPleno: string[] | null;
   // E-office path to the Junta de Gobierno Local minutes (src/juntaSync.ts), or null.
   actasJunta?: string[] | null;
+  // E-office path to the signed (major) contracts: new ones are detected and archived weekly.
+  contratosMayores?: string[] | null;
   // Public Telegram channel (@handle without the @) for the daily digest (src/telegram.ts); the
   // bot token is the TELEGRAM_BOT_TOKEN secret. Omit it for no channel.
   telegram?: string;

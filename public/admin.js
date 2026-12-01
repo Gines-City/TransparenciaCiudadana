@@ -51,6 +51,28 @@ function bar(fraction, label) {
 function render(s) {
   out.replaceChildren();
   const grid = el("div", "admin-grid");
+  const h = s.salud ?? {};
+  const problems = el("ul", "admin-list");
+  for (const p of h.problemas ?? []) problems.append(el("li", "", `${p.fuente}: ${p.detalle}`));
+  const link = el("button", "button secondary", h.alertasTelegram ? "Vincular otro chat de Telegram" : "Recibir alertas en Telegram");
+  link.type = "button";
+  link.addEventListener("click", async () => {
+    const r = await fetch("/admin/telegram/vincular", { method: "POST", headers: { authorization: `Bearer ${sessionStorage.getItem(KEY)}` } });
+    const d = await r.json().catch(() => ({}));
+    if (d.enlace) window.open(d.enlace, "_blank", "noopener");
+    else msg.textContent = d.error ?? "No se pudo generar el enlace.";
+  });
+  grid.append(card("Salud", [
+    ["Última revisión", when(h.revisado)],
+    ["Problemas", (h.problemas ?? []).length ? problems : "ninguno"],
+    ["Último aviso", when(h.enviado)],
+    ["Alertas", `${h.alertasTelegram ? "Telegram ✓" : "Telegram no vinculado"} · ${h.alertasEmail ? "correo ✓" : "sin correo"}`],
+    ["", link]
+  ]));
+  const j = s.junta ?? {};
+  grid.append(card("Junta de Gobierno", [["Última revisión", when(j.lastRun)], ["Sesiones", fmt(j.sessions)], ["Escaneadas sin leer", fmt(j.scans)], ["Sin copia", fmt(j.withoutCopy)]], j.lastError));
+  const m = s.contratosMayoresNuevos;
+  if (m) grid.append(card("Contratos mayores nuevos", [["Última revisión", when(m.revisado)], ["Pendientes de leer", fmt((m.pendientes ?? []).length)]]));
   const ia = s.ia ?? {};
   grid.append(card("IA hoy", [
     ["Neuronas usadas", `${fmt(ia.neuronasHoy)} de ${fmt(ia.limiteDiario)}`],
