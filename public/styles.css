@@ -2352,3 +2352,15 @@ th[aria-sort="descending"] .sort-button::after {
 .junta-table td:nth-child(3) {
   min-width: 18rem;
 }
+
+/* Council terms under the year nav (src/termPages.ts) */
+
+.term-nav {
+  margin-top: 8px;
+  align-items: center;
+}
+
+.term-nav > .muted {
+  font-size: 0.85rem;
+  margin-right: 2px;
+}

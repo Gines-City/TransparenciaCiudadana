@@ -276,6 +276,11 @@ The site is organised in three layers, and the navigation follows them (Hoy · A
 2. **Year** (`/<year>`, `src/yearPage.ts`): everything about one year, one block per source (money,
    staff, investments and debt, Pleno, minor contracts, publications), each linking to its detail.
    Blocks without data for the year are left out. From the first budget year to the current one.
+   The same blocks run over any span of time (a `Period`): **terms** (`/mandatos/<desde-hasta>`,
+   from the day a corporation takes office to the day the next one does) and **mayors**
+   (`/alcaldes/<slug>`), both in `src/termPages.ts`; `/mandatos` compares the terms. Dated records
+   (Pleno, contracts, publications) use exact dates; budget years count whole for the span that
+   covers 1 July. A new kind of span only needs a `Period` and a call to `periodBody`.
 3. **Topics** (`/pleno`, `/presupuesto`, `/fiestas`…): trends across years. Their year selectors
    link back to the year pages.
 

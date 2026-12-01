@@ -13,6 +13,7 @@ import { renderToday } from "./today";
 import { renderCompaniesPage, renderCompanyPage } from "./companies";
 import { governmentOf } from "./government";
 import { renderYearPage } from "./yearPage";
+import { renderMayorPage, renderTermPage, renderTermsIndex, shownTenures, shownTerms, termOgCard } from "./termPages";
 import { dedupe, loadSessions, syncPlenos } from "./plenoSync";
 import { renderPlenoPage, renderSessionPage, sessionHref } from "./plenoPages";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
@@ -158,7 +159,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -227,6 +228,16 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       const [entries, bop, sessions, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadSessions(env.TRANSPARENCIA_KV), loadPublicContracts(env)]);
       const html = renderYearPage(url.origin, yearMatch[1], { budget: budgetData as unknown as BudgetData, sessions: dedupe(sessions), contracts, docs: toDocs(entries, bop) });
       return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/`), 404);
+    }
+
+    // /mandatos, /mandatos/<desde-hasta> and /alcaldes/<slug>: the year page over a council
+    // term or a mayor's time in office (src/termPages.ts).
+    const termMatch = url.pathname.match(/^\/(?:mandatos(?:\/(\d{4}-\d{4}))?|alcaldes\/([a-z0-9-]+))\/?$/);
+    if (termMatch) {
+      const [entries, bop, sessions, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadSessions(env.TRANSPARENCIA_KV), loadPublicContracts(env)]);
+      const yctx = { budget: budgetData as unknown as BudgetData, sessions: dedupe(sessions), contracts, docs: toDocs(entries, bop) };
+      const html = termMatch[1] ? renderTermPage(url.origin, termMatch[1], yctx) : termMatch[2] ? renderMayorPage(url.origin, termMatch[2], yctx) : renderTermsIndex(url.origin, yctx);
+      return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/mandatos`), 404);
     }
 
     if (budgetMatch) {
@@ -502,6 +513,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const all = dedupe(sessions);
     const juntaPaths = I.actasJunta ? ["/junta-de-gobierno", ...[...new Set(junta.map((s) => s.fecha?.slice(0, 4)).filter(Boolean))].map((y) => `/junta-de-gobierno/${y}`), ...dedupeJunta(junta).filter((s) => !s.escaneada).map((s) => `/junta-de-gobierno/${s.id}`)] : [];
     const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/empresas/senales", "/empresas/licitaciones", "/publicaciones", "/plazos", "/fiestas", "/cifras", "/datos", "/metodo", "/feeds",
+      ...(shownTerms(budgetData as unknown as BudgetData).length ? ["/mandatos"] : []), ...shownTerms(budgetData as unknown as BudgetData).map((t) => `/mandatos/${t.slug}`), ...shownTenures(budgetData as unknown as BudgetData).map((t) => `/alcaldes/${t.slug}`),
       ...normas.map((n) => `/normativa/${n.slug}`), ...all.map((s) => sessionHref(s, all)), ...juntaPaths];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${url.origin}${p}</loc></url>`).join("\n")}\n</urlset>\n`;
     return withSecurityHeaders(new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } }), "public, max-age=3600");
@@ -2284,6 +2296,8 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
         .join(" · ")
     };
   }
+  const termCard = termOgCard(path, budget);
+  if (termCard) return termCard;
   const yearCard = path.match(/^anio\/(\d{4})$/);
   if (yearCard) {
     const y = budget.años[yearCard[1]];

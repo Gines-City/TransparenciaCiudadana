@@ -1,13 +1,15 @@
 // /<year>: everything the site knows about one year in the council, one block per source
 // (money, staff and debt, Pleno, contracts, publications), each linking to its detail.
 // Blocks without data for the year are left out. The topic pages keep the trends.
+// The same blocks work on any span of time (a Period): src/termPages.ts uses them for each
+// council term and each mayor.
 
 import I from "@instancia/instancia";
 import type { BudgetData } from "./budget";
-import { annexBlocks } from "./annexes";
+import { annexBlocks, plannedDebt } from "./annexes";
 import { companyKey, companySlug, majorContracts, majorPaid } from "./companies";
 import type { MinorContract } from "./fiestas";
-import { governmentHtml, governmentSource, hasGovernment } from "./government";
+import { governmentHtml, governmentSource, hasGovernment, termOf, terms } from "./government";
 import { esc, fmt, layout, tile, sourceChip, type Doc } from "./pages";
 import { day, sessionHref } from "./plenoPages";
 import type { SesionPublicada } from "./plenoSync";
@@ -22,6 +24,9 @@ export type YearContext = {
 
 const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const eur = (n: number) => euros.format(n);
+// Multi-year totals in tiles: "39,1 M €" fits a phone screen; the tables keep the exact figure.
+const compact = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", notation: "compact", maximumFractionDigits: 1 });
+const eurShort = (n: number) => compact.format(n).replace(/\s/g, "\u00a0");
 const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)} %` : "—");
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
@@ -42,6 +47,29 @@ export function siteYears(budget: BudgetData): string[] {
 const docYear = (d: Doc) => d.fecha.slice(-4);
 const contractYear = (c: MinorContract) => c.año ?? c.fecha?.slice(0, 4) ?? null;
 
+// A span of time: dated records count when from <= date < to (ISO dates); yearly figures
+// (the budget) count for each of `years`. `en` finishes a phrase: "gastado en 2024",
+// "gastado en el mandato 2019–2023".
+export type Period = { from: string; to: string; years: string[]; label: string; en: string };
+
+export const yearPeriod = (year: string): Period => ({ from: `${year}-01-01`, to: `${Number(year) + 1}-01-01`, years: [year], label: year, en: `en ${year}` });
+
+// The calendar years a span "owns": those it covers on 1 July, i.e. for most of the year. An
+// election year goes to the corporation that takes office in June.
+export const ownedYears = (from: string, to: string, budget: BudgetData) =>
+  siteYears(budget).filter((y) => from <= `${y}-07-01` && `${y}-07-01` < to);
+
+const within = (p: Period, iso: string | null | undefined) => Boolean(iso) && p.from <= iso! && iso! < p.to;
+const docDate = (d: Doc) => (d.time ? new Date(d.time).toISOString().slice(0, 10) : null);
+const contractIn = (p: Period, c: MinorContract) => (c.fecha ? within(p, c.fecha) : c.año ? p.years.includes(c.año) : false);
+const single = (p: Period) => p.years.length === 1 && p.from === `${p.years[0]}-01-01`;
+
+// Everything a period page needs, filtered to the span.
+export const periodSessions = (p: Period, all: SesionPublicada[]) => all.filter((s) => within(p, s.fecha));
+export const periodContracts = (p: Period, all: MinorContract[]) => all.filter((c) => contractIn(p, c));
+export const periodMajors = (p: Period) => majorContracts.filter((m) => within(p, m.fecha));
+export const periodDocs = (p: Period, all: Doc[]) => all.filter((d) => within(p, docDate(d)));
+
 // Short facts for other pages (the home page's "this year" strip).
 export function yearFacts(year: string, ctx: Omit<YearContext, "budget">) {
   const sessions = ctx.sessions.filter((s) => s.fecha?.startsWith(year));
@@ -53,7 +81,65 @@ export function yearFacts(year: string, ctx: Omit<YearContext, "budget">) {
   };
 }
 
-function moneyBlock(year: string, data: BudgetData): string {
+export const spentIn = (data: BudgetData, year: string) => {
+  const l = data.años[year]?.liquidacion;
+  return l ? sum(Object.values(l.gastos).map((c) => c.obligaciones)) : null;
+};
+const savingsAt = (data: BudgetData, year: string | number) => data.años[String(year)]?.liquidacion?.remanente.find((r) => r.cuenta === "0")?.importe ?? null;
+
+function moneyBlock(p: Period, data: BudgetData): string {
+  return single(p) ? yearMoneyBlock(p.years[0], data) : periodMoneyBlock(p, data);
+}
+
+// Several years: totals of the closed accounts, savings at the start and the end, and a row per year.
+function periodMoneyBlock(p: Period, data: BudgetData): string {
+  const years = p.years.filter((y) => data.años[y]);
+  if (!years.length) return "";
+  const closed = years.filter((y) => data.años[y].liquidacion);
+  const parts: string[] = [];
+  if (closed.length) {
+    const spent = sum(closed.map((y) => spentIn(data, y)!));
+    const income = sum(closed.map((y) => sum(Object.values(data.años[y].liquidacion!.ingresos).map((c) => c.derechos))));
+    const invSpent = sum(closed.map((y) => data.años[y].liquidacion!.gastos["6"]?.obligaciones ?? 0));
+    const invPlanned = sum(closed.map((y) => data.años[y].liquidacion!.gastos["6"]?.definitivo ?? 0));
+    const span = closed.length === 1 ? closed[0] : `${closed[0]}–${closed[closed.length - 1]}`;
+    const before = savingsAt(data, Number(years[0]) - 1);
+    const after = savingsAt(data, closed[closed.length - 1]);
+    parts.push(`<div class="tiles">
+          ${tile(eurShort(spent), `gastado (${span})`, undefined, `${eur(spent / closed.length)} al año de media`)}
+          ${tile(eurShort(income), "ingresado", undefined, `${closed.length} ${closed.length === 1 ? "año" : "años"} con las cuentas cerradas`)}
+          ${invSpent ? tile(eurShort(invSpent), "invertido", undefined, `${pct(invSpent, invPlanned)} de lo previsto`) : ""}
+          ${after !== null ? tile(eurShort(after), `de ahorro al cerrar ${closed[closed.length - 1]}`, undefined, before !== null ? `${eur(before)} al cerrar ${Number(years[0]) - 1}, antes de empezar` : "remanente para gastos generales") : ""}
+        </div>`);
+  }
+  const first = data.años[years[0]].poblacion;
+  const last = data.años[years[years.length - 1]].poblacion;
+  if (years.length > 1 && first && last) parts.push(`<p>Habitantes: de <strong>${fmt(first)}</strong> en ${years[0]} a <strong>${fmt(last)}</strong> en ${years[years.length - 1]}.</p>`);
+  const debt = years.some((y) => plannedDebt(y) !== null);
+  const rows = years
+    .map((y) => {
+      const yy = data.años[y];
+      const l = yy.liquidacion;
+      const planned = yy.presupuesto ? sum(Object.values(yy.presupuesto.gastos)) : null;
+      const cells = l
+        ? `<td>${eur(spentIn(data, y)!)}</td><td>${eur(sum(Object.values(l.ingresos).map((c) => c.derechos)))}</td><td>${l.gastos["6"] ? eur(l.gastos["6"].obligaciones) : "—"}</td><td>${savingsAt(data, y) !== null ? eur(savingsAt(data, y)!) : "—"}</td>`
+        : `<td colspan="4" class="muted">${planned !== null ? `Sin cuentas cerradas; presupuesto inicial de ${eur(planned)}` : "Sin datos"}</td>`;
+      return `<tr><th scope="row"><a href="/${y}">${y}</a>${l?.estado === "avance" ? "*" : ""}</th>${cells}${debt ? `<td>${plannedDebt(y) !== null ? eur(plannedDebt(y)!) : "—"}</td>` : ""}</tr>`;
+    })
+    .join("");
+  parts.push(`<div class="table-scroll" tabindex="0" role="region" aria-label="Dinero año a año ${esc(p.en)}"><table class="budget-table data-table">
+          <thead><tr><th scope="col">Año</th><th scope="col">Gastado</th><th scope="col">Ingresado</th><th scope="col">Invertido</th><th scope="col">Ahorro al cerrar</th>${debt ? '<th scope="col">Deuda prevista a 31 de diciembre</th>' : ""}</tr></thead>
+          <tbody>${rows}</tbody></table></div>`);
+  const fiestas = years.filter((y) => data.años[y].liquidacion?.fiestas);
+  if (fiestas.length) parts.push(`<p>Fiestas: <strong>${eur(sum(fiestas.map((y) => data.años[y].liquidacion!.fiestas!.total)))}</strong> en ${fiestas.length} ${fiestas.length === 1 ? "año" : "años"}. <a href="/fiestas">Ver las fiestas</a></p>`);
+  parts.push(`<p class="note">Cada año cuenta entero para quien gobernó la mayor parte: el año de elecciones, para la corporación que entra en junio. ${years.some((y) => data.años[y].liquidacion?.estado === "avance") ? "* Datos provisionales (avance del Ministerio). " : ""}${debt ? "La deuda sale del anexo del presupuesto de cada año, cuando se ha podido leer. " : ""}<a href="/presupuesto">El dinero, año a año</a></p>`);
+  return `<section class="panel" aria-labelledby="y-money">
+        <h2 id="y-money">Dinero</h2>
+        ${parts.join("\n")}
+      </section>`;
+}
+
+function yearMoneyBlock(year: string, data: BudgetData): string {
   const y = data.años[year];
   const missing = (data.faltan?.liquidaciones ?? []).includes(Number(year));
   if (!y?.liquidacion && !y?.presupuesto) return "";
@@ -97,8 +183,8 @@ function staffBlock(year: string, data: BudgetData): string {
       </section>`;
 }
 
-function plenoBlock(year: string, all: SesionPublicada[]): string {
-  const list = all.filter((s) => s.fecha?.startsWith(year)).sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""));
+function plenoBlock(p: Period, all: SesionPublicada[]): string {
+  const list = periodSessions(p, all).sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""));
   if (!list.length) return "";
   const items = list.flatMap((s) => s.puntos);
   const decided = items.filter((p) => p.resultado === "aprobado" || p.resultado === "rechazado");
@@ -130,7 +216,7 @@ function plenoBlock(year: string, all: SesionPublicada[]): string {
         </div>
         ${
           byGroup.length || qGroups.length
-            ? `<div class="table-scroll" tabindex="0" role="region" aria-label="Mociones y preguntas por grupo en ${year}"><table class="budget-table data-table pleno-table">
+            ? `<div class="table-scroll" tabindex="0" role="region" aria-label="Mociones y preguntas por grupo ${esc(p.en)}"><table class="budget-table data-table pleno-table">
           <thead><tr><th scope="col">Grupo</th><th scope="col">Mociones</th><th scope="col">Aprobadas</th><th scope="col">Ruegos y preguntas</th></tr></thead>
           <tbody>${[...new Set([...byGroup.map((x) => x.g), ...qGroups.map((x) => x.g)])]
             .map((g) => {
@@ -140,8 +226,15 @@ function plenoBlock(year: string, all: SesionPublicada[]): string {
             .join("")}</tbody></table></div>`
             : ""
         }
-        <h3>Sesiones</h3>
-        <ul class="plain-list">${sessions}</ul>
+        ${single(p) ? `<h3>Sesiones</h3>
+        <ul class="plain-list">${sessions}</ul>` : `<h3>Sesiones por año</h3>
+        <ul class="plain-list">${[...new Set(list.map((s) => s.fecha!.slice(0, 4)))]
+          .sort()
+          .map((y) => {
+            const own = list.filter((s) => s.fecha!.startsWith(y));
+            return `<li><a href="/${y}#y-pleno">${y}</a> <span class="muted">· ${fmt(own.length)} ${own.length === 1 ? "sesión" : "sesiones"}</span></li>`;
+          })
+          .join("")}</ul>`}
         <p class="note">Leído automáticamente de las actas; cada sesión enlaza a su acta. <a href="/pleno">El Pleno año a año</a></p>
       </section>`;
 }
@@ -175,8 +268,8 @@ export const isCompany = (name: string) => {
   return words.length === 1 && words[0].length >= 4;
 };
 
-function contractsBlock(year: string, all: MinorContract[]): string {
-  const list = all.filter((c) => contractYear(c) === year);
+function contractsBlock(p: Period, all: MinorContract[]): string {
+  const list = periodContracts(p, all);
   if (!list.length) return "";
   const withAmount = list.filter((c) => c.importe !== null);
   const suppliers = new Map<string, number>();
@@ -193,10 +286,10 @@ function contractsBlock(year: string, all: MinorContract[]): string {
   return `<section class="panel" aria-labelledby="y-contracts">
         <h2 id="y-contracts">Contratos menores</h2>
         <div class="tiles">
-          ${tile(fmt(list.length), list.length === 1 ? `contrato menor publicado de ${year}` : `contratos menores publicados de ${year}`)}
+          ${tile(fmt(list.length), list.length === 1 ? `contrato menor publicado ${p.en}` : `contratos menores publicados ${p.en}`)}
           ${withAmount.length ? tile(eur(sum(withAmount.map((c) => c.importe!))), "en los que dicen su importe", undefined, `${fmt(withAmount.length)} de ${fmt(list.length)} lo publican`) : ""}
         </div>
-        ${!withAmount.length ? `<p class="note">Ninguno de los anuncios de ${year} dice cuánto costó el contrato.</p>` : ""}
+        ${!withAmount.length ? `<p class="note">Ninguno de estos anuncios dice cuánto costó el contrato.</p>` : ""}
         ${top.length ? `<h3>Empresas con más contratos</h3><ul class="plain-list">${top.map(([n, k]) => `<li><a href="/empresas/${companySlug(n)}">${esc(n)}</a> <span class="muted">· ${fmt(k)} ${k === 1 ? "contrato" : "contratos"}</span></li>`).join("")}</ul>` : ""}
         ${
           biggest.length
@@ -206,13 +299,13 @@ function contractsBlock(year: string, all: MinorContract[]): string {
             : ""
         }
         <p><a class="button secondary" href="/empresas">Todas las empresas, año a año</a></p>
-        <p class="note">De los anuncios de adjudicación publicados en la sede electrónica; no están todos los años completos. Aquí solo se nombran empresas: muchos contratos menores son con autónomos, que aparecen con su nombre en el anuncio oficial.</p>
+        <p class="note">De los anuncios de adjudicación publicados en la sede electrónica, por fecha de adjudicación; no están todos los años completos. Aquí solo se nombran empresas: muchos contratos menores son con autónomos, que aparecen con su nombre en el anuncio oficial.</p>
       </section>`;
 }
 
 // Larger contracts signed that year (src/companies.ts): what the council pays, the largest.
-function majorBlock(year: string): string {
-  const list = majorContracts.filter((m) => m.fecha.startsWith(year));
+function majorBlock(p: Period): string {
+  const list = periodMajors(p);
   if (!list.length) return "";
   const spending = list.filter((m) => m.tipo === "gasto");
   const fees = list.filter((m) => m.tipo === "ingreso");
@@ -221,7 +314,7 @@ function majorBlock(year: string): string {
   return `<section class="panel" aria-labelledby="y-major">
         <h2 id="y-major">Contratos mayores</h2>
         <div class="tiles">
-          ${spending.length ? tile(fmt(spending.length), spending.length === 1 ? `contrato firmado en ${year}` : `contratos firmados en ${year}`, undefined, `${eur(total)} a pagar por el Ayuntamiento`) : ""}
+          ${spending.length ? tile(fmt(spending.length), spending.length === 1 ? `contrato firmado ${p.en}` : `contratos firmados ${p.en}`, undefined, `${eur(total)} a pagar por el Ayuntamiento`) : ""}
           ${fees.length ? tile(fmt(fees.length), fees.length === 1 ? "concesión" : "concesiones", undefined, "pagan un canon al Ayuntamiento") : ""}
         </div>
         ${
@@ -235,8 +328,8 @@ function majorBlock(year: string): string {
       </section>`;
 }
 
-function publicationsBlock(year: string, docs: Doc[]): string {
-  const list = docs.filter((d) => docYear(d) === year).sort((a, b) => b.time - a.time);
+function publicationsBlock(p: Period, docs: Doc[]): string {
+  const list = periodDocs(p, docs).sort((a, b) => b.time - a.time);
   if (!list.length) return "";
   const board = list.filter((d) => d.kind === "tablon").length;
   const bop = list.length - board;
@@ -247,43 +340,66 @@ function publicationsBlock(year: string, docs: Doc[]): string {
           ${tile(fmt(board), "anuncios del tablón")}
           ${tile(fmt(bop), `anuncios en el ${I.boletin.nombre}`)}
         </div>
-        <h3>Las más recientes</h3>
+        <h3>${p.to > madridToday() ? "Las más recientes" : "Las últimas"}</h3>
         <ul class="plain-list">${recent}</ul>
         <p><a class="button secondary" href="/publicaciones">Buscar en todas las publicaciones</a></p>
       </section>`;
+}
+
+// The blocks for a span of time, each with its id and label for the "En esta página" line.
+export function periodBlocks(p: Period, ctx: YearContext): [string, string, string][] {
+  return (
+    [
+      ["y-money", "Dinero", moneyBlock(p, ctx.budget)],
+      ["personal", "Personal y deuda", single(p) ? staffBlock(p.years[0], ctx.budget) : ""],
+      ["y-pleno", "Pleno", plenoBlock(p, ctx.sessions)],
+      ["y-contracts", "Contratos menores", contractsBlock(p, ctx.contracts)],
+      ["y-major", "Contratos mayores", majorBlock(p)],
+      ["y-pub", "Publicaciones", publicationsBlock(p, ctx.docs)]
+    ] as [string, string, string][]
+  ).filter(([, , html]) => html);
+}
+
+export function periodBody(p: Period, ctx: YearContext, head: string): string {
+  const blocks = periodBlocks(p, ctx);
+  return `
+      <section class="intro">
+        ${head}
+        ${blocks.length > 1 ? `<p class="jump">En esta página: ${blocks.map(([id, label]) => `<a href="#${id}">${label}</a>`).join(" · ")}</p>` : ""}
+      </section>
+      ${blocks.map(([, , html]) => html).join("\n")}
+      ${blocks.length ? "" : `<section class="panel"><p>No hay datos ${esc(p.en)}.</p></section>`}
+      <p class="note">Cada bloque sale de una fuente distinta y no todas cubren los mismos años. <a href="/metodo">De dónde sale cada dato</a>.</p>`;
+}
+
+// Links to every council term with data, for the year and term pages.
+export function termNav(budget: BudgetData, current?: string): string {
+  const first = `${siteYears(budget)[0]}-01-01`;
+  const list = terms.filter((t) => t.to > first && t.from <= madridToday());
+  if (!list.length) return "";
+  return `<nav class="year-nav term-nav" aria-label="Mandato"><span class="muted">Mandatos:</span>${list
+    .map((t) => `<a href="/mandatos/${t.slug}"${t.slug === current ? ' aria-current="page"' : ""}>${t.desde}–${t.hasta}</a>`)
+    .join("")}</nav>`;
 }
 
 export function renderYearPage(origin: string, year: string, ctx: YearContext): string | null {
   const years = siteYears(ctx.budget);
   if (!years.includes(year)) return null;
   const n = Number(year);
-  const blocks = [
-    ["y-money", "Dinero", moneyBlock(year, ctx.budget)],
-    ["personal", "Personal y deuda", staffBlock(year, ctx.budget)],
-    ["y-pleno", "Pleno", plenoBlock(year, ctx.sessions)],
-    ["y-contracts", "Contratos menores", contractsBlock(year, ctx.contracts)],
-    ["y-major", "Contratos mayores", majorBlock(year)],
-    ["y-pub", "Publicaciones", publicationsBlock(year, ctx.docs)]
-  ].filter(([, , html]) => html);
-  const government = hasGovernment ? governmentHtml(n) : "";
+  const p = yearPeriod(year);
+  const government = hasGovernment ? governmentHtml(n, true) : "";
+  const term = hasGovernment ? termOf(`${year}-07-01`) : null;
   const isCurrent = year === currentYear();
   const nav = `<nav class="year-nav" aria-label="Año">${years
     .map((y) => `<a href="/${y}"${y === year ? ' aria-current="page"' : ""}>${y}</a>`)
     .join("")}</nav>`;
-  const body = `
-      <section class="intro">
-        <p class="eyebrow">${esc(I.ayuntamiento)} · año a año</p>
+  const head = `<p class="eyebrow">${esc(I.ayuntamiento)} · año a año</p>
         <h1>${year} en ${esc(I.municipio)}</h1>
         ${nav}
-        ${government ? `<p class="government"><strong>Alcaldía:</strong> ${government}.${isElectionYear(n) ? " Elecciones municipales en mayo; la nueva corporación empezó en junio." : ""} <span class="muted">${governmentSource()}</span></p>` : ""}
-        ${isCurrent ? `<p class="lede">El año en curso: las cifras crecen cada día con lo que publica el Ayuntamiento. <a href="/">Lo último, en Hoy</a>.</p>` : ""}
-        ${blocks.length > 1 ? `<p class="jump">En esta página: ${blocks.map(([id, label]) => `<a href="#${id}">${label}</a>`).join(" · ")}</p>` : ""}
-      </section>
-      ${blocks.map(([, , html]) => html).join("\n")}
-      ${blocks.length ? "" : `<section class="panel"><p>No hay datos de ${year}.</p></section>`}
-      <p class="note">Cada bloque sale de una fuente distinta y no todas cubren los mismos años. <a href="/metodo">De dónde sale cada dato</a>.</p>`;
-  const yb = ctx.budget.años[year];
-  const spent = yb?.liquidacion ? sum(Object.values(yb.liquidacion.gastos).map((c) => c.obligaciones)) : null;
+        ${hasGovernment ? termNav(ctx.budget) : ""}
+        ${government ? `<p class="government"><strong>Alcaldía:</strong> ${government}.${isElectionYear(n) ? " Elecciones municipales en mayo; la nueva corporación empezó en junio." : ""}${term ? ` <a href="/mandatos/${term.slug}">Ver el mandato ${term.desde}–${term.hasta} entero</a>.` : ""} <span class="muted">${governmentSource()}</span></p>` : ""}
+        ${isCurrent ? `<p class="lede">El año en curso: las cifras crecen cada día con lo que publica el Ayuntamiento. <a href="/">Lo último, en Hoy</a>.</p>` : ""}`;
+  const spent = spentIn(ctx.budget, year);
   return layout({
     title: `${year} en ${I.municipio}`,
     description: `Lo que pasó en el Ayuntamiento de ${I.municipio} en ${year}${spent ? `: ${eur(spent)} gastados` : ""}, el Pleno, los contratos y las publicaciones.`,
@@ -291,6 +407,6 @@ export function renderYearPage(origin: string, year: string, ctx: YearContext): 
     origin,
     active: "anios",
     ogImage: `anio/${year}`,
-    body
+    body: periodBody(p, ctx, head)
   });
 }

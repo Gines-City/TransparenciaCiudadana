@@ -29,9 +29,11 @@ export function mayorsIn(year: number): { nombre: string; partido: string }[] {
 
 const who = (m: { nombre: string; partido: string }) => (m.partido ? `${m.nombre} (${m.partido})` : m.nombre);
 
-// The same as HTML, with each party's logo (src/parties.ts).
-export function governmentHtml(year: number): string {
-  const list = mayorsIn(year).map((m) => (m.partido ? `${esc(m.nombre)} (${partyLabel(m.partido)})` : esc(m.nombre)));
+// The same as HTML, with each party's logo (src/parties.ts); with links, each name goes to
+// the mayor's page (src/termPages.ts).
+export function governmentHtml(year: number, links = false): string {
+  const name = (n: string) => (links ? `<a href="/alcaldes/${personSlug(n)}">${esc(n)}</a>` : esc(n));
+  const list = mayorsIn(year).map((m) => (m.partido ? `${name(m.nombre)} (${partyLabel(m.partido)})` : name(m.nombre)));
   return list.length > 1 ? `${list.slice(0, -1).join(", ")} y ${list[list.length - 1]}` : list[0] ?? "";
 }
 
@@ -70,3 +72,57 @@ export function governmentSource(): string {
   const day = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${f.obtenido}T00:00:00Z`));
   return `Alcaldes y partidos según <a href="${f.url}" rel="noopener">Wikipedia</a> (${f.licencia}), consultada el ${day}.`;
 }
+
+// Municipal elections are held on the fourth Sunday of May (LOREG art. 42.3) and the new
+// corporation takes office on the twentieth day after (art. 195). Both as ISO dates.
+export function electionDay(year: number): string {
+  const may1 = new Date(Date.UTC(year, 4, 1)).getUTCDay();
+  return new Date(Date.UTC(year, 4, 1 + ((7 - may1) % 7) + 21)).toISOString().slice(0, 10);
+}
+export function constitutionDay(year: number): string {
+  const d = new Date(`${electionDay(year)}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 20);
+  return d.toISOString().slice(0, 10);
+}
+
+// One council term: from the day the corporation takes office to the day the next one does.
+export type Term = { desde: number; hasta: number; alcaldes: Mayor[]; from: string; to: string; slug: string };
+export const terms: Term[] = data.mandatos.map((t) => ({ ...t, from: constitutionDay(t.desde), to: constitutionDay(t.hasta), slug: `${t.desde}-${t.hasta}` }));
+
+export const termOf = (isoDate: string) => terms.find((t) => t.from <= isoDate && isoDate < t.to) ?? null;
+
+export const personSlug = (name: string) =>
+  name
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+// Each mayor's time in office, consecutive terms joined. Wikipedia only gives years: a change
+// at an election uses the day the corporation took office; a change mid-term uses 1 January
+// of the year the new mayor appears (approx: true).
+export type Tenure = { nombre: string; partidos: string[]; slug: string; desde: number; hasta: number; from: string; to: string; approx: boolean; terms: Term[] };
+export const tenures: Tenure[] = (() => {
+  const list: Tenure[] = [];
+  for (const term of terms) {
+    term.alcaldes.forEach((m, i) => {
+      const last = list[list.length - 1];
+      if (last && last.nombre === m.nombre) {
+        last.hasta = m.hasta;
+        if (m.partido && !last.partidos.includes(m.partido)) last.partidos.push(m.partido);
+        if (!last.terms.includes(term)) last.terms.push(term);
+        return;
+      }
+      const atElection = i === 0 && m.desde === term.desde;
+      const from = atElection ? term.from : `${m.desde}-01-01`;
+      if (last) last.to = from;
+      list.push({ nombre: m.nombre, partidos: m.partido ? [m.partido] : [], slug: personSlug(m.nombre), desde: m.desde, hasta: m.hasta, from, to: "", approx: !atElection, terms: [term] });
+    });
+  }
+  const end = terms[terms.length - 1];
+  if (list.length && end) list[list.length - 1].to = end.to;
+  // A tenure that ended mid-term (its successor's start is approximate) is approximate too.
+  list.forEach((t, i) => (t.approx ||= Boolean(list[i + 1]?.approx)));
+  return list;
+})();

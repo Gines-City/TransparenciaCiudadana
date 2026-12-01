@@ -117,3 +117,6 @@ export function renderAnnexSection(year: string): string {
 }
 
 export const lastAnnexYear = () => annexYears[annexYears.length - 1];
+
+// Debt planned at 31 December in that year's budget file, when its annex was read.
+export const plannedDebt = (year: string): number | null => data?.años?.[year]?.deuda?.total.fin ?? null;
