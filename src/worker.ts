@@ -219,7 +219,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     // Budget pages need no KV: the data is bundled (instancias/<slug>/presupuesto.json, see tools/conprel).
     const budgetMatch = url.pathname.match(/^\/presupuesto(?:\/(\d{4}))?\/?$/);
     if (url.pathname === "/fiestas" || url.pathname === "/fiestas/") {
-      return htmlPage(renderFiestasPage(url.origin, budgetData as unknown as BudgetData, await loadPublicContracts(env)));
+      return htmlPage(renderFiestasPage(url.origin, budgetData as unknown as BudgetData, await loadPublicContracts(env), await companyLookup(env)));
     }
 
     // The annexes moved to the year pages.

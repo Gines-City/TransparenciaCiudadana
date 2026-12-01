@@ -31,7 +31,16 @@ export function eventOf(contract: MinorContract): string | null {
   return null;
 }
 
-export function renderFiestasPage(origin: string, data: BudgetData, contracts: MinorContract[]): string {
+// A contractor links to its page in /empresas, with every contract it has from the council
+// (companies, and natural persons under their code "Adjudicatario 08PDD"), when it has one.
+type CompanyOf = (name: string) => string | null;
+const supplier = (name: string | null, companyOf: CompanyOf) => {
+  if (!name) return "—";
+  const slug = companyOf(name);
+  return slug ? `<a href="/empresas/${esc(slug)}">${esc(name)}</a>` : esc(name);
+};
+
+export function renderFiestasPage(origin: string, data: BudgetData, contracts: MinorContract[], companyOf: CompanyOf = () => null): string {
   const years = budgetYears(data);
   const latest = years[years.length - 1];
   const y = data.años[latest];
@@ -89,7 +98,7 @@ export function renderFiestasPage(origin: string, data: BudgetData, contracts: M
         ${compareBars("Gasto en fiestas por habitante", perResident, data.entidad.nombre, "Media de municipios similares")}
       </section>
 
-      ${renderEvents(contracts)}
+      ${renderEvents(contracts, companyOf)}
 
       <section class="panel" aria-labelledby="f-method">
         <h2 id="f-method">Qué incluyen estas cifras</h2>
@@ -124,7 +133,7 @@ function peerGroup(data: BudgetData): string {
   return definition.charAt(0).toLowerCase() + definition.slice(1).replace(/ con datos ese año$/, "");
 }
 
-function renderEvents(contracts: MinorContract[]): string {
+function renderEvents(contracts: MinorContract[], companyOf: CompanyOf): string {
   if (!I.contratosMenores) {
     return `<section class="panel" aria-labelledby="f-events"><h2 id="f-events">Fiesta a fiesta</h2><p>El portal de transparencia de la sede electrónica del Ayuntamiento no tiene contratos menores publicados, así que este sitio no puede desglosar el gasto por fiesta. (Pueden estar en su perfil del contratante, en la Plataforma de Contratación del Sector Público, que este sitio aún no lee.)</p></section>`;
   }
@@ -169,7 +178,7 @@ function renderEvents(contracts: MinorContract[]): string {
   const details = names
     .map((name, i) => {
       const list = festive.filter((c) => c.evento === name).sort((a, b) => (yearOf(b) ?? "").localeCompare(yearOf(a) ?? "") || (b.fecha ?? "").localeCompare(a.fecha ?? ""));
-      const suppliers = topSuppliers(list);
+      const suppliers = topSuppliers(list, companyOf);
       return `<details class="event"${i === 0 ? " open" : ""}>
         <summary><strong>${esc(name)}</strong> <span class="muted">${fmt(list.length)} contratos desde ${esc(yearOf(list[list.length - 1]) ?? "")}</span></summary>
         ${suppliers ? `<p class="note">Adjudicatarios con más contratos: ${suppliers}</p>` : ""}
@@ -178,7 +187,7 @@ function renderEvents(contracts: MinorContract[]): string {
           <tbody>${list
             .slice(0, 80)
             .map(
-              (c) => `<tr><td>${esc(c.fecha ? formatDate(c.fecha) : (yearOf(c) ?? ""))}</td><th scope="row"><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.titulo)}</a></th><td>${esc(c.adjudicatario ?? "—")}</td><td>${c.importe !== null ? eur(c.importe) : '<span class="muted">no publicado</span>'}</td></tr>`
+              (c) => `<tr><td>${esc(c.fecha ? formatDate(c.fecha) : (yearOf(c) ?? ""))}</td><th scope="row"><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.titulo)}</a></th><td>${supplier(c.adjudicatario, companyOf)}</td><td>${c.importe !== null ? eur(c.importe) : '<span class="muted">no publicado</span>'}</td></tr>`
             )
             .join("")}</tbody>
         </table></div>
@@ -213,13 +222,13 @@ function listYears(years: string[]): string {
   return years.length > 1 ? `${years.slice(0, -1).join(", ")} y ${years[years.length - 1]}` : years[0];
 }
 
-function topSuppliers(list: MinorContract[]): string {
+function topSuppliers(list: MinorContract[], companyOf: CompanyOf): string {
   const counts = new Map<string, number>();
   for (const c of list) if (c.adjudicatario) counts.set(c.adjudicatario, (counts.get(c.adjudicatario) ?? 0) + 1);
   return [...counts]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
-    .map(([name]) => `${esc(name)} (${fmt(counts.get(name) ?? 0)})`)
+    .map(([name]) => `${supplier(name, companyOf)} (${fmt(counts.get(name) ?? 0)})`)
     .join(", ");
 }
 
