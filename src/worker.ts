@@ -689,7 +689,17 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
     existing = await loadEntries(env);
     const knownIds = new Set(existing.map((entry) => entry.id));
 
-    const boardEntries = await fetchBoardEntries();
+    // A board that doesn't answer stops only what needs the portal: notices already known as
+    // withdrawn are still settled and summaries still redone from the archived copies.
+    let boardEntries: Awaited<ReturnType<typeof fetchBoardEntries>> = [];
+    let boardDown = false;
+    try {
+      boardEntries = await fetchBoardEntries();
+    } catch (error) {
+      boardDown = true;
+      lastError = error instanceof Error ? error.message : String(error);
+      console.error("board unavailable", lastError);
+    }
     const boardById = new Map(boardEntries.map((entry) => [entry.id, entry]));
     const newItems = boardEntries
       .filter((entry) => !knownIds.has(entry.id))
@@ -733,7 +743,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
         changed = true;
       }
     }
-    const toRetry = options.retrySummaries
+    const toRetry = options.retrySummaries && !boardDown
       ? existing.filter(isRetryable).slice(0, Math.min(RETRY_PER_RUN, budget))
       : [];
     budget -= toRetry.length;
@@ -766,7 +776,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
     }
 
     // Archive-only catch-up for entries that have no copy yet, newest first.
-    const toArchive = existing
+    const toArchive = (boardDown ? [] : existing)
       .filter((entry) => !entry.archivo && !touched.has(entry.id))
       .slice(0, Math.max(0, budget));
     for (const entry of toArchive) {
@@ -1386,11 +1396,18 @@ async function fetchBoardEntries(): Promise<
     descripcion: string;
   }[]
 > {
-  const response = await fetch(BOARD_URL, {
-    headers: {
-      "User-Agent": USER_AGENT
+  // The portal sometimes refuses a connection (Cloudflare 522) and answers the next one.
+  let response: Response | null = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      response = await fetch(BOARD_URL, { headers: { "User-Agent": USER_AGENT } });
+      if (response.ok || attempt === 3) break;
+    } catch (error) {
+      if (attempt === 3) throw error;
     }
-  });
+    await new Promise((resolve) => setTimeout(resolve, 3000 * attempt));
+  }
+  if (!response) throw new Error("Failed to fetch board page: no response");
 
   if (!response.ok) {
     throw new Error(`Failed to fetch board page: ${response.status}`);
@@ -1564,6 +1581,7 @@ async function workflowProblems(now: number): Promise<Problem[]> {
     ["licitaciones.yml", "Licitaciones (GitHub)", 2],
     ["ocr-junta.yml", "OCR de la Junta (GitHub)", 2],
     ["datos.yml", "Copia semanal de datos (GitHub)", 9],
+    ["inventario-sede.yml", "Inventario de la sede (GitHub)", 9],
     ["conprel.yml", "Presupuestos CONPREL (GitHub)", 35],
     ["keepalive.yml", "Mantener activos los flujos (GitHub)", 35]
   ];

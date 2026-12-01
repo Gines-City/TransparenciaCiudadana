@@ -1,0 +1,40 @@
+# Weekly inventory of the e-office transparency section (tools/sede/inventario.py): walks every
+# category, compares with instancias/gines/sede.json and lists new and removed documents, and
+# those in categories no reader of the Worker covers. The report is this run's summary; the
+# snapshot (document ids only) is committed when it changes. Too many requests for one Worker
+# invocation, so it runs here.
+name: Inventario de la sede
+
+on:
+  schedule:
+    - cron: "0 4 * * SUN"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: inventario-sede
+  cancel-in-progress: false
+
+jobs:
+  inventario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Recorrer la sede
+        run: python3 -I tools/sede/inventario.py https://ayuntamientodegines.sedelectronica.es instancias/gines/sede.json instancias/gines/instancia.ts
+
+      - name: Guardar si ha cambiado
+        run: |
+          if git diff --quiet -- instancias/gines/sede.json && git ls-files --error-unmatch instancias/gines/sede.json >/dev/null 2>&1; then
+            echo "Sin cambios"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add instancias/gines/sede.json
+          git commit -m "Sede: inventario semanal de la sección de transparencia"
+          git push
