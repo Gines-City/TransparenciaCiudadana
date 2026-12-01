@@ -83,10 +83,17 @@ function el(tag, className, text) {
   return node;
 }
 
+// Same rule as the server (src/pages.ts, newTabLinks): links that leave the site and the
+// site's document pages and archived copies open in a new tab.
+const opensInNewTab = (href) => {
+  const url = new URL(href, location.href);
+  return url.origin !== location.origin || /^\/(?:p|bop|archivo)\//.test(url.pathname);
+};
+
 function link(href, text, className, external) {
   const a = el("a", className, text);
   a.href = href;
-  if (external) {
+  if (external || opensInNewTab(href)) {
     a.target = "_blank";
     a.rel = "noopener noreferrer";
   }

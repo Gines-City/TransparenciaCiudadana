@@ -39,6 +39,25 @@ type LayoutOptions = {
   jsonLd?: unknown;
 };
 
+// Links that leave the site, and the site's own document pages and archived copies, open in a
+// new tab, so whoever is reading a list keeps their place in it. Applied to every page.
+const NEW_TAB_PATH = /^\/(?:p|bop|archivo)\//;
+export function opensInNewTab(href: string, origin: string): boolean {
+  const local = href.startsWith(origin) ? href.slice(origin.length) || "/" : href;
+  if (local.startsWith("/")) return NEW_TAB_PATH.test(local);
+  return /^https?:\/\//i.test(local);
+}
+
+export function newTabLinks(html: string, origin: string): string {
+  return html.replace(/<a\b([^>]*)>/gi, (tag, attrs: string) => {
+    const href = attrs.match(/\bhref\s*=\s*"([^"]*)"/i)?.[1];
+    if (!href || /\btarget\s*=/i.test(attrs) || !opensInNewTab(href, origin)) return tag;
+    const rel = attrs.match(/\brel\s*=\s*"([^"]*)"/i);
+    const withRel = rel ? attrs.replace(rel[0], `rel="${[...new Set([...rel[1].split(/\s+/).filter(Boolean), "noopener"])].join(" ")}"`) : `${attrs} rel="noopener"`;
+    return `<a${withRel} target="_blank">`;
+  });
+}
+
 export function layout(options: LayoutOptions): string {
   const { title, description, canonical, origin, active, body } = options;
   const fullTitle = title === SITE_NAME ? `${SITE_NAME} · ${TOWN}` : `${title} · ${SITE_NAME}`;
@@ -67,7 +86,7 @@ export function layout(options: LayoutOptions): string {
   const inMore = more.some(([key]) => key === active);
   const nav = `${main.map(link).join("")}<details class="nav-more"><summary${inMore ? ' class="is-active"' : ""}>Más</summary><ul>${more.map((item) => `<li>${link(item)}</li>`).join("")}</ul></details>`;
 
-  return `<!doctype html>
+  return newTabLinks(`<!doctype html>
 <html lang="es">
   <head>
     <meta charset="utf-8" />
@@ -146,7 +165,7 @@ ${body}
     <script src="/ui.js?v=${ASSET_VERSION}" type="module"></script>
     ${(options.scripts ?? []).map((src) => `<script src="${src}?v=${ASSET_VERSION}" type="module"></script>`).join("")}
   </body>
-</html>`;
+</html>`, origin);
 }
 
 // ---------------------------------------------------------------------------

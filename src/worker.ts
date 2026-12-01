@@ -2507,7 +2507,7 @@ async function withheldJuntaCopy(env: Env, url: URL): Promise<Response | null> {
   if (!m || m[2]?.toLowerCase() === "json") return null;
   const s = (await loadJunta(env.TRANSPARENCIA_KV)).find((x) => x.id === m[1].toLowerCase());
   if (!s?.dniVisibles) return null;
-  const html = `<!doctype html><html lang="es"><meta charset="utf-8"><title>Copia no disponible</title><body style="font-family:system-ui;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1>Copia no disponible</h1><p>El acta oficial de esta sesión muestra números de DNI completos, así que este sitio guarda su copia pero no la sirve.</p><p><a href="${s.enlace}">Acta en la sede electrónica</a> · <a href="/junta-de-gobierno/${s.id}">Acuerdos de la sesión</a> · <a href="/archivo/junta/${s.id}.json">Registro de la copia (huella SHA-256)</a></p></body></html>`;
+  const html = `<!doctype html><html lang="es"><meta charset="utf-8"><title>Copia no disponible</title><body style="font-family:system-ui;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1>Copia no disponible</h1><p>El acta oficial de esta sesión muestra números de DNI completos, así que este sitio guarda su copia pero no la sirve.</p><p><a href="${s.enlace}" rel="noopener" target="_blank">Acta en la sede electrónica</a> · <a href="/junta-de-gobierno/${s.id}">Acuerdos de la sesión</a> · <a href="/archivo/junta/${s.id}.json" rel="noopener" target="_blank">Registro de la copia (huella SHA-256)</a></p></body></html>`;
   return withSecurityHeaders(new Response(html, { status: 410, headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" } }), "no-store");
 }
 
