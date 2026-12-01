@@ -3254,3 +3254,8 @@ mark {
   opacity: 1;
   transform: none;
 }
+
+/* The amount and its warning sign stay on one line. */
+td:has(> .limit-flag) {
+  white-space: nowrap;
+}

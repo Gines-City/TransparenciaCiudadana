@@ -12,7 +12,7 @@ import { buildCompanies } from "./companies";
 import type { MinorContract } from "./fiestas";
 import { esc, layout, truncate } from "./pages";
 import { tenderStats } from "./tenders";
-import { isWorks, LIMIT_SERVICES, LIMIT_WORKS, NEAR } from "./limits";
+import { isWorks, LIMIT_SERVICES, LIMIT_WORKS, limitFlag, NEAR } from "./limits";
 
 const WINDOW_DAYS = 30;
 const LAW = "https://www.boe.es/eli/es/l/2017/11/08/9";
@@ -162,7 +162,7 @@ export function renderSignalsPage(origin: string, s: Signals): string {
         <p><strong>${s.near.length}</strong> ${s.near.length === 1 ? "contrato está" : "contratos están"} en el último 10 % antes del límite que le corresponde:</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Contratos junto al límite"><table class="budget-table data-table">
           <thead><tr><th scope="col">Fecha</th><th scope="col">Contrato</th><th scope="col">Empresa</th><th scope="col">Importe</th><th scope="col">Del límite</th></tr></thead>
-          <tbody>${s.near.map(({ c, company, limit }) => `<tr><td>${esc(day(c.fecha) || yearOf(c))}</td><td>${contractLink(c)}</td><td>${companyLink(company, null)}</td><td>${eur(c.importe!)}</td><td>${pctLimit(c.importe! / limit)}${limit === LIMIT_WORKS ? " (obras)" : ""}</td></tr>`).join("")}</tbody>
+          <tbody>${s.near.map(({ c, company, limit }) => `<tr><td>${esc(day(c.fecha) || yearOf(c))}</td><td>${contractLink(c)}</td><td>${companyLink(company, null)}</td><td>${eur(c.importe!)}${limitFlag(c)}</td><td>${pctLimit(c.importe! / limit)}${limit === LIMIT_WORKS ? " (obras)" : ""}</td></tr>`).join("")}</tbody>
         </table></div>
       </section>
 
@@ -178,7 +178,7 @@ export function renderSignalsPage(origin: string, s: Signals): string {
           return `
         <details class="signals-chain"><summary>${companyLink(ch.company, null)} · <strong>${ch.contracts.length} contratos</strong> del ${esc(day(ch.contracts[0].fecha))} al ${esc(day(ch.contracts[ch.contracts.length - 1].fecha))} · ${value}</summary>
           <table class="data-table signals-chain-table"><thead><tr><th scope="col">Fecha</th><th scope="col">Contrato</th><th scope="col">Importe</th></tr></thead><tbody>${ch.contracts
-            .map((c) => `<tr><td>${esc(day(c.fecha))}</td><td>${contractLink(c)}</td><td>${c.importe !== null ? eur(c.importe) : '<span class="muted">no publicado</span>'}</td></tr>`)
+            .map((c) => `<tr><td>${esc(day(c.fecha))}</td><td>${contractLink(c)}</td><td>${c.importe !== null ? `${eur(c.importe)}${limitFlag(c)}` : '<span class="muted">no publicado</span>'}</td></tr>`)
             .join("")}${priced.length > 1 ? `<tr><th scope="row" colspan="2">Total${priced.length < ch.contracts.length ? " publicado" : ""}</th><td><strong>${eur(sum)}</strong></td></tr>` : ""}</tbody></table>
         </details>`;
         }).join("") : "<p>Ninguno.</p>"}
