@@ -1909,12 +1909,17 @@ async function archiveMissingContracts(env: Env, { limit = CONTRACT_COPIES_PER_R
       inARow = 0;
     } catch (error) {
       console.error("contract copy failed", contract.id, error);
-      failures[contract.id] = (failures[contract.id] ?? 0) + 1;
       problems[contract.id] = (error instanceof Error ? error.message : String(error)).slice(0, 200);
       result.failed.push(contract.id);
       inARow += 1;
     }
   }
+  // A run that copied nothing and only got server errors or timeouts saw the e-office down
+  // (HTTP 522 for hours at a time): that is not the notices' fault, so it costs them no try.
+  // Otherwise three outage hours in a row would leave the first notices in line marked as
+  // impossible to copy, retried only by the daily run.
+  const outage = !result.archived.length && result.failed.every((id) => /HTTP 5\d\d|timed? ?out|abort/i.test(problems[id] ?? ""));
+  if (!outage) for (const id of result.failed) failures[id] = (failures[id] ?? 0) + 1;
   result.missing -= result.archived.length;
   await env.TRANSPARENCIA_KV.put("contratosCopias", JSON.stringify({ fallos: failures, problemas: problems, ultimaEjecucion: new Date().toISOString(), faltan: result.missing }));
   console.log("archiveMissingContracts", JSON.stringify(result));
