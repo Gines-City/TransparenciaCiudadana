@@ -146,6 +146,9 @@ const REDO_PER_RUN = 12;
 const TEXT_SCAN_PER_RUN = 60;
 const SUMMARY_FAILED = "Resumen no disponible por un error al procesar el documento.";
 const SUMMARY_NO_TEXT = "Resumen no disponible: no se pudo leer el texto del documento.";
+// The e-office shows "Página deshabilitada" instead of the notice: usually taken down once its
+// procedure is over or replaced by a newer notice. It will not come back, so it is not retried.
+const SUMMARY_WITHDRAWN = "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.";
 // After this many failed attempts an entry stops being retried.
 const MAX_ATTEMPTS = 3;
 // Each document costs up to 2 outgoing requests (preview page + file). The Workers
@@ -705,7 +708,8 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
       entry.resumen = result.resumen;
       applyResult(entry, result);
       if (result.pdfUrl) entry.pdfUrl = result.pdfUrl;
-      if (result.failure === "scan") entry.intentos = MAX_ATTEMPTS;
+      if (result.withdrawn) giveUpWithdrawn(entry);
+      else if (result.failure === "scan") entry.intentos = MAX_ATTEMPTS;
       else if (result.error && result.failure !== "ai") entry.intentos = 1;
       enriched.push(entry);
       touched.add(entry.id);
@@ -714,6 +718,13 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
 
     // Retry earlier failures, newest first. The preview-document link is stable,
     // so the (session-bound) PDF URL is re-resolved from it each time.
+    // Notices already found withdrawn are settled without asking the portal again.
+    for (const entry of existing) {
+      if (isRetryable(entry) && entry.archivo?.estado === "no disponible") {
+        giveUpWithdrawn(entry);
+        changed = true;
+      }
+    }
     const toRetry = options.retrySummaries
       ? existing.filter(isRetryable).slice(0, Math.min(RETRY_PER_RUN, budget))
       : [];
@@ -729,6 +740,10 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
         lastError = result.error;
         // AI errors (e.g. the daily neuron allowance running out) are transient: don't count them.
         if (result.failure === "ai") continue;
+        if (result.withdrawn) {
+          giveUpWithdrawn(entry);
+          continue;
+        }
         // A scanned PDF will never have a text layer, so there is nothing to retry.
         entry.intentos = result.failure === "scan" ? MAX_ATTEMPTS : (entry.intentos ?? 0) + 1;
         if (entry.intentos >= MAX_ATTEMPTS) entry.resumen = result.resumen;
@@ -932,6 +947,12 @@ function downloadName(
   return title ? `${date ? `${date} ` : ""}${title}.${ext}` : `${id}.${ext}`;
 }
 
+// With a saved copy the summary is still redone from it (needsRedo), so only the portal is given up.
+function giveUpWithdrawn(entry: BoardEntry): void {
+  entry.resumen = entry.archivo?.estado === "guardado" ? SUMMARY_NO_TEXT : SUMMARY_WITHDRAWN;
+  entry.intentos = MAX_ATTEMPTS;
+}
+
 function isRetryable(entry: BoardEntry): boolean {
   return entry.resumen === SUMMARY_FAILED && (entry.intentos ?? 0) < MAX_ATTEMPTS;
 }
@@ -949,6 +970,8 @@ type ProcessResult = {
   privacidad?: Privacidad;
   // Set when the archive state was settled this time (saved, or confirmed withdrawn).
   archivo?: ArchiveRecord;
+  // The e-office shows the notice as withdrawn ("Página deshabilitada").
+  withdrawn?: boolean;
 };
 
 // Worst case for reading OCR_PAGES scanned pages (measured: ~1,200 neurons for two A4 pages).
@@ -999,7 +1022,8 @@ async function processDocument(
       error,
       fromPdf: false,
       failure: "unavailable",
-      archivo: withdrawn ? { estado: "no disponible", comprobadoEn: new Date().toISOString() } : undefined
+      archivo: withdrawn ? { estado: "no disponible", comprobadoEn: new Date().toISOString() } : undefined,
+      withdrawn: details.withdrawn
     };
   }
 
