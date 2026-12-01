@@ -51,7 +51,11 @@ export async function reparsePlenos(kv: KVNamespace, deps: Pick<Deps, "extractPd
   if (!pending) return { reparsed: 0, pending: 0 };
   const reparsed = await reparseStale(sessions, deps);
   await kv.put("plenos", JSON.stringify(dedupe(sessions)));
-  return { reparsed, pending: sessions.filter(isStale).length };
+  const left = sessions.filter(isStale).length;
+  // For the admin page: how many are still to be read again.
+  const status = JSON.parse((await kv.get("plenosStatus")) ?? "{}");
+  await kv.put("plenosStatus", JSON.stringify({ ...status, porReleer: left, releido: new Date().toISOString() }));
+  return { reparsed, pending: left };
 }
 
 export async function loadSessions(kv: KVNamespace): Promise<SesionPublicada[]> {
@@ -139,7 +143,7 @@ export async function syncPlenos(kv: KVNamespace, deps: Deps, options: { force?:
   }
   await kv.put("plenos", JSON.stringify(dedupe(sessions)));
   await kv.put("plenosSync", JSON.stringify({ count, completo, omitidos: [...omitted] }));
-  const status = { lastRun: startedAt, listed: count, sessions: dedupe(sessions).length, added, copies, reparsed, lastError };
+  const status = { lastRun: startedAt, listed: count, sessions: dedupe(sessions).length, added, copies, reparsed, porReleer: sessions.filter(isStale).length, lastError };
   await kv.put("plenosStatus", JSON.stringify(status));
   return status;
 }

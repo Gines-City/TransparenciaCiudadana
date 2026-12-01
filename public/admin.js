@@ -1,9 +1,26 @@
 // The admin page: asks for the token once (kept for this tab only), then shows /admin/estado.
+// Each card that has a job behind it can run that job now ("Revisar ahora"), without leaving
+// the page; the result shows in the card and the page is read again.
 const form = document.getElementById("login");
 const tokenEl = document.getElementById("token");
 const msg = document.getElementById("msg");
 const out = document.getElementById("estado");
 const KEY = "adminToken";
+
+// The job behind each card: the request that runs it now, and a full listing where there is one.
+const ACTIONS = {
+  salud: { run: ["GET", "/admin/salud?enviar=1"], note: "Avisa solo si los problemas cambian." },
+  junta: { run: ["POST", "/admin/junta"], full: ["POST", "/admin/junta?forzar"] },
+  mayores: { run: ["POST", "/admin/contratos-mayores"] },
+  tablon: { run: ["POST", "/admin/run"] },
+  bop: { run: ["POST", "/admin/bop"] },
+  normativa: { run: ["POST", "/admin/normativa"], full: ["POST", "/admin/normativa?listar"] },
+  contratos: { run: ["POST", "/admin/contratos"], full: ["POST", "/admin/contratos?forzar"] },
+  pleno: { run: ["POST", "/admin/plenos"], full: ["POST", "/admin/plenos?forzar"] }
+};
+// Kept across the refresh every minute: what is running, and the last result of each card.
+const running = new Map(); // key → start time
+const results = new Map(); // key → { ok, text, at }
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -13,14 +30,90 @@ const el = (tag, cls, text) => {
 };
 const fmt = (n) => (typeof n === "number" ? n.toLocaleString("es-ES") : n ?? "—");
 const when = (iso) => (iso ? new Date(iso).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }) : "—");
+const auth = () => ({ authorization: `Bearer ${sessionStorage.getItem(KEY)}` });
 
-function card(title, rows, error) {
+// Names of the counts the jobs answer with.
+const LABELS = {
+  listed: "en la sede", sessions: "sesiones", added: "nuevas", copies: "copias", reparsed: "releídas", porReleer: "por releer",
+  newEntries: "nuevos", retried: "reintentados", redone: "rehechos", failures: "fallos", fromPdf: "del PDF", archived: "archivados",
+  pendingRetries: "por reintentar", pendingRedo: "por rehacer", pending: "pendientes", scans: "escaneadas", withoutCopy: "sin copia",
+  skipped: "omitido", count: "documentos", nuevos: "nuevos", pendientes: "pendientes"
+};
+
+// The answer of a job in one line: its counts and its error, not the whole object.
+function summary(data) {
+  if (!data || typeof data !== "object") return String(data ?? "hecho");
+  if (Array.isArray(data.problemas)) return data.problemas.length ? `${data.problemas.length} problema(s): ${data.problemas.map((p) => p.fuente).join(", ")}` : "Sin problemas";
+  const parts = [];
+  for (const [k, v] of Object.entries(data)) {
+    if (k === "lastError" || k === "lastRun" || k === "generado") continue;
+    if (typeof v === "number" || typeof v === "boolean") parts.push(`${LABELS[k] ?? k}: ${typeof v === "number" ? fmt(v) : v ? "sí" : "no"}`);
+    else if (Array.isArray(v)) parts.push(`${LABELS[k] ?? k}: ${fmt(v.length)}`);
+  }
+  if (data.lastError) parts.push(`error: ${data.lastError}`);
+  return parts.slice(0, 8).join(" · ") || "Hecho";
+}
+
+async function runAction(key, [method, url]) {
+  if (running.has(key)) return;
+  running.set(key, Date.now());
+  results.delete(key);
+  refreshActions(key);
+  try {
+    const r = await fetch(url, { method, headers: auth(), cache: "no-store" });
+    const data = await r.json().catch(() => null);
+    if (r.status === 401) throw new Error("token incorrecto");
+    if (!r.ok) throw new Error(data?.error ?? `respuesta ${r.status}`);
+    results.set(key, { ok: !data?.lastError && !data?.error, text: summary(data), at: new Date().toISOString() });
+  } catch (error) {
+    results.set(key, { ok: false, text: `No se pudo: ${error.message}`, at: new Date().toISOString() });
+  } finally {
+    running.delete(key);
+    await load();
+    refreshActions(key);
+  }
+}
+
+// The buttons and the result line of a card, drawn from `running` and `results`.
+function actions(key) {
+  const spec = ACTIONS[key];
+  const box = el("div", "admin-actions");
+  box.dataset.key = key;
+  const busy = running.has(key);
+  const now = el("button", "button small", busy ? "Revisando…" : "Revisar ahora");
+  now.type = "button";
+  now.disabled = busy;
+  now.addEventListener("click", () => runAction(key, spec.run));
+  box.append(now);
+  if (spec.full) {
+    const full = el("button", "button secondary small", "Listado completo");
+    full.type = "button";
+    full.disabled = busy;
+    full.title = "Lista toda la categoría aunque no haya cambiado el número de documentos";
+    full.addEventListener("click", () => runAction(key, spec.full));
+    box.append(full);
+  }
+  const res = results.get(key);
+  const line = el("p", res ? (res.ok ? "admin-result" : "admin-result is-error") : "admin-result muted");
+  if (busy) line.textContent = `En marcha desde las ${new Date(running.get(key)).toLocaleTimeString("es-ES", { timeStyle: "short" })}; puede tardar un minuto.`;
+  else if (res) line.textContent = `${when(res.at)} · ${res.text}`;
+  else if (spec.note) line.textContent = spec.note;
+  box.append(line);
+  return box;
+}
+
+function refreshActions(key) {
+  const old = out.querySelector(`.admin-actions[data-key="${key}"]`);
+  if (old) old.replaceWith(actions(key));
+}
+
+function card(title, rows, error, key) {
   const c = el("section", "panel admin-card");
   c.append(el("h2", "", title));
   const dl = el("dl");
   for (const [k, v] of rows) {
-    const row = el("div");
-    row.append(el("dt", "", k));
+    const row = el("div", k ? "" : "is-wide");
+    if (k) row.append(el("dt", "", k));
     const dd = el("dd");
     if (v instanceof Node) dd.append(v);
     else dd.textContent = v ?? "—";
@@ -29,6 +122,7 @@ function card(title, rows, error) {
   }
   c.append(dl);
   if (error) c.append(el("p", "admin-error", `Último error: ${error}`));
+  if (key && ACTIONS[key]) c.append(actions(key));
   return c;
 }
 
@@ -36,6 +130,12 @@ function tags(obj) {
   const box = el("div", "admin-tags");
   for (const [k, v] of Object.entries(obj ?? {})) box.append(el("span", "", `${k}: ${v}`));
   return box.childElementCount ? box : "—";
+}
+
+function list(items) {
+  const ul = el("ul", "admin-list");
+  for (const text of items) ul.append(el("li", "", text));
+  return ul;
 }
 
 function bar(fraction, label) {
@@ -49,42 +149,34 @@ function bar(fraction, label) {
 }
 
 function render(s) {
-  out.replaceChildren();
   const grid = el("div", "admin-grid");
   const h = s.salud ?? {};
-  const problems = el("ul", "admin-list");
-  for (const p of h.problemas ?? []) problems.append(el("li", "", `${p.fuente}: ${p.detalle}`));
-  const link = el("button", "button secondary", h.alertasTelegram ? "Vincular otro chat de Telegram" : "Recibir alertas en Telegram");
+  const link = el("button", "button secondary small", h.alertasTelegram ? "Vincular otro chat de Telegram" : "Recibir alertas en Telegram");
   link.type = "button";
   link.addEventListener("click", async () => {
-    const r = await fetch("/admin/telegram/vincular", { method: "POST", headers: { authorization: `Bearer ${sessionStorage.getItem(KEY)}` } });
+    const r = await fetch("/admin/telegram/vincular", { method: "POST", headers: auth() });
     const d = await r.json().catch(() => ({}));
     if (d.enlace) window.open(d.enlace, "_blank", "noopener");
     else msg.textContent = d.error ?? "No se pudo generar el enlace.";
   });
   grid.append(card("Salud", [
     ["Última revisión", when(h.revisado)],
-    ["Problemas", (h.problemas ?? []).length ? problems : "ninguno"],
+    ["Problemas", (h.problemas ?? []).length ? list(h.problemas.map((p) => `${p.fuente}: ${p.detalle}`)) : "ninguno"],
     ["Último aviso", when(h.enviado)],
     ["Alertas", `${h.alertasTelegram ? "Telegram ✓" : "Telegram no vinculado"} · ${h.alertasEmail ? "correo ✓" : "sin correo"}`],
     ["", link]
-  ]));
-  const j = s.junta ?? {};
-  grid.append(card("Junta de Gobierno", [["Última revisión", when(j.lastRun)], ["Sesiones", fmt(j.sessions)], ["Escaneadas sin leer", fmt(j.scans)], ["Sin copia", fmt(j.withoutCopy)]], j.lastError));
-  const m = s.contratosMayoresNuevos;
-  if (m) grid.append(card("Contratos mayores nuevos", [["Última revisión", when(m.revisado)], ["Pendientes de leer", fmt((m.pendientes ?? []).length)]]));
-  const ia = s.ia ?? {};
-  grid.append(card("IA hoy", [
-    ["Neuronas usadas", `${fmt(ia.neuronasHoy)} de ${fmt(ia.limiteDiario)}`],
-    ["Uso", bar(Math.min(1, (ia.neuronasHoy ?? 0) / (ia.limiteDiario || 1)), `${Math.round(((ia.neuronasHoy ?? 0) / (ia.limiteDiario || 1)) * 100)} % del límite · gratis hasta ${fmt(ia.gratisDiario)} al día`)]
-  ]));
+  ], null, "salud"));
   const t = s.tablon ?? {};
   grid.append(card("Tablón", [
     ["Última revisión", when(t.lastRun)],
     ["Nuevos en la última", fmt(t.newEntries)],
     ["Resúmenes por reintentar", fmt(t.pendingRetries)],
     ["Por rehacer", fmt(t.pendingRedo)]
-  ], t.lastError));
+  ], t.lastError, "tablon"));
+  const p = s.pleno ?? {};
+  grid.append(card("Pleno", [["Última revisión", when(p.lastRun)], ["Sesiones", fmt(p.sessions)], ["Nuevas", fmt(p.added)], ["Por releer (lector nuevo)", p.porReleer ? `${fmt(p.porReleer)} · 3 cada hora` : fmt(p.porReleer ?? "—")]], p.lastError, "pleno"));
+  const j = s.junta ?? {};
+  grid.append(card("Junta de Gobierno", [["Última revisión", when(j.lastRun)], ["Sesiones", fmt(j.sessions)], ["Escaneadas sin leer", fmt(j.scans)], ["Sin copia", fmt(j.withoutCopy)]], j.lastError, "junta"));
   const b = s.bop ?? {};
   const back = b.haciaAtras;
   grid.append(card("BOP", [
@@ -93,20 +185,7 @@ function render(s) {
     ["Pendientes de copia", fmt(b.pending)],
     ["Archivo hacia atrás", back ? bar(back.progreso, `${Math.round(back.progreso * 100)} % · leído hasta ${back.leidoHasta ?? "—"} · objetivo ${back.objetivo}`) : "—"],
     ["Por categoría", tags(b.porCategoria)]
-  ], b.lastError));
-  const n = s.normativa ?? {};
-  const pending = el("ul", "admin-list");
-  for (const o of n.ocrPendiente ?? []) pending.append(el("li", "", `${o.titulo}: ${o.leidas} de ${o.total} páginas`));
-  grid.append(card("Normativa", [
-    ["Última revisión", when(n.lastRun)],
-    ["Normas", `${fmt(n.normas)} (${fmt(n.articulos)} artículos)`],
-    ["Por tipo", tags(n.porTipo)],
-    ["Documentos en la sede", fmt(n.listed)],
-    ["Descartados (no son normas)", fmt(n.descartados)],
-    ["Anuncios del BOP revisados", fmt(n.fromBop)],
-    ["Escaneados por leer", (n.ocrPendiente ?? []).length ? pending : "ninguno"],
-    ["Páginas pendientes", fmt(n.paginasOcrPendientes)]
-  ], n.lastError));
+  ], b.lastError, "bop"));
   const k = s.contratos ?? {};
   grid.append(card("Contratos menores", [
     ["En la lista", fmt(k.enLista)],
@@ -114,16 +193,34 @@ function render(s) {
     ["Copias fallidas", fmt(k.copiasFallidas)],
     ["Última tanda de copias", when(k.ultimasCopias)],
     ["Sin leer (por revisar)", fmt(k.sinLeer)]
-  ], k.lastError));
-  const p = s.pleno ?? {};
-  grid.append(card("Pleno", [["Última revisión", when(p.lastRun)], ["Sesiones", fmt(p.sessions)], ["Nuevas", fmt(p.added)]], p.lastError));
+  ], k.lastError, "contratos"));
+  const m = s.contratosMayoresNuevos;
+  if (m) grid.append(card("Contratos mayores nuevos", [["Última revisión", when(m.revisado)], ["Pendientes de leer", fmt((m.pendientes ?? []).length)]], null, "mayores"));
+  const n = s.normativa ?? {};
+  grid.append(card("Normativa", [
+    ["Última revisión", when(n.lastRun)],
+    ["Normas", `${fmt(n.normas)} (${fmt(n.articulos)} artículos)`],
+    ["Por tipo", tags(n.porTipo)],
+    ["Documentos en la sede", fmt(n.listed)],
+    ["Descartados (no son normas)", fmt(n.descartados)],
+    ["Anuncios del BOP revisados", fmt(n.fromBop)],
+    ["Escaneados por leer", (n.ocrPendiente ?? []).length ? list(n.ocrPendiente.map((o) => `${o.titulo}: ${o.leidas} de ${o.total} páginas`)) : "ninguno"],
+    ["Páginas pendientes", fmt(n.paginasOcrPendientes)]
+  ], n.lastError, "normativa"));
+  const ia = s.ia ?? {};
+  grid.append(card("IA hoy", [
+    ["Neuronas usadas", `${fmt(ia.neuronasHoy)} de ${fmt(ia.limiteDiario)}`],
+    ["Uso", bar(Math.min(1, (ia.neuronasHoy ?? 0) / (ia.limiteDiario || 1)), `${Math.round(((ia.neuronasHoy ?? 0) / (ia.limiteDiario || 1)) * 100)} % del límite · gratis hasta ${fmt(ia.gratisDiario)} al día`)]
+  ]));
   const tg = s.telegram;
   if (tg) grid.append(card("Telegram", [["Canal", tg.canal], ["Último resumen", tg.ultimoResumen], ["En cola", fmt(tg.enCola)], ["Presentación", tg.presentacion ? `versión ${tg.presentacion.version ?? "—"}${tg.presentacion.errores?.length ? ` · ${tg.presentacion.errores.join("; ")}` : ""}` : "—"]], tg.ultimoError));
   grid.append(card("Webhooks", (s.webhooks ?? []).length ? s.webhooks.map((h) => [h.url, `${h.ultimoEstado ?? "sin envíos"} · ${h.fallos} fallos`]) : [["Suscriptores", "ninguno"]]));
-  out.append(grid);
+  // Keep the JSON panel open across refreshes if it was.
+  const wasOpen = out.querySelector(".admin-raw")?.open ?? false;
   const raw = el("details", "panel admin-raw");
+  raw.open = wasOpen;
   raw.append(el("summary", "", "Datos completos (JSON)"), el("pre", "admin-json", JSON.stringify(s, null, 2)));
-  out.append(raw);
+  out.replaceChildren(grid, raw);
   msg.textContent = `Actualizado ${when(s.generado)} · versión ${s.codigo?.commit?.slice(0, 7) ?? "—"} · se actualiza cada minuto`;
 }
 
@@ -131,7 +228,7 @@ async function load() {
   const token = sessionStorage.getItem(KEY);
   if (!token) return;
   form.hidden = true;
-  const r = await fetch("/admin/estado", { headers: { authorization: `Bearer ${token}` }, cache: "no-store" });
+  const r = await fetch("/admin/estado", { headers: auth(), cache: "no-store" });
   if (r.status === 401) {
     sessionStorage.removeItem(KEY);
     form.hidden = false;
