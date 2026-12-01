@@ -20,6 +20,7 @@ import type { SesionJuntaPublicada } from "./juntaSync";
 export type Kind = "norma" | "anuncio" | "pleno" | "junta" | "contrato" | "empresa";
 export type Hit = { kind: Kind; title: string; url: string; date: string | null; text: string; meta: string; score: number };
 
+export type SearchDoc = Doc;
 type Doc = {
   kind: Kind;
   title: string;
@@ -84,7 +85,7 @@ function alternatives(token: string): string[] {
 
 // Case files (938/2026), decrees (2026-3595) and BOP CVEs, compared without leading zeros.
 const REF = /\b(\d{1,6}\/(?:19|20)\d{2}|(?:19|20)\d{2}-\d{1,6}|BOP-[A-Z]{2}-\d{4}-\d{6})\b/gi;
-function refKey(ref: string): string {
+export function refKey(ref: string): string {
   const r = ref.trim().toUpperCase();
   if (r.startsWith("BOP-")) return r;
   const file = r.match(/^(\d{1,6})\/(\d{4})$/);
@@ -179,7 +180,7 @@ export function buildIndex(items: FeedItem[], sessions: SesionPublicada[], contr
       docs.push({
         kind: "pleno",
         title: p.titulo,
-        url: href,
+        url: `${href}#p-${p.numero}`,
         date: s.fecha,
         text: [p.proponente && `Propuesta de ${p.proponente}`, result].filter(Boolean).join(" · "),
         meta: when,
@@ -222,6 +223,19 @@ export function buildIndex(items: FeedItem[], sessions: SesionPublicada[], contr
 
 // ---------------------------------------------------------------------------------------
 // Query
+
+// Case files (not decrees or CVEs) and the documents that cite each one (src/casePage.ts).
+export function caseFiles(docs: Doc[]): Map<string, Doc[]> {
+  const map = new Map<string, Doc[]>();
+  for (const d of docs) for (const r of new Set(d.refs)) if (r.startsWith("E")) map.set(r, [...(map.get(r) ?? []), d]);
+  return map;
+}
+// "E2021-7162" <-> "7162-2021", the page's address.
+export const caseFileSlug = (key: string) => key.replace(/^E(\d{4})-(\d+)$/, "$2-$1");
+export const caseFileKey = (slug: string) => {
+  const m = slug.match(/^(\d{1,6})-((?:19|20)\d{2})$/);
+  return m ? `E${m[2]}-${Number(m[1])}` : null;
+};
 
 export type Results = { query: string; total: number; hits: Hit[]; counts: Record<Kind, number> };
 

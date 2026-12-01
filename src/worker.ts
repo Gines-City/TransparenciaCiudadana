@@ -13,6 +13,8 @@ import { renderToday } from "./today";
 import { renderCompaniesPage, renderCompanyPage } from "./companies";
 import { governmentOf } from "./government";
 import { renderYearPage } from "./yearPage";
+import { linkableCaseFiles, linkCaseFiles, renderCaseFilePage } from "./casePage";
+import { caseFiles } from "./search";
 import { renderMayorPage, renderTermPage, renderTermsIndex, shownTenures, shownTerms, termOgCard } from "./termPages";
 import { dedupe, loadSessions, syncPlenos } from "./plenoSync";
 import { renderPlenoPage, renderSessionPage, sessionHref } from "./plenoPages";
@@ -162,7 +164,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -176,15 +178,33 @@ async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): P
   // Development (wrangler dev has no version metadata) always renders fresh.
   const version = env.CF_VERSION_METADATA?.id;
   const cacheable = Boolean(version) && request.method === "GET" && !request.headers.has("range") && CACHEABLE.test(url.pathname);
-  if (!cacheable) return route(request, env, ctx);
+  if (!cacheable) return withCaseLinks(await route(request, env, ctx), env, url);
   // The lock version is in the key: after a removal or a restore, pages render afresh.
   const locks = (await loadLockState(env.TRANSPARENCIA_KV)).v;
   const key = new Request(`${url.origin}${url.pathname}?v=${version}&l=${locks}`, { method: "GET" });
   const hit = await caches.default.match(key);
   if (hit) return hit;
-  const response = await route(request, env, ctx);
+  const response = await withCaseLinks(await route(request, env, ctx), env, url);
   if (response.status === 200) ctx.waitUntil(caches.default.put(key, response.clone()));
   return response;
+}
+
+// Pages that show case-file numbers: each number cited by two or more documents links to its
+// /expedientes page (src/casePage.ts). Done here, once, rather than in every template.
+const CASE_LINKED = /^\/(?:junta-de-gobierno\/[\w-]+|pleno\/[\w-]+|p\/.+|bop\/.+|empresas\/[a-z0-9-]+|procedimientos)$/;
+let caseCache: { docs: unknown; index: ReturnType<typeof caseFiles>; linkable: Set<string> } | null = null;
+async function caseIndex(env: Env, origin: string) {
+  const docs = await searchIndex(env, origin);
+  if (caseCache?.docs !== docs) {
+    const index = caseFiles(docs);
+    caseCache = { docs, index, linkable: linkableCaseFiles(index) };
+  }
+  return caseCache;
+}
+async function withCaseLinks(response: Response, env: Env, url: URL): Promise<Response> {
+  if (response.status !== 200 || !CASE_LINKED.test(url.pathname) || !(response.headers.get("content-type") ?? "").startsWith("text/html")) return response;
+  const { linkable } = await caseIndex(env, url.origin);
+  return new Response(linkCaseFiles(await response.text(), linkable), response);
 }
 
 async function route(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -223,6 +243,13 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       const contracts = await loadPublicContracts(env);
       const html = companyMatch[1] ? renderCompanyPage(url.origin, contracts, companyMatch[1], I.actasJunta ? juntaMentions(await loadJunta(env.TRANSPARENCIA_KV), companyMatch[1]) : []) : renderCompaniesPage(url.origin, contracts, ((JSON.parse((await env.TRANSPARENCIA_KV.get("mayoresNuevos")) ?? "null") as { pendientes?: PendingMajor[] } | null)?.pendientes ?? []));
       return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/empresas`), 404);
+    }
+
+    // /expedientes/<n>-<year>: every document that cites one case file (src/casePage.ts).
+    const caseMatch = url.pathname.match(/^\/expedientes\/(\d{1,6}-\d{4})\/?$/);
+    if (caseMatch) {
+      const html = renderCaseFilePage(url.origin, caseMatch[1], (await caseIndex(env, url.origin)).index);
+      return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/procedimientos`), 404);
     }
 
     // /<year>: one page per year with every source (src/yearPage.ts).

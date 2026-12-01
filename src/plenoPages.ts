@@ -165,7 +165,7 @@ function votesCell(list: Voto[]): string {
 export function renderSessionPage(origin: string, s: SesionPublicada, path: string): string {
   const rows = s.puntos
     .map(
-      (p) => `<tr><td>${p.numero}</td><th scope="row">${esc(p.titulo)}${p.proponente ? ` <span class="ref">${esc(p.proponente)}</span>` : ""}</th><td>${p.resultado ? resultLabel[p.resultado] : "—"}${p.unanimidad ? " (unanimidad)" : ""}</td><td>${p.unanimidad ? "Todos" : votesCell(p.aFavor)}</td><td>${votesCell(p.abstencion)}</td><td>${votesCell(p.enContra)}</td></tr>`
+      (p) => `<tr id="p-${p.numero}"><td>${p.numero}</td><th scope="row">${esc(p.titulo)}${p.proponente ? ` <span class="ref">${esc(p.proponente)}</span>` : ""}${p.expedientes?.length ? ` <span class="ref">exp. ${p.expedientes.map(esc).join(", ")}</span>` : ""}</th><td>${p.resultado ? resultLabel[p.resultado] : "—"}${p.unanimidad ? " (unanimidad)" : ""}</td><td>${p.unanimidad ? "Todos" : votesCell(p.aFavor)}</td><td>${votesCell(p.abstencion)}</td><td>${votesCell(p.enContra)}</td></tr>`
     )
     .join("");
   const questions = s.intervenciones
