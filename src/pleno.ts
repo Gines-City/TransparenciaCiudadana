@@ -24,7 +24,7 @@ export type Intervencion = { concejal: string; grupo: string | null; tipo: "preg
 
 // Bump when the parser changes what it extracts: the weekly sync re-parses older sessions from
 // their archived copy (src/plenoSync.ts).
-export const PARSER_VERSION = 5;
+export const PARSER_VERSION = 6;
 
 export type Sesion = {
   id: string; // e-office document id
@@ -513,17 +513,36 @@ const NUMBER_WORDS: Record<string, number> = {
 };
 const number = (w: string) => (/^\d+$/.test(w) ? Number(w) : NUMBER_WORDS[w.toLowerCase()] ?? 0);
 
-// "con la asistencia de quince miembros de los diecisiete…": the most common count wins.
-function attendance(text: string): Sesion["asistencia"] {
-  const counts = new Map<string, number>();
-  for (const m of text.replace(/\s+/g, " ").matchAll(/(?:asistencia de|presentes?)\s+(?:los\s+)?(\d{1,2}|[a-zé]+)\s+(?:miembros|concejales)(?:\s+presentes)?\s+de\s+(?:los|las)\s+(\d{1,2}|[a-zé]+)/gi)) {
-    const p = number(m[1]), t = number(m[2]);
-    if (p && t && p <= t) counts.set(`${p}/${t}`, (counts.get(`${p}/${t}`) ?? 0) + 1);
+// How many attended, of the legal number of members. The minutes repeat the count at each vote
+// ("con la asistencia de quince miembros de los diecisiete…"), and it grows when someone arrives
+// late: the largest one, and never fewer than voted in a single item. Without a count, the
+// councillors listed as present (and the mayor), still within the legal number.
+function attendance(text: string, listed: number, voted: number): Sesion["asistencia"] {
+  const flat = text.replace(/\s+/g, " ");
+  const counted = [
+    // "quince miembros de los diecisiete", "catorce de los diecisiete", "asistencia quince miembros de los…"
+    ...[...flat.matchAll(/(?:asistencia(?:\s+de)?|presentes?)\s+(?:los\s+)?(\d{1,2}|[a-zé]+)\s+(?:(?:miembros|concejales)\s+)?(?:presentes\s+)?de\s+(?:los|las)\s+(\d{1,2}|[a-zé]+)\s+(?:miembros|concejales|que)/gi)].map((m) => [m[1], m[2]]),
+    // "con la asistencia de (los) diecisiete miembros que de hecho y derecho integran…": all of them.
+    ...[...flat.matchAll(/asistencia\s+de\s+(?:los\s+)?(\d{1,2}|[a-zé]+)\s+miembros\s+(?:de\s+los\s+)?que\s+de\s+(?:hecho|derecho)/gi)].map((m) => [m[1], m[1]])
+  ]
+    .map(([p, t]) => [number(p), number(t)])
+    .filter(([p, t]) => p && t && p <= t);
+  // The legal number: the most common total ("…de los diecisiete miembros que…").
+  const totals = new Map<number, number>();
+  for (const [, t] of counted) totals.set(t, (totals.get(t) ?? 0) + 1);
+  for (const m of flat.matchAll(/de\s+(?:los|las)\s+(\d{1,2}|[a-zé]+)\s+(?:miembros|concejales)\s+que/gi)) {
+    const t = number(m[1]);
+    if (t >= 5) totals.set(t, (totals.get(t) ?? 0) + 1);
   }
-  const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-  if (!best) return null;
-  const [p, t] = best[0].split("/").map(Number);
-  return { presentes: p, total: t };
+  const total = [...totals.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (!total) return null;
+  // "All of them" is loose wording in some minutes ("con la asistencia de los diecisiete miembros que
+  // de derecho integran…" in a session with an absence): believed when no other count or vote says less.
+  const partial = counted.filter(([p, t]) => t === total && p < t).map(([p]) => p);
+  const all = counted.some(([p, t]) => t === total && p === t) && (!partial.length || voted >= total);
+  const said = all ? total : Math.max(0, ...partial);
+  const presentes = Math.min(total, Math.max(said || listed, voted));
+  return presentes ? { presentes, total } : null;
 }
 
 // Votes of the same group (after merging coalition names) add up.
@@ -595,5 +614,7 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
       expedientes
     });
   }
-  return { id, version: PARSER_VERSION, numero, fecha: header.fecha, tipo: header.tipo, horario: header.horario, asistencia: attendance(text), grupos, ausentes, presidente, puntos, intervenciones };
+  const listed = Object.values(grupos).reduce((n, l) => n + l.length, 0) + (presidente && !roster.has(nameKey(presidente)) ? 1 : 0);
+  const voted = Math.max(0, ...puntos.map((p) => [...p.aFavor, ...p.enContra, ...p.abstencion].reduce((n, v) => n + v.concejales, 0)));
+  return { id, version: PARSER_VERSION, numero, fecha: header.fecha, tipo: header.tipo, horario: header.horario, asistencia: attendance(text, listed, voted), grupos, ausentes, presidente, puntos, intervenciones };
 }

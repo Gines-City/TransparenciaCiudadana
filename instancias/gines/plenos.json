@@ -1,7 +1,7 @@
 [
  {
   "id": "9f238cde-e943-46e0-8d7e-d80e71e01a12",
-  "version": 5,
+  "version": 6,
   "numero": "2019-0007",
   "fecha": "2019-06-15",
   "tipo": "constitutiva",
@@ -30,7 +30,7 @@
  },
  {
   "id": "67ee2117-fc12-4472-ade7-88b334daac9b",
-  "version": 5,
+  "version": 6,
   "numero": "2019-0008",
   "fecha": "2019-07-15",
   "tipo": "extraordinaria",
@@ -280,12 +280,15 @@
  },
  {
   "id": "3fca6b32-ed98-479c-b0c6-1dca339368f0",
-  "version": 5,
+  "version": 6,
   "numero": "2019-0009",
   "fecha": "2019-07-30",
   "tipo": "extraordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 14,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Mª José Posada Vera",
@@ -628,7 +631,7 @@
  },
  {
   "id": "564a8975-a16c-4b47-8e4f-d176f8cf2cef",
-  "version": 5,
+  "version": 6,
   "numero": "2019-0011",
   "fecha": "2019-10-16",
   "tipo": "extraordinaria",
@@ -682,7 +685,7 @@
  },
  {
   "id": "ebeef02c-bfdf-4203-8e78-afbf76af0960",
-  "version": 5,
+  "version": 6,
   "numero": "2020-0003",
   "fecha": "2020-05-29",
   "tipo": "ordinaria",
@@ -1090,7 +1093,7 @@
  },
  {
   "id": "04bee0c9-4af2-4692-9494-f2719fed01aa",
-  "version": 5,
+  "version": 6,
   "numero": "2020-0004",
   "fecha": "2020-06-02",
   "tipo": "extraordinaria",
@@ -1177,12 +1180,15 @@
  },
  {
   "id": "e750ff83-8767-41ff-aaf2-597cf8fb49ae",
-  "version": 5,
+  "version": 6,
   "numero": "2020-0007",
   "fecha": "2020-11-26",
   "tipo": "ordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 16,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Mª José Posada Vera",
@@ -1638,7 +1644,7 @@
  },
  {
   "id": "79152c5c-0a0d-42b3-b036-6b918a2e57a7",
-  "version": 5,
+  "version": 6,
   "numero": "2020-0008",
   "fecha": "2020-12-21",
   "tipo": "extraordinaria",
@@ -1741,7 +1747,7 @@
  },
  {
   "id": "d48f128f-87a0-4ede-93ae-5c313a36c614",
-  "version": 5,
+  "version": 6,
   "numero": "2020-0009",
   "fecha": "2020-12-21",
   "tipo": "urgente",
@@ -1850,12 +1856,15 @@
  },
  {
   "id": "f1a8976a-f1cd-47a0-90c6-73de86be070f",
-  "version": 5,
+  "version": 6,
   "numero": "2021-0001",
   "fecha": "2021-02-05",
   "tipo": "ordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Mª José Posada Vera",
@@ -2246,13 +2255,13 @@
  },
  {
   "id": "3dd6edf9-f058-414a-b3f9-b119dbbb6321",
-  "version": 5,
+  "version": 6,
   "numero": "2021-0002",
   "fecha": "2021-02-26",
   "tipo": "extraordinaria",
   "horario": null,
   "asistencia": {
-   "presentes": 16,
+   "presentes": 17,
    "total": 17
   },
   "grupos": {
@@ -2386,12 +2395,15 @@
  },
  {
   "id": "0fce3365-3b40-4f60-bbd8-ee782de05a34",
-  "version": 5,
+  "version": 6,
   "numero": "2021-0003",
   "fecha": "2021-03-31",
   "tipo": "extraordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Mª José Posada Vera",
@@ -2830,12 +2842,15 @@
  },
  {
   "id": "2cef9967-4c7c-4811-8bd9-ceaa64d36601",
-  "version": 5,
+  "version": 6,
   "numero": "2021-0005",
   "fecha": "2021-07-08",
   "tipo": "extraordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 14,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Mª José Posada Vera",
@@ -2995,12 +3010,15 @@
  },
  {
   "id": "e602e402-33d4-4aa5-b68c-9190c0af8a97",
-  "version": 5,
+  "version": 6,
   "numero": "2021-0006",
   "fecha": "2021-07-30",
   "tipo": "extraordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 15,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Mª José Posada Vera",
@@ -3436,12 +3454,15 @@
  },
  {
   "id": "8b954461-a255-4bb4-8f04-24d3df28f785",
-  "version": 5,
+  "version": 6,
   "numero": "2021-0007",
   "fecha": "2021-09-20",
   "tipo": "urgente",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Mª José Posada Vera",
@@ -3538,12 +3559,15 @@
  },
  {
   "id": "ac3eb2d2-fa57-4fff-8c60-cef1d2cc0147",
-  "version": 5,
+  "version": 6,
   "numero": "2021-0010",
   "fecha": "2021-10-27",
   "tipo": "extraordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Mª José Posada Vera",
@@ -3678,13 +3702,13 @@
  },
  {
   "id": "ece836d2-dc19-471b-9f43-da31adb50e43",
-  "version": 5,
+  "version": 6,
   "numero": "2022-0002",
   "fecha": "2021-11-30",
   "tipo": "ordinaria",
   "horario": null,
   "asistencia": {
-   "presentes": 15,
+   "presentes": 17,
    "total": 17
   },
   "grupos": {
@@ -4013,7 +4037,7 @@
  },
  {
   "id": "3f3d7c93-7d60-49bd-a6e6-602e46898d30",
-  "version": 5,
+  "version": 6,
   "numero": "2021-0011",
   "fecha": "2021-12-30",
   "tipo": "urgente",
@@ -4150,7 +4174,7 @@
  },
  {
   "id": "5a446429-7250-4206-8e49-f6dbd776a617",
-  "version": 5,
+  "version": 6,
   "numero": "2022-0001",
   "fecha": "2022-01-19",
   "tipo": "extraordinaria",
@@ -4249,7 +4273,7 @@
  },
  {
   "id": "2b802237-cb09-4d6a-94fa-d59c723a82c6",
-  "version": 5,
+  "version": 6,
   "numero": "2022-0003",
   "fecha": "2022-01-31",
   "tipo": "ordinaria",
@@ -4597,12 +4621,15 @@
  },
  {
   "id": "6245d96a-08ba-4566-a54e-e5c53fe412b8",
-  "version": 5,
+  "version": 6,
   "numero": "2022-0005",
   "fecha": "2022-03-31",
   "tipo": "ordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Mª José Posada Vera",
@@ -4984,13 +5011,13 @@
  },
  {
   "id": "50f27679-32d1-4a78-a24f-16e42fd083d0",
-  "version": 5,
+  "version": 6,
   "numero": "2022-0004",
   "fecha": "2022-05-23",
   "tipo": "extraordinaria",
   "horario": null,
   "asistencia": {
-   "presentes": 15,
+   "presentes": 16,
    "total": 17
   },
   "grupos": {
@@ -5076,13 +5103,13 @@
  },
  {
   "id": "d32d9e94-8912-4aca-bbaf-1396a1009584",
-  "version": 5,
+  "version": 6,
   "numero": "2022-0008",
   "fecha": "2022-05-31",
   "tipo": "ordinaria",
   "horario": null,
   "asistencia": {
-   "presentes": 16,
+   "presentes": 17,
    "total": 17
   },
   "grupos": {
@@ -5477,7 +5504,7 @@
  },
  {
   "id": "c91201f2-1059-4828-a34a-e9e276964ff2",
-  "version": 5,
+  "version": 6,
   "numero": "2022-0007",
   "fecha": "2022-06-10",
   "tipo": "extraordinaria",
@@ -5646,13 +5673,13 @@
  },
  {
   "id": "a1646d21-2d13-48c7-97de-492d8888dd5f",
-  "version": 5,
+  "version": 6,
   "numero": "2022-0009",
   "fecha": "2022-07-12",
   "tipo": "extraordinaria",
   "horario": null,
   "asistencia": {
-   "presentes": 15,
+   "presentes": 16,
    "total": 17
   },
   "grupos": {
@@ -5932,7 +5959,7 @@
  },
  {
   "id": "3a1cdae4-438e-46e8-851d-be2a8b9ebd59",
-  "version": 5,
+  "version": 6,
   "numero": "2022-0010",
   "fecha": "2022-07-29",
   "tipo": "ordinaria",
@@ -6316,7 +6343,7 @@
  },
  {
   "id": "e0ae9acb-e327-4b6d-a6df-59779b448f40",
-  "version": 5,
+  "version": 6,
   "numero": "2022-0012",
   "fecha": "2022-09-09",
   "tipo": "urgente",
@@ -6455,12 +6482,15 @@
  },
  {
   "id": "a869c83f-ca17-42d8-aad2-1ff184459d5d",
-  "version": 5,
+  "version": 6,
   "numero": "2022-0013",
   "fecha": "2022-09-29",
   "tipo": "ordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Mª José Posada Vera",
@@ -6889,7 +6919,7 @@
  },
  {
   "id": "4fba8005-5187-4ab7-b9b9-18d8e6b397ed",
-  "version": 5,
+  "version": 6,
   "numero": "2023-0002",
   "fecha": "2023-02-23",
   "tipo": "extraordinaria",
@@ -6993,12 +7023,15 @@
  },
  {
   "id": "5859c8fe-58d9-439c-9735-f45904517e83",
-  "version": 5,
+  "version": 6,
   "numero": "2023-0005",
   "fecha": "2023-03-27",
   "tipo": "ordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Mª José Posada Vera",
@@ -7317,7 +7350,7 @@
  },
  {
   "id": "d04e1402-7f0f-4d47-9bf2-c6728b3307b8",
-  "version": 5,
+  "version": 6,
   "numero": "2023-0004",
   "fecha": "2023-04-28",
   "tipo": "extraordinaria",
@@ -7421,7 +7454,7 @@
  },
  {
   "id": "9e080fce-980a-4526-b43e-6c93f8e36b05",
-  "version": 5,
+  "version": 6,
   "numero": "2023-0007",
   "fecha": "2023-06-17",
   "tipo": "constitutiva",
@@ -7450,7 +7483,7 @@
  },
  {
   "id": "d10d2021-ff30-45f2-b241-45bb73296afd",
-  "version": 5,
+  "version": 6,
   "numero": "2023-0008",
   "fecha": "2023-06-26",
   "tipo": "extraordinaria",
@@ -7555,12 +7588,15 @@
  },
  {
   "id": "8707d20e-0c86-4b1d-ab93-d7d72c5138fc",
-  "version": 5,
+  "version": 6,
   "numero": "2023-0010",
   "fecha": "2023-09-29",
   "tipo": "ordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Miguel Ángel Antúnez Moreno",
@@ -7902,7 +7938,7 @@
  },
  {
   "id": "bb187da5-a589-4acb-8cca-7f8468f8763d",
-  "version": 5,
+  "version": 6,
   "numero": null,
   "fecha": "2023-11-30",
   "tipo": "ordinaria",
@@ -8222,7 +8258,7 @@
  },
  {
   "id": "50b62784-8764-4002-945e-c811f5b49dd3",
-  "version": 5,
+  "version": 6,
   "numero": "2023-0013",
   "fecha": "2023-12-26",
   "tipo": "urgente",
@@ -8356,13 +8392,13 @@
  },
  {
   "id": "2adba205-1950-4452-a61b-283ee9b7f270",
-  "version": 5,
+  "version": 6,
   "numero": "2024-0001",
   "fecha": "2024-01-31",
   "tipo": "ordinaria",
   "horario": null,
   "asistencia": {
-   "presentes": 15,
+   "presentes": 17,
    "total": 17
   },
   "grupos": {
@@ -8553,7 +8589,7 @@
  },
  {
   "id": "2d1c9c4e-5a55-4e66-b882-46a2a203a14a",
-  "version": 5,
+  "version": 6,
   "numero": "2024-0002",
   "fecha": "2024-02-27",
   "tipo": "extraordinaria",
@@ -8647,12 +8683,15 @@
  },
  {
   "id": "3f2038be-31ec-4b0c-93e4-9be513b4b3e5",
-  "version": 5,
+  "version": 6,
   "numero": "2024-0003",
   "fecha": "2024-03-27",
   "tipo": "ordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Miguel Ángel Antúnez Moreno",
@@ -8843,7 +8882,7 @@
  },
  {
   "id": "c2380c2b-c002-4c76-b541-8d3929ae7e25",
-  "version": 5,
+  "version": 6,
   "numero": "2024-0004",
   "fecha": "2024-05-07",
   "tipo": "extraordinaria",
@@ -8981,7 +9020,7 @@
  },
  {
   "id": "fccac89b-dee8-4eb3-82aa-88a2291c914f",
-  "version": 5,
+  "version": 6,
   "numero": "2024-0007",
   "fecha": "2024-05-29",
   "tipo": "ordinaria",
@@ -9317,7 +9356,7 @@
  },
  {
   "id": "51252a20-8326-4f2e-9b3c-e2508d0f5895",
-  "version": 5,
+  "version": 6,
   "numero": null,
   "fecha": "2024-06-28",
   "tipo": "extraordinaria",
@@ -9491,7 +9530,7 @@
  },
  {
   "id": "1db36c77-d225-40d3-b489-041796a02407",
-  "version": 5,
+  "version": 6,
   "numero": "2024-0008",
   "fecha": "2024-07-31",
   "tipo": "ordinaria",
@@ -9499,7 +9538,10 @@
    "inicio": "9:30",
    "fin": "11:45"
   },
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {},
   "ausentes": [],
   "presidente": null,
@@ -9840,12 +9882,15 @@
  },
  {
   "id": "75c74e32-f43c-4688-9381-9bf78e5eb56b",
-  "version": 5,
+  "version": 6,
   "numero": "2024-0009",
   "fecha": "2024-09-27",
   "tipo": "ordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Miguel Ángel Antúnez Moreno",
@@ -10211,7 +10256,7 @@
  },
  {
   "id": "ed8b3821-3b94-4a6e-a114-c7699e926f24",
-  "version": 5,
+  "version": 6,
   "numero": "2024-0010",
   "fecha": "2024-11-08",
   "tipo": "urgente",
@@ -10219,7 +10264,10 @@
    "inicio": "9:00",
    "fin": "10:03"
   },
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {},
   "ausentes": [],
   "presidente": null,
@@ -10437,7 +10485,7 @@
  },
  {
   "id": "8e41d694-cef4-4397-b75a-772c1958bc7b",
-  "version": 5,
+  "version": 6,
   "numero": "2024-0011",
   "fecha": "2024-11-29",
   "tipo": "ordinaria",
@@ -10849,7 +10897,7 @@
  },
  {
   "id": "9889fa21-fbf1-4b5d-8b92-1a756ee55c69",
-  "version": 5,
+  "version": 6,
   "numero": null,
   "fecha": "2025-01-31",
   "tipo": "ordinaria",
@@ -11226,7 +11274,7 @@
  },
  {
   "id": "dfaf3ade-0e4c-43cb-be2d-8b7d0610f314",
-  "version": 5,
+  "version": 6,
   "numero": "2025-0003",
   "fecha": "2025-02-20",
   "tipo": "urgente",
@@ -11366,13 +11414,13 @@
  },
  {
   "id": "18fdebb3-6406-4e5d-a29f-e602dc84a9f3",
-  "version": 5,
+  "version": 6,
   "numero": "2025-0002",
   "fecha": "2025-02-26",
   "tipo": "urgente",
   "horario": null,
   "asistencia": {
-   "presentes": 16,
+   "presentes": 17,
    "total": 17
   },
   "grupos": {
@@ -11471,7 +11519,7 @@
  },
  {
   "id": "07c7d521-ccdd-4e6c-acc8-8acad06bca8a",
-  "version": 5,
+  "version": 6,
   "numero": "2025-0004",
   "fecha": "2025-03-31",
   "tipo": "ordinaria",
@@ -11888,12 +11936,15 @@
  },
  {
   "id": "2dd5edcd-163a-4375-bb9b-e2a404fcf2f9",
-  "version": 5,
+  "version": 6,
   "numero": "2025-0005",
   "fecha": "2025-05-02",
   "tipo": "extraordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Miguel Ángel Antúnez Moreno",
@@ -12023,7 +12074,7 @@
  },
  {
   "id": "294d78ce-6b52-4ed5-9dfb-d47d72b73801",
-  "version": 5,
+  "version": 6,
   "numero": "2025-0006",
   "fecha": "2025-05-30",
   "tipo": "ordinaria",
@@ -12548,7 +12599,7 @@
  },
  {
   "id": "a891a9b2-9495-4bdb-8741-dd40698f6f11",
-  "version": 5,
+  "version": 6,
   "numero": "2025-0007",
   "fecha": "2025-07-31",
   "tipo": "ordinaria",
@@ -12895,7 +12946,7 @@
  },
  {
   "id": "53f22488-1003-4161-9899-2abed30b2866",
-  "version": 5,
+  "version": 6,
   "numero": "2025-0008",
   "fecha": "2025-09-30",
   "tipo": "ordinaria",
@@ -13266,7 +13317,7 @@
  },
  {
   "id": "5227318d-6d0b-47f6-9d8b-8c1bbd6d9c48",
-  "version": 5,
+  "version": 6,
   "numero": "2025-0009",
   "fecha": "2025-11-27",
   "tipo": "ordinaria",
@@ -13758,12 +13809,15 @@
  },
  {
   "id": "7ba4afad-3e6f-4bcc-9a98-237858e4ad17",
-  "version": 5,
+  "version": 6,
   "numero": "2026-0001",
   "fecha": "2026-01-30",
   "tipo": "ordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Miguel Ángel Antúnez Moreno",
@@ -14180,12 +14234,15 @@
  },
  {
   "id": "4445556e-36c4-444d-83a4-ee2585d1de6f",
-  "version": 5,
+  "version": 6,
   "numero": "2026-0002",
   "fecha": "2026-02-23",
   "tipo": "extraordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Miguel Ángel Antúnez Moreno",
@@ -14313,7 +14370,7 @@
  },
  {
   "id": "a95839e1-5c69-4185-863c-1d2f5d369d12",
-  "version": 5,
+  "version": 6,
   "numero": "2026-0004",
   "fecha": "2026-03-27",
   "tipo": "ordinaria",
@@ -14655,12 +14712,15 @@
  },
  {
   "id": "9a7a4333-6c78-4996-9613-bc522ffac684",
-  "version": 5,
+  "version": 6,
   "numero": "2026-0005",
   "fecha": "2026-04-22",
   "tipo": "extraordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Miguel Ángel Antúnez Moreno",
@@ -14741,7 +14801,7 @@
  },
  {
   "id": "1293ef35-8699-4fd3-93b7-9f872569b6cb",
-  "version": 5,
+  "version": 6,
   "numero": "2026-0006",
   "fecha": "2026-04-29",
   "tipo": "urgente",
@@ -14835,12 +14895,15 @@
  },
  {
   "id": "0fe3fb28-8f1d-4a4d-a6c6-de8bc41dad98",
-  "version": 5,
+  "version": 6,
   "numero": "2026-0003",
   "fecha": "2026-05-15",
   "tipo": "extraordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 17,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Miguel Ángel Antúnez Moreno",
@@ -14909,13 +14972,13 @@
  },
  {
   "id": "f7b78b69-d044-487a-bdef-380b60e2446e",
-  "version": 5,
+  "version": 6,
   "numero": "2026-0007",
   "fecha": "2026-05-29",
   "tipo": "ordinaria",
   "horario": null,
   "asistencia": {
-   "presentes": 16,
+   "presentes": 17,
    "total": 17
   },
   "grupos": {
@@ -15202,12 +15265,15 @@
  },
  {
   "id": "a30c0243-fd64-451c-ba9c-4083aa0dd724",
-  "version": 5,
+  "version": 6,
   "numero": "2026-0008",
   "fecha": "2026-07-01",
   "tipo": "urgente",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 15,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Miguel Ángel Antúnez Moreno",
@@ -15355,12 +15421,15 @@
  },
  {
   "id": "f2e3d2d5-6fdb-40df-b5ef-f1e0a1b4cfd0",
-  "version": 5,
+  "version": 6,
   "numero": "2026-0009",
   "fecha": "2026-07-31",
   "tipo": "ordinaria",
   "horario": null,
-  "asistencia": null,
+  "asistencia": {
+   "presentes": 15,
+   "total": 17
+  },
   "grupos": {
    "PSOE": [
     "Miguel Ángel Antúnez Moreno",
@@ -15705,7 +15774,7 @@
  },
  {
   "id": "e756f676-27cf-48ce-ad0a-74b802ce16af",
-  "version": 5,
+  "version": 6,
   "numero": "2026-0011",
   "fecha": "2026-09-28",
   "tipo": "ordinaria",
@@ -16247,7 +16316,7 @@
  },
  {
   "id": "42907f2a-2850-45f2-90d1-318ad6ee6962",
-  "version": 5,
+  "version": 6,
   "numero": "2026-0010",
   "fecha": "2026-11-03",
   "tipo": "extraordinaria",
