@@ -16,7 +16,9 @@ const ACTIONS = {
   bop: { run: ["POST", "/admin/bop"] },
   normativa: { run: ["POST", "/admin/normativa"], full: ["POST", "/admin/normativa?listar"] },
   contratos: { run: ["POST", "/admin/contratos"], full: ["POST", "/admin/contratos?forzar"] },
-  pleno: { run: ["POST", "/admin/plenos"], full: ["POST", "/admin/plenos?forzar"] }
+  pleno: { run: ["POST", "/admin/plenos"], full: ["POST", "/admin/plenos?forzar"] },
+  prensa: { run: ["POST", "/admin/prensa"], note: "Copia hasta 3 números; la búsqueda de números nuevos va una vez al día." },
+  subvenciones: { run: ["POST", "/admin/subvenciones"], note: "Tarda cerca de un minuto: la BDNS limita las peticiones seguidas." }
 };
 // Kept across the refresh every minute: what is running, and the last result of each card.
 const running = new Map(); // key → start time
@@ -37,7 +39,9 @@ const LABELS = {
   listed: "en la sede", sessions: "sesiones", added: "nuevas", copies: "copias", reparsed: "releídas", porReleer: "por releer",
   newEntries: "nuevos", retried: "reintentados", redone: "rehechos", failures: "fallos", fromPdf: "del PDF", archived: "archivados",
   pendingRetries: "por reintentar", pendingRedo: "por rehacer", pending: "pendientes", scans: "escaneadas", withoutCopy: "sin copia",
-  skipped: "omitido", count: "documentos", nuevos: "nuevos", pendientes: "pendientes"
+  skipped: "omitido", count: "documentos", nuevos: "nuevos", pendientes: "pendientes",
+  probed: "nombres probados", found: "encontrados", copied: "copiados", failed: "fallidos",
+  convocatorias: "convocatorias", recibidas: "recibidas", nuevas: "nuevas", retiradas: "retiradas de la BDNS"
 };
 
 // The answer of a job in one line: its counts and its error, not the whole object.
@@ -207,6 +211,37 @@ function render(s) {
     ["Escaneados por leer", (n.ocrPendiente ?? []).length ? list(n.ocrPendiente.map((o) => `${o.titulo}: ${o.leidas} de ${o.total} páginas`)) : "ninguno"],
     ["Páginas pendientes", fmt(n.paginasOcrPendientes)]
   ], n.lastError, "normativa"));
+  const pr = s.prensa;
+  if (pr) grid.append(card("Periódico municipal", [
+    ["Última ejecución", when(pr.ultimaEjecucion)],
+    ["Última búsqueda de números", when(pr.ultimaBusqueda)],
+    ["Números", `${fmt(pr.publicaciones)} (${fmt(pr.noEnlazadas)} no enlazados)`],
+    ["Copias", bar(pr.publicaciones ? pr.copiadas / pr.publicaciones : 0, `${fmt(pr.copiadas)} de ${fmt(pr.publicaciones)} · ${fmt(pr.porCopiar)} por copiar, 3 cada hora`)],
+    ["No se pudieron copiar", pr.fallidas.length ? list(pr.fallidas) : "ninguno"],
+    ["Nombres probados hasta", tags(pr.sondeadoHasta)]
+  ], pr.lastError, "prensa"));
+  const sv = s.subvenciones;
+  if (sv) grid.append(card("Subvenciones (BDNS)", [
+    ["Última consulta", when(sv.actualizado)],
+    ["Recibidas", `${fmt(sv.recibidas)} · ${fmt(sv.importeRecibido)} €`],
+    ["Ya retiradas de la BDNS (guardadas aquí)", fmt(sv.retiradasDeLaBdns)],
+    ["Convocatorias propias", `${fmt(sv.convocatorias)} · ${fmt(sv.conConcesiones)} con concesiones registradas`]
+  ], sv.lastError, "subvenciones"));
+  const hc = s.hacienda;
+  if (hc) {
+    const flow = el("a", "", "Ver o lanzar el flujo en GitHub");
+    flow.href = hc.flujo;
+    flow.target = "_blank";
+    flow.rel = "noopener";
+    grid.append(card("Deuda y pagos (Hacienda)", [
+      ["Datos del", hc.generado ? new Date(hc.generado).toLocaleDateString("es-ES") : "—"],
+      ["Deuda viva", hc.deuda ? `${fmt(hc.deuda.euros)} € a final de ${hc.deuda.año}` : "—"],
+      ["Último periodo de pago", hc.ultimoTrimestre ? `${fmt(hc.ultimoTrimestre.dias)} días (${hc.ultimoTrimestre.trimestre})` : "—"],
+      ["Trimestres sin comunicar", fmt(hc.sinComunicar)],
+      ["Se actualiza", "cada mes, con GitHub Actions"],
+      ["", flow]
+    ]));
+  }
   const ia = s.ia ?? {};
   grid.append(card("IA hoy", [
     ["Neuronas usadas", `${fmt(ia.neuronasHoy)} de ${fmt(ia.limiteDiario)}`],

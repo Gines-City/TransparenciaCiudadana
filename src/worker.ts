@@ -2028,6 +2028,8 @@ async function adminState(env: Env) {
     get("normativaStatus"), get("normativaSync"), get("telegram"), get("telegramConfig"), loadNormativa(kv), loadBop(env), loadContracts(kv), loadWebhooks(kv), aiNeuronsToday(env),
     get("salud"), get("juntaStatus"), get("mayoresNuevos"), kv.get("telegramAdmin")
   ]);
+  const [prensa, subvenciones] = await Promise.all([I.prensa ? loadPrensa(kv) : Promise.resolve(null), I.bdns ? loadSubvenciones(kv) : Promise.resolve(null)]);
+  const hacienda = haciendaData as unknown as HaciendaData;
   const ocr = Object.entries((normativaSync?.ocr ?? {}) as Record<string, { textos: string[]; total: number }>).map(([id, p]) => ({
     id,
     titulo: normas.find((n) => n.id === id)?.titulo ?? id,
@@ -2077,7 +2079,38 @@ async function adminState(env: Env) {
     webhooks: hooks.map((h) => ({ url: h.url.replace(/^(https?:\/\/[^/]+).*/, "$1/…"), temas: h.temas, ultimoEstado: h.ultimoEstado ?? null, fallos: h.fallos })),
     salud: { ...(salud ?? {}), alertasTelegram: Boolean(alertChat), alertasEmail: Boolean(env.NOTIFY_EMAIL) },
     junta: juntaStatus,
-    contratosMayoresNuevos: mayoresNuevos
+    contratosMayoresNuevos: mayoresNuevos,
+    prensa: prensa
+      ? {
+          ultimaEjecucion: prensa.ultimaEjecucion ?? null,
+          ultimaBusqueda: prensa.ultimaBusqueda ?? null,
+          publicaciones: prensa.publicaciones.length,
+          copiadas: prensa.publicaciones.filter((p) => p.copia).length,
+          noEnlazadas: prensa.publicaciones.filter((p) => p.fuente === "sondeo").length,
+          porCopiar: prensa.publicaciones.filter((p) => !p.copia && (p.fallos ?? 0) < PRENSA_MAX_FAILURES).length,
+          fallidas: prensa.publicaciones.filter((p) => !p.copia && (p.fallos ?? 0) >= PRENSA_MAX_FAILURES).map((p) => `${p.titulo}: ${p.problema ?? ""}`),
+          sondeadoHasta: prensa.sondeado ?? {},
+          lastError: prensa.lastError ?? null
+        }
+      : null,
+    subvenciones: subvenciones
+      ? {
+          actualizado: subvenciones.actualizado ?? null,
+          convocatorias: subvenciones.convocatorias.length,
+          conConcesiones: subvenciones.convocatorias.filter((c) => c.concesiones > 0).length,
+          recibidas: subvenciones.recibidas.length,
+          retiradasDeLaBdns: subvenciones.recibidas.filter((r) => r.retiradaEn).length,
+          importeRecibido: Math.round(subvenciones.recibidas.reduce((n, r) => n + r.importe, 0)),
+          lastError: subvenciones.lastError ?? null
+        }
+      : null,
+    hacienda: {
+      generado: hacienda.generado,
+      deuda: hacienda.deuda.at(-1) ?? null,
+      ultimoTrimestre: hacienda.pmp.filter((q) => q.dias !== null).at(-1) ?? null,
+      sinComunicar: hacienda.pmp.filter((q) => !q.comunicado).length,
+      flujo: `https://github.com/plaguna/TransparenciaCiudadana/actions/workflows/hacienda.yml`
+    }
   };
 }
 
