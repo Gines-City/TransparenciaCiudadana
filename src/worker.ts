@@ -5,6 +5,7 @@ import haciendaData from "@instancia/hacienda.json";
 import cuentasData from "@instancia/cuentas.json";
 import sociedadesData from "@instancia/sociedades.json";
 import bormeData from "@instancia/borme.json";
+import facturasSociedades from "@instancia/facturas-sociedades.json";
 import I from "@instancia/instancia";
 import { eur, renderBudgetPage, type BudgetData } from "./budget";
 import { itemsFrom, jsonFeedItem, renderAtom, renderFeedsPage, renderJsonFeed, renderRss, topicBySlug, topicItems, TOPICS } from "./feeds";
@@ -48,7 +49,7 @@ import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./nor
 import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
 import { extractPdfPages } from "./extract";
 import { renderHaciendaPage, type CuentasData, type HaciendaData } from "./hacienda";
-import { renderSociedadesPage, type BormeData, type Mencion, type SociedadesData } from "./sociedades";
+import { renderSociedadesPage, type BormeData, type FacturasData, type Mencion, type SociedadesData, type Transferencia } from "./sociedades";
 import { loadSubvenciones, renderSubvencionesPage, syncSubvenciones } from "./subvenciones";
 import { loadPrensa, PRENSA_MAX_FAILURES, renderPrensaPage, syncPrensa, type Publicacion } from "./prensa";
 import { renderTransparencyPage, transparencyByYear, transparencySummary, type TransparencyInput } from "./transparency";
@@ -239,7 +240,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
     // /sociedades-municipales: the council's companies (src/sociedades.ts), with the minutes that name them.
     if (url.pathname === "/sociedades-municipales" || url.pathname === "/sociedades-municipales/") {
-      return htmlPage(renderSociedadesPage(url.origin, sociedadesData as unknown as SociedadesData, await minutesItems(env), bormeData as unknown as BormeData));
+      return htmlPage(renderSociedadesPage(url.origin, sociedadesData as unknown as SociedadesData, await minutesItems(env), bormeData as unknown as BormeData, companyTransfers(), facturasSociedades as unknown as FacturasData));
     }
 
     if (I.prensa && (url.pathname === "/prensa" || url.pathname === "/prensa/")) {
@@ -1841,6 +1842,15 @@ function juntaMentions(sessions: Awaited<ReturnType<typeof loadJunta>>, slug: st
   return dedupeJunta(sessions)
     .flatMap((s) => s.puntos.filter((p) => p.empresas.some((e) => companySlug(e) === slug)).map((p) => ({ fecha: s.fecha, titulo: p.titulo, importe: p.importe, url: `/junta-de-gobierno/${s.id}#p-${p.numero}`, senales: p.senales.map((x) => SENALES[x].nombre) })))
     .slice(0, 60);
+}
+
+// Transfers to the council's own companies (economic article 44) in each year's final accounts.
+function companyTransfers(): Transferencia[] {
+  const years = (budgetData as unknown as { años: Record<string, { liquidacion?: { gastosArticulos?: Record<string, number> } }> }).años;
+  return Object.entries(years)
+    .filter(([, v]) => v.liquidacion?.gastosArticulos)
+    .map(([y, v]) => ({ año: Number(y), importe: v.liquidacion!.gastosArticulos!["44"] ?? 0 }))
+    .sort((a, b) => a.año - b.año);
 }
 
 // Every Junta de Gobierno and Pleno item, board notice and BOP notice, as the text

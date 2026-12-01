@@ -12,6 +12,10 @@ declare module "@instancia/cuentas.json" {
   const data: unknown;
   export default data;
 }
+declare module "@instancia/facturas-sociedades.json" {
+  const data: unknown;
+  export default data;
+}
 declare module "@instancia/borme.json" {
   const data: unknown;
   export default data;

@@ -45,6 +45,18 @@ export type SociedadesData = {
   sociedades: Sociedad[];
 };
 
+// Invoices of each company approved by the Junta de Gobierno, read from the minutes
+// (instancias/<slug>/facturas-sociedades.json, built by tools/sociedades/facturas.py), by tax id.
+export type FacturasData = {
+  generado: string;
+  revisadas: string[];
+  facturas: Record<string, { sesion: string; fecha: string | null; punto: string | null; fuente: string; numeros: string[]; concepto: string | null; importes: number[]; texto: string }[]>;
+};
+
+// What the council paid each year to its companies as transfers (economic article 44, "a entes
+// públicos y sociedades mercantiles de la Entidad Local"), from its final accounts.
+export type Transferencia = { año: number; importe: number };
+
 // An item of the minutes that may name a company.
 export type Mencion = { fecha: string | null; fuente: "Junta de Gobierno" | "Pleno" | "Tablón" | "BOP"; titulo: string; texto: string; importe: number | null; url: string };
 
@@ -177,7 +189,59 @@ function insolvency(s: Sociedad, borme?: BormeData): string {
   return `<p><strong>Según el Registro Mercantil, ${concurso ? `está en concurso de acreedores desde ${concurso.fecha.slice(0, 4)}` : "está en liquidación"}${liquidacion && concurso ? ` y en liquidación desde ${liquidacion.fecha.slice(0, 4)}` : ""}${extinction ? `; su extinción se inscribió en ${extinction.fecha.slice(0, 4)}` : ""}.</strong> ${proc ? `Procedimiento concursal ${esc(proc)}${court ? `, ${esc(title(court).replace(/ Nº /, " n.º "))}` : ""}. ` : ""}${s.disolucion ? "" : "El inventario de Hacienda no lo refleja y la sigue dando como activa."}</p>`;
 }
 
-function companySection(s: Sociedad, mentions: Mencion[], borme?: BormeData): string {
+// The council's money to the company, year by year: budget transfers (article 44, all its
+// companies), invoices approved by the Junta de Gobierno, and what the accounts record.
+function councilMoney(s: Sociedad, transfers: Transferencia[], facturas?: FacturasData): string {
+  const inv = facturas?.facturas[s.nif ?? ""] ?? [];
+  const invByYear = new Map<number, number>();
+  for (const f of inv) if (f.fecha) invByYear.set(Number(f.fecha.slice(0, 4)), (invByYear.get(Number(f.fecha.slice(0, 4))) ?? 0) + f.importes.reduce((n, x) => n + x, 0));
+  const grantsByYear = new Map<number, number>();
+  for (const g of s.subvenciones ?? []) grantsByYear.set(Number(g.fecha.slice(0, 4)), (grantsByYear.get(Number(g.fecha.slice(0, 4))) ?? 0) + g.importe);
+  const first = transfers.find((t) => t.importe > 0)?.año ?? Infinity;
+  const last = Math.max(...transfers.map((t) => t.año), ...invByYear.keys());
+  const years = Array.from({ length: Math.max(0, last - Math.min(first, ...invByYear.keys()) + 1) }, (_, i) => Math.min(first, ...invByYear.keys()) + i);
+  if (!years.length) return "";
+  const acc = (y: number) => s.años.find((a) => a.año === y)?.cifras;
+  const cell = (v: number | undefined) => (v === undefined || v === 0 ? '<span class="muted">—</span>' : eur(v));
+  const title = "Lo que el Ayuntamiento paga a sus sociedades cada año";
+  const council = years.map((y) => ({ y, known: transfers.some((t) => t.año === y), t: transfers.find((t) => t.año === y)?.importe ?? 0, f: invByYear.get(y) ?? 0 }));
+  const total = council.reduce((n, c) => n + c.t + c.f, 0);
+  const table = `<details class="chart-table" open><summary>Ver datos</summary><div class="table-scroll" tabindex="0" role="region" aria-label="${esc(title)}: datos"><table><caption class="sr-only">${esc(title)}</caption><thead><tr><th scope="col">Año</th><th scope="col">Transferencias del presupuesto (art. 44)</th><th scope="col">Facturas aprobadas en Junta de Gobierno</th><th scope="col">Subvenciones de otras administraciones</th><th scope="col">Ventas y servicios (sus cuentas)</th><th scope="col">Gastos de personal (sus cuentas)</th></tr></thead><tbody>${council
+    .map((c) => {
+      const a = acc(c.y);
+      return `<tr><td>${c.y}</td><td>${c.known ? cell(c.t) : '<span class="muted" title="No hay liquidación del presupuesto de ese año en los datos del Ministerio">sin datos</span>'}</td><td>${cell(c.f)}</td><td>${cell(grantsByYear.get(c.y))}</td><td>${cell(a?.cifraNegocios)}</td><td>${cell(a?.gastosPersonal === undefined ? undefined : -a.gastosPersonal)}</td></tr>`;
+    })
+    .join("")}</tbody></table></div>${hasGovernment ? `<p class="note">${governmentSource()}</p>` : ""}</details>`;
+  const chart = vcolumns(title, council.map((c) => ({ label: c.known ? String(c.y) : `${c.y} (sin liquidación)`, values: [c.t, c.f] })), {
+    names: ["Transferencias (art. 44)", "Facturas aprobadas en Junta"],
+    format: eur,
+    valueFormat: eurShort,
+    axisFormat: eurShort,
+    niceMax,
+    labelIndexes: council.map((_, i) => i),
+    table,
+    bands: governmentBands(council.map((c) => String(c.y)))
+  });
+  const payroll = inv.filter((f) => f.concepto && /n[óo]minas/i.test(f.concepto));
+  const invRows = [...inv]
+    .reverse()
+    .map(
+      (f) =>
+        `<tr><td data-sort="${esc(f.fecha ?? "")}">${f.fecha ? dmy(f.fecha) : "—"}</td><td>${f.numeros.length ? f.numeros.map(esc).join(", ") : "—"}</td><td class="text">${f.concepto ? esc(f.concepto.charAt(0).toUpperCase() + f.concepto.slice(1).toLowerCase()) : '<span class="muted">no consta</span>'}</td><td data-sort="${f.importes.reduce((n, x) => n + x, 0)}">${f.importes.map(eur).join(" + ")}</td><td><a href="/junta-de-gobierno/${esc(f.sesion)}${f.punto ? `#p-${esc(f.punto)}` : ""}">acta</a>${f.fuente === "extracto" ? ' <span class="muted" title="Acta escaneada: importe tomado del texto reconocido">*</span>' : ""}</td></tr>`
+    )
+    .join("");
+  return `<h3>El dinero del Ayuntamiento</h3>
+        <p>El Ayuntamiento le paga de dos maneras: con <strong>transferencias del presupuesto</strong> (el artículo 44 de sus cuentas, «a sociedades mercantiles de la entidad local») y con <strong>facturas</strong> que aprueba la Junta de Gobierno${payroll.length ? `; en las actas, varias de esas facturas son por «las nóminas» de un mes` : ""}. Desde ${years[0]} suman <strong>${eur(total)}</strong>. Las cuentas del Ayuntamiento no separan las transferencias del artículo 44 por sociedad. Hasta 2013 pueden incluir dinero para Sodegines; desde entonces Sodegines está en liquidación y no tiene personal, así que es muy probable que sean para esta sociedad.</p>
+        ${chart}
+        ${
+          inv.length
+            ? `<p>${inv.length} ${inv.length === 1 ? "aprobación de facturas" : "aprobaciones de facturas"} en la Junta de Gobierno, leídas de las actas. La numeración de las facturas tiene huecos: no todas pasan por la Junta, o no todas las actas la nombran.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="${esc(s.nombre)}: facturas aprobadas"><table class="budget-table"><thead><tr><th scope="col">Junta de</th><th scope="col">Factura n.º</th><th scope="col" class="text">Concepto</th><th scope="col">Importe</th><th scope="col">Acta</th></tr></thead><tbody>${invRows}</tbody></table></div>`
+            : ""
+        }`;
+}
+
+function companySection(s: Sociedad, mentions: Mencion[], borme?: BormeData, transfers: Transferencia[] = [], facturas?: FacturasData): string {
   const id = `s-${slug(s)}`;
   const owner = s.socios.filter((o) => !o.hasta).map((o) => `${esc(o.nombre === I.municipio ? I.ayuntamiento : `Ayuntamiento de ${o.nombre}`)} (${o.porcentaje.toLocaleString("es-ES")} %)`).join(", ");
   const years = s.años;
@@ -228,6 +292,7 @@ function companySection(s: Sociedad, mentions: Mencion[], borme?: BormeData): st
         <h3>Cuentas de cada año</h3>
         ${filingsTable(s)}
         <p class="note">* Cifras tomadas de la cuenta del año siguiente, que trae el año anterior como comparación. «No cuadra»: en la cuenta presentada, el activo no es igual al patrimonio neto más el pasivo; se muestran las cifras tal como se presentaron.</p>
+        ${insolvency(s, borme) ? "" : councilMoney(s, transfers, facturas)}
         ${grantsBlock(s)}
         ${registryBlock(s, borme)}
         <h3>En las actas y anuncios del Ayuntamiento</h3>
@@ -244,7 +309,7 @@ function companySection(s: Sociedad, mentions: Mencion[], borme?: BormeData): st
       </section>`;
 }
 
-export function renderSociedadesPage(origin: string, data: SociedadesData, items: Mencion[], borme?: BormeData): string {
+export function renderSociedadesPage(origin: string, data: SociedadesData, items: Mencion[], borme?: BormeData, transfers: Transferencia[] = [], facturas?: FacturasData): string {
   const list = data.sociedades;
   const companyYears = list.flatMap((s) => s.años);
   const withFigures = companyYears.filter((a) => filed(a) && !a.vacia).length;
@@ -259,7 +324,7 @@ export function renderSociedadesPage(origin: string, data: SociedadesData, items
         </div>
         ${list.length > 1 ? `<nav class="note" aria-label="Sociedades">${list.map((s) => `<a href="#s-${slug(s)}">${esc(s.nombre)}</a>`).join(" · ")}</nav>` : ""}
       </section>
-      ${list.map((s) => companySection(s, mentionsOf(s, items), borme)).join("\n")}
+      ${list.map((s) => companySection(s, mentionsOf(s, items), borme, transfers, facturas)).join("\n")}
       <section class="panel" aria-labelledby="h-method">
         <h2 id="h-method">De dónde salen los datos</h2>
         <ul class="method">
@@ -267,6 +332,7 @@ export function renderSociedadesPage(origin: string, data: SociedadesData, items
           <li>Si cada año se rindieron sus cuentas, y sus cifras (balance y cuenta de pérdidas y ganancias): <a href="${esc(data.enlaces.cuentas)}" rel="noopener">Plataforma de Rendición de Cuentas de las Entidades Locales</a> (Tribunal de Cuentas y órganos de control externo), en la Cuenta General del Ayuntamiento de cada año. Las cuentas de las sociedades íntegramente municipales forman parte de ella (art. 209 del Texto refundido de la Ley Reguladora de las Haciendas Locales).</li>
           <li>Subvenciones: <a href="${BDNS_WEB}/concesiones" rel="noopener">Base de Datos Nacional de Subvenciones</a> (Intervención General de la Administración del Estado), por el NIF de cada sociedad. La BDNS deja de mostrar cada concesión a los cuatro años; este sitio conserva las que ya recogió.</li>
           ${borme ? `<li>Registro Mercantil: <a href="https://www.boe.es/diario_borme/" rel="noopener">Boletín Oficial del Registro Mercantil</a> (Agencia Estatal BOE), leído día a día desde ${esc(dmy(borme.desde))}: los actos inscritos en la provincia cuya sociedad coincide por nombre o por hoja registral, y los anuncios a su nombre.</li>` : ""}
+          <li>Lo que paga el Ayuntamiento: las transferencias del artículo 44 salen de sus liquidaciones del presupuesto (las mismas de <a href="/presupuesto">Dinero</a>); las facturas, de las actas de la <a href="/junta-de-gobierno">Junta de Gobierno</a>, leídas una a una (número, concepto e importes).</li>
           <li>Las menciones son los puntos de la <a href="/junta-de-gobierno">Junta de Gobierno</a> y del <a href="/pleno">Pleno</a>, y los anuncios del <a href="/">tablón</a> y del <a href="/publicaciones">BOP</a>, que citan el nombre o el NIF de la sociedad.</li>
           <li>Se actualiza cada mes; última comprobación: ${esc(dmy(data.generado))}.</li>
         </ul>

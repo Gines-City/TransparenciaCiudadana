@@ -40,6 +40,10 @@ jobs:
           # BORME is read incrementally: start from the committed file (it remembers the last day read).
           cp instancias/gines/borme.json "$T/borme.json"
           python3 -I tools/borme/build.py SEVILLA instancias/gines/sociedades.json "$T/borme.json" || echo "::warning::borme.json no se pudo actualizar"
+          # Invoices of the companies in the Junta de Gobierno minutes: only sessions not read yet.
+          sudo apt-get install -y -qq poppler-utils >/dev/null
+          cp instancias/gines/facturas-sociedades.json "$T/facturas-sociedades.json"
+          python3 -I tools/sociedades/facturas.py https://transparencia.gines.city instancias/gines/sociedades.json "$T/facturas-sociedades.json" || echo "::warning::facturas-sociedades.json no se pudo actualizar"
 
       - name: Guardar si cambió alguna cifra
         run: |
@@ -53,10 +57,10 @@ jobs:
               companies = d.get("sociedades", [])
               companies = list(companies.values()) if isinstance(companies, dict) else companies
               years = d.get("años", []) + [y for s in companies for y in s.get("años", [])]
-              acts = sum(len(s.get("actos", [])) + len(s.get("subvenciones", [])) for s in companies)
+              acts = sum(len(s.get("actos", [])) + len(s.get("subvenciones", [])) for s in companies) + sum(len(v) for v in d.get("facturas", {}).values()) + len(d.get("revisadas", []))
               return (len(d.get("deuda", [])), len(d.get("pmp", [])), sum(1 for y in years if y.get("cifras")), len(years), len(companies), acts)
 
-          for name in ("hacienda.json", "cuentas.json", "sociedades.json", "borme.json"):
+          for name in ("hacienda.json", "cuentas.json", "sociedades.json", "borme.json", "facturas-sociedades.json"):
               new, old = os.path.join(src, name), os.path.join(dst, name)
               if not os.path.exists(new):
                   continue
@@ -74,13 +78,13 @@ jobs:
               else:
                   print(f"{name}: sin cambios en las cifras")
           PY
-          if git diff --quiet instancias/gines/hacienda.json instancias/gines/cuentas.json instancias/gines/sociedades.json instancias/gines/borme.json; then
+          if git diff --quiet instancias/gines/hacienda.json instancias/gines/cuentas.json instancias/gines/sociedades.json instancias/gines/borme.json instancias/gines/facturas-sociedades.json; then
             echo "Sin cambios"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add instancias/gines/hacienda.json instancias/gines/cuentas.json instancias/gines/sociedades.json instancias/gines/borme.json
+          git add instancias/gines/hacienda.json instancias/gines/cuentas.json instancias/gines/sociedades.json instancias/gines/borme.json instancias/gines/facturas-sociedades.json
           git commit -m "Deuda, pagos, cuentas anuales y sociedades: actualización desde Hacienda y rendiciondecuentas.es"
           git pull --rebase
           git push
