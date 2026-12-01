@@ -30,6 +30,7 @@ const instancia: Instancia = {
     { nombre: "Otras disposiciones", ruta: ["2. NORMATIVA", "2.3."] },
     { nombre: "Normativa urbanística", ruta: ["7. URBANISMO", "7.3."] }
   ],
+  bdns: { organo: 6310, nif: "P4104700B" },
   prensa: {
     listado: "https://ayuntamientodegines.es/publicaciones/",
     tipos: [

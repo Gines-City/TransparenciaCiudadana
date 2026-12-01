@@ -20,6 +20,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          for wf in licitaciones.yml ocr-junta.yml ocr-normativa.yml datos.yml conprel.yml keepalive.yml; do
+          for wf in licitaciones.yml ocr-junta.yml ocr-normativa.yml datos.yml conprel.yml hacienda.yml keepalive.yml; do
             gh workflow enable "$wf" --repo "$REPO" && echo "$wf activo"
           done

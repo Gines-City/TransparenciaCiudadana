@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import { type AiProvenance, cleanText, EXTRACTION_PROMPT, promptVersion, EXTRACTION_SCHEMA, extractPdfText, findReferences, normalizeExtraction, safeJson, SUMMARY_MODEL } from "./extract";
 import budgetData from "@instancia/presupuesto.json";
+import haciendaData from "@instancia/hacienda.json";
 import I from "@instancia/instancia";
 import { eur, renderBudgetPage, type BudgetData } from "./budget";
 import { itemsFrom, jsonFeedItem, renderAtom, renderFeedsPage, renderJsonFeed, renderRss, topicBySlug, topicItems, TOPICS } from "./feeds";
@@ -42,6 +43,8 @@ import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr"
 import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
 import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
 import { extractPdfPages } from "./extract";
+import { renderHaciendaPage, type HaciendaData } from "./hacienda";
+import { loadSubvenciones, renderSubvencionesPage, syncSubvenciones } from "./subvenciones";
 import { loadPrensa, PRENSA_MAX_FAILURES, renderPrensaPage, syncPrensa, type Publicacion } from "./prensa";
 import { renderTransparencyPage, transparencyByYear, transparencySummary, type TransparencyInput } from "./transparency";
 import { esc, buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle, truncate } from "./pages";
@@ -166,7 +169,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|subvenciones|deuda-y-pagos|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -221,6 +224,14 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     // Budget pages: the data is bundled (instancias/<slug>/presupuesto.json, see tools/conprel); only
     // the transparency summary reads contracts and minutes.
     const budgetMatch = url.pathname.match(/^\/presupuesto(?:\/(\d{4}))?\/?$/);
+    if (I.bdns && (url.pathname === "/subvenciones" || url.pathname === "/subvenciones/")) {
+      return htmlPage(renderSubvencionesPage(url.origin, await loadSubvenciones(env.TRANSPARENCIA_KV)));
+    }
+
+    if (url.pathname === "/deuda-y-pagos" || url.pathname === "/deuda-y-pagos/") {
+      return htmlPage(renderHaciendaPage(url.origin, haciendaData as unknown as HaciendaData, budgetData as unknown as BudgetData));
+    }
+
     if (I.prensa && (url.pathname === "/prensa" || url.pathname === "/prensa/")) {
       return htmlPage(renderPrensaPage(url.origin, await loadPrensa(env.TRANSPARENCIA_KV)));
     }
@@ -509,6 +520,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return withSecurityHeaders(jsonResponse(await runNormativa(env, { forceList: url.searchParams.has("listar") })), "no-store");
     }
 
+    if (url.pathname === "/admin/subvenciones") {
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      return withSecurityHeaders(jsonResponse(await syncSubvenciones(env.TRANSPARENCIA_KV, USER_AGENT)), "no-store");
+    }
+
     if (url.pathname === "/admin/prensa") {
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
@@ -619,7 +636,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const [normas, sessions, junta] = await Promise.all([loadNormativa(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([])]);
     const all = dedupe(sessions);
     const juntaPaths = I.actasJunta ? ["/junta-de-gobierno", ...[...new Set(junta.map((s) => s.fecha?.slice(0, 4)).filter(Boolean))].map((y) => `/junta-de-gobierno/${y}`), ...dedupeJunta(junta).filter((s) => !s.escaneada).map((s) => `/junta-de-gobierno/${s.id}`)] : [];
-    const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/empresas/senales", "/empresas/licitaciones", "/publicaciones", "/plazos", "/fiestas", "/transparencia", ...(I.prensa ? ["/prensa"] : []), "/cifras", "/datos", "/metodo", "/feeds",
+    const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/empresas/senales", "/empresas/licitaciones", "/publicaciones", "/plazos", "/fiestas", "/transparencia", ...(I.prensa ? ["/prensa"] : []), ...(I.bdns ? ["/subvenciones"] : []), "/deuda-y-pagos", "/cifras", "/datos", "/metodo", "/feeds",
       ...(shownTerms(budgetData as unknown as BudgetData).length ? ["/mandatos"] : []), ...shownTerms(budgetData as unknown as BudgetData).map((t) => `/mandatos/${t.slug}`), ...shownTenures(budgetData as unknown as BudgetData).map((t) => `/alcaldes/${t.slug}`),
       ...normas.map((n) => `/normativa/${n.slug}`), ...all.map((s) => sessionHref(s, all)), ...juntaPaths];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${url.origin}${p}</loc></url>`).join("\n")}\n</urlset>\n`;
@@ -765,6 +782,7 @@ export default {
       run("contract copies", archiveMissingContracts(env, { retryFailed: event.cron === FULL_RUN_CRON }).then(() => (event.cron === FULL_RUN_CRON && I.contratosMenores ? retryUnparsedContracts(env) : undefined))),
       withNotifications("monitor", runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }))
     ]);
+    if (event.cron === FULL_RUN_CRON && I.bdns) await run("subvenciones", syncSubvenciones(env.TRANSPARENCIA_KV, USER_AGENT));
     if (event.cron === FULL_RUN_CRON) await run("health", runHealthCheck(env));
   }
 };
@@ -2564,6 +2582,12 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
         detail: `Una nota de 0 a 100 según los contratos con su importe, las actas, el presupuesto y las cuentas${last ? `: ${last.score} en ${last.year}` : ""}.`
       };
     }
+    case "subvenciones":
+      return I.bdns
+        ? { eyebrow: `${I.ayuntamiento} · subvenciones`, title: "El dinero que recibe de otras administraciones y el que reparte", detail: "Según la Base de Datos Nacional de Subvenciones: quién da, cuánto y para qué." }
+        : null;
+    case "deuda":
+      return { eyebrow: `${I.ayuntamiento} · Ministerio de Hacienda`, title: "Cuánto debe y cuánto tarda en pagar a sus proveedores", detail: "La deuda viva año a año y los días de pago frente al límite legal de 30." };
     case "prensa":
       return I.prensa
         ? { eyebrow: `${I.ayuntamiento} · lo que dijo`, title: "El periódico y las revistas del Ayuntamiento, guardados", detail: "Cada número, con su original y una copia, para comparar lo que se anunció con lo que se hizo." }

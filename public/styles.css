@@ -3283,3 +3283,14 @@ td:has(> .limit-flag) {
 .site-status-docs li + li {
   margin-top: 2px;
 }
+
+/* A figure past a legal limit, or a duty not met (/deuda-y-pagos, /subvenciones). */
+.limit-text{color:var(--warn);font-weight:700}
+
+/* A text column in a figures table (who, what for): wraps and reads left to right. */
+.budget-table td.text,
+.budget-table th.text {
+  white-space: normal;
+  text-align: left;
+  min-width: 14rem;
+}

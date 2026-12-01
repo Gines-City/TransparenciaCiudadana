@@ -45,6 +45,9 @@ export type Instancia = {
   // it said: the page that lists them, which publications to keep (by label or file name; the
   // rest, such as maps, are left out) and, for issues the list stopped linking, file-name
   // templates tried month by month ({mes}: "abril", {aaaa}: 2023, {aa}: 23) from a month on.
+  // Its records in the national grants database (src/subvenciones.ts): its id as an awarding
+  // body (from /bdnstrans/api/organos) and its tax id as a beneficiary.
+  bdns?: { organo: number; nif: string };
   prensa?: {
     listado: string;
     tipos: { nombre: string; patron: RegExp }[];
