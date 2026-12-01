@@ -3259,3 +3259,27 @@ mark {
 td:has(> .limit-flag) {
   white-space: nowrap;
 }
+
+.site-status-docs {
+  margin: 2px 0 4px;
+}
+
+.site-status-docs summary {
+  cursor: pointer;
+  width: max-content;
+  color: var(--accent-strong);
+  font-size: 0.82rem;
+}
+
+.site-status-docs ol {
+  max-height: 16rem;
+  overflow-y: auto;
+  margin: 4px 0 0;
+  padding: 4px 8px 4px 2.2em;
+  border-left: 2px solid var(--line);
+  font-size: 0.82rem;
+}
+
+.site-status-docs li + li {
+  margin-top: 2px;
+}

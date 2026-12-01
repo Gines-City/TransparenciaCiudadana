@@ -22,7 +22,7 @@ import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, lo
 import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
 import { listCategory, loadContracts, parseNotice, Session, syncContracts } from "./contracts";
-import { renderFiestasPage } from "./fiestas";
+import { renderFiestasPage, type MinorContract } from "./fiestas";
 import { runTelegram, testTelegram } from "./telegram";
 import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
 import { buildIndex, search, type Kind } from "./search";
@@ -30,7 +30,7 @@ import { renderSearchPage } from "./searchPage";
 import { computeSignals, renderSignalsPage } from "./signals";
 import { publicContracts } from "./people";
 import { handleMcp, renderMcpPage } from "./mcp";
-import { loadJunta, saveJunta, syncJunta, dedupeJunta } from "./juntaSync";
+import { loadJunta, saveJunta, syncJunta, dedupeJunta, JUNTA_COPY_MAX_FAILURES } from "./juntaSync";
 import { renderJuntaIndex, renderJuntaSession, renderJuntaYear } from "./juntaPages";
 import { companySlug, buildCompanies, majorContracts, type JuntaMention, type PendingMajor } from "./companies";
 import { SENALES } from "./junta";
@@ -43,7 +43,7 @@ import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./nor
 import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
 import { extractPdfPages } from "./extract";
 import { renderTransparencyPage, transparencyByYear, transparencySummary, type TransparencyInput } from "./transparency";
-import { esc, buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle } from "./pages";
+import { esc, buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle, truncate } from "./pages";
 
 export type BoardEntry = {
   id: string;
@@ -2038,7 +2038,10 @@ async function transparencyInput(env: Env): Promise<TransparencyInput> {
 // minutes, contract) or copied, which the scheduled jobs (or the operator) will still do.
 // Failed: what they have given up on after several attempts, or cannot read (a scan with no
 // text, a contract with no readable text).
-type PendingItem = { fuente: string; texto: string; n: number; estado: "pendiente" | "fallido" };
+// docs: for what failed, the documents themselves (title and link to the official original),
+// so anyone can open them; at most FAILED_DOCS per group.
+type PendingItem = { fuente: string; texto: string; n: number; estado: "pendiente" | "fallido"; docs?: { titulo: string; enlace: string }[] };
+const FAILED_DOCS = 100;
 async function pendingWork(env: Env) {
   const kv = env.TRANSPARENCIA_KV;
   const get = async (key: string) => {
@@ -2048,39 +2051,44 @@ async function pendingWork(env: Env) {
       return null;
     }
   };
-  const [status, bopStatus, contratosSync, copias, plenosStatus, juntaStatus, normativaSync, nuevos, entries, contracts, bop] = await Promise.all([
+  const [status, bopStatus, contratosSync, copias, plenosStatus, juntaStatus, normativaSync, nuevos, entries, contracts, bop, junta] = await Promise.all([
     get("status"), get("bopStatus"), get("contratosSync"), get("contratosCopias"), get("plenosStatus"), get("juntaStatus"), get("normativaSync"), get("mayoresNuevos"),
-    loadEntries(env), loadContracts(kv), loadBop(env)
+    loadPublicEntries(env), loadPublicContracts(env), loadPublicBop(env), I.actasJunta ? loadJunta(kv) : Promise.resolve([])
   ]);
   const items: PendingItem[] = [];
-  const add = (estado: PendingItem["estado"], fuente: string, n: unknown, one: string, many: string) => {
+  const add = (estado: PendingItem["estado"], fuente: string, n: unknown, one: string, many: string, docs?: PendingItem["docs"]) => {
     const count = typeof n === "number" && n > 0 ? n : 0;
-    if (count) items.push({ fuente, n: count, estado, texto: `${count.toLocaleString("es-ES")} ${count === 1 ? one : many}` });
+    if (count) items.push({ fuente, n: count, estado, texto: `${count.toLocaleString("es-ES")} ${count === 1 ? one : many}`, ...(docs?.length ? { docs: docs.slice(0, FAILED_DOCS) } : {}) });
   };
   const pending = (fuente: string, n: unknown, one: string, many: string) => add("pendiente", fuente, n, one, many);
-  const failed = (fuente: string, n: unknown, one: string, many: string) => add("fallido", fuente, n, one, many);
+  // A failed group is counted from its documents, and lists them.
+  const failed = (fuente: string, docs: { titulo: string; enlace: string }[], one: string, many: string) => add("fallido", fuente, docs.length, one, many, docs);
+  const entryDoc = (e: BoardEntry) => ({ titulo: `${e.fechaPublicacion} · ${entryTitle(e)}`, enlace: e.link });
 
   pending("Tablón", (status?.pendingRetries ?? 0) + (status?.pendingRedo ?? 0), "anuncio por resumir", "anuncios por resumir");
   pending("Tablón", status?.pendingArchive, "anuncio por copiar", "anuncios por copiar");
   // Notices the council withdrew before they were copied are not counted: that is how the board
   // works (most were withdrawn before this site existed), not something that failed here.
-  failed("Tablón", entries.filter((e) => e.resumen === SUMMARY_FAILED && !isRetryable(e) && !needsRedo(e)).length, "anuncio que no se pudo resumir", "anuncios que no se pudieron resumir");
-  failed("Tablón", entries.filter((e) => e.resumen === SUMMARY_NO_TEXT && !needsRedo(e)).length, "anuncio sin texto legible (escaneado)", "anuncios sin texto legible (escaneados)");
+  failed("Tablón", entries.filter((e) => e.resumen === SUMMARY_FAILED && !isRetryable(e) && !needsRedo(e)).map(entryDoc), "anuncio que no se pudo resumir", "anuncios que no se pudieron resumir");
+  failed("Tablón", entries.filter((e) => e.resumen === SUMMARY_NO_TEXT && !needsRedo(e)).map(entryDoc), "anuncio sin texto legible (escaneado)", "anuncios sin texto legible (escaneados)");
   pending("BOP", bopStatus?.pending, "anuncio del BOP por copiar", "anuncios del BOP por copiar");
-  failed("BOP", bop.filter((n) => !n.archivo && (n.intentos ?? 0) >= BOP_MAX_ATTEMPTS).length, "anuncio del BOP que no se pudo copiar", "anuncios del BOP que no se pudieron copiar");
+  failed("BOP", bop.filter((n) => !n.archivo && (n.intentos ?? 0) >= BOP_MAX_ATTEMPTS).map((n) => ({ titulo: `${n.fecha} · ${n.titulo}`, enlace: n.url })), "anuncio del BOP que no se pudo copiar", "anuncios del BOP que no se pudieron copiar");
   if (I.contratosMenores) {
-    const copyFailed = Object.values((copias?.fallos ?? {}) as Record<string, number>).filter((n) => n >= CONTRACT_COPY_MAX_FAILURES).length;
+    const failedIds = Object.entries((copias?.fallos ?? {}) as Record<string, number>).filter(([, n]) => n >= CONTRACT_COPY_MAX_FAILURES).map(([id]) => id);
+    const byId = new Map(contracts.map((c) => [c.id, c]));
+    const copyFailed = failedIds.map((id) => byId.get(id)).filter((c): c is MinorContract => Boolean(c)).map((c) => ({ titulo: `${c.fecha ?? c.año ?? ""} · ${truncate(c.titulo, 140)}`, enlace: c.url }));
     pending("Contratos", (contratosSync?.pending ?? []).length, "contrato por leer", "contratos por leer");
-    pending("Contratos", Math.max(0, (copias?.faltan ?? 0) - copyFailed), "contrato por copiar", "contratos por copiar");
+    pending("Contratos", Math.max(0, (copias?.faltan ?? 0) - failedIds.length), "contrato por copiar", "contratos por copiar");
     failed("Contratos", copyFailed, "contrato que no se pudo copiar", "contratos que no se pudieron copiar");
-    failed("Contratos", (contratosSync?.noText ?? []).length, "contrato sin texto legible", "contratos sin texto legible");
+    // Notices the contracts reader could not read: known only by their e-office document id.
+    failed("Contratos", ((contratosSync?.noText ?? []) as string[]).map((id) => ({ titulo: `Anuncio de contrato ${id.slice(0, 8)}`, enlace: `${I.sede}/preview-document/${id}` })), "contrato sin texto legible", "contratos sin texto legible");
   }
   pending("Contratos mayores", (nuevos?.pendientes ?? []).length, "contrato mayor nuevo por revisar", "contratos mayores nuevos por revisar");
   if (I.actasPleno) pending("Pleno", plenosStatus?.porReleer, "acta del Pleno por releer", "actas del Pleno por releer");
   if (I.actasJunta) {
     pending("Junta de Gobierno", juntaStatus?.scans, "acta escaneada de la Junta por leer", "actas escaneadas de la Junta por leer");
     pending("Junta de Gobierno", juntaStatus?.withoutCopy, "acta de la Junta por copiar", "actas de la Junta por copiar");
-    failed("Junta de Gobierno", juntaStatus?.copyFailed, "acta de la Junta que no se pudo copiar", "actas de la Junta que no se pudieron copiar");
+    failed("Junta de Gobierno", junta.filter((x) => !x.copia && (x.copiaFallos ?? 0) >= JUNTA_COPY_MAX_FAILURES).map((x) => ({ titulo: `${x.fecha ?? ""} · ${x.titulo}`, enlace: x.enlace })), "acta de la Junta que no se pudo copiar", "actas de la Junta que no se pudieron copiar");
   }
   const ocr = Object.values((normativaSync?.ocr ?? {}) as Record<string, { textos: string[]; total: number }>).reduce((n, p) => n + Math.max(0, p.total - p.textos.length), 0);
   pending("Normativa", ocr, "página escaneada de normativa por leer", "páginas escaneadas de normativa por leer");

@@ -242,11 +242,28 @@ if (statusBox) {
     return n;
   };
   const docs = (n) => `${n.toLocaleString("es-ES")} ${n === 1 ? "documento" : "documentos"}`;
+  // Each group; a failed one also lists its documents, linked to the official original.
   const list = (items) => {
     const ul = node("ul");
     for (const item of items) {
       const li = node("li");
       li.append(node("span", "muted", `${item.fuente}: `), document.createTextNode(item.texto));
+      if (item.docs?.length) {
+        const docsBox = node("details", "site-status-docs");
+        docsBox.append(node("summary", "", item.docs.length < item.n ? `ver los ${item.docs.length} primeros` : "ver cuáles"));
+        const ol = node("ol");
+        for (const d of item.docs) {
+          const a = node("a", "", d.titulo);
+          a.href = d.enlace;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          const entry = node("li");
+          entry.append(a);
+          ol.append(entry);
+        }
+        docsBox.append(ol);
+        li.append(docsBox);
+      }
       ul.append(li);
     }
     return ul;
