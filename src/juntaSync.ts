@@ -9,7 +9,11 @@ import I from "@instancia/instancia";
 import { expectedCount, listCategory, listedAt, Session, type ListingState } from "./contracts";
 import { dateFromTitle, isJuntaMinutes, JUNTA_PARSER_VERSION, parseJunta, type SesionJunta } from "./junta";
 
-export type SesionJuntaPublicada = SesionJunta & { enlace: string; titulo: string; copia?: string; ocr?: boolean };
+// copiaFallos: failed attempts to copy the minutes (3 or more: failed, shown as such in the
+// footer status line, and tried after the rest).
+export type SesionJuntaPublicada = SesionJunta & { enlace: string; titulo: string; copia?: string; ocr?: boolean; copiaFallos?: number };
+
+export const JUNTA_COPY_MAX_FAILURES = 3;
 
 const NEW_PER_RUN = 4;
 const COPIES_PER_RUN = 25;
@@ -112,10 +116,12 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
       known.add(id);
       added += 1;
     }
-    // 2. Copies of minutes that came from the seed (no parsing).
-    for (const s of sessions) {
+    // 2. Copies of minutes that came from the seed (no parsing). Those that failed before go
+    // last, so they do not take each run's time from the rest.
+    const uncopied = sessions.filter((s) => !s.copia).sort((a, b) => (a.copiaFallos ?? 0) - (b.copiaFallos ?? 0));
+    for (const s of uncopied) {
       if (copies >= COPIES_PER_RUN || !timeLeft()) break;
-      if (s.copia) continue;
+      const failed = () => (s.copiaFallos = (s.copiaFallos ?? 0) + 1);
       const link = linkOf(s.id) ?? s.enlace;
       const details = await deps.fetchDocumentDetails(link);
       // The seed has no e-office title; scans take their date from it.
@@ -123,11 +129,20 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
         s.titulo = details.title;
         if (!s.fecha) s.fecha = dateFromTitle(details.title);
       }
-      if (!details.pdfUrl) continue;
+      if (!details.pdfUrl) {
+        failed();
+        continue;
+      }
       const download = await deps.downloadDocument(details.pdfUrl, link, details.cookie);
-      if (!download.ok || !download.isPdf) continue;
+      if (!download.ok || !download.isPdf) {
+        failed();
+        continue;
+      }
       const record = await deps.archive(`junta/${s.id}`, link, details.html, download, { id: s.id, titulo: s.titulo, enlace: link });
-      if (record.clave) s.copia = record.clave;
+      if (record.clave) {
+        s.copia = record.clave;
+        delete s.copiaFallos;
+      } else failed();
       copies += 1;
     }
     // 3. Scans with OCR text waiting, and sessions from an older parser.
@@ -156,7 +171,8 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
     listed: count,
     sessions: sessions.length,
     scans: sessions.filter((s) => s.escaneada).length,
-    withoutCopy: sessions.filter((s) => !s.copia).length,
+    withoutCopy: sessions.filter((s) => !s.copia && (s.copiaFallos ?? 0) < JUNTA_COPY_MAX_FAILURES).length,
+    copyFailed: sessions.filter((s) => !s.copia && (s.copiaFallos ?? 0) >= JUNTA_COPY_MAX_FAILURES).length,
     added,
     copies,
     reparsed,

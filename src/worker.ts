@@ -634,7 +634,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
   if (I.actasJunta && (url.pathname === "/junta-de-gobierno" || url.pathname.startsWith("/junta-de-gobierno/") || url.pathname === "/api/junta")) {
     const sessions = dedupeJunta(await loadJunta(env.TRANSPARENCIA_KV));
-    if (url.pathname === "/api/junta") return withSecurityHeaders(jsonResponse(sessions), "public, max-age=900, s-maxage=900");
+    if (url.pathname === "/api/junta") return withSecurityHeaders(jsonResponse(sessions.map(({ copiaFallos: _f, ...s }) => s)), "public, max-age=900, s-maxage=900");
     const known = await companyLookup(env);
     if (url.pathname === "/junta-de-gobierno") return htmlPage(renderJuntaIndex(url.origin, sessions, known));
     const key = url.pathname.slice("/junta-de-gobierno/".length).replace(/\/$/, "");
@@ -2034,10 +2034,11 @@ async function transparencyInput(env: Env): Promise<TransparencyInput> {
   return { budget: budgetData as unknown as BudgetData, contracts, plenos: dedupe(sessions), junta };
 }
 
-// The public backlog: documents found but not yet read (summary, minutes, contract) or not yet
-// copied, by source, out of everything each reader has. Only work the scheduled jobs (or the
-// operator) still have to do: documents given up on (no text, failed too often) are not counted.
-type PendingItem = { fuente: string; texto: string; n: number };
+// The public backlog, in two parts. Pending: documents found but not yet read (summary,
+// minutes, contract) or copied, which the scheduled jobs (or the operator) will still do.
+// Failed: what they have given up on after several attempts, or cannot read (a scan with no
+// text, a contract with no readable text).
+type PendingItem = { fuente: string; texto: string; n: number; estado: "pendiente" | "fallido" };
 async function pendingWork(env: Env) {
   const kv = env.TRANSPARENCIA_KV;
   const get = async (key: string) => {
@@ -2047,35 +2048,49 @@ async function pendingWork(env: Env) {
       return null;
     }
   };
-  const [status, bopStatus, contratosSync, copias, plenosStatus, juntaStatus, normativaSync, nuevos, entries, contracts] = await Promise.all([
+  const [status, bopStatus, contratosSync, copias, plenosStatus, juntaStatus, normativaSync, nuevos, entries, contracts, bop] = await Promise.all([
     get("status"), get("bopStatus"), get("contratosSync"), get("contratosCopias"), get("plenosStatus"), get("juntaStatus"), get("normativaSync"), get("mayoresNuevos"),
-    loadEntries(env), loadContracts(kv)
+    loadEntries(env), loadContracts(kv), loadBop(env)
   ]);
   const items: PendingItem[] = [];
-  const add = (fuente: string, n: unknown, one: string, many: string) => {
+  const add = (estado: PendingItem["estado"], fuente: string, n: unknown, one: string, many: string) => {
     const count = typeof n === "number" && n > 0 ? n : 0;
-    if (count) items.push({ fuente, n: count, texto: `${count.toLocaleString("es-ES")} ${count === 1 ? one : many}` });
+    if (count) items.push({ fuente, n: count, estado, texto: `${count.toLocaleString("es-ES")} ${count === 1 ? one : many}` });
   };
-  add("Tablón", (status?.pendingRetries ?? 0) + (status?.pendingRedo ?? 0), "anuncio por resumir", "anuncios por resumir");
-  add("Tablón", status?.pendingArchive, "anuncio por copiar", "anuncios por copiar");
-  add("BOP", bopStatus?.pending, "anuncio del BOP por copiar", "anuncios del BOP por copiar");
+  const pending = (fuente: string, n: unknown, one: string, many: string) => add("pendiente", fuente, n, one, many);
+  const failed = (fuente: string, n: unknown, one: string, many: string) => add("fallido", fuente, n, one, many);
+
+  pending("Tablón", (status?.pendingRetries ?? 0) + (status?.pendingRedo ?? 0), "anuncio por resumir", "anuncios por resumir");
+  pending("Tablón", status?.pendingArchive, "anuncio por copiar", "anuncios por copiar");
+  // Notices the council withdrew before they were copied are not counted: that is how the board
+  // works (most were withdrawn before this site existed), not something that failed here.
+  failed("Tablón", entries.filter((e) => e.resumen === SUMMARY_FAILED && !isRetryable(e) && !needsRedo(e)).length, "anuncio que no se pudo resumir", "anuncios que no se pudieron resumir");
+  failed("Tablón", entries.filter((e) => e.resumen === SUMMARY_NO_TEXT && !needsRedo(e)).length, "anuncio sin texto legible (escaneado)", "anuncios sin texto legible (escaneados)");
+  pending("BOP", bopStatus?.pending, "anuncio del BOP por copiar", "anuncios del BOP por copiar");
+  failed("BOP", bop.filter((n) => !n.archivo && (n.intentos ?? 0) >= BOP_MAX_ATTEMPTS).length, "anuncio del BOP que no se pudo copiar", "anuncios del BOP que no se pudieron copiar");
   if (I.contratosMenores) {
-    add("Contratos", (contratosSync?.pending ?? []).length, "contrato por leer", "contratos por leer");
-    add("Contratos", copias?.faltan, "contrato por copiar", "contratos por copiar");
+    const copyFailed = Object.values((copias?.fallos ?? {}) as Record<string, number>).filter((n) => n >= CONTRACT_COPY_MAX_FAILURES).length;
+    pending("Contratos", (contratosSync?.pending ?? []).length, "contrato por leer", "contratos por leer");
+    pending("Contratos", Math.max(0, (copias?.faltan ?? 0) - copyFailed), "contrato por copiar", "contratos por copiar");
+    failed("Contratos", copyFailed, "contrato que no se pudo copiar", "contratos que no se pudieron copiar");
+    failed("Contratos", (contratosSync?.noText ?? []).length, "contrato sin texto legible", "contratos sin texto legible");
   }
-  add("Contratos mayores", (nuevos?.pendientes ?? []).length, "contrato mayor nuevo por revisar", "contratos mayores nuevos por revisar");
-  if (I.actasPleno) add("Pleno", plenosStatus?.porReleer, "acta del Pleno por releer", "actas del Pleno por releer");
+  pending("Contratos mayores", (nuevos?.pendientes ?? []).length, "contrato mayor nuevo por revisar", "contratos mayores nuevos por revisar");
+  if (I.actasPleno) pending("Pleno", plenosStatus?.porReleer, "acta del Pleno por releer", "actas del Pleno por releer");
   if (I.actasJunta) {
-    add("Junta de Gobierno", juntaStatus?.scans, "acta escaneada de la Junta por leer", "actas escaneadas de la Junta por leer");
-    add("Junta de Gobierno", juntaStatus?.withoutCopy, "acta de la Junta por copiar", "actas de la Junta por copiar");
+    pending("Junta de Gobierno", juntaStatus?.scans, "acta escaneada de la Junta por leer", "actas escaneadas de la Junta por leer");
+    pending("Junta de Gobierno", juntaStatus?.withoutCopy, "acta de la Junta por copiar", "actas de la Junta por copiar");
+    failed("Junta de Gobierno", juntaStatus?.copyFailed, "acta de la Junta que no se pudo copiar", "actas de la Junta que no se pudieron copiar");
   }
   const ocr = Object.values((normativaSync?.ocr ?? {}) as Record<string, { textos: string[]; total: number }>).reduce((n, p) => n + Math.max(0, p.total - p.textos.length), 0);
-  add("Normativa", ocr, "página escaneada de normativa por leer", "páginas escaneadas de normativa por leer");
+  pending("Normativa", ocr, "página escaneada de normativa por leer", "páginas escaneadas de normativa por leer");
 
-  const pending = items.reduce((n, i) => n + i.n, 0);
+  const sum = (estado: PendingItem["estado"]) => items.filter((i) => i.estado === estado).reduce((n, i) => n + i.n, 0);
+  const pendiente = sum("pendiente");
+  const fallido = sum("fallido");
   const total = entries.length + (bopStatus?.total ?? 0) + (I.contratosMenores ? contracts.length : 0) + (plenosStatus?.sessions ?? 0) + (juntaStatus?.sessions ?? 0);
   const runs = [status?.lastRun, bopStatus?.lastRun, plenosStatus?.lastRun, juntaStatus?.lastRun].filter((d): d is string => typeof d === "string").sort();
-  return { alDia: pending === 0, pendiente: pending, total: Math.max(total, pending), revisado: runs[runs.length - 1] ?? null, items };
+  return { alDia: pendiente === 0, pendiente, fallido, total: Math.max(total, pendiente + fallido), revisado: runs[runs.length - 1] ?? null, items };
 }
 
 // Regulations: a few documents and scanned pages per hourly run, on their own cron (src/normativa.ts).

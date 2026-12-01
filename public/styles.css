@@ -3177,3 +3177,22 @@ mark {
   font-weight: 700;
   white-space: nowrap;
 }
+
+.site-status .site-status-failed .site-status-dot {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-soft);
+  animation: none;
+}
+
+.site-status-group {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.site-status-group + ul {
+  margin-top: 2px;
+}

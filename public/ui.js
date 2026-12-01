@@ -223,8 +223,8 @@ if (!reduceMotion && canObserve) {
   document.querySelectorAll(".tile-value").forEach((el) => counter.observe(el));
 }
 
-// Status line at the top of the footer: what the readers still have to read or copy
-// (/api/pendiente), with a progress bar, or "Todo al día".
+// Status line at the top of the footer (/api/pendiente): what the readers still have to read or
+// copy, with a progress bar, or "Todo al día"; and, apart, what they could not read or copy.
 const statusBox = document.getElementById("site-status");
 if (statusBox) {
   const ago = (iso) => {
@@ -235,45 +235,67 @@ if (statusBox) {
     const h = Math.round(min / 60);
     return h < 48 ? `hace ${h} h` : `hace ${Math.round(h / 24)} días`;
   };
+  const node = (tag, className, text) => {
+    const n = document.createElement(tag);
+    if (className) n.className = className;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  const docs = (n) => `${n.toLocaleString("es-ES")} ${n === 1 ? "documento" : "documentos"}`;
+  const list = (items) => {
+    const ul = node("ul");
+    for (const item of items) {
+      const li = node("li");
+      li.append(node("span", "muted", `${item.fuente}: `), document.createTextNode(item.texto));
+      ul.append(li);
+    }
+    return ul;
+  };
   fetch("/api/pendiente")
     .then((r) => (r.ok ? r.json() : null))
     .then((s) => {
       if (!s) return;
-      const node = (tag, className, text) => {
-        const n = document.createElement(tag);
-        if (className) n.className = className;
-        if (text !== undefined) n.textContent = text;
-        return n;
-      };
       const when = s.revisado ? ` · revisado ${ago(s.revisado)}` : "";
+      const failed = s.fallido ?? 0;
+      const pendingItems = s.items.filter((i) => (i.estado ?? "pendiente") === "pendiente");
+      const failedItems = s.items.filter((i) => i.estado === "fallido");
       statusBox.classList.toggle("is-busy", !s.alDia);
+
       const line = node("p", "site-status-line");
       line.append(node("span", "site-status-dot"));
       if (s.alDia) {
-        line.append(node("strong", "", "Todo al día"), node("span", "muted", `: no queda nada por leer ni copiar${when}.`));
+        line.append(node("strong", "", "Todo al día:"), node("span", "muted", `no queda nada pendiente de leer ni copiar${when}.`));
         statusBox.append(line);
       } else {
-        const done = Math.max(0, s.total - s.pendiente);
-        const share = s.total ? done / s.total : 0;
+        const share = s.total ? Math.max(0, s.total - s.pendiente) / s.total : 0;
         line.append(
-          node("strong", "", `${s.pendiente.toLocaleString("es-ES")} ${s.pendiente === 1 ? "documento pendiente" : "documentos pendientes"}`),
-          node("span", "muted", ` de leer o copiar (${Math.floor(share * 1000) / 10} % al día)${when}.`)
+          node("strong", "", `${docs(s.pendiente)} ${s.pendiente === 1 ? "pendiente" : "pendientes"}`),
+          node("span", "muted", `de leer o copiar (${Math.floor(share * 1000) / 10} % al día)${when}.`)
         );
         const bar = node("span", "site-status-bar");
         bar.setAttribute("aria-hidden", "true");
         const fill = node("span", "site-status-fill");
         fill.style.setProperty("--done", share.toFixed(4));
         bar.append(fill);
+        statusBox.append(line, bar);
+      }
+
+      if (failed) {
+        const fail = node("p", "site-status-line site-status-failed");
+        fail.append(
+          node("span", "site-status-dot"),
+          node("strong", "", `${docs(failed)} no se ${failed === 1 ? "pudo" : "pudieron"} leer o copiar:`),
+          node("span", "muted", "se intentó varias veces o el original ya no está.")
+        );
+        statusBox.append(fail);
+      }
+
+      if (pendingItems.length || failedItems.length) {
         const more = node("details", "site-status-more");
-        more.append(node("summary", "", "Qué falta"));
-        const list = node("ul");
-        for (const item of s.items) {
-          const li = node("li");
-          li.append(node("span", "muted", `${item.fuente}: `), document.createTextNode(item.texto));
-          list.append(li);
-        }
-        more.append(list);
-        statusBox.append(line, bar, more);
+        more.append(node("summary", "", "Ver el detalle"));
+        if (pendingItems.length) more.append(node("p", "site-status-group", "Pendiente"), list(pendingItems));
+        if (failedItems.length) more.append(node("p", "site-status-group", "No se pudo"), list(failedItems));
+        statusBox.append(more);
       }
       statusBox.hidden = false;
     })
