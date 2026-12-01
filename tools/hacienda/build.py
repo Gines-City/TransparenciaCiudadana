@@ -20,6 +20,7 @@ import json
 import re
 import statistics
 import sys
+import time
 import unicodedata
 import urllib.parse
 import urllib.request
@@ -34,8 +35,14 @@ UA = "TransparenciaCiudadana/1.0 (datos abiertos)"
 
 def get(url):
     req = urllib.request.Request(urllib.parse.quote(url, safe=":/%?=&"), headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=180) as r:
-        return r.read()
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return r.read()
+        except Exception:
+            if attempt == 3:
+                raise
+            time.sleep(30 * (attempt + 1))
 
 
 def norm(s):

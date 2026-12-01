@@ -31,8 +31,10 @@ jobs:
           mkdir -p "$T"
           python3 -m venv "$T/venv"
           "$T/venv/bin/pip" install -q openpyxl xlrd
-          "$T/venv/bin/python" -I tools/hacienda/build.py 41 047 Gines instancias/gines/presupuesto.json "$T/hacienda.json"
-          python3 -I tools/cuentas/build.py 6098 P4104700B 1 41 Gines "$T/cuentas.json"
+          # Each source on its own: one site that does not answer must not stop the others (a file
+          # that is not rebuilt keeps its committed version).
+          "$T/venv/bin/python" -I tools/hacienda/build.py 41 047 Gines instancias/gines/presupuesto.json "$T/hacienda.json" || echo "::warning::hacienda.json no se pudo generar"
+          python3 -I tools/cuentas/build.py 6098 P4104700B 1 41 Gines "$T/cuentas.json" || echo "::warning::cuentas.json no se pudo generar"
           # The companies come from two other sites: if they fail, the rest is still saved.
           # Start from the committed file: it holds the grants BDNS no longer lists.
           cp instancias/gines/sociedades.json "$T/sociedades.json"

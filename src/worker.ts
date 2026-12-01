@@ -488,10 +488,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     // Actions (tools/ocr/tablon.py) and posts the text here, which is summarised like any notice.
     if (url.pathname === "/admin/tablon/escaneados" || url.pathname === "/admin/tablon/texto") {
       if (!(await isAuthorized(request, env)) && !(await hasToken(request, env.OCR_TOKEN))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
-      const unread = (e: BoardEntry) => e.resumen === SUMMARY_NO_TEXT && !needsRedo(e) && (e.ocrExterno ?? 0) < 2;
+      const unread = (e: BoardEntry) => e.resumen === SUMMARY_NO_TEXT && !needsRedo(e) && e.archivo?.estado !== "no disponible" && (e.ocrExterno ?? 0) < 2;
       if (url.pathname === "/admin/tablon/escaneados") {
         const entries = await loadEntries(env);
-        return withSecurityHeaders(jsonResponse(entries.filter(unread).map((e) => ({ id: e.id, enlace: e.link, fecha: e.fechaPublicacion }))), "no-store");
+        // The site's own copy when there is one: the council often withdraws a notice once it has expired.
+        return withSecurityHeaders(jsonResponse(entries.filter(unread).map((e) => ({ id: e.id, enlace: e.link, fecha: e.fechaPublicacion, copia: e.archivo?.estado === "guardado" ? `/archivo/${e.archivo.clave.replace(/^documentos\//, "")}` : null }))), "no-store");
       }
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       const body = (await request.json().catch(() => null)) as { id?: string; texto?: string; paginas?: number } | null;
@@ -2236,7 +2237,11 @@ async function pendingWork(env: Env) {
   // Notices the council withdrew before they were copied are not counted: that is how the board
   // works (most were withdrawn before this site existed), not something that failed here.
   failed("Tablón", entries.filter((e) => e.resumen === SUMMARY_FAILED && !isRetryable(e) && !needsRedo(e)).map(entryDoc), "anuncio que no se pudo resumir", "anuncios que no se pudieron resumir");
-  failed("Tablón", entries.filter((e) => e.resumen === SUMMARY_NO_TEXT && !needsRedo(e)).map(entryDoc), "anuncio sin texto legible (escaneado)", "anuncios sin texto legible (escaneados)");
+  // Without a copy the notice was never read: the e-office showed it as disabled ("deshabilitada")
+  // before the site could copy it. With a copy, it is a scan nobody has read yet.
+  const unreadable = entries.filter((e) => e.resumen === SUMMARY_NO_TEXT && !needsRedo(e));
+  failed("Tablón", unreadable.filter((e) => e.archivo?.estado === "no disponible").map(entryDoc), "anuncio retirado de la sede antes de poder copiarlo", "anuncios retirados de la sede antes de poder copiarlos");
+  failed("Tablón", unreadable.filter((e) => e.archivo?.estado !== "no disponible").map(entryDoc), "anuncio sin texto legible (escaneado)", "anuncios sin texto legible (escaneados)");
   pending("BOP", bopStatus?.pending, "anuncio del BOP por copiar", "anuncios del BOP por copiar");
   failed("BOP", bop.filter((n) => !n.archivo && (n.intentos ?? 0) >= BOP_MAX_ATTEMPTS).map((n) => ({ titulo: `${n.fecha} · ${n.titulo}`, enlace: n.url })), "anuncio del BOP que no se pudo copiar", "anuncios del BOP que no se pudieron copiar");
   if (I.contratosMenores) {

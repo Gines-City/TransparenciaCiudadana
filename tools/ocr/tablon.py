@@ -1,7 +1,7 @@
 """OCR of the scanned board notices the Worker's own OCR couldn't read (.github/workflows/ocr-junta.yml).
 
-Asks the site which notices are still unreadable scans (/admin/tablon/escaneados), downloads them
-from the e-office (tools/contratos/fetch.py), reads every page with Tesseract (Spanish) and posts
+Asks the site which notices are still unreadable scans (/admin/tablon/escaneados), downloads the
+site's own copy (or, without one, the e-office's: tools/contratos/fetch.py), reads every page with Tesseract (Spanish) and posts
 the text to /admin/tablon/texto, where the Worker summarises it like any other notice. The text
 is never printed or saved outside the runner's temporary directory: notices name people.
 
@@ -52,9 +52,25 @@ def main():
     if not scans:
         return
     work = tempfile.mkdtemp()
+    os.makedirs(os.path.join(work, "pdf"), exist_ok=True)
+    # The site's own copy first: the council withdraws many notices once they expire.
+    for s in scans:
+        if not s.get("copia"):
+            continue
+        try:
+            req = urllib.request.Request(SITE + s["copia"], headers={"user-agent": "TransparenciaCiudadana-OCR/1.0"})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                data = r.read()
+            if data[:4] == b"%PDF":
+                with open(os.path.join(work, "pdf", s["id"] + ".pdf"), "wb") as f:
+                    f.write(data)
+        except Exception:
+            pass  # falls back to the e-office
+    missing = [s["enlace"] for s in scans if not os.path.exists(os.path.join(work, "pdf", s["id"] + ".pdf"))]
     with open(os.path.join(work, "links.json"), "w") as f:
-        json.dump([s["enlace"] for s in scans], f)
-    subprocess.run([sys.executable, "-I", "tools/contratos/fetch.py", os.path.join(work, "links.json"), os.path.join(work, "pdf")], check=False)
+        json.dump(missing, f)
+    if missing:
+        subprocess.run([sys.executable, "-I", "tools/contratos/fetch.py", os.path.join(work, "links.json"), os.path.join(work, "pdf")], check=False)
     done = 0
     for s in scans:
         pdf = os.path.join(work, "pdf", s["id"] + ".pdf")
