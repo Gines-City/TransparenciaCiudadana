@@ -56,6 +56,7 @@ fallthrough = true
 "@instancia/hacienda.json" = "./instancias/gines/hacienda.json"
 "@instancia/cuentas.json" = "./instancias/gines/cuentas.json"
 "@instancia/sociedades.json" = "./instancias/gines/sociedades.json"
+"@instancia/borme.json" = "./instancias/gines/borme.json"
 "fs" = "./src/shims/empty.js"
 "path" = "./src/shims/empty.js"
 "harfbuzzjs" = "./src/shims/harfbuzz.js"

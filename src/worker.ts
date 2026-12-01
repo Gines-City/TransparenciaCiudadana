@@ -4,6 +4,7 @@ import budgetData from "@instancia/presupuesto.json";
 import haciendaData from "@instancia/hacienda.json";
 import cuentasData from "@instancia/cuentas.json";
 import sociedadesData from "@instancia/sociedades.json";
+import bormeData from "@instancia/borme.json";
 import I from "@instancia/instancia";
 import { eur, renderBudgetPage, type BudgetData } from "./budget";
 import { itemsFrom, jsonFeedItem, renderAtom, renderFeedsPage, renderJsonFeed, renderRss, topicBySlug, topicItems, TOPICS } from "./feeds";
@@ -47,11 +48,11 @@ import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./nor
 import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
 import { extractPdfPages } from "./extract";
 import { renderHaciendaPage, type CuentasData, type HaciendaData } from "./hacienda";
-import { renderSociedadesPage, type Mencion, type SociedadesData } from "./sociedades";
+import { renderSociedadesPage, type BormeData, type Mencion, type SociedadesData } from "./sociedades";
 import { loadSubvenciones, renderSubvencionesPage, syncSubvenciones } from "./subvenciones";
 import { loadPrensa, PRENSA_MAX_FAILURES, renderPrensaPage, syncPrensa, type Publicacion } from "./prensa";
 import { renderTransparencyPage, transparencyByYear, transparencySummary, type TransparencyInput } from "./transparency";
-import { ASSET_VERSION, THEME_TOGGLE, esc, buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle, truncate } from "./pages";
+import { ASSET_VERSION, THEME_TOGGLE, esc, buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, dateValue, descriptiveTitle, truncate } from "./pages";
 
 export type BoardEntry = {
   id: string;
@@ -238,7 +239,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
     // /sociedades-municipales: the council's companies (src/sociedades.ts), with the minutes that name them.
     if (url.pathname === "/sociedades-municipales" || url.pathname === "/sociedades-municipales/") {
-      return htmlPage(renderSociedadesPage(url.origin, sociedadesData as unknown as SociedadesData, await minutesItems(env)));
+      return htmlPage(renderSociedadesPage(url.origin, sociedadesData as unknown as SociedadesData, await minutesItems(env), bormeData as unknown as BormeData));
     }
 
     if (I.prensa && (url.pathname === "/prensa" || url.pathname === "/prensa/")) {
@@ -1842,11 +1843,17 @@ function juntaMentions(sessions: Awaited<ReturnType<typeof loadJunta>>, slug: st
     .slice(0, 60);
 }
 
-// Every Junta de Gobierno and Pleno item, as the text /sociedades-municipales searches for
-// company names and tax ids.
+// Every Junta de Gobierno and Pleno item, board notice and BOP notice, as the text
+// /sociedades-municipales searches for company names and tax ids.
 async function minutesItems(env: Env): Promise<Mencion[]> {
-  const [junta, plenos] = await Promise.all([I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([]), I.actasPleno ? loadSessions(env.TRANSPARENCIA_KV) : Promise.resolve([])]);
+  const [junta, plenos, entries, bop] = await Promise.all([I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([]), I.actasPleno ? loadSessions(env.TRANSPARENCIA_KV) : Promise.resolve([]), loadPublicEntries(env), loadPublicBop(env)]);
+  const day = (d: string) => {
+    const t = dateValue(d);
+    return Number.isFinite(t) && t > 0 ? new Date(t).toISOString().slice(0, 10) : null;
+  };
   return [
+    ...entries.map((e): Mencion => ({ fecha: day(e.fechaPublicacion), fuente: "Tablón", titulo: entryTitle(e), texto: [e.titulo, e.resumen, ...(e.detalles?.datos ?? []).map((d) => d.valor), ...(e.detalles?.puntos ?? []).map((p) => p.texto)].join(" "), importe: null, url: `/p/${encodeURIComponent(e.id)}` })),
+    ...bop.map((b): Mencion => ({ fecha: b.fecha.slice(0, 10), fuente: "BOP", titulo: b.titulo, texto: "", importe: null, url: `/bop/${b.cve}` })),
     ...dedupeJunta(junta).flatMap((s) => s.puntos.map((p): Mencion => ({ fecha: s.fecha, fuente: "Junta de Gobierno", titulo: p.titulo, texto: `${p.empresas.join(" ")} ${p.acuerdo ?? ""}`, importe: p.importe, url: `/junta-de-gobierno/${s.id}#p-${p.numero}` }))),
     ...dedupe(plenos).flatMap((s, _, all) => s.puntos.map((p): Mencion => ({ fecha: s.fecha, fuente: "Pleno", titulo: p.titulo, texto: "", importe: null, url: `${sessionHref(s, all)}#${puntoAnchor(p)}` })))
   ];

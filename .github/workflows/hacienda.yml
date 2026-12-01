@@ -1,6 +1,7 @@
 # Debt and supplier payment times from the Ministry of Finance (tools/hacienda/build.py), the
 # annual accounts filed on rendiciondecuentas.es (tools/cuentas/build.py) and the council's
-# companies (tools/sociedades/build.py), monthly: payment times are published every month, debt
+# companies (tools/sociedades/build.py, and what BORME published about them: tools/borme/build.py),
+# monthly: payment times are published every month, debt
 # and accounts once a year. Each JSON is committed only if a figure changed; the commit deploys
 # the site.
 name: Deuda y pago a proveedores (Hacienda)
@@ -33,7 +34,12 @@ jobs:
           "$T/venv/bin/python" -I tools/hacienda/build.py 41 047 Gines instancias/gines/presupuesto.json "$T/hacienda.json"
           python3 -I tools/cuentas/build.py 6098 P4104700B 1 41 Gines "$T/cuentas.json"
           # The companies come from two other sites: if they fail, the rest is still saved.
+          # Start from the committed file: it holds the grants BDNS no longer lists.
+          cp instancias/gines/sociedades.json "$T/sociedades.json"
           python3 -I tools/sociedades/build.py 6098 41 047 "$T/sociedades.json" || echo "::warning::sociedades.json no se pudo generar"
+          # BORME is read incrementally: start from the committed file (it remembers the last day read).
+          cp instancias/gines/borme.json "$T/borme.json"
+          python3 -I tools/borme/build.py SEVILLA instancias/gines/sociedades.json "$T/borme.json" || echo "::warning::borme.json no se pudo actualizar"
 
       - name: Guardar si cambió alguna cifra
         run: |
@@ -44,10 +50,13 @@ jobs:
 
           def size(d):
               # How much a file holds: debt years and quarters, or years with figures.
-              years = d.get("años", []) + [y for s in d.get("sociedades", []) for y in s.get("años", [])]
-              return (len(d.get("deuda", [])), len(d.get("pmp", [])), sum(1 for y in years if y.get("cifras")), len(years), len(d.get("sociedades", [])))
+              companies = d.get("sociedades", [])
+              companies = list(companies.values()) if isinstance(companies, dict) else companies
+              years = d.get("años", []) + [y for s in companies for y in s.get("años", [])]
+              acts = sum(len(s.get("actos", [])) + len(s.get("subvenciones", [])) for s in companies)
+              return (len(d.get("deuda", [])), len(d.get("pmp", [])), sum(1 for y in years if y.get("cifras")), len(years), len(companies), acts)
 
-          for name in ("hacienda.json", "cuentas.json", "sociedades.json"):
+          for name in ("hacienda.json", "cuentas.json", "sociedades.json", "borme.json"):
               new, old = os.path.join(src, name), os.path.join(dst, name)
               if not os.path.exists(new):
                   continue
@@ -65,13 +74,13 @@ jobs:
               else:
                   print(f"{name}: sin cambios en las cifras")
           PY
-          if git diff --quiet instancias/gines/hacienda.json instancias/gines/cuentas.json instancias/gines/sociedades.json; then
+          if git diff --quiet instancias/gines/hacienda.json instancias/gines/cuentas.json instancias/gines/sociedades.json instancias/gines/borme.json; then
             echo "Sin cambios"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add instancias/gines/hacienda.json instancias/gines/cuentas.json instancias/gines/sociedades.json
+          git add instancias/gines/hacienda.json instancias/gines/cuentas.json instancias/gines/sociedades.json instancias/gines/borme.json
           git commit -m "Deuda, pagos, cuentas anuales y sociedades: actualización desde Hacienda y rendiciondecuentas.es"
           git pull --rebase
           git push

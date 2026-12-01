@@ -10,6 +10,9 @@ Monthly in .github/workflows/hacienda.yml.
 - For filed years, the balance sheet and the profit and loss account, read from the portal's
   viewer (the tables a visitor sees). Each statement also gives the previous year, which fills
   years whose own accounts were not filed.
+- Grants each company received, from the Base de Datos Nacional de Subvenciones (by tax id).
+  BDNS only shows an award for four years: awards already in the file are kept, marked with
+  the day they stopped being listed.
 
 Usage: python3 -I tools/sociedades/build.py <rendiciondecuentas idEntidad> <province code> <municipality code> <out.json>
        e.g. 6098 41 047 instancias/gines/sociedades.json
@@ -29,6 +32,7 @@ ID, PROV, MUNI, OUT = sys.argv[1:5]
 RC = "https://www.rendiciondecuentas.es"
 CUENTAS = RC + "/es/consultadeentidadesycuentas/buscarCuentas"
 VIEWER = RC + "/VisualizadorPortalCiudadano"
+BDNS = "https://www.infosubvenciones.es/bdnstrans/api"
 INV = "https://serviciostelematicosext.hacienda.gob.es/sgcief/InventarioBDGEL"
 FIRST_YEAR = 2012
 UA = "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; datos abiertos)"
@@ -238,7 +242,39 @@ def search_terms(name, nif):
     return [t for t in (nif, key(core)) if t]
 
 
+def grants(nif, previous):
+    """Awards to one tax id, newest first, merged with the ones already in the file."""
+    found, page = [], 0
+    while True:
+        d = json.loads(fetch(opener(), f"{BDNS}/concesiones/busqueda?vpd=GE&nifCif={nif}&page={page}&pageSize=50"))
+        found += d.get("content", [])
+        time.sleep(1.2)
+        if d.get("last", True) or not d.get("content"):
+            break
+        page += 1
+    out = {}
+    for g in found:
+        out[g["codConcesion"]] = {
+            "codigo": g["codConcesion"],
+            "fecha": g["fechaConcesion"],
+            "importe": g["importe"],
+            "concedente": g.get("nivel3") or g.get("nivel2"),
+            "administracion": g.get("nivel2") if g.get("nivel1") == "AUTONOMICA" else g.get("nivel1"),
+            "convocatoria": re.sub(r"\s+", " ", g.get("convocatoria") or "").strip(),
+            "numeroConvocatoria": g.get("numeroConvocatoria"),
+            "bases": g.get("urlBR"),
+        }
+    for g in previous:
+        if g["codigo"] not in out:
+            out[g["codigo"]] = {**g, "retiradaEn": g.get("retiradaEn") or date.today().isoformat()}
+    return sorted(out.values(), key=lambda g: g["fecha"], reverse=True)
+
+
 def main():
+    try:
+        before = {c["nif"]: c for c in json.load(open(OUT))["sociedades"]}
+    except Exception:
+        before = {}
     companies = inventory()
     print(len(companies), "sociedades en el inventario:", [c["nombre"] for c in companies], file=sys.stderr)
     by_key = {key(c["nombre"]): c for c in companies}
@@ -287,6 +323,12 @@ def main():
                 rec["fuenteCifras"] = f"cuenta de {y + 1} (columna del año anterior)"
         c["años"] = [c["años"][y] for y in sorted(c["años"])]
         c["busqueda"] = search_terms(c["nombre"], c["nif"])
+        previous = before.get(c["nif"], {}).get("subvenciones", [])
+        try:
+            c["subvenciones"] = grants(c["nif"], previous) if c["nif"] else previous
+        except Exception as e:  # BDNS down: keep what was there
+            print(c["nombre"], "BDNS:", e, file=sys.stderr)
+            c["subvenciones"] = previous
     out = {
         "generado": date.today().isoformat(),
         "fuente": "Ministerio de Hacienda (Inventario de Entes del Sector Público Local) y Plataforma de Rendición de Cuentas de las Entidades Locales",

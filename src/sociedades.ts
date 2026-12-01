@@ -7,6 +7,7 @@ import I from "@instancia/instancia";
 import { vcolumns } from "./charts";
 import { governmentBands, governmentSource, hasGovernment } from "./government";
 import { esc, fmt, layout, niceMax, tile } from "./pages";
+import { BDNS_WEB, short, title } from "./subvenciones";
 
 type Cifra =
   | "activoTotal" | "pasivoTotal" | "efectivo" | "patrimonioNeto" | "capital" | "resultadosAnteriores" | "aportacionesSocios" | "subvencionesCapital"
@@ -24,6 +25,17 @@ export type Sociedad = {
   inventario: string;
   busqueda: string[];
   años: { año: number; estado: string; cifras: Partial<Record<Cifra, number>>; fuenteCifras: string | null; vacia?: boolean; descuadre?: number }[];
+  // Base de Datos Nacional de Subvenciones, by tax id (kept after BDNS stops listing them).
+  subvenciones?: { codigo: string; fecha: string; importe: number; concedente: string | null; administracion: string | null; convocatoria: string; numeroConvocatoria: string | null; bases: string | null; retiradaEn?: string }[];
+};
+
+// What the Registro Mercantil published about each company (instancias/<slug>/borme.json, built
+// by tools/borme/build.py), keyed by tax id.
+export type BormeData = {
+  generado: string;
+  desde: string;
+  hasta: string;
+  sociedades: Record<string, { nombre: string; hojas: string[]; actos: { fecha: string; seccion: string; id: string; numero: string; empresa: string; texto: string; url: string }[] }>;
 };
 
 export type SociedadesData = {
@@ -34,7 +46,7 @@ export type SociedadesData = {
 };
 
 // An item of the minutes that may name a company.
-export type Mencion = { fecha: string | null; fuente: "Junta de Gobierno" | "Pleno"; titulo: string; texto: string; importe: number | null; url: string };
+export type Mencion = { fecha: string | null; fuente: "Junta de Gobierno" | "Pleno" | "Tablón" | "BOP"; titulo: string; texto: string; importe: number | null; url: string };
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 const eur = (v: number) => `${fmt(Math.round(v))} €`;
@@ -102,7 +114,70 @@ function filingsTable(s: Sociedad): string {
         </table></div>`;
 }
 
-function companySection(s: Sociedad, mentions: Mencion[]): string {
+function grantsBlock(s: Sociedad): string {
+  const list = s.subvenciones ?? [];
+  if (!list.length) return `<h3>Subvenciones recibidas</h3><p class="muted">La Base de Datos Nacional de Subvenciones no recoge ninguna a su NIF.</p>`;
+  const total = list.reduce((n, g) => n + g.importe, 0);
+  const years = [...new Set(list.map((g) => g.fecha.slice(0, 4)))].sort();
+  // A grant awarded in a year shows up in that year's accounts as "other operating income".
+  const matches = s.años.filter((a) => {
+    const v = a.cifras.otrosIngresos;
+    const g = list.filter((x) => x.fecha.startsWith(String(a.año))).reduce((n, x) => n + x.importe, 0);
+    return v !== undefined && g > 0 && Math.abs(v - g) < 1;
+  });
+  const staff = s.años.filter((a) => a.cifras.gastosPersonal && list.some((g) => g.fecha.startsWith(String(a.año))));
+  const lastStaff = staff[staff.length - 1];
+  const lastGrant = lastStaff ? list.filter((g) => g.fecha.startsWith(String(lastStaff.año))).reduce((n, g) => n + g.importe, 0) : 0;
+  const rows = list
+    .map(
+      (g) => `<tr><td data-sort="${esc(g.fecha)}">${dmy(g.fecha)}</td><td class="text">${esc(title(g.concedente ?? ""))}${g.administracion ? `<br /><span class="muted">${esc(title(g.administracion))}</span>` : ""}</td><td class="text">${g.numeroConvocatoria ? `<a href="${BDNS_WEB}/convocatorias/${esc(g.numeroConvocatoria)}" rel="noopener" title="${esc(g.convocatoria)}">${esc(short(g.convocatoria, 140))}</a>` : esc(short(g.convocatoria, 140))}${g.retiradaEn ? ' <span class="muted" title="La BDNS solo muestra cada concesión durante cuatro años; este sitio conserva la copia">· ya no está en la BDNS</span>' : ""}</td><td data-sort="${g.importe}">${eur(g.importe)}</td></tr>`
+    )
+    .join("");
+  return `<h3>Subvenciones recibidas</h3>
+        <p>${list.length} ${list.length === 1 ? "subvención" : "subvenciones"} entre ${years[0]} y ${years[years.length - 1]}, por un total de <strong>${eur(total)}</strong>.${
+          matches.length ? ` En ${matches.map((a) => a.año).join(", ")}, lo concedido ese año coincide al céntimo con los «otros ingresos de explotación» de sus cuentas.` : ""
+        }${lastStaff ? ` En ${lastStaff.año} lo concedido equivale al ${Math.round((100 * lastGrant) / -lastStaff.cifras.gastosPersonal!)} % de lo que gastó en personal.` : ""}</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="${esc(s.nombre)}: subvenciones"><table class="budget-table"><thead><tr><th scope="col">Fecha</th><th scope="col" class="text">Quién la da</th><th scope="col" class="text">Convocatoria</th><th scope="col">Importe</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+// "Nombramientos. Adm. Unico: X. Datos registrales. T 1, F 2…" -> the acts, without the register data.
+const acts = (text: string) => text.replace(/\s*Datos registrales\..*$/, "").trim();
+
+function registryBlock(s: Sociedad, borme?: BormeData): string {
+  if (!borme) return "";
+  const rec = borme.sociedades[s.nif ?? s.nombre];
+  const list = [...(rec?.actos ?? [])].reverse();
+  const span = `entre el ${dmy(borme.desde)} y el ${dmy(borme.hasta)}`;
+  if (!list.length) return `<h3>En el Registro Mercantil</h3><p class="muted">El Boletín Oficial del Registro Mercantil no ha publicado ningún acto de la sociedad ${span}.</p>`;
+  const rows = list
+    .map((a) => `<tr><td data-sort="${esc(a.fecha)}">${dmy(a.fecha)}</td><td class="text">${a.seccion === "C" ? `Anuncio: ${esc(a.empresa)}` : esc(acts(a.texto))}</td><td><a href="${esc(a.url)}" rel="noopener">${esc(a.id)}</a></td></tr>`)
+    .join("");
+  return `<h3>En el Registro Mercantil</h3>
+        <p>Lo que el Boletín Oficial del Registro Mercantil ha publicado de la sociedad ${span}: nombramientos y ceses de administradores, cambios de capital, de domicilio o de objeto, cuentas depositadas, disolución…${rec?.hojas.length ? ` Hoja registral: ${rec.hojas.map(esc).join(", ")}.` : ""}</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="${esc(s.nombre)}: Registro Mercantil"><table class="budget-table"><thead><tr><th scope="col">Fecha</th><th scope="col" class="text">Qué se inscribió</th><th scope="col">BORME</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+const SOURCES = [
+  ["Junta de Gobierno", "de la Junta de Gobierno"],
+  ["Pleno", "del Pleno"],
+  ["Tablón", "del tablón de anuncios"],
+  ["BOP", "del Boletín Oficial de la Provincia"]
+] as const;
+
+// Insolvency and liquidation, as the Registro Mercantil recorded them.
+function insolvency(s: Sociedad, borme?: BormeData): string {
+  const list = borme?.sociedades[s.nif ?? s.nombre]?.actos ?? [];
+  const first = (re: RegExp) => list.find((a) => re.test(a.texto) || re.test(a.empresa));
+  const concurso = first(/Auto de declaraci[óo]n de concurso/i);
+  const liquidacion = first(/apertura de la fase de liquidaci[óo]n|EN LIQUIDACION/i);
+  const extinction = first(/Extinci[óo]n/i);
+  if (!concurso && !liquidacion) return "";
+  const proc = concurso?.texto.match(/Procedimiento concursal ([\d/]+)/)?.[1];
+  const court = concurso?.texto.match(/Juzgado: (?:num\. \d+ )?([^.]+?)\. Juez/)?.[1];
+  return `<p><strong>Según el Registro Mercantil, ${concurso ? `está en concurso de acreedores desde ${concurso.fecha.slice(0, 4)}` : "está en liquidación"}${liquidacion && concurso ? ` y en liquidación desde ${liquidacion.fecha.slice(0, 4)}` : ""}${extinction ? `; su extinción se inscribió en ${extinction.fecha.slice(0, 4)}` : ""}.</strong> ${proc ? `Procedimiento concursal ${esc(proc)}${court ? `, ${esc(title(court).replace(/ Nº /, " n.º "))}` : ""}. ` : ""}${s.disolucion ? "" : "El inventario de Hacienda no lo refleja y la sigue dando como activa."}</p>`;
+}
+
+function companySection(s: Sociedad, mentions: Mencion[], borme?: BormeData): string {
   const id = `s-${slug(s)}`;
   const owner = s.socios.filter((o) => !o.hasta).map((o) => `${esc(o.nombre === I.municipio ? I.ayuntamiento : `Ayuntamiento de ${o.nombre}`)} (${o.porcentaje.toLocaleString("es-ES")} %)`).join(", ");
   const years = s.años;
@@ -126,6 +201,7 @@ function companySection(s: Sociedad, mentions: Mencion[]): string {
   return `<section class="panel" aria-labelledby="${id}">
         <h2 id="${id}">${esc(s.nombre)}</h2>
         <p>${esc(s.tipo)}${s.nif ? `, NIF ${esc(s.nif)}` : ""}${s.constitucion ? `, constituida el ${dmy(s.constitucion)}` : ""}. Propiedad: ${owner || "sin datos"}. ${s.disolucion ? `<strong>Disuelta el ${dmy(s.disolucion)}.</strong>` : "Según el inventario de Hacienda sigue activa: no consta disolución."}</p>
+        ${insolvency(s, borme)}
         <p>${
           lastFiled
             ? `De los ${years.length} años desde ${years[0].año}, sus cuentas con cifras se rindieron en <strong>${done.length}</strong> (${done.map((a) => a.año).join(", ")}).`
@@ -152,24 +228,29 @@ function companySection(s: Sociedad, mentions: Mencion[]): string {
         <h3>Cuentas de cada año</h3>
         ${filingsTable(s)}
         <p class="note">* Cifras tomadas de la cuenta del año siguiente, que trae el año anterior como comparación. «No cuadra»: en la cuenta presentada, el activo no es igual al patrimonio neto más el pasivo; se muestran las cifras tal como se presentaron.</p>
-        <h3>En las actas</h3>
+        ${grantsBlock(s)}
+        ${registryBlock(s, borme)}
+        <h3>En las actas y anuncios del Ayuntamiento</h3>
         ${
           mentions.length
-            ? `<p>${mentions.length} ${mentions.length === 1 ? "punto" : "puntos"} de la Junta de Gobierno o del Pleno ${mentions.length === 1 ? "nombra" : "nombran"} a la sociedad (por su nombre o su NIF)${mentions.length > 40 ? "; estos son los 40 más recientes" : ""}. El importe es el mayor que cita el acuerdo.</p>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="${esc(s.nombre)}: en las actas"><table class="budget-table"><thead><tr><th scope="col">Fecha</th><th scope="col">Órgano</th><th scope="col">Punto</th><th scope="col">Importe</th></tr></thead><tbody>${mentionRows}</tbody></table></div>`
-            : `<p class="muted">Ningún punto de las actas publicadas la nombra.</p>`
+            ? `<p>${mentions.length} ${mentions.length === 1 ? "documento la nombra" : "documentos la nombran"} (por su nombre o su NIF): ${SOURCES.map(([f, label]) => [mentions.filter((m) => m.fuente === f).length, label] as const)
+                .filter(([n]) => n)
+                .map(([n, label]) => `${n} ${label}`)
+                .join(", ")}${mentions.length > 40 ? "; estos son los 40 más recientes" : ""}. En los acuerdos de la Junta, el importe es el mayor que cita el acuerdo.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="${esc(s.nombre)}: en las actas y anuncios"><table class="budget-table"><thead><tr><th scope="col">Fecha</th><th scope="col">Dónde</th><th scope="col" class="text">Qué</th><th scope="col">Importe</th></tr></thead><tbody>${mentionRows}</tbody></table></div>`
+            : `<p class="muted">Ninguna acta ni anuncio publicado la nombra.</p>`
         }
         <p class="note"><a href="${esc(s.inventario)}" rel="noopener">Ficha en el inventario de Hacienda</a>${s.codigo ? ` (código ${esc(s.codigo)})` : ""}.</p>
       </section>`;
 }
 
-export function renderSociedadesPage(origin: string, data: SociedadesData, items: Mencion[]): string {
+export function renderSociedadesPage(origin: string, data: SociedadesData, items: Mencion[], borme?: BormeData): string {
   const list = data.sociedades;
   const companyYears = list.flatMap((s) => s.años);
   const withFigures = companyYears.filter((a) => filed(a) && !a.vacia).length;
   const body = `
       <section class="intro">
-        <p class="eyebrow">${esc(I.ayuntamiento)} · Hacienda y Tribunal de Cuentas</p>
+        <p class="eyebrow">${esc(I.ayuntamiento)} · Hacienda, Tribunal de Cuentas, BDNS y BORME</p>
         <h1>Sociedades municipales</h1>
         <p class="lede">Las empresas que son propiedad del Ayuntamiento. Funcionan como sociedades mercantiles, con sus propias cuentas, pero su dinero es público: sus cuentas forman parte de la Cuenta General del Ayuntamiento y deben rendirse cada año al Tribunal de Cuentas.</p>
         <div class="tiles">
@@ -178,20 +259,22 @@ export function renderSociedadesPage(origin: string, data: SociedadesData, items
         </div>
         ${list.length > 1 ? `<nav class="note" aria-label="Sociedades">${list.map((s) => `<a href="#s-${slug(s)}">${esc(s.nombre)}</a>`).join(" · ")}</nav>` : ""}
       </section>
-      ${list.map((s) => companySection(s, mentionsOf(s, items))).join("\n")}
+      ${list.map((s) => companySection(s, mentionsOf(s, items), borme)).join("\n")}
       <section class="panel" aria-labelledby="h-method">
         <h2 id="h-method">De dónde salen los datos</h2>
         <ul class="method">
           <li>Qué sociedades hay, desde cuándo y de quién son: <a href="${esc(data.enlaces.inventario)}" rel="noopener">Ministerio de Hacienda, Inventario de Entes del Sector Público Local</a>.</li>
           <li>Si cada año se rindieron sus cuentas, y sus cifras (balance y cuenta de pérdidas y ganancias): <a href="${esc(data.enlaces.cuentas)}" rel="noopener">Plataforma de Rendición de Cuentas de las Entidades Locales</a> (Tribunal de Cuentas y órganos de control externo), en la Cuenta General del Ayuntamiento de cada año. Las cuentas de las sociedades íntegramente municipales forman parte de ella (art. 209 del Texto refundido de la Ley Reguladora de las Haciendas Locales).</li>
-          <li>Las menciones en las actas son los puntos de la <a href="/junta-de-gobierno">Junta de Gobierno</a> y del <a href="/pleno">Pleno</a> que citan el nombre o el NIF de la sociedad.</li>
+          <li>Subvenciones: <a href="${BDNS_WEB}/concesiones" rel="noopener">Base de Datos Nacional de Subvenciones</a> (Intervención General de la Administración del Estado), por el NIF de cada sociedad. La BDNS deja de mostrar cada concesión a los cuatro años; este sitio conserva las que ya recogió.</li>
+          ${borme ? `<li>Registro Mercantil: <a href="https://www.boe.es/diario_borme/" rel="noopener">Boletín Oficial del Registro Mercantil</a> (Agencia Estatal BOE), leído día a día desde ${esc(dmy(borme.desde))}: los actos inscritos en la provincia cuya sociedad coincide por nombre o por hoja registral, y los anuncios a su nombre.</li>` : ""}
+          <li>Las menciones son los puntos de la <a href="/junta-de-gobierno">Junta de Gobierno</a> y del <a href="/pleno">Pleno</a>, y los anuncios del <a href="/">tablón</a> y del <a href="/publicaciones">BOP</a>, que citan el nombre o el NIF de la sociedad.</li>
           <li>Se actualiza cada mes; última comprobación: ${esc(dmy(data.generado))}.</li>
         </ul>
       </section>`;
 
   return layout({
     title: "Sociedades municipales",
-    description: `Las empresas del ${I.ayuntamiento}: de quién son, si rinden sus cuentas, sus ingresos, gastos, pérdidas y deudas, y dónde aparecen en las actas.`,
+    description: `Las empresas del ${I.ayuntamiento}: de quién son, si rinden sus cuentas, sus ingresos, gastos, pérdidas, deudas y subvenciones, lo que publica de ellas el Registro Mercantil y dónde aparecen en las actas.`,
     canonical: `${origin}/sociedades-municipales`,
     origin,
     active: "sociedades",

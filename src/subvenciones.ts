@@ -163,13 +163,13 @@ const eurShort = (v: number) => (v >= 1e6 ? `${(v / 1e6).toLocaleString("es-ES",
 const dmy = (iso: string) => iso.slice(0, 10).split("-").reverse().join("/");
 // "DIRECCIÓN GENERAL DEL LIBRO, DEL CÓMIC Y DE LA LECTURA" -> "Dirección General del Libro, del Cómic y de la Lectura".
 const SMALL = new Set(["de", "del", "la", "las", "los", "el", "y", "e", "en", "para", "por", "a", "al", "con"]);
-const title = (s: string) =>
+export const title = (s: string) =>
   s
     .toLowerCase()
     .split(/(\s+)/)
     .map((w, i) => (i > 0 && SMALL.has(w) ? w : w.replace(/^([(¿"«]?)([a-záéíóúñü])/, (_, a, b) => a + b.toUpperCase())))
     .join("");
-const short = (s: string, max = 160) => (s.length > max ? `${s.slice(0, max).replace(/\s+\S*$/, "")}…` : s);
+export const short = (s: string, max = 160) => (s.length > max ? `${s.slice(0, max).replace(/\s+\S*$/, "")}…` : s);
 
 // Who gives it, in plain words: the Diputación, the regional government or a State ministry.
 export function grantor(r: Pick<Recibida, "nivel1" | "nivel2">): string {
