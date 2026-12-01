@@ -30,6 +30,22 @@ const instancia: Instancia = {
     { nombre: "Otras disposiciones", ruta: ["2. NORMATIVA", "2.3."] },
     { nombre: "Normativa urbanística", ruta: ["7. URBANISMO", "7.3."] }
   ],
+  prensa: {
+    listado: "https://ayuntamientodegines.es/publicaciones/",
+    tipos: [
+      { nombre: "El Periódico de Gines", patron: /peri[oó]dico/i },
+      { nombre: "Revista de Feria", patron: /feria|fiestas/i }
+    ],
+    // From 2016 the newspaper is no longer linked from the list, but its issues are still
+    // uploaded (2023, 2025, 2026) under one of these two names.
+    sondeos: [
+      {
+        tipo: "El Periódico de Gines",
+        desde: "2014-01",
+        plantillas: ["https://ayuntamientodegines.es/images/pdf/periodicodegines-{mes}{aaaa}.pdf", "https://ayuntamientodegines.es/images/pdf/periodico-gines-{mes}-{aa}.pdf"]
+      }
+    ]
+  },
   direccion: /^calle conde de ofalia/i,
   ruidoContratos: /(Excmo\.?\s*Ayto\.?.*|www\.gines\.es|AYUNTAMIENTO DE GINES|Cód\. Validación.*|Verificación:.*|Documento firmado.*|Página \d+ de \d+|Calle Conde de Ofalia.*)/gi,
   // Words that are also place or school names (Rocío, Belén, Reyes) need their festive context.

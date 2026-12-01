@@ -41,6 +41,15 @@ export type Instancia = {
   // Sections of the e-office transparency portal with regulations (src/normativa.ts): name, path
   // of labels (matched by prefix) and whether they hold drafts still in progress.
   normativa?: { nombre: string; ruta: string[]; estado?: "Publicada" | "En tramitación" }[];
+  // The council's own newspaper and magazines (src/prensa.ts), copied to have on record what
+  // it said: the page that lists them, which publications to keep (by label or file name; the
+  // rest, such as maps, are left out) and, for issues the list stopped linking, file-name
+  // templates tried month by month ({mes}: "abril", {aaaa}: 2023, {aa}: 23) from a month on.
+  prensa?: {
+    listado: string;
+    tipos: { nombre: string; patron: RegExp }[];
+    sondeos?: { tipo: string; desde: string; plantillas: string[] }[];
+  };
   // The council's postal address as it appears in PDF footers, to drop footer lines.
   direccion: RegExp;
   // Other footer and letterhead lines of minor-contract notices.

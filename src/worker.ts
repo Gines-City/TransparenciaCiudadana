@@ -42,6 +42,7 @@ import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr"
 import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
 import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
 import { extractPdfPages } from "./extract";
+import { loadPrensa, PRENSA_MAX_FAILURES, renderPrensaPage, syncPrensa, type Publicacion } from "./prensa";
 import { renderTransparencyPage, transparencyByYear, transparencySummary, type TransparencyInput } from "./transparency";
 import { esc, buildProcedures, notFoundPage, renderDeadlinesPage, renderBopPage, renderEntryPage, renderFiguresPage, renderPublicationsPage, renderProceduresPage, toDocs, entryTitle, descriptiveTitle, truncate } from "./pages";
 
@@ -165,7 +166,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -220,6 +221,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     // Budget pages: the data is bundled (instancias/<slug>/presupuesto.json, see tools/conprel); only
     // the transparency summary reads contracts and minutes.
     const budgetMatch = url.pathname.match(/^\/presupuesto(?:\/(\d{4}))?\/?$/);
+    if (I.prensa && (url.pathname === "/prensa" || url.pathname === "/prensa/")) {
+      return htmlPage(renderPrensaPage(url.origin, await loadPrensa(env.TRANSPARENCIA_KV)));
+    }
+
     if (url.pathname === "/transparencia" || url.pathname === "/transparencia/") {
       return htmlPage(renderTransparencyPage(url.origin, await transparencyInput(env)));
     }
@@ -504,6 +509,13 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return withSecurityHeaders(jsonResponse(await runNormativa(env, { forceList: url.searchParams.has("listar") })), "no-store");
     }
 
+    if (url.pathname === "/admin/prensa") {
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      if (!I.prensa || !env.ARCHIVE) return withSecurityHeaders(new Response("Not found", { status: 404 }), "no-store");
+      return withSecurityHeaders(jsonResponse(await runPrensa(env)), "no-store");
+    }
+
     if (url.pathname === "/admin/contratos/revisar") {
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
@@ -607,7 +619,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const [normas, sessions, junta] = await Promise.all([loadNormativa(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([])]);
     const all = dedupe(sessions);
     const juntaPaths = I.actasJunta ? ["/junta-de-gobierno", ...[...new Set(junta.map((s) => s.fecha?.slice(0, 4)).filter(Boolean))].map((y) => `/junta-de-gobierno/${y}`), ...dedupeJunta(junta).filter((s) => !s.escaneada).map((s) => `/junta-de-gobierno/${s.id}`)] : [];
-    const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/empresas/senales", "/empresas/licitaciones", "/publicaciones", "/plazos", "/fiestas", "/transparencia", "/cifras", "/datos", "/metodo", "/feeds",
+    const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/empresas/senales", "/empresas/licitaciones", "/publicaciones", "/plazos", "/fiestas", "/transparencia", ...(I.prensa ? ["/prensa"] : []), "/cifras", "/datos", "/metodo", "/feeds",
       ...(shownTerms(budgetData as unknown as BudgetData).length ? ["/mandatos"] : []), ...shownTerms(budgetData as unknown as BudgetData).map((t) => `/mandatos/${t.slug}`), ...shownTenures(budgetData as unknown as BudgetData).map((t) => `/alcaldes/${t.slug}`),
       ...normas.map((n) => `/normativa/${n.slug}`), ...all.map((s) => sessionHref(s, all)), ...juntaPaths];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${url.origin}${p}</loc></url>`).join("\n")}\n</urlset>\n`;
@@ -733,6 +745,7 @@ export default {
       return;
     }
     if (event.cron === PLENOS_REPARSE_CRON) {
+      if (I.prensa && env.ARCHIVE) await run("prensa", runPrensa(env));
       if (I.actasPleno && env.ARCHIVE) await run("plenos reparse", reparsePlenos(env.TRANSPARENCIA_KV, { extractPdfText, readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null }));
       return;
     }
@@ -956,6 +969,8 @@ const ACTA_ARCHIVE_PATH = /^\/archivo\/actas\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{
 const NORMA_ARCHIVE_PATH = /^\/archivo\/normativa\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 const ANNEX_ARCHIVE_PATH = /^\/archivo\/presupuestos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 const CONTRACT_ARCHIVE_PATH = /^\/archivo\/contratos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
+// The council's newspaper and magazines (src/prensa.ts): /archivo/prensa/el-periodico-de-gines-2023-04.pdf
+const PRENSA_ARCHIVE_PATH = /^\/archivo\/prensa\/([a-z0-9][a-z0-9-]{2,80})(?:\.([a-z0-9]{1,8}))?$/;
 const BOP_ARCHIVE_PATH = /^\/archivo\/bop\/(BOP-SE-\d{4}-\d{6})(?:\.([a-z0-9]{1,8}))?$/i;
 const ARCHIVE_PATH = /^\/archivo\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 
@@ -971,13 +986,14 @@ async function serveArchived(request: Request, env: Env, url: URL): Promise<Resp
   const annex = url.pathname.match(ANNEX_ARCHIVE_PATH);
   const norma = url.pathname.match(NORMA_ARCHIVE_PATH);
   const junta = url.pathname.match(JUNTA_ARCHIVE_PATH);
-  const match = board ?? bop ?? contract ?? acta ?? annex ?? norma ?? junta;
+  const prensa = url.pathname.match(PRENSA_ARCHIVE_PATH);
+  const match = board ?? bop ?? contract ?? acta ?? annex ?? norma ?? junta ?? prensa;
   if (!env.ARCHIVE || !match || (request.method !== "GET" && request.method !== "HEAD")) return notFound();
   const id = bop ? match[1].toUpperCase() : match[1].toLowerCase();
   const ext = match[2]?.toLowerCase();
   // Board copies live under documentos/ and are served at /archivo/<id>; BOP copies under bop/.
-  const prefix = board ? "documentos/" : bop ? "bop/" : acta ? "actas/" : annex ? "presupuestos/" : norma ? "normativa/" : junta ? "junta/" : "contratos/";
-  const publicPath = board ? "/archivo/" : bop ? "/archivo/bop/" : acta ? "/archivo/actas/" : annex ? "/archivo/presupuestos/" : norma ? "/archivo/normativa/" : junta ? "/archivo/junta/" : "/archivo/contratos/";
+  const prefix = board ? "documentos/" : bop ? "bop/" : acta ? "actas/" : annex ? "presupuestos/" : norma ? "normativa/" : junta ? "junta/" : prensa ? "prensa/" : "contratos/";
+  const publicPath = board ? "/archivo/" : bop ? "/archivo/bop/" : acta ? "/archivo/actas/" : annex ? "/archivo/presupuestos/" : norma ? "/archivo/normativa/" : junta ? "/archivo/junta/" : prensa ? "/archivo/prensa/" : "/archivo/contratos/";
 
   const recordObject = await env.ARCHIVE.get(`${prefix}${id}.json`);
   if (!recordObject) return notFound();
@@ -1353,10 +1369,12 @@ async function storeArchive(
     sha256 = toHex(await digest.digest);
   }
 
-  await bucket.put(`${base}.html`, html, {
-    httpMetadata: { contentType: "text/html; charset=utf-8" },
-    customMetadata: { source, savedAt }
-  });
+  if (html) {
+    await bucket.put(`${base}.html`, html, {
+      httpMetadata: { contentType: "text/html; charset=utf-8" },
+      customMetadata: { source, savedAt }
+    });
+  }
   const metadata = {
     ...fields,
     archivo: key,
@@ -2068,8 +2086,8 @@ async function pendingWork(env: Env) {
       return null;
     }
   };
-  const [status, bopStatus, contratosSync, copias, plenosStatus, juntaStatus, normativaSync, nuevos, entries, contracts, bop, junta] = await Promise.all([
-    get("status"), get("bopStatus"), get("contratosSync"), get("contratosCopias"), get("plenosStatus"), get("juntaStatus"), get("normativaSync"), get("mayoresNuevos"),
+  const [status, bopStatus, contratosSync, copias, plenosStatus, juntaStatus, normativaSync, nuevos, prensa, entries, contracts, bop, junta] = await Promise.all([
+    get("status"), get("bopStatus"), get("contratosSync"), get("contratosCopias"), get("plenosStatus"), get("juntaStatus"), get("normativaSync"), get("mayoresNuevos"), get("prensa"),
     loadPublicEntries(env), loadPublicContracts(env), loadPublicBop(env), I.actasJunta ? loadJunta(kv) : Promise.resolve([])
   ]);
   const items: PendingItem[] = [];
@@ -2109,6 +2127,9 @@ async function pendingWork(env: Env) {
   }
   const ocr = Object.values((normativaSync?.ocr ?? {}) as Record<string, { textos: string[]; total: number }>).reduce((n, p) => n + Math.max(0, p.total - p.textos.length), 0);
   pending("Normativa", ocr, "página escaneada de normativa por leer", "páginas escaneadas de normativa por leer");
+  const pubs = ((prensa?.publicaciones ?? []) as Publicacion[]).filter((p) => !p.copia);
+  pending("Prensa municipal", pubs.filter((p) => (p.fallos ?? 0) < PRENSA_MAX_FAILURES).length, "número del periódico o revista por copiar", "números del periódico o revistas por copiar");
+  failed("Prensa municipal", pubs.filter((p) => (p.fallos ?? 0) >= PRENSA_MAX_FAILURES).map((p) => ({ titulo: p.titulo, enlace: p.origen })), "número que no se pudo copiar", "números que no se pudieron copiar");
 
   const sum = (estado: PendingItem["estado"]) => items.filter((i) => i.estado === estado).reduce((n, i) => n + i.n, 0);
   const pendiente = sum("pendiente");
@@ -2116,6 +2137,34 @@ async function pendingWork(env: Env) {
   const total = entries.length + (bopStatus?.total ?? 0) + (I.contratosMenores ? contracts.length : 0) + (plenosStatus?.sessions ?? 0) + (juntaStatus?.sessions ?? 0);
   const runs = [status?.lastRun, bopStatus?.lastRun, plenosStatus?.lastRun, juntaStatus?.lastRun].filter((d): d is string => typeof d === "string").sort();
   return { alDia: pendiente === 0, pendiente, fallido, total: Math.max(total, pendiente + fallido), revisado: runs[runs.length - 1] ?? null, items };
+}
+
+// The council's newspaper and magazines (src/prensa.ts): the list and the month-by-month names
+// once a day, and a few copies every hour, streamed to R2 (prensa/<id>.pdf and its record).
+function runPrensa(env: Env) {
+  return syncPrensa(env.TRANSPARENCIA_KV, {
+    userAgent: USER_AGENT,
+    store: async (p, response) => {
+      const type = response.headers.get("content-type") ?? "application/pdf";
+      const length = Number(response.headers.get("content-length") ?? "NaN");
+      // Streamed when the size is known (R2 needs it); a file without it is small enough to buffer.
+      const download: Extract<Download, { ok: true }> =
+        Number.isFinite(length) && response.body
+          ? { ok: true, type, filename: decodeURIComponent(p.origen.slice(p.origen.lastIndexOf("/") + 1)), isPdf: true, size: length, buffer: null, stream: response.body }
+          : await response.arrayBuffer().then((buffer) => ({ ok: true as const, type, filename: decodeURIComponent(p.origen.slice(p.origen.lastIndexOf("/") + 1)), isPdf: true, size: buffer.byteLength, buffer, stream: null }));
+      const record = await storeArchive(env.ARCHIVE!, `prensa/${p.id}`, p.origen, "", download, {
+        id: p.id,
+        titulo: p.titulo,
+        publicacion: p.tipo,
+        año: p.año,
+        mes: p.mes,
+        subidaEn: p.subidaEn ?? null,
+        enlace: p.origen
+      });
+      if (record.estado !== "guardado") throw new Error("copia no guardada");
+      return { clave: record.clave, bytes: record.bytes, sha256: record.sha256, guardadoEn: record.guardadoEn };
+    }
+  });
 }
 
 // Regulations: a few documents and scanned pages per hourly run, on their own cron (src/normativa.ts).
@@ -2515,6 +2564,10 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
         detail: `Una nota de 0 a 100 según los contratos con su importe, las actas, el presupuesto y las cuentas${last ? `: ${last.score} en ${last.year}` : ""}.`
       };
     }
+    case "prensa":
+      return I.prensa
+        ? { eyebrow: `${I.ayuntamiento} · lo que dijo`, title: "El periódico y las revistas del Ayuntamiento, guardados", detail: "Cada número, con su original y una copia, para comparar lo que se anunció con lo que se hizo." }
+        : null;
     case "cifras":
       return { eyebrow: `${I.ayuntamiento} · últimos 12 meses`, title: "Qué publica el Ayuntamiento, cuánto y qué pasa con esos documentos", detail: "Anuncios por mes y por tema, documentos retirados, Pleno y tiempos de cada procedimiento." };
     case "feeds":
