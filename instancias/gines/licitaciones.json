@@ -4968,6 +4968,106 @@
     }
    ],
    "actualizado": "2019-01-11T11:28:47.426+01:00"
+  },
+  {
+   "id": "2684402",
+   "expediente": "P4104700B-2018/000010-PEA",
+   "titulo": "autorización de la licencia de uso común especial del pabellón municipal para la celebración de la fiesta de nochevieja 2018",
+   "estado": "Anulada",
+   "codigoEstado": "ANUL",
+   "tipo": "Servicios",
+   "procedimiento": "Abierto simplificado",
+   "presupuesto": 1190.08,
+   "presupuestoConIva": 1440.0,
+   "valorEstimado": 1190.08,
+   "cpv": "98390000",
+   "plazo": "2018-12-05T14:00:00",
+   "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=R1p2ER2urZvnSoTX3z%2F7wA%3D%3D",
+   "resultados": [],
+   "actualizado": "2018-11-20T15:04:01.020+01:00"
+  },
+  {
+   "id": "2575251",
+   "expediente": "P4104700B-2018/000007-PAA",
+   "titulo": "pavimentación y adecuación de instalaciones de diversas calles del municipio",
+   "estado": "Anulada",
+   "codigoEstado": "ANUL",
+   "tipo": "Obras",
+   "procedimiento": "Abierto simplificado",
+   "presupuesto": 250094.52,
+   "presupuestoConIva": 302614.37,
+   "valorEstimado": 250094.52,
+   "cpv": "45233222",
+   "plazo": "2018-11-06T14:00:00",
+   "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=8uf6R2F0sB4BPRBxZ4nJ%2Fg%3D%3D",
+   "resultados": [],
+   "actualizado": "2018-11-02T11:23:58.914+01:00"
+  },
+  {
+   "id": "2361044",
+   "expediente": "P4104700B-2018/000006-PCA",
+   "titulo": "suministro a través de arrendamiento denominado montaje, mantenimiento, desmontaje de carpas y tribunas con motivo del evento \"una pará en gines 2018\".",
+   "estado": "Adjudicada",
+   "codigoEstado": "ADJ",
+   "tipo": "Suministros",
+   "procedimiento": "Abierto simplificado",
+   "presupuesto": 29500.0,
+   "presupuestoConIva": 35695.0,
+   "valorEstimado": 29500.0,
+   "cpv": "44112000",
+   "plazo": "2018-08-27T14:00:00",
+   "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=Z2bBefGPjYxvYnTkQN0%2FZA%3D%3D",
+   "resultados": [
+    {
+     "lote": null,
+     "loteNombre": null,
+     "resultado": "Adjudicado",
+     "fecha": "2018-09-19",
+     "ofertas": 1,
+     "ofertaMenor": null,
+     "ofertaMayor": null,
+     "adjudicatario": "CARPAS Y EVENTOS INTEGRALES DEL SUR, S.L.",
+     "nif": "B90337957",
+     "personaFisica": null,
+     "pyme": null,
+     "importe": 21979.0,
+     "importeConIva": 26594.59
+    }
+   ],
+   "actualizado": "2018-09-24T13:22:47.967+02:00"
+  },
+  {
+   "id": "2223615",
+   "expediente": "P4104700B-2018/000004-POA",
+   "titulo": "concesión mediante procedimiento por concurrencia del uso privativo del ambigú de la caseta municipal de la feria de san ginés 2018.",
+   "estado": "Adjudicada",
+   "codigoEstado": "ADJ",
+   "tipo": "Administrativo especial",
+   "procedimiento": "Abierto",
+   "presupuesto": 1000.0,
+   "presupuestoConIva": 1000.0,
+   "valorEstimado": 1000.0,
+   "cpv": "55300000",
+   "plazo": "2018-06-26T14:00:00",
+   "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=RGZx1hW5Fp8BPRBxZ4nJ%2Fg%3D%3D",
+   "resultados": [
+    {
+     "lote": null,
+     "loteNombre": null,
+     "resultado": "Adjudicado",
+     "fecha": "2018-07-02",
+     "ofertas": 1,
+     "ofertaMenor": null,
+     "ofertaMayor": null,
+     "adjudicatario": "SALONES JOSÉ BENÍTEZ, S.L.",
+     "nif": "B90096090",
+     "personaFisica": null,
+     "pyme": null,
+     "importe": 1010.0,
+     "importeConIva": 1010.0
+    }
+   ],
+   "actualizado": "2018-07-04T09:12:46.787+02:00"
   }
  ]
 }
