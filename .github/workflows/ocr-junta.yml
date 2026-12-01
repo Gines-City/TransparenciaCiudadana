@@ -1,5 +1,7 @@
-# OCR of the scanned Junta de Gobierno minutes (tools/ocr/junta.py): Tesseract reads them here
-# and the text goes straight to the site (/admin/junta/texto), never to the repository or the log.
+# OCR of the scanned Junta de Gobierno minutes (tools/ocr/junta.py) and of the scanned board
+# notices the Worker's own OCR couldn't read (tools/ocr/tablon.py): Tesseract reads them here and
+# the text goes straight to the site (/admin/junta/texto, /admin/tablon/texto), never to the
+# repository or the log.
 name: OCR de actas de la Junta de Gobierno
 
 on:
@@ -39,3 +41,14 @@ jobs:
         run: |
           [[ "$LIMITE" =~ ^[0-9]{1,3}$ ]] || { echo "límite no válido"; exit 1; }
           python3 -I tools/ocr/junta.py
+
+      # The same for the board notices the Worker's own OCR couldn't read (tools/ocr/tablon.py).
+      - name: Leer los anuncios escaneados del tablón
+        if: ${{ !cancelled() }}
+        env:
+          SITE: https://transparencia.gines.city
+          OCR_TOKEN: ${{ secrets.OCR_TOKEN }}
+          LIMITE: ${{ inputs.limite || '20' }}
+        run: |
+          [[ "$LIMITE" =~ ^[0-9]{1,3}$ ]] || { echo "límite no válido"; exit 1; }
+          python3 -I tools/ocr/tablon.py

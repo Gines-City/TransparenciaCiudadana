@@ -80,6 +80,9 @@ export type BoardEntry = {
   ia?: AiProvenance;
   // Redos of a summary that failed or of a scan read with OCR, from the archived copy (max 3).
   rehecho?: number;
+  // Tries of the OCR outside the Worker (Tesseract in GitHub Actions, tools/ocr/tablon.py) on a
+  // scan the Worker's own OCR couldn't read (max 2).
+  ocrExterno?: number;
   // Personal data found in the text, and when the council withdrew the notice (src/privacy.ts).
   privacidad?: Privacidad;
   // Attached when serving (from KV "bloqueos"), never stored with the entry.
@@ -479,6 +482,41 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       Object.assign(s, parseJunta(body.texto, s.id, s.titulo, await personNames(env)), { ocr: true });
       await saveJunta(env.TRANSPARENCIA_KV, sessions);
       return withSecurityHeaders(jsonResponse({ id: s.id, fecha: s.fecha, puntos: s.puntos.length, escaneada: s.escaneada }), "no-store");
+    }
+
+    // Scanned board notices the Worker's OCR couldn't read: Tesseract reads them in GitHub
+    // Actions (tools/ocr/tablon.py) and posts the text here, which is summarised like any notice.
+    if (url.pathname === "/admin/tablon/escaneados" || url.pathname === "/admin/tablon/texto") {
+      if (!(await isAuthorized(request, env)) && !(await hasToken(request, env.OCR_TOKEN))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      const unread = (e: BoardEntry) => e.resumen === SUMMARY_NO_TEXT && !needsRedo(e) && (e.ocrExterno ?? 0) < 2;
+      if (url.pathname === "/admin/tablon/escaneados") {
+        const entries = await loadEntries(env);
+        return withSecurityHeaders(jsonResponse(entries.filter(unread).map((e) => ({ id: e.id, enlace: e.link, fecha: e.fechaPublicacion }))), "no-store");
+      }
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      const body = (await request.json().catch(() => null)) as { id?: string; texto?: string; paginas?: number } | null;
+      if (!body?.id || !body.texto) return withSecurityHeaders(new Response("Bad request", { status: 400 }), "no-store");
+      const entries = await loadEntries(env);
+      const entry = entries.find((e) => e.id === body.id);
+      if (!entry || !unread(entry)) return withSecurityHeaders(new Response("Unknown or already read", { status: 404 }), "no-store");
+      entry.ocrExterno = (entry.ocrExterno ?? 0) + 1;
+      const text = body.texto.slice(0, 200_000);
+      let result: { leido: boolean; error?: string | null } = { leido: false, error: "OCR read no usable text" };
+      if (text.replace(/\s+/g, " ").trim().length >= 80) {
+        const { resumen, titulo, detalles, ia, error } = await summarizeText(env, text, entry.procedimiento);
+        if (!error) {
+          entry.resumen = resumen;
+          if (titulo) entry.titulo = titulo;
+          if (detalles) entry.detalles = detalles;
+          if (ia) entry.ia = { ...ia, ocr: { modelo: "Tesseract (spa)", paginas: Math.max(1, Math.min(body.paginas ?? 1, 99)) } };
+          setRefs(entry, findReferences(text));
+          setPrivacy(entry, detectPersonalData(text, privacyContext(entry)));
+          delete entry.ocrExterno;
+        }
+        result = { leido: !error, error };
+      }
+      await saveEntries(env, entries);
+      return withSecurityHeaders(jsonResponse({ id: entry.id, ...result }), "no-store");
     }
 
     // Operator alerts: a one-time link that ties this person's Telegram chat to the alerts, and
