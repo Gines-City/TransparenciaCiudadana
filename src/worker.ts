@@ -413,9 +413,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
         const normas = await loadNormativa(kv);
         return withSecurityHeaders(
           jsonResponse(
-            pending.flatMap(([id, p]) => {
-              const n = normas.find((x) => x.id === id);
-              return n?.copia ? [{ id, titulo: n.titulo, copia: `/archivo/${n.copia}`, paginas: p.total, leidas: p.textos.length }] : [];
+            // Every scan is archived at normativa/<id>.pdf, also one joined to another publication.
+            pending.map(([id, p]) => {
+              const n = normas.find((x) => x.id === id) ?? normas.find((x) => (x.publicaciones ?? []).some((q) => q.enlace.includes(id)));
+              return { id, titulo: n?.titulo ?? id, copia: `/archivo/normativa/${id}.pdf`, paginas: p.total, leidas: p.textos.length };
             })
           ),
           "no-store"

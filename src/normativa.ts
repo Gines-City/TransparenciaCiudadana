@@ -334,12 +334,32 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
       fromBop += 1;
     }
 
-    // 3. Scanned documents: a few pages per run, within the AI budget.
-    for (const [id, progress] of Object.entries(state.ocr)) {
-      if (ocrPages >= OCR_PAGES_PER_RUN || !timeLeft()) break;
-      const norma = byId.get(id);
-      const buffer = norma?.copia ? await deps.readArchive(norma.copia) : null;
-      if (!norma || !buffer) continue;
+    // 3. Scanned documents: a few pages per run, within the AI budget. Those already read in
+    // full (by Tesseract, POST /admin/normativa/texto) go first: they need no AI.
+    const ocrQueue = Object.entries(state.ocr).sort(([, a], [, b]) => Number(b.textos.length >= b.total) - Number(a.textos.length >= a.total));
+    for (const [id, progress] of ocrQueue) {
+      if (!timeLeft()) break;
+      if (progress.textos.length < progress.total && ocrPages >= OCR_PAGES_PER_RUN) continue;
+      // A document joined to another publication of the same regulation is no longer listed on
+      // its own: it is found through its archived copy, and rebuilt as itself so save() joins it
+      // again (its text replaces the other's only if more complete).
+      const own = byId.get(id);
+      const joined = own ? undefined : [...byId.values()].find((n) => n.copia === `normativa/${id}.pdf` || (n.publicaciones ?? []).some((p) => p.enlace.includes(id)));
+      const norma = own ?? joined;
+      const listedOwn = (state.listado ?? []).find((l) => l.id === id);
+      const buffer = await deps.readArchive(own?.copia ?? `normativa/${id}.pdf`);
+      // Neither listed in the index nor joined to another (a placeholder that was lost): built
+      // from the e-office listing, with the title kept next to its archived copy.
+      if (!buffer || (!norma && !listedOwn)) continue;
+      let tituloSede = norma?.tituloSede;
+      if (!tituloSede) {
+        const record = await deps.readArchive(`normativa/${id}.json`);
+        try {
+          tituloSede = record ? (JSON.parse(new TextDecoder().decode(record)) as { titulo?: string }).titulo : undefined;
+        } catch {
+          tituloSede = undefined;
+        }
+      }
       while (progress.textos.length < progress.total && ocrPages < OCR_PAGES_PER_RUN) {
         if (!(await deps.aiBudgetAllows(FULL_PAGE_MAX_NEURONS))) break;
         const [page] = scanPages(buffer, 1, progress.textos.length);
@@ -355,9 +375,9 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
         ocrPages += 1;
       }
       if (!progress.textos.length) continue;
-      const listed = (state.listado ?? []).find((l) => l.id === id) ?? { id, link: norma.enlace, seccion: norma.seccion, estado: norma.estado };
-      const { norma: built, texto } = await build(deps, progress.textos, listed, norma.tituloSede, true, taken, norma);
-      built.copia = norma.copia;
+      const listed = listedOwn ?? { id, link: own ? norma!.enlace : (norma!.publicaciones ?? []).find((p) => p.enlace.includes(id))?.enlace ?? norma!.enlace, seccion: norma!.seccion, estado: norma!.estado };
+      const { norma: built, texto } = await build(deps, progress.textos, listed, tituloSede ?? "Documento escaneado", true, taken, own);
+      built.copia = own?.copia ?? `normativa/${id}.pdf`;
       if (progress.textos.length < progress.total) built.lectura.pendientes = progress.total - progress.textos.length;
       else {
         delete state.ocr[id];
