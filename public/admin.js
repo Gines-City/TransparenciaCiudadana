@@ -15,7 +15,11 @@ const ACTIONS = {
   tablon: { run: ["POST", "/admin/run"] },
   bop: { run: ["POST", "/admin/bop"] },
   normativa: { run: ["POST", "/admin/normativa"], full: ["POST", "/admin/normativa?listar"] },
-  contratos: { run: ["POST", "/admin/contratos"], full: ["POST", "/admin/contratos?forzar"] },
+  contratos: {
+    run: ["POST", "/admin/contratos"],
+    full: ["POST", "/admin/contratos?forzar"],
+    extra: { req: ["POST", "/admin/contratos/revisar"], label: "Releer los que no tienen texto", title: "Vuelve a leer, desde su copia, los anuncios que no se pudieron leer (hasta 20; los escaneados usan OCR)" }
+  },
   pleno: { run: ["POST", "/admin/plenos"], full: ["POST", "/admin/plenos?forzar"] },
   prensa: { run: ["POST", "/admin/prensa"], note: "Copia hasta 3 números; la búsqueda de números nuevos va una vez al día." },
   subvenciones: { run: ["POST", "/admin/subvenciones"], note: "Tarda cerca de un minuto: la BDNS limita las peticiones seguidas." }
@@ -96,6 +100,14 @@ function actions(key) {
     full.title = "Lista toda la categoría aunque no haya cambiado el número de documentos";
     full.addEventListener("click", () => runAction(key, spec.full));
     box.append(full);
+  }
+  if (spec.extra) {
+    const extra = el("button", "button secondary small", spec.extra.label);
+    extra.type = "button";
+    extra.disabled = busy;
+    extra.title = spec.extra.title;
+    extra.addEventListener("click", () => runAction(key, spec.extra.req));
+    box.append(extra);
   }
   const res = results.get(key);
   const line = el("p", res ? (res.ok ? "admin-result" : "admin-result is-error") : "admin-result muted");

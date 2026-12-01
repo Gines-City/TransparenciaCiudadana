@@ -2029,12 +2029,13 @@ async function retryUnparsedContracts(env: Env, limit = 20) {
       continue;
     }
     const contract = read.text ? parseNotice(read.text, `${I.sede}/preview-document/${id}`) : null;
-    if (contract && !known.has(id)) {
-      contracts.push(contract);
+    if (contract) {
+      // Already in the list (read by another path): it only has to leave the unread list.
+      if (!known.has(id)) contracts.push(contract);
       known.add(id);
       result.added.push(id);
       delete tries[id];
-    } else if (!contract) {
+    } else {
       tries[id] = (tries[id] ?? 0) + 1;
       result.failed.push(id);
     }
