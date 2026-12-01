@@ -180,9 +180,15 @@ def main():
             lines += ["", "Sin cambios desde el último inventario."]
     else:
         lines += ["", "Primer inventario: no hay con qué comparar."]
-    unread = [(k, len(c.get("documentos", []))) for k, c in tree.items() if c.get("documentos") and not reader_of(k, cfg)]
+    # Grouped by the first two levels: planning files and Pleno sessions are one category each.
+    unread = {}
+    for k, c in tree.items():
+        if c.get("documentos") and not reader_of(k, cfg):
+            group = SEP.join(k.split(SEP)[:2]) if k else "(raíz)"
+            n, m = unread.get(group, (0, 0))
+            unread[group] = (n + len(c["documentos"]), m + 1)
     if cfg and unread:
-        lines += ["", "## Categorías con documentos que nadie lee", *[f"- {k or '(raíz)'}: {n}" for k, n in sorted(unread, key=lambda x: -x[1])]]
+        lines += ["", "## Documentos que nadie lee, por sección", *[f"- {g}: {n} documentos{f' en {m} categorías' if m > 1 else ''}" for g, (n, m) in sorted(unread.items(), key=lambda x: -x[1][0])]]
     report = "\n".join(lines) + "\n"
     print(report)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
