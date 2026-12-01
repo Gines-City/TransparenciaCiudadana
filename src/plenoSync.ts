@@ -26,6 +26,34 @@ type Deps = {
   readArchive?: (key: string) => Promise<ArrayBuffer | null>;
 };
 
+const isStale = (s: SesionPublicada) => Boolean(s.copia) && (s.version ?? 1) < PARSER_VERSION;
+
+async function reparseStale(sessions: SesionPublicada[], deps: Pick<Deps, "extractPdfText" | "readArchive">): Promise<number> {
+  if (!deps.readArchive) return 0;
+  let reparsed = 0;
+  for (const s of sessions.filter(isStale).slice(0, REPARSE_PER_RUN)) {
+    const buffer = await deps.readArchive(s.copia!);
+    const text = buffer ? await deps.extractPdfText(buffer, { pages: 400, chars: 2_000_000 }) : "";
+    // A copy that cannot be read keeps its data, and does not hold up the others.
+    if (!text) { s.version = PARSER_VERSION; continue; }
+    Object.assign(s, parseSession(text, s.id, s.titulo));
+    reparsed += 1;
+  }
+  return reparsed;
+}
+
+// Hourly between the weekly runs: after a parser change, the stored sessions are parsed again
+// from their archived copy, a few at a time, without visiting the e-office. Nothing to do once
+// they are all current.
+export async function reparsePlenos(kv: KVNamespace, deps: Pick<Deps, "extractPdfText" | "readArchive">) {
+  const sessions = await loadSessions(kv);
+  const pending = sessions.filter(isStale).length;
+  if (!pending) return { reparsed: 0, pending: 0 };
+  const reparsed = await reparseStale(sessions, deps);
+  await kv.put("plenos", JSON.stringify(dedupe(sessions)));
+  return { reparsed, pending: sessions.filter(isStale).length };
+}
+
 export async function loadSessions(kv: KVNamespace): Promise<SesionPublicada[]> {
   const raw = await kv.get("plenos");
   try {
@@ -105,15 +133,7 @@ export async function syncPlenos(kv: KVNamespace, deps: Deps, options: { force?:
       copies += 1;
     }
     // 3. Sessions from an older parser: parse their archived copy again.
-    if (deps.readArchive) {
-      for (const s of sessions.filter((x) => x.copia && (x.version ?? 1) < PARSER_VERSION).slice(0, REPARSE_PER_RUN)) {
-        const buffer = await deps.readArchive(s.copia!);
-        const text = buffer ? await deps.extractPdfText(buffer, { pages: 400, chars: 2_000_000 }) : "";
-        if (!text) continue;
-        Object.assign(s, parseSession(text, s.id, s.titulo));
-        reparsed += 1;
-      }
-    }
+    reparsed = await reparseStale(sessions, deps);
   } catch (error) {
     lastError = error instanceof Error ? error.message : String(error);
   }

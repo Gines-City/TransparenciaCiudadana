@@ -16,7 +16,7 @@ import { renderYearPage } from "./yearPage";
 import { linkableCaseFiles, linkCaseFiles, renderCaseFilePage } from "./casePage";
 import { caseFiles } from "./search";
 import { renderMayorPage, renderTermPage, renderTermsIndex, shownTenures, shownTerms, termOgCard } from "./termPages";
-import { dedupe, loadSessions, syncPlenos } from "./plenoSync";
+import { dedupe, loadSessions, reparsePlenos, syncPlenos } from "./plenoSync";
 import { renderPlenoPage, renderSessionPage, sessionHref } from "./plenoPages";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
 import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
@@ -673,6 +673,10 @@ export default {
     if (event.cron === CONTRACTS_CRON) {
       if (I.contratosMenores) await withNotifications("contracts", runContractsSync(env).then(() => retryUnparsedContracts(env)));
       await run("major contracts", detectMajorContracts(env));
+      return;
+    }
+    if (event.cron === PLENOS_REPARSE_CRON) {
+      if (I.actasPleno && env.ARCHIVE) await run("plenos reparse", reparsePlenos(env.TRANSPARENCIA_KV, { extractPdfText, readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null }));
       return;
     }
     if (event.cron === PLENOS_CRON) return withNotifications("plenos", (I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(() => archiveAnnexes(env)));
@@ -1759,6 +1763,8 @@ async function companyLookup(env: Env): Promise<(name: string) => string | null>
 
 // Pleno minutes (src/plenoSync.ts): Mondays, after the contracts.
 const PLENOS_CRON = "45 5 * * MON";
+// Sessions from an older parser, read again from their copy (src/plenoSync.ts): a few each hour.
+const PLENOS_REPARSE_CRON = "25 * * * *";
 
 function runPlenosSync(env: Env, options: { force?: boolean } = {}) {
   return syncPlenos(env.TRANSPARENCIA_KV, {
