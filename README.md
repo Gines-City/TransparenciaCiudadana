@@ -585,3 +585,12 @@ ordinances…), not only minutes. In the Worker, `src/plenoSync.ts` runs every M
 (and on `POST /admin/plenos`): it lists the category, archives and parses up to two new minutes per
 run (parsing a long PDF is CPU-heavy) and archives copies of seeded ones in R2 under `actas/`,
 served at `/archivo/actas/<id>.pdf`. `/api/plenos` returns all sessions as JSON.
+
+The category readers (minor contracts, Pleno, Junta de Gobierno) skip a category whose document
+count is unchanged. That misses a document the council replaced with another, so each one also
+lists its category in full at least once a day, and on demand with `?forzar`:
+
+    curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" "https://<sitio>/admin/contratos?forzar"
+    curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" "https://<sitio>/admin/plenos?forzar"
+    curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" "https://<sitio>/admin/junta?forzar"
+    curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" "https://<sitio>/admin/normativa?listar"

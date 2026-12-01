@@ -111,6 +111,17 @@ export async function listCategory(session: Session, path: string[], expected: {
   return { links: [], count: null, skipped: true };
 }
 
+// The count check misses a document replaced by another (same count), so the category is
+// listed in full when asked (force), when copies are pending, and at least once a day.
+// `completo` in the sync state is when it was last listed in full.
+export type ListingState = { count?: number; completo?: string };
+const FULL_LISTING_MS = 24 * 3600 * 1000;
+export function expectedCount(state: ListingState, opts: { force?: boolean; pending?: boolean }): { lastCount?: number } {
+  const stale = !state.completo || Date.now() - Date.parse(state.completo) > FULL_LISTING_MS;
+  return { lastCount: opts.force || opts.pending || stale ? undefined : state.count };
+}
+export const listedAt = (state: ListingState, listing: { skipped: boolean }, now: string) => (listing.skipped ? state.completo : now);
+
 async function pageThrough(session: Session, url: string, first: string): Promise<string[]> {
   const links: string[] = [];
   let page = first;
@@ -273,10 +284,10 @@ export async function loadContracts(kv: KVNamespace): Promise<MinorContract[]> {
   }
 }
 
-export async function syncContracts(kv: KVNamespace, deps: Deps): Promise<ContractsStatus> {
+export async function syncContracts(kv: KVNamespace, deps: Deps, options: { force?: boolean } = {}): Promise<ContractsStatus> {
   const startedAt = new Date().toISOString();
   const contracts = await loadContracts(kv);
-  const state = (JSON.parse((await kv.get("contratosSync")) ?? "{}") as { count?: number; pending?: string[]; noText?: string[] }) ?? {};
+  const state = (JSON.parse((await kv.get("contratosSync")) ?? "{}") as ListingState & { pending?: string[]; noText?: string[] }) ?? {};
   const known = new Set(contracts.map((c) => c.id));
   const noText = new Set(state.noText ?? []);
   let lastError: string | null = null;
@@ -289,7 +300,7 @@ export async function syncContracts(kv: KVNamespace, deps: Deps): Promise<Contra
     let listing: Awaited<ReturnType<typeof listCategory>> | null = null;
     for (let attempt = 1; !listing; attempt += 1) {
       try {
-        listing = await listCategory(new Session(deps.userAgent), PATH, { lastCount: pending.length ? undefined : state.count });
+        listing = await listCategory(new Session(deps.userAgent), PATH, expectedCount(state, { force: options.force, pending: pending.length > 0 }));
       } catch (error) {
         if (attempt >= 3) throw error;
         await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
@@ -339,7 +350,7 @@ export async function syncContracts(kv: KVNamespace, deps: Deps): Promise<Contra
       contracts.sort((a, b) => (b.fecha ?? b.año ?? "").localeCompare(a.fecha ?? a.año ?? ""));
       await kv.put("contratos", JSON.stringify(contracts));
     }
-    await kv.put("contratosSync", JSON.stringify({ count: listing.count ?? state.count, pending, noText: [...noText] }));
+    await kv.put("contratosSync", JSON.stringify({ count: listing.count ?? state.count, completo: listedAt(state, listing, startedAt), pending, noText: [...noText] }));
   } catch (error) {
     lastError = error instanceof Error ? error.message : String(error);
     console.error("syncContracts failed", error);

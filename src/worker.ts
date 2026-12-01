@@ -312,7 +312,15 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (url.pathname === "/admin/plenos") {
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
-      return withSecurityHeaders(jsonResponse(await runPlenosSync(env)), "no-store");
+      // ?forzar: list the whole category even if its document count is unchanged.
+      return withSecurityHeaders(jsonResponse(await runPlenosSync(env, { force: url.searchParams.has("forzar") })), "no-store");
+    }
+
+    if (url.pathname === "/admin/junta") {
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      if (!I.actasJunta) return withSecurityHeaders(new Response("Not found", { status: 404 }), "no-store");
+      return withSecurityHeaders(jsonResponse(await runJuntaSync(env, { force: url.searchParams.has("forzar") })), "no-store");
     }
 
     if (url.pathname === "/admin/anexos") {
@@ -443,7 +451,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       if (!(await isAuthorized(request, env))) {
         return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
       }
-      return withSecurityHeaders(jsonResponse(await runContractsSync(env)), "no-store");
+      return withSecurityHeaders(jsonResponse(await runContractsSync(env, { force: url.searchParams.has("forzar") })), "no-store");
     }
 
     if (url.pathname === "/api/contratos") {
@@ -1663,7 +1671,7 @@ async function detectMajorContracts(env: Env) {
 // Junta de Gobierno minutes (src/juntaSync.ts): hourly, new ones and the archive copies.
 const JUNTA_CRON = "50 * * * *";
 
-function runJuntaSync(env: Env) {
+function runJuntaSync(env: Env, options: { force?: boolean } = {}) {
   return syncJunta(env.TRANSPARENCIA_KV, {
     userAgent: USER_AGENT,
     fetchDocumentDetails,
@@ -1673,7 +1681,7 @@ function runJuntaSync(env: Env) {
     archive: (base, source, html, download, fields) => storeArchive(env.ARCHIVE!, base, source, html, download, fields),
     hide: () => personNames(env),
     ocrText: (id) => env.TRANSPARENCIA_KV.get(`junta-ocr/${id}`)
-  });
+  }, options);
 }
 
 // Junta de Gobierno agreements that name a company (by its /empresas slug), newest first.
@@ -1707,7 +1715,7 @@ async function companyLookup(env: Env): Promise<(name: string) => string | null>
 // Pleno minutes (src/plenoSync.ts): Mondays, after the contracts.
 const PLENOS_CRON = "45 5 * * MON";
 
-function runPlenosSync(env: Env) {
+function runPlenosSync(env: Env, options: { force?: boolean } = {}) {
   return syncPlenos(env.TRANSPARENCIA_KV, {
     userAgent: USER_AGENT,
     fetchDocumentDetails,
@@ -1715,7 +1723,7 @@ function runPlenosSync(env: Env) {
     extractPdfText,
     readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null,
     archive: (base, source, html, download, fields) => storeArchive(env.ARCHIVE!, base, source, html, download, fields)
-  });
+  }, options);
 }
 
 // Copies of the budget documents cited on /presupuesto (src/annexes.ts): archived once each,
@@ -1930,7 +1938,7 @@ function runNormativa(env: Env, options: { forceList?: boolean } = {}) {
   }, options);
 }
 
-function runContractsSync(env: Env) {
+function runContractsSync(env: Env, options: { force?: boolean } = {}) {
   return syncContracts(env.TRANSPARENCIA_KV, {
     userAgent: USER_AGENT,
     fetchDocumentDetails,
@@ -1938,7 +1946,7 @@ function runContractsSync(env: Env) {
     // Scanned notices are read with OCR (src/ocr.ts), within the daily AI budget.
     extractPdfText: async (buffer) => (await documentText(env, buffer, true)).text,
     archive: (base, source, html, download, fields) => storeArchive(env.ARCHIVE!, base, source, html, download, fields)
-  });
+  }, options);
 }
 
 const BOP_BASE = I.boletin.url;

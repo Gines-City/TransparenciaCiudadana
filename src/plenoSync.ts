@@ -5,7 +5,7 @@
 // KV: "plenos" (sessions), "plenosSync" ({count, omitidos}), "plenosStatus".
 
 import I from "@instancia/instancia";
-import { listCategory, Session } from "./contracts";
+import { expectedCount, listCategory, listedAt, Session, type ListingState } from "./contracts";
 import { isMinutes, PARSER_VERSION, parseSession, type Sesion } from "./pleno";
 
 export type SesionPublicada = Sesion & { enlace: string; titulo: string; copia?: string };
@@ -47,11 +47,11 @@ export function dedupe(list: SesionPublicada[]): SesionPublicada[] {
   return [...seen.values()].sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""));
 }
 
-export async function syncPlenos(kv: KVNamespace, deps: Deps) {
+export async function syncPlenos(kv: KVNamespace, deps: Deps, options: { force?: boolean } = {}) {
   const startedAt = new Date().toISOString();
   if (!I.actasPleno) return { lastRun: startedAt, skipped: "no actasPleno in the instance config" };
   const sessions = await loadSessions(kv);
-  const state = (JSON.parse((await kv.get("plenosSync")) ?? "{}") as { count?: number; omitidos?: string[] }) ?? {};
+  const state = (JSON.parse((await kv.get("plenosSync")) ?? "{}") as ListingState & { omitidos?: string[] }) ?? {};
   const omitted = new Set(state.omitidos ?? []);
   const known = new Set(sessions.map((s) => s.id));
   let added = 0;
@@ -59,18 +59,20 @@ export async function syncPlenos(kv: KVNamespace, deps: Deps) {
   let reparsed = 0;
   let lastError: string | null = null;
   let count = state.count ?? null;
+  let completo = state.completo;
   try {
     const pendingCopies = sessions.filter((s) => !s.copia).length;
     // The portal sometimes answers a section click with the wrong page: retry with a fresh session.
     let listing: Awaited<ReturnType<typeof listCategory>> | null = null;
     for (let attempt = 1; !listing; attempt += 1) {
       try {
-        listing = await listCategory(new Session(deps.userAgent), I.actasPleno, { lastCount: pendingCopies ? undefined : state.count });
+        listing = await listCategory(new Session(deps.userAgent), I.actasPleno, expectedCount(state, { force: options.force, pending: pendingCopies > 0 }));
       } catch (error) {
         if (attempt >= 3) throw error;
       }
     }
     count = listing.count;
+    completo = listedAt(state, listing, startedAt);
     const linkOf = (id: string) => listing.links.find((l) => l.endsWith(id));
     // 1. New minutes: archive, read and parse.
     for (const link of listing.links) {
@@ -116,7 +118,7 @@ export async function syncPlenos(kv: KVNamespace, deps: Deps) {
     lastError = error instanceof Error ? error.message : String(error);
   }
   await kv.put("plenos", JSON.stringify(dedupe(sessions)));
-  await kv.put("plenosSync", JSON.stringify({ count, omitidos: [...omitted] }));
+  await kv.put("plenosSync", JSON.stringify({ count, completo, omitidos: [...omitted] }));
   const status = { lastRun: startedAt, listed: count, sessions: dedupe(sessions).length, added, copies, reparsed, lastError };
   await kv.put("plenosStatus", JSON.stringify(status));
   return status;

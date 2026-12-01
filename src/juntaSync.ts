@@ -6,7 +6,7 @@
 // the archived copy. KV: "junta" (sessions), "juntaSync" ({count, omitidos}), "juntaStatus".
 
 import I from "@instancia/instancia";
-import { listCategory, Session } from "./contracts";
+import { expectedCount, listCategory, listedAt, Session, type ListingState } from "./contracts";
 import { dateFromTitle, isJuntaMinutes, JUNTA_PARSER_VERSION, parseJunta, type SesionJunta } from "./junta";
 
 export type SesionJuntaPublicada = SesionJunta & { enlace: string; titulo: string; copia?: string; ocr?: boolean };
@@ -65,12 +65,12 @@ export async function saveJunta(kv: KVNamespace, sessions: SesionJuntaPublicada[
   memo = { at: Date.now(), data: sorted };
 }
 
-export async function syncJunta(kv: KVNamespace, deps: Deps) {
+export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: boolean } = {}) {
   const startedAt = new Date().toISOString();
   const started = Date.now();
   if (!I.actasJunta) return { lastRun: startedAt, skipped: "no actasJunta in the instance config" };
   const sessions = await loadJunta(kv, true);
-  const state = (JSON.parse((await kv.get("juntaSync")) ?? "{}") as { count?: number; omitidos?: string[] }) ?? {};
+  const state = (JSON.parse((await kv.get("juntaSync")) ?? "{}") as ListingState & { omitidos?: string[] }) ?? {};
   const omitted = new Set(state.omitidos ?? []);
   const known = new Set(sessions.map((s) => s.id));
   let added = 0;
@@ -78,6 +78,7 @@ export async function syncJunta(kv: KVNamespace, deps: Deps) {
   let reparsed = 0;
   let lastError: string | null = null;
   let count = state.count ?? null;
+  let completo = state.completo;
   let hide: string[] | null = null;
   const names = async () => (hide ??= await deps.hide());
   const timeLeft = () => Date.now() - started < RUN_BUDGET_MS;
@@ -86,12 +87,13 @@ export async function syncJunta(kv: KVNamespace, deps: Deps) {
     let listing: Awaited<ReturnType<typeof listCategory>> | null = null;
     for (let attempt = 1; !listing; attempt += 1) {
       try {
-        listing = await listCategory(new Session(deps.userAgent), I.actasJunta, { lastCount: pendingCopies ? undefined : state.count });
+        listing = await listCategory(new Session(deps.userAgent), I.actasJunta, expectedCount(state, { force: options.force, pending: pendingCopies > 0 }));
       } catch (error) {
         if (attempt >= 3) throw error;
       }
     }
     count = listing.count;
+    completo = listedAt(state, listing, startedAt);
     const linkOf = (id: string) => listing.links.find((l) => l.endsWith(id));
     // 1. New minutes (newest first): archive, read and parse.
     for (const link of [...listing.links].reverse()) {
@@ -148,7 +150,7 @@ export async function syncJunta(kv: KVNamespace, deps: Deps) {
     lastError = error instanceof Error ? error.message : String(error);
   }
   await saveJunta(kv, sessions);
-  await kv.put("juntaSync", JSON.stringify({ count, omitidos: [...omitted] }));
+  await kv.put("juntaSync", JSON.stringify({ count, completo, omitidos: [...omitted] }));
   const status = {
     lastRun: startedAt,
     listed: count,
