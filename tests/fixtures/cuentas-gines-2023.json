@@ -1,0 +1,769 @@
+{
+"fuente": "rendiciondecuentas.es, visor de la Cuenta General de Gines (idEntidad 6098), ejercicio 2023: Remanente de tesorería, Balance y Resultado presupuestario, celdas tal como las lee rows() de tools/cuentas/build.py (2026-12-02)",
+"estados": {
+"RemanenteTesoreria": [
+[
+"1. (+) Fondos líquidos",
+"2.843.062,65",
+"5.969.114,56"
+],
+[
+"2. (+) Derechos pendientes de cobro",
+"4.677.012,50",
+"4.423.727,82"
+],
+[
+"a. -(+) del Presupuesto corriente",
+"1.413.246,20",
+"1.080.920,09"
+],
+[
+"b. -(+) de Presupuestos cerrados",
+"2.318.426,86",
+"2.399.058,24"
+],
+[
+"c. -(+) de operaciones no presupuestarias",
+"945.339,44",
+"943.749,49"
+],
+[
+"3. (-) Obligaciones pendientes de pago",
+"2.075.076,42",
+"2.497.590,24"
+],
+[
+"a. -(+) del Presupuesto corriente",
+"921.005,56",
+"1.412.000,42"
+],
+[
+"b. -(+) de Presupuestos cerrados",
+"759.096,85",
+"757.622,46"
+],
+[
+"c. -(+) de operaciones no presupuestarias",
+"394.974,01",
+"327.967,36"
+],
+[
+"4. (+) Partidas pendientes de aplicación",
+"5.841,31",
+"14.438,02"
+],
+[
+"a. -(-) cobros realizados pendientes de aplicación definitiva",
+"14.650,80",
+"145,03"
+],
+[
+"b. -(+) pagos realizados pendientes de aplicación definitiva",
+"20.492,11",
+"14.583,05"
+],
+[
+"I. (1 + 2 - 3 + 4) Remanente de tesorería total",
+"5.450.840,04",
+"7.909.690,16"
+],
+[
+"II. Saldos de dudoso cobro",
+"1.627.644,74",
+"1.606.438,21"
+],
+[
+"III. Exceso de financiación afectada",
+"2.797.776,49",
+"2.753.378,01"
+],
+[
+"IV. (I - II - III)Remanente de tesorería para gastos generales",
+"1.025.418,81",
+"3.549.873,94"
+]
+],
+"Balance": [
+[
+"Activo",
+"Nota",
+"Ejercicio Actual",
+"Ejercicio Anterior"
+],
+[
+"A. Activo no corriente",
+"",
+"",
+""
+],
+[
+"I. Inmovilizado intagible",
+"",
+"",
+""
+],
+[
+"1. Inversión en investigación y desarrollo",
+"",
+"0,00",
+"0,00"
+],
+[
+"2. Propiedad industrial e intelectual",
+"",
+"0,00",
+"0,00"
+],
+[
+"3. Aplicaciones informáticas",
+"",
+"7.804,50",
+"7.804,50"
+],
+[
+"4. Inversiones sobre activos utilizados en régimen de arrendamiento o cedidos",
+"",
+"0,00",
+"0,00"
+],
+[
+"5. Otro inmovilizado intangible",
+"",
+"0,00",
+"0,00"
+],
+[
+"II. Inmovilizado material",
+"",
+"",
+""
+],
+[
+"1. Terrenos",
+"",
+"4.991.337,59",
+"4.848.812,26"
+],
+[
+"2. Construcciones",
+"",
+"20.661.808,57",
+"20.040.749,73"
+],
+[
+"3. Infraestructuras",
+"",
+"10.453.728,21",
+"8.560.805,16"
+],
+[
+"4. Bienes del patrimonio histórico",
+"",
+"4.840,00",
+"4.840,00"
+],
+[
+"5. Otro inmovilizado material",
+"",
+"3.992.386,93",
+"3.760.510,98"
+],
+[
+"6. Inmovilizado material en curso y anticipos",
+"",
+"6.759.797,71",
+"6.050.289,11"
+],
+[
+"III. Inversiones inmobiliarias",
+"",
+"",
+""
+],
+[
+"1. Terrenos",
+"",
+"0,00",
+"0,00"
+],
+[
+"2. Construcciones",
+"",
+"0,00",
+"0,00"
+],
+[
+"3. Inversiones inmobiliarias en curso y anticipos",
+"",
+"0,00",
+"0,00"
+],
+[
+"IV. Patrimonio público del suelo",
+"",
+"",
+""
+],
+[
+"1. Terrenos",
+"",
+"0,00",
+"0,00"
+],
+[
+"2. Construcciones",
+"",
+"0,00",
+"0,00"
+],
+[
+"3. Inversiones inmobiliarias en curso y anticipos",
+"",
+"0,00",
+"0,00"
+],
+[
+"4. Otro patrimonio público del suelo",
+"",
+"0,00",
+"0,00"
+],
+[
+"V. Inversiones financieras a largo plazo en entidades del grupo, multigrupo y asociadas",
+"",
+"",
+""
+],
+[
+"1. Inversiones financieras en patrimonio de entidades de derecho público",
+"",
+"0,00",
+"0,00"
+],
+[
+"2. Inversiones financieras en patrimonio de sociedades",
+"",
+"3.005,06",
+"3.005,06"
+],
+[
+"3. Inversiones financieras en patrimonio de otras entidades",
+"",
+"0,00",
+"0,00"
+],
+[
+"4. Créditos y valores representativos de deuda",
+"",
+"0,00",
+"0,00"
+],
+[
+"5. Otras inversiones financieras",
+"",
+"0,00",
+"0,00"
+],
+[
+"VI. Inversiones financieras a largo plazo",
+"",
+"",
+""
+],
+[
+"1. Inversiones financieras en patrimonio",
+"",
+"0,00",
+"0,00"
+],
+[
+"2. Créditos y valores representativos de deuda",
+"",
+"0,00",
+"0,00"
+],
+[
+"3. Derivados financieros",
+"",
+"0,00",
+"0,00"
+],
+[
+"4. Otras inversiones financieras",
+"",
+"0,00",
+"0,00"
+],
+[
+"VII. Deudores y otras cuentas a cobrar a largo plazo",
+"",
+"0,00",
+"0,00"
+],
+[
+"B. Activo corriente",
+"",
+"",
+""
+],
+[
+"I. Activos en estado de venta",
+"",
+"0,00",
+"0,00"
+],
+[
+"II. Existencias",
+"",
+"",
+""
+],
+[
+"1. Activos construidos o adquiridos para otras entidades",
+"",
+"0,00",
+"0,00"
+],
+[
+"2. Mercaderías y productos terminados",
+"",
+"0,00",
+"0,00"
+],
+[
+"3. Aprovisionamientos y otros",
+"",
+"0,00",
+"0,00"
+],
+[
+"III. Deudores y otras cuentas a cobrar a corto plazo",
+"",
+"",
+""
+],
+[
+"1. Deudores por operaciones de gestión",
+"",
+"2.104.028,32",
+"1.873.540,12"
+],
+[
+"2. Otras cuentas a cobrar",
+"",
+"960.969,87",
+"953.470,86"
+],
+[
+"3. Administraciones públicas",
+"",
+"2.861,68",
+"2.861,68"
+],
+[
+"4. Deudores por administración de recursos por cuenta de otros entes públicos",
+"",
+"0,00",
+"0,00"
+],
+[
+"IV. Inversiones financieras a corto plazo en entidades del grupo, multigrupo y asociadas",
+"",
+"",
+""
+],
+[
+"1. Inversiones financieras en patrimonio de entidades del grupo, multigrupo y asociadas",
+"",
+"0,00",
+"0,00"
+],
+[
+"2. Créditos y valores representativos de deuda",
+"",
+"0,00",
+"0,00"
+],
+[
+"3. Otras inversiones",
+"",
+"0,00",
+"0,00"
+],
+[
+"V. Inversiones financieras a corto plazo",
+"",
+"",
+""
+],
+[
+"1. Inversiones financieras en patrimonio",
+"",
+"0,00",
+"0,00"
+],
+[
+"2. Créditos y valores representativos de deuda",
+"",
+"19.801,66",
+"17.658,46"
+],
+[
+"3. Derivados financieros",
+"",
+"0,00",
+"0,00"
+],
+[
+"4. Otras inversiones financieras",
+"",
+"2.000,00",
+"2.000,00"
+],
+[
+"VI. Periodificiaciones a corto plazo",
+"",
+"0,00",
+"0,00"
+],
+[
+"VII. Efectivo y otros activos líquidos equivalentes",
+"",
+"",
+""
+],
+[
+"1. Otros activos líquidos equivalentes",
+"",
+"0,00",
+"0,00"
+],
+[
+"2. Tesorería",
+"",
+"2.843.062,65",
+"5.969.114,56"
+],
+[
+"(A+B)Total Activo",
+"",
+"52.807.432,75",
+"52.095.462,48"
+],
+[
+"Patrimonio Neto y Pasivo",
+"Nota",
+"Ejercicio Actual",
+"Ejercicio Anterior"
+],
+[
+"A. Patrimonio neto",
+"",
+"",
+""
+],
+[
+"I. Patrimonio",
+"",
+"6.028.829,86",
+"6.028.829,86"
+],
+[
+"II. Patrimonio generado",
+"",
+"",
+""
+],
+[
+"1. Resultados de ejercicios anteriores",
+"",
+"40.869.260,15",
+"39.425.340,31"
+],
+[
+"2. Resultado del ejercicio",
+"",
+"1.344.521,68",
+"1.442.850,41"
+],
+[
+"III. Ajustes por cambios de valor",
+"",
+"",
+""
+],
+[
+"1. Inmovilizado no financiero",
+"",
+"0,00",
+"0,00"
+],
+[
+"2. Activos financieros disponibles para la venta",
+"",
+"0,00",
+"0,00"
+],
+[
+"3. Operaciones de cobertura",
+"",
+"0,00",
+"0,00"
+],
+[
+"IV. Subvenciones recibidas pendientes de imputación a resultados",
+"",
+"0,00",
+"0,00"
+],
+[
+"B. Pasivo no corriente",
+"",
+"",
+""
+],
+[
+"I. Provisiones a largo plazo",
+"",
+"0,00",
+"0,00"
+],
+[
+"II. Deudas a largo plazo",
+"",
+"",
+""
+],
+[
+"1. Obligaciones y otros valores negociables",
+"",
+"0,00",
+"0,00"
+],
+[
+"2. Deudas con entidades de crédito",
+"",
+"0,00",
+"5.674,06"
+],
+[
+"3. Derivados financieros",
+"",
+"0,00",
+"0,00"
+],
+[
+"4. Otras deudas",
+"",
+"1.723.299,67",
+"2.575.648,65"
+],
+[
+"III. Deudas con entidades del grupo, multigrupo y asociadas a largo plazo",
+"",
+"0,00",
+"0,00"
+],
+[
+"IV. Acreedores y otras cuentas a pagar a largo plazo",
+"",
+"0,00",
+"0,00"
+],
+[
+"V. Ajustes por periodificación a largo plazo",
+"",
+"0,00",
+"0,00"
+],
+[
+"C. Pasivo corriente",
+"",
+"",
+""
+],
+[
+"I. Provisiones a corto plazo",
+"",
+"0,00",
+"0,00"
+],
+[
+"II. Deudas a corto plazo",
+"",
+"",
+""
+],
+[
+"1. Obligaciones y otros valores negociables",
+"",
+"0,00",
+"0,00"
+],
+[
+"2. Deudas con entidades de crédito",
+"",
+"0,00",
+"0,00"
+],
+[
+"3. Derivados financieros",
+"",
+"0,00",
+"0,00"
+],
+[
+"4. Otras deudas",
+"",
+"1.596.054,58",
+"1.616.204,37"
+],
+[
+"III. Deudas con entidades del grupo, multigrupo y asociadas a corto plazo",
+"",
+"0,00",
+"0,00"
+],
+[
+"IV. Acreedores y otras cuentas a pagar a corto plazo",
+"",
+"",
+""
+],
+[
+"1. Acreedores por operaciones de gestión",
+"",
+"1.142.307,66",
+"922.874,67"
+],
+[
+"2. Otras cuentas a pagar",
+"",
+"18.905,10",
+"42.362,89"
+],
+[
+"3. Administraciones públicas",
+"",
+"84.254,05",
+"35.677,26"
+],
+[
+"4. Acreedores por administración de recursos por cuenta de otros entes públicos",
+"",
+"0,00",
+"0,00"
+],
+[
+"V. Ajustes por periodificación a corto plazo",
+"",
+"0,00",
+"0,00"
+],
+[
+"(A+B+C)Total Patrimonio Neto y Pasivo",
+"",
+"52.807.432,75",
+"52.095.462,48"
+]
+],
+"ResPpto": [
+[
+"Nombre del Estado",
+"Derechos reconocidos netos",
+"Obligaciones Reconocidas Netas",
+"Resultado Presupuestario"
+],
+[
+"a. Operaciones corrientes",
+"13.707.507,63",
+"12.354.189,83",
+"1.353.317,80"
+],
+[
+"b. Operaciones de capital",
+"623.353,96",
+"3.597.891,77",
+"-2.974.537,81"
+],
+[
+"1. Total operaciones no financieras",
+"14.330.861,59",
+"15.952.081,60",
+"-1.621.220,01"
+],
+[
+"c. Activos financieros",
+"13.756,80",
+"15.900,00",
+"-2.143,20"
+],
+[
+"d. Pasivos financieros",
+"0,00",
+"431.888,13",
+"-431.888,13"
+],
+[
+"2. Total operaciones financieras",
+"13.756,80",
+"447.788,13",
+"-434.031,33"
+],
+[
+"I. (I=1+2) RESULTADO PRESUPUESTARIO DEL EJERCICIO",
+"14.344.618,39",
+"16.399.869,73",
+"-2.055.251,34"
+],
+[
+"Nombre del Estado",
+"Ajustes",
+"",
+""
+],
+[
+"AJUSTES:",
+"",
+"",
+""
+],
+[
+"3. Créditos gastados financiados con remanente de tesorería para gastos generales",
+"2.200.741,21",
+"",
+""
+],
+[
+"4. Desviaciones de financiación negativas del ejercicio",
+"1.339.471,20",
+"",
+""
+],
+[
+"5. Desviaciones de financiación positivas del ejercicio",
+"997.776,49",
+"",
+""
+],
+[
+"II. (II=3+4-5) TOTAL AJUSTES",
+"2.542.435,92",
+"",
+""
+],
+[
+"Nombre del Estado",
+"Resultado Presupuestario",
+"",
+""
+],
+[
+"(I+II) RESULTADO PRESUPUESTARIO AJUSTADO",
+"487.184,58",
+"",
+""
+]
+]
+}
+}
