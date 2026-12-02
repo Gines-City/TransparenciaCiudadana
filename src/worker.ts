@@ -17,7 +17,7 @@ import { annexDocuments, lastAnnexYear } from "./annexes";
 import { renderToday } from "./today";
 import { renderCompaniesPage, renderCompanyPage } from "./companies";
 import { governmentOf } from "./government";
-import { renderYearPage } from "./yearPage";
+import { renderYearPage, siteYears } from "./yearPage";
 import { linkableCaseFiles, linkCaseFiles, renderCaseFilePage } from "./casePage";
 import { caseFiles } from "./search";
 import { renderMayorPage, renderTermPage, renderTermsIndex, shownTenures, shownTerms, termOgCard } from "./termPages";
@@ -36,7 +36,7 @@ import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
 import { buildIndex, search, type Kind } from "./search";
 import { renderSearchPage } from "./searchPage";
 import { computeSignals, renderSignalsPage } from "./signals";
-import { publicContracts } from "./people";
+import { isCodeName, publicContracts } from "./people";
 import { handleMcp, renderMcpPage } from "./mcp";
 import { loadJunta, saveJunta, syncJunta, dedupeJunta, JUNTA_COPY_MAX_FAILURES } from "./juntaSync";
 import { renderJuntaIndex, renderJuntaSession, renderJuntaYear } from "./juntaPages";
@@ -49,6 +49,7 @@ import { renderTendersPage } from "./tenders";
 import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr";
 import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
 import { loadPublicNormativa } from "./normativaCurada";
+import { boardUrls, bulletinUrls, companyUrls, latest, SITEMAP_NAMES, sitemapIndex, urlset, type SitemapUrl } from "./sitemap";
 import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
 import { extractPdfPages } from "./extract";
 import { renderHaciendaPage, type CuentasData, type HaciendaData } from "./hacienda";
@@ -181,7 +182,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|contratos|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|subvenciones|deuda-y-pagos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|sitemaps\/[a-z]+\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|contratos|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|subvenciones|deuda-y-pagos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -718,14 +719,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   }
 
   // Sitemap: the sections, every regulation and every Pleno session.
-  if (url.pathname === "/sitemap.xml") {
-    const [{ normas }, sessions, junta] = await Promise.all([loadPublicNormativa(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([])]);
-    const all = dedupe(sessions);
-    const juntaPaths = I.actasJunta ? ["/junta-de-gobierno", ...[...new Set(junta.map((s) => s.fecha?.slice(0, 4)).filter(Boolean))].map((y) => `/junta-de-gobierno/${y}`), ...dedupeJunta(junta).filter((s) => !s.escaneada).map((s) => `/junta-de-gobierno/${s.id}`)] : [];
-    const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/empresas/senales", "/empresas/licitaciones", ...(I.contratosMenores ? ["/contratos"] : []), "/publicaciones", "/plazos", "/fiestas", "/transparencia", ...(I.prensa ? ["/prensa"] : []), ...(I.bdns ? ["/subvenciones"] : []), "/deuda-y-pagos", "/sociedades-municipales", "/cifras", "/datos", "/metodo", "/feeds",
-      ...(shownTerms(budgetData as unknown as BudgetData).length ? ["/mandatos"] : []), ...shownTerms(budgetData as unknown as BudgetData).map((t) => `/mandatos/${t.slug}`), ...shownTenures(budgetData as unknown as BudgetData).map((t) => `/alcaldes/${t.slug}`),
-      ...normas.map((n) => `/normativa/${n.slug}`), ...all.map((s) => sessionHref(s, all)), ...juntaPaths];
-    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${url.origin}${p}</loc></url>`).join("\n")}\n</urlset>\n`;
+  // Sitemaps (src/sitemap.ts): the index and one sitemap per part of the site.
+  const sitemapMatch = url.pathname === "/sitemap.xml" ? "" : url.pathname.match(/^\/sitemaps\/([a-z]+)\.xml$/)?.[1];
+  if (sitemapMatch !== undefined && (sitemapMatch === "" || SITEMAP_NAMES.includes(sitemapMatch))) {
+    const parts = await sitemaps(env);
+    const xml = sitemapMatch === "" ? sitemapIndex(url.origin, SITEMAP_NAMES.filter((name) => parts[name]?.length).map((name) => ({ name, lastmod: latest((parts[name] ?? []).map((u) => u.lastmod)) }))) : urlset(url.origin, parts[sitemapMatch] ?? []);
     return withSecurityHeaders(new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8" } }), "public, max-age=3600");
   }
 
@@ -3111,6 +3109,63 @@ async function handleAdminRemoval(request: Request, env: Env, url: URL, restore:
 // Notifications (src/notify.ts)
 
 const REMINDER_DAYS = 20; // removal requests must be answered within a month
+
+// Every URL of the sitemaps, by part (src/sitemap.ts), with the date its content last changed.
+async function sitemaps(env: Env): Promise<Record<string, SitemapUrl[]>> {
+  const [{ normas }, sessions, junta, entries, bop, contracts] = await Promise.all([
+    loadPublicNormativa(env.TRANSPARENCIA_KV),
+    loadSessions(env.TRANSPARENCIA_KV),
+    I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([]),
+    loadPublicEntries(env),
+    loadPublicBop(env),
+    I.contratosMenores ? loadPublicContracts(env) : Promise.resolve([])
+  ]);
+  const budget = budgetData as unknown as BudgetData;
+  const plenos = dedupe(sessions);
+  const juntas = dedupeJunta(junta).filter((s) => !s.escaneada);
+  const tablon = boardUrls(entries);
+  const boletin = bulletinUrls(bop);
+  const news = latest([...tablon, ...boletin].map((u) => u.lastmod));
+  const lastPleno = latest(plenos.map((s) => s.fecha));
+  const lastJunta = latest(juntas.map((s) => s.fecha));
+  const lastContract = latest(contracts.map((c) => c.fecha));
+  const lastNorma = latest(normas.map((n) => n.actualizado));
+  const section = (loc: string, lastmod: string | null, changefreq: SitemapUrl["changefreq"], priority: number): SitemapUrl => ({ loc, lastmod, changefreq, priority });
+  const secciones: SitemapUrl[] = [
+    section("/", news, "daily", 1),
+    section("/publicaciones", news, "daily", 0.8),
+    section("/plazos", news, "daily", 0.8),
+    section("/normativa", lastNorma, "weekly", 0.9),
+    section("/pleno", lastPleno, "weekly", 0.8),
+    ...(I.actasJunta ? [section("/junta-de-gobierno", lastJunta, "weekly", 0.7), ...[...new Set(juntas.map((s) => s.fecha?.slice(0, 4)).filter((y): y is string => Boolean(y)))].map((y) => section(`/junta-de-gobierno/${y}`, latest(juntas.filter((s) => s.fecha?.startsWith(y)).map((s) => s.fecha)), "monthly", 0.5))] : []),
+    ...(I.contratosMenores ? [section("/contratos", lastContract, "weekly", 0.8), section("/empresas", lastContract, "weekly", 0.7), section("/empresas/senales", lastContract, "weekly", 0.6)] : []),
+    section("/empresas/licitaciones", null, "daily", 0.7),
+    section("/presupuesto", null, "monthly", 0.8),
+    section("/fiestas", lastContract, "monthly", 0.6),
+    section("/transparencia", null, "monthly", 0.6),
+    ...(I.prensa ? [section("/prensa", null, "monthly", 0.5)] : []),
+    ...(I.bdns ? [section("/subvenciones", null, "weekly", 0.6)] : []),
+    section("/deuda-y-pagos", null, "monthly", 0.6),
+    section("/sociedades-municipales", null, "monthly", 0.5),
+    section("/cifras", news, "weekly", 0.5),
+    section("/datos", null, "monthly", 0.4),
+    section("/metodo", null, "monthly", 0.4),
+    section("/feeds", null, "monthly", 0.3),
+    ...siteYears(budget).map((y) => section(`/${y}`, null, "monthly", 0.6)),
+    ...(shownTerms(budget).length ? [section("/mandatos", null, "monthly", 0.5)] : []),
+    ...shownTerms(budget).map((t) => section(`/mandatos/${t.slug}`, null, "monthly", 0.5)),
+    ...shownTenures(budget).map((t) => section(`/alcaldes/${t.slug}`, null, "monthly", 0.5))
+  ];
+  return {
+    secciones,
+    normativa: normas.map((n) => ({ loc: `/normativa/${n.slug}`, lastmod: n.actualizado, changefreq: "monthly", priority: 0.9 })),
+    pleno: plenos.map((s) => ({ loc: sessionHref(s, plenos), lastmod: s.fecha, changefreq: "yearly", priority: 0.6 })),
+    junta: juntas.map((s) => ({ loc: `/junta-de-gobierno/${s.id}`, lastmod: s.fecha, changefreq: "yearly", priority: 0.5 })),
+    tablon,
+    bop: boletin,
+    empresas: companyUrls(buildCompanies(contracts).companies.filter((c) => !isCodeName(c.name)))
+  };
+}
 
 // The search index (src/search.ts), rebuilt at most every 10 minutes per isolate: building it
 // takes ~30 ms, a search ~3 ms.

@@ -96,7 +96,7 @@ export function topicBySlug(slug: string): Topic | undefined {
   return TOPICS.find((t) => t.slug === slug);
 }
 
-function isoFromDmy(value: string): string | null {
+export function isoFromDmy(value: string): string | null {
   const m = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}T00:00:00Z` : null;
 }

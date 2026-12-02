@@ -418,7 +418,7 @@ planning). Each document is archived in R2 (`normativa/<id>`) and its text read:
 
 Pages: `/normativa` (by type, with a search box) and `/normativa/<slug>` (index, full text,
 official document and archived copy, `Legislation` JSON-LD, canonical URL); `/api/normativa`;
-every regulation and article is in the search (`tipo=norma`); `/sitemap.xml` lists the regulations
+every regulation and article is in the search (`tipo=norma`); `/sitemap.xml` (an index of `/sitemaps/<part>.xml`, with `lastmod` from each page's own date) lists the regulations
 and Pleno sessions. The hourly run reads two new documents and three scanned pages; the listing
 is refreshed weekly (`POST /admin/normativa?listar` now).
 
