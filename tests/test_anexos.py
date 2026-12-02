@@ -3,6 +3,7 @@ Fixtures: the text of three archived documents (/archivo/presupuestos/<id>.pdf) 
 pdftotext -layout reads them, the signatory's name replaced:
 
   anexo-deuda-2022.txt         8ee27afb-d203-4472-8ae2-6ca570da83d1 (ANEXO DEL ESTADO DE LA DEUDA 2022)
+  anexo-inversiones-2021.txt   562860dc-ae3c-4b86-b4dd-9a6767ccaad1 (ANEXO DE INVERSIONES 2021)
   anexo-plantilla-2021.txt     40dd9f99-b674-4c74-be0c-b6011ff983c5 (PLANTILLA 2021)
 
 Every figure below was checked against the document by hand; all match instancias/gines/anexos.json.
@@ -31,6 +32,22 @@ class Deuda2022(unittest.TestCase):
         # (4) = (1) + (2) − (3), for every type.
         for t in ("prestamos", "tesoreria", "fianzas", "otros", "total"):
             self.assertAlmostEqual(d[t]["inicio"] + d[t]["altas"] - d[t]["cancelaciones"], d[t]["fin"], places=2)
+
+
+class Inversiones2021(unittest.TestCase):
+    def test_rows_add_up_to_the_documents_total(self):
+        rows = X["inversiones"](lines("anexo-inversiones-2021"))
+        self.assertEqual(len(rows), 6)
+        self.assertEqual(round(sum(r["importe"] for r in rows), 2), 179000.0)  # TOTAL FINAL 179.000,00 €
+        first = rows[0]
+        self.assertEqual((first["programa"], first["economica"], first["importe"]), ("153", "619", 46000.0))
+        self.assertEqual(first["descripcion"], "Inversiones de reposición de infraestructuras")
+        self.assertEqual(first["gestor"], "Concejal Delegado de Urbanismo")
+        # "170Mejoras" / "61907 Mejoras en Parque…": the code on the line before the row.
+        parque = [r for r in rows if r["economica"] == "61907"][0]
+        self.assertEqual(parque["programa"], "170")
+        self.assertEqual(parque["importe"], 30000.0)
+        self.assertTrue(parque["descripcion"].startswith("Mejoras en Parque Concejala Dolores Camino"))
 
 
 class Plantilla2021(unittest.TestCase):

@@ -65,20 +65,31 @@ def inversiones(lines):
         if code_only:
             pending = code_only.groups()
             continue
-        row = re.match(rf"\s*(?:(\d{{3}})\s+(\d{{3,5}})\s+)?(.*?)\s{{2,}}(20\d\d)\s+(20\d\d)\s+({AMOUNT})\s*€?\s+({AMOUNT})\s*€?\s*(.*)$", line)
-        if row and (row.group(1) or pending or last):
-            programa, economica = (row.group(1), row.group(2)) if row.group(1) else (pending or (last["programa"], None))
-            description = re.sub(r"^Mejoras (?=Mejoras)", "", row.group(3).strip())
+        # Some pdftotext versions put the programme on a line of its own, glued to the first
+        # word of the description ("170Mejoras"), and the economic code alone on the row
+        # ("61907 Mejoras en Parque…"): the same row must come out with either layout.
+        programme_only = re.match(r"\s*(\d{3})(?:[^\d\s]\S*)?\s*$", line)
+        if programme_only:
+            pending = (programme_only.group(1), None)
+            continue
+        row = re.match(rf"\s*(?:(\d{{3}})\s+(\d{{3,5}})\s+|(\d{{3,5}})\s+(?=[A-ZÁÉÍÓÚÑ]))?(.*?)\s{{2,}}(20\d\d)\s+(20\d\d)\s+({AMOUNT})\s*€?\s+({AMOUNT})\s*€?\s*(.*)$", line)
+        if row and (row.group(1) or row.group(3) or pending or last):
+            if row.group(1):
+                programa, economica = row.group(1), row.group(2)
+            else:
+                programa, economica = pending or (last["programa"], None)
+                economica = row.group(3) or economica
+            description = re.sub(r"^Mejoras (?=Mejoras)", "", row.group(4).strip())
             last = {
                 "programa": programa,
                 "economica": economica or last["economica"],
                 "descripcion": description,
-                "inicio": int(row.group(4)),
-                "fin": int(row.group(5)),
-                "importe": num(row.group(6)),
-                "gestor": re.sub(r"\s+", " ", row.group(8)).strip(),
+                "inicio": int(row.group(5)),
+                "fin": int(row.group(6)),
+                "importe": num(row.group(7)),
+                "gestor": re.sub(r"\s+", " ", row.group(9)).strip(),
             }
-            year_col = row.start(4)
+            year_col = row.start(5)
             rows.append(last)
             pending = None
             continue
