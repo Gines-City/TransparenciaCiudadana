@@ -304,7 +304,7 @@ export function renderContractsPage(origin: string, all: MinorContract[], extras
           <li><strong><span aria-hidden="true">» </span>Urgente</strong> (art. 119): para una necesidad inaplazable o cuando hay que acelerar la adjudicación por razones de interés público. Acorta los plazos, y el órgano de contratación debe declararla y motivarla en el expediente.</li>
           <li><strong><span aria-hidden="true">⚠︎ </span>Emergencia</strong> (art. 120): cuando la Administración tiene que actuar de inmediato por acontecimientos catastróficos, situaciones de grave peligro o necesidades que afecten a la defensa nacional. Permite encargar el trabajo sin expediente previo.</li>
         </ul>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Tramitación por año"><table class="budget-table data-table">
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Tramitación por año"><table class="budget-table">
           <thead><tr><th scope="col">Año</th>${kinds.map((k) => `<th scope="col">${esc(k)}</th>`).join("")}<th scope="col">Total</th><th scope="col">No ordinaria</th></tr></thead>
           <tbody>${tramRows.join("")}</tbody>
         </table></div>

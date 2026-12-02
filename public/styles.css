@@ -1628,6 +1628,11 @@ code.hash {
   text-align: left;
 }
 
+/* Its headers too, so each one sits over its column. */
+.data-table thead th {
+  text-align: left;
+}
+
 @media (max-width: 700px) {
   .provenance dl > div,
   .method-list > div,
