@@ -241,7 +241,9 @@ export function companyCif(text: string | null | undefined): string | null {
   return m ? `${m[1]}${m[2]}${m[3]}` : null;
 }
 // "ESPUBLICO SERVICIOS PARA LA ADMINISTRACIÓN S.A., con CIF A50878842" → the name alone.
-export const withoutTaxId = (name: string | null) => (name ? name.replace(/[,\s]*(?:con\s+)?(?:CIF|NIF)(?:\s+con)?\s*(?:n[º°.o]*\s*)?:?\s*[A-Z]?[\s.-]?\d{7,8}[\s.-]?[0-9A-Z]?\b.*$/i, "").trim() || null : null);
+// Also "VIVENSUR S.L con CIF/DNI B91552471" (2373/2019).
+export const withoutTaxId = (name: string | null) =>
+  name ? name.replace(/[,\s]*(?:con\s+)?(?:CIF|NIF)(?:\s*\/\s*(?:DNI|NIF|CIF))?(?:\s+con)?\s*(?:n[º°.o]*\s*)?:?\s*[A-Z]?[\s.-]?\d{7,8}[\s.-]?[0-9A-Z]?\b.*$/i, "").trim() || null : null;
 
 // What the notice says about VAT next to its amount, if anything.
 export function vatStated(text: string | undefined): boolean | null {
