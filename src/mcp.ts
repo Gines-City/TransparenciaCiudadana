@@ -14,6 +14,7 @@ import { esc, layout } from "./pages";
 import type { SesionPublicada } from "./plenoSync";
 import type { Kind, Results } from "./search";
 import { licitaciones } from "./tenders";
+import { AVISOS, INCOMPLETE_NOTE, INCOMPLETE_YEARS, tipoInferido, vatOf, type Checked } from "./contractChecks";
 import { CATEGORIAS, isAgreement, SENALES, type Categoria, type Senal } from "./junta";
 import type { SesionJuntaPublicada } from "./juntaSync";
 import { isIndividualAid } from "./juntaPages";
@@ -34,7 +35,7 @@ const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const MAX_TEXT = 90000; // characters per answer: enough for a long ordinance, not a whole year of notices
 
 const INSTRUCTIONS = `Datos públicos del ${I.ayuntamiento} reunidos por un sitio ciudadano de transparencia: anuncios del tablón y del BOP, contratos menores y mayores, licitaciones, plenos (votaciones por grupo), acuerdos de la Junta de Gobierno Local (subvenciones, contratos, terrenos, premios, licencias, ayudas), normativa municipal con su texto por artículos y presupuestos y liquidaciones (2010 en adelante).
-Reglas: responde con estos datos y enlaza siempre la fuente (campo url) para que se pueda comprobar. Un importe null significa que el anuncio oficial no lo publica (desde 2024 los anuncios de contratos menores no dicen el importe): no lo supongas ni lo cuentes como cero. Las personas físicas no se nombran: aparecen como «Adjudicatario XXXXX», un código fijo que agrupa todos sus contratos; no intentes averiguar quién es. Los importes de contratos menores son sin IVA salvo que se diga otra cosa. Empieza por «buscar» si no sabes dónde está algo.`;
+Reglas: responde con estos datos y enlaza siempre la fuente (campo url) para que se pueda comprobar. Un importe null significa que el anuncio oficial no lo publica (desde 2024 los anuncios de contratos menores no dicen el importe): no lo supongas ni lo cuentes como cero. Las personas físicas no se nombran: aparecen como «Adjudicatario XXXXX», un código fijo que agrupa todos sus contratos; no intentes averiguar quién es. Importes de contratos menores: importePublicado es la cifra del documento. Los anuncios de 2018–2020 dicen «IMPORTE» sin aclarar si incluye el IVA (ivaIncluido: null; cifras como 18.150 € = 15.000 € + 21 % hacen pensar que sí, pero el anuncio no lo dice): no lo des por hecho en ningún sentido. Los decretos dan precio, IVA y total (ivaIncluido: true, importeSinIva). Los límites legales (15.000 € servicios y suministros, 40.000 € obras) son sin IVA: compáralos solo con importeSinIva cuando se conoce. ${INCOMPLETE_NOTE} Un contrato publicado dos veces se cuenta una sola vez; «avisos» explica lo que los propios documentos contradicen. Empieza por «buscar» si no sabes dónde está algo.`;
 
 type Tool = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; run: (args: Record<string, unknown>, d: McpDeps) => Promise<unknown> };
 
@@ -46,7 +47,29 @@ const yearOf = (c: MinorContract) => c.año ?? c.fecha?.slice(0, 4) ?? null;
 const abs = (d: McpDeps, path: string) => new URL(path, d.origin).toString();
 
 function contractOut(c: MinorContract, d: McpDeps) {
-  return { fecha: c.fecha, año: yearOf(c), expediente: c.expediente, objeto: c.titulo, adjudicatario: c.adjudicatario, personaFisica: c.personaFisica ?? false, importeSinIva: c.importe, areaQueLoPromueve: c.unidad, url: c.url, copia: abs(d, `/archivo/contratos/${c.id}.pdf`) };
+  const vat = vatOf(c);
+  const tipo = c.tipoContrato ?? null;
+  const inferido = tipoInferido(c);
+  const avisos = (c as Checked).avisos;
+  return {
+    fechaAdjudicacion: c.fecha,
+    año: yearOf(c),
+    expediente: c.expediente,
+    objeto: c.titulo,
+    adjudicatario: c.adjudicatario,
+    personaFisica: c.personaFisica ?? false,
+    importePublicado: c.importe,
+    ivaIncluido: vat.ivaIncluido,
+    importeSinIva: vat.importeSinIva,
+    importeConIva: vat.importeConIva,
+    importeOrigen: vat.importeOrigen,
+    tipoContrato: tipo,
+    ...(inferido ? { tipoInferido: inferido, tipoInferidoDe: "título" } : {}),
+    ...(avisos?.length ? { avisos: avisos.map((x) => AVISOS[x]) } : {}),
+    areaQueLoPromueve: c.unidad,
+    url: c.url,
+    copia: abs(d, `/archivo/contratos/${c.id}.pdf`)
+  };
 }
 
 const TOOLS: Tool[] = [
@@ -80,7 +103,7 @@ const TOOLS: Tool[] = [
       properties: {
         adjudicatario: { type: "string", description: "Parte del nombre de la empresa, o un código «Adjudicatario XXXXX»" },
         año: { type: "string", pattern: "^20\\d\\d$" },
-        desde: { type: "string", description: "Fecha ISO (AAAA-MM-DD) mínima de adjudicación" },
+        desde: { type: "string", description: "Fecha ISO (AAAA-MM-DD) mínima de adjudicación (la «FECHA DE ADJUDICACIÓN» que imprime el anuncio; los decretos sin fecha legible solo tienen año)" },
         hasta: { type: "string", description: "Fecha ISO máxima" },
         texto: { type: "string", description: "Palabras en el objeto del contrato o el área (p. ej. «feria», «colegio»)" },
         limite: { type: "integer", minimum: 1, maximum: 300, default: 50 }
@@ -101,7 +124,9 @@ const TOOLS: Tool[] = [
       return {
         total: list.length,
         conImporte: known.length,
-        sumaImportesPublicadosSinIva: Math.round(known.reduce((s, c) => s + c.importe!, 0) * 100) / 100,
+        sumaImportesPublicados: Math.round(known.reduce((s, c) => s + c.importe!, 0) * 100) / 100,
+        notaImportes: "Suma de las cifras tal como se publican: con IVA en los decretos; sin saber si lo incluyen en los anuncios de 2018–2020; desde 2024 no se publica el importe.",
+        ...(!str(a.año) || INCOMPLETE_YEARS.includes(str(a.año)!) ? { datosIncompletos: INCOMPLETE_NOTE } : {}),
         mostrados: Math.min(limit, list.length),
         contratos: list.slice(0, limit).map((c) => contractOut(c, d))
       };
@@ -123,11 +148,17 @@ const TOOLS: Tool[] = [
       const year = str(a.año);
       const rows = buildCompanies(await d.contracts()).companies.map((c) => {
         const b = year ? c.byYear[year] : null;
-        return { nombre: c.name, url: abs(d, `/empresas/${c.slug}`), contratos: year ? (b?.n ?? 0) : c.contracts.length, conImporte: year ? (b?.known ?? 0) : c.withAmount, importePublicadoSinIva: Math.round((year ? (b?.amount ?? 0) : c.amount) * 100) / 100, contratosMayores: c.major.length };
+        return { nombre: c.name, url: abs(d, `/empresas/${c.slug}`), contratos: year ? (b?.n ?? 0) : c.contracts.length, conImporte: year ? (b?.known ?? 0) : c.withAmount, importePublicado: Math.round((year ? (b?.amount ?? 0) : c.amount) * 100) / 100, contratosMayores: c.major.length };
       }).filter((r) => r.contratos > 0 || r.contratosMayores > 0);
-      const by = a.orden === "contratos" ? "contratos" : "importePublicadoSinIva";
+      const by = a.orden === "contratos" ? "contratos" : "importePublicado";
       rows.sort((x, y) => y[by] - x[by] || y.contratos - x.contratos);
-      return { año: year ?? "todos", total: rows.length, empresas: rows.slice(0, num(a.limite, 25, 200)) };
+      return {
+        año: year ?? "todos",
+        total: rows.length,
+        notaImportes: "importePublicado suma las cifras tal como se publican (ver las reglas sobre el IVA); desde 2024 los anuncios no dan importe.",
+        ...(!year || INCOMPLETE_YEARS.includes(year) ? { datosIncompletos: INCOMPLETE_NOTE } : {}),
+        empresas: rows.slice(0, num(a.limite, 25, 200))
+      };
     }
   },
   {
@@ -183,7 +214,7 @@ const TOOLS: Tool[] = [
         fuente: "Plataforma de Contratación del Sector Público",
         licitaciones: licitaciones
           .filter((l) => has(l.titulo, str(a.texto)) && (!a.soloAbiertas || (l.codigoEstado === "PUB" && (l.plazo ?? "") > now)))
-          .map((l) => ({ titulo: l.titulo, expediente: l.expediente, estado: l.estado, tipo: l.tipo, procedimiento: l.procedimiento, presupuestoSinIva: l.presupuesto, presupuestoConIva: l.presupuestoConIva, plazo: l.plazo, url: l.enlace, resultados: l.resultados.map((r) => ({ lote: r.loteNombre, resultado: r.resultado, fecha: r.fecha, ofertas: r.ofertas, adjudicatario: r.personaFisica ? "persona física" : r.adjudicatario, importeSinIva: r.importe, importeConIva: r.importeConIva })) }))
+          .map((l) => ({ titulo: l.titulo, expediente: l.expediente, estado: l.estado, tipo: l.tipo, procedimiento: l.procedimiento, presupuestoSinIva: l.presupuesto, presupuestoConIva: l.presupuestoConIva, plazo: l.plazo, url: l.enlace, resultados: l.resultados.map((r) => ({ lote: r.loteNombre, resultado: r.resultado, fecha: r.fecha, ofertas: r.ofertas, adjudicatario: r.personaFisica ? "persona física" : r.adjudicatario, importeSinIva: r.importe, importeConIva: r.importeConIva, tipoImporte: r.tipoImporte })) }))
       };
     }
   },

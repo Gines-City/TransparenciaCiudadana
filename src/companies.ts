@@ -4,6 +4,7 @@
 // people, who stay in the official notices and the API but aren't singled out here.
 // One company is written many ways ("X, S.L", "X SOCIEDAD LIMITADA"): companyKey joins them.
 
+import { INCOMPLETE_NOTE } from "./contractChecks";
 import { contractChips } from "./contractFacets";
 import I from "@instancia/instancia";
 import mayores from "@instancia/contratos-mayores.json";
@@ -90,12 +91,97 @@ const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR
 const eur = (n: number) => euros.format(n);
 const dayFmt = new Intl.DateTimeFormat("es-ES", { dateStyle: "medium", timeZone: "UTC" });
 
+// Spellings companyKey keeps apart that are one company: "AD SONIDO AUDIOVISUALES" / "AD SONIDOS
+// Y AUDIOVISUALES", "INSTALACIONES Y DISEÑO ENERGIA SOLAR" / "… DE ENERGIA SOLAR", "PAGLOAL, S,.L"
+// (a stray "S L"). Small words, plurals and a trailing legal form are ignored. Only for names
+// that are companies; natural persons (shown by code) are never joined by name.
+export const looseKey = (key: string) =>
+  key
+    .replace(/\b(?:DE|DEL|LA|LAS|LOS|EL|Y|E)\b/g, " ")
+    .replace(/\s(?:S L|S A|S C|S L U|S L L)$/, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => (w.length > 4 ? w.replace(/(?:ES|S)$/, "") : w))
+    .join(" ");
+
+// The groups of spellings that are one company, by company key: joined by the CIF the notices
+// print (src/contracts.ts, companyCif) and by looseKey, unless two different CIFs say otherwise.
+// Each group is named by its most used key, whose slug is the company's URL; the slugs of the
+// other keys (their URLs before they were joined) redirect to it (companyRedirect).
+function joinKeys(all: MinorContract[]): Map<string, string> {
+  const parent = new Map<string, string>();
+  const find = (k: string): string => {
+    const p = parent.get(k) ?? k;
+    if (p === k) return k;
+    const root = find(p);
+    parent.set(k, root);
+    return root;
+  };
+  const count = new Map<string, number>();
+  const cifOf = new Map<string, string>();
+  // Sociedad anónima or limitada, as written: a name joined by spelling must not mix them.
+  const form = new Map<string, Set<string>>();
+  for (const c of all) {
+    if (!c.adjudicatario || c.personaFisica || !isCompany(c.adjudicatario)) continue;
+    const k = companyKey(c.adjudicatario);
+    count.set(k, (count.get(k) ?? 0) + 1);
+    if (c.cif && !cifOf.has(k)) cifOf.set(k, c.cif);
+    const f = legalForm(c.adjudicatario);
+    if (f) form.set(k, new Set([...(form.get(k) ?? []), f]));
+  }
+  for (const m of majorContracts) if (m.adjudicatario && m.nif && !m.personaFisica && /^[A-HJNP-SUVW]/.test(m.nif) && !cifOf.has(majorKey(m))) cifOf.set(majorKey(m), m.nif);
+  const cifs = new Map<string, string>(); // root → its CIF
+  const union = (a: string, b: string) => {
+    const [ra, rb] = [find(a), find(b)];
+    if (ra === rb) return;
+    const [ca, cb] = [cifs.get(ra), cifs.get(rb)];
+    if (ca && cb && ca !== cb) return; // two companies with similar names
+    const [keep, drop] = (count.get(ra) ?? 0) >= (count.get(rb) ?? 0) ? [ra, rb] : [rb, ra];
+    parent.set(drop, keep);
+    count.set(keep, (count.get(keep) ?? 0) + (count.get(drop) ?? 0));
+    const cif = ca ?? cb;
+    if (cif) cifs.set(keep, cif);
+  };
+  for (const [k, cif] of cifOf) cifs.set(find(k), cif);
+  const byCif = new Map<string, string>();
+  for (const [k, cif] of cifOf) {
+    if (byCif.has(cif)) union(byCif.get(cif)!, k);
+    else byCif.set(cif, k);
+  }
+  const byLoose = new Map<string, string>();
+  for (const k of [...count.keys()].sort((a, b) => (count.get(b) ?? 0) - (count.get(a) ?? 0) || a.localeCompare(b))) {
+    const l = looseKey(k);
+    const other = byLoose.get(l);
+    const forms = new Set([...(form.get(k) ?? []), ...(other ? (form.get(other) ?? []) : [])]);
+    if (other && forms.size <= 1) union(other, k);
+    else if (!other) byLoose.set(l, k);
+  }
+  const out = new Map<string, string>();
+  for (const k of count.keys()) if (find(k) !== k) out.set(k, find(k));
+  return out;
+}
+
+const legalForm = (name: string) => {
+  const n = name.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+  if (/\bS\.?\s?A\.?(?:\s?U\.?)?\s*$|SOCIEDAD\s+ANONIMA/.test(n)) return "SA";
+  if (/\bS\s?[.,]*\s?L\.?(?:\s?[LUP]\.?)?\s*$|SOCIEDAD\s+(?:DE\s+RESPONSABILIDAD\s+)?LIMITADA/.test(n)) return "SL";
+  return null;
+};
+
+// The URL a company had under another spelling, now joined to another page.
+export function companyRedirect(all: MinorContract[], slug: string): string | null {
+  for (const [from, to] of joinKeys(all)) if (slugOf(from) === slug) return slugOf(to);
+  return null;
+}
+
 export function buildCompanies(all: MinorContract[]): { companies: Company[]; others: number; years: string[] } {
   const groups = new Map<string, MinorContract[]>();
   const majorGroups = new Map<string, MajorContract[]>();
+  const joined = joinKeys(all);
+  const groupKey = (k: string) => joined.get(k) ?? k;
   for (const m of majorContracts) {
     if (!m.adjudicatario) continue;
-    const key = majorKey(m);
+    const key = groupKey(majorKey(m));
     majorGroups.set(key, [...(majorGroups.get(key) ?? []), m]);
     if (!groups.has(key)) groups.set(key, []);
   }
@@ -108,7 +194,7 @@ export function buildCompanies(all: MinorContract[]): { companies: Company[]; ot
       others += 1;
       continue;
     }
-    const key = companyKey(c.adjudicatario);
+    const key = c.personaFisica ? companyKey(c.adjudicatario) : groupKey(companyKey(c.adjudicatario));
     groups.set(key, [...(groups.get(key) ?? []), c]);
   }
   const companies = [...groups.entries()].map(([key, contracts]) => {
@@ -202,6 +288,7 @@ export function renderCompaniesPage(origin: string, all: MinorContract[], pendin
         <p class="eyebrow">${esc(I.ayuntamiento)} · contratos</p>
         <h1>Empresas que contratan con el Ayuntamiento</h1>
         <p class="lede">Qué empresas reciben contratos del Ayuntamiento, cuántos cada año y cuánto han cobrado, según los anuncios y contratos que publica en su sede electrónica.</p>
+        <p class="note incomplete-years"><strong>Datos incompletos para 2021–2023.</strong> ${esc(INCOMPLETE_NOTE.replace(/^Datos incompletos para 2021–2023: /, ""))}</p>
         <p class="actions"><a class="button secondary" href="/empresas/licitaciones">Licitaciones: abiertas, ofertas recibidas y adjudicaciones</a> <a class="button secondary" href="/empresas/senales">Señales para revisar en los contratos menores</a></p>
         <div class="tiles">
           ${tile(fmt(companies.length), "empresas")}

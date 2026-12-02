@@ -23,6 +23,10 @@ export type Resultado = {
   pyme: boolean | null;
   importe: number | null;
   importeConIva: number | null;
+  // Set on load (unitPrices): the Plataforma gives a price per hour or per unit as the award of
+  // some lots (6485/2024: 31,80 € for a year of workshops). Such an amount is shown labelled and
+  // left out of totals, discounts and per-month figures.
+  tipoImporte?: "total" | "precio unitario";
 };
 
 export type Licitacion = {
@@ -47,13 +51,27 @@ export type Licitacion = {
 
 type Data = { fuente?: string; enlaceFuente?: string; leidoHasta?: string | null; licitaciones?: Licitacion[] };
 const file = data as Data;
-export const licitaciones: Licitacion[] = file.licitaciones ?? [];
+// An award below 1 % of the tender's budget and under 1.000 € is a unit price, not a total: no
+// tender of this council has been awarded at a 99 % discount. The figure stays as published.
+export const UNIT_PRICE_SHARE = 0.01;
+export function unitPrices(list: Licitacion[]): Licitacion[] {
+  return list.map((l) => ({
+    ...l,
+    resultados: l.resultados.map((r) => ({
+      ...r,
+      tipoImporte: r.importe !== null && l.presupuesto && r.importe < UNIT_PRICE_SHARE * l.presupuesto && r.importe < 1000 ? ("precio unitario" as const) : ("total" as const)
+    }))
+  }));
+}
+export const licitaciones: Licitacion[] = unitPrices(file.licitaciones ?? []);
 
 const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 const eur = (n: number | null) => (n === null ? "—" : euros.format(n));
 const day = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "—");
 const pct = (x: number) => `${(Math.round(x * 1000) / 10).toLocaleString("es-ES")} %`;
-const awarded = (r: Resultado) => /adjudicado|formalizado/i.test(r.resultado ?? "") && r.importe !== null;
+// Awarded, with an amount: listed. With a total (not a unit price): counted in sums and ratios.
+const isAward = (r: Resultado) => /adjudicado|formalizado/i.test(r.resultado ?? "") && r.importe !== null;
+const awarded = (r: Resultado) => isAward(r) && r.tipoImporte !== "precio unitario";
 
 // Discount against the budget, when the tender has a single result (lots have their own budgets).
 export function discount(l: Licitacion): number | null {
@@ -80,7 +98,7 @@ export function durationLabel(l: Licitacion): string | null {
 // Not shown for less than a month, where it would inflate the figure.
 function perMonth(l: Licitacion, r: Resultado): number | null {
   const m = durationMonths(l);
-  return m !== null && m >= 1 && r.importe !== null ? r.importe / m : null;
+  return m !== null && m >= 1 && r.importe !== null && r.tipoImporte !== "precio unitario" ? r.importe / m : null;
 }
 const tramChip = (l: Licitacion) =>
   l.tramitacion === "Emergencia" ? ' <span class="chips"><span class="chip chip-emergencia">⚠︎ Emergencia</span></span>' : l.tramitacion === "Urgente" ? ' <span class="chips"><span class="chip chip-urgente">» Urgente</span></span>' : "";
@@ -117,17 +135,17 @@ export function renderTendersPage(origin: string, contracts: MinorContract[]): s
   const s = tenderStats();
   const open = openTenders();
   const done = licitaciones
-    .filter((l) => l.resultados.some(awarded))
+    .filter((l) => l.resultados.some(isAward))
     .sort((a, b) => (b.resultados[0]?.fecha ?? "").localeCompare(a.resultados[0]?.fecha ?? ""));
   const special = licitaciones.filter((l) => l.tramitacion === "Urgente" || l.tramitacion === "Emergencia");
-  const other = licitaciones.filter((l) => !l.resultados.some(awarded) && !open.includes(l));
+  const other = licitaciones.filter((l) => !l.resultados.some(isAward) && !open.includes(l));
 
   const rows = done
     .flatMap((l) =>
-      l.resultados.filter(awarded).map((r, i) => {
+      l.resultados.filter(isAward).map((r, i) => {
         const d = l.resultados.length === 1 ? discount(l) : null;
         const bids = r.ofertas === null ? "—" : r.ofertas === 1 ? '1 <span class="tag tag-pending">una sola oferta</span>' : String(r.ofertas);
-        return `<tr><td>${day(r.fecha)}</td><td>${i === 0 ? `${link(l)}${tramChip(l)}` : ""}${r.loteNombre ? `<br /><span class="muted">Lote ${esc(r.lote ?? "")}: ${esc(truncate(r.loteNombre, 90))}</span>` : ""}<br /><span class="search-meta">${esc(meta(l))}</span></td><td>${bids}</td><td>${i === 0 ? eur(l.presupuesto) : ""}</td><td>${eur(r.importe)}</td><td>${eur(perMonth(l, r))}</td><td>${d === null ? "—" : pct(d)}</td><td>${company(r)}</td></tr>`;
+        return `<tr><td>${day(r.fecha)}</td><td>${i === 0 ? `${link(l)}${tramChip(l)}` : ""}${r.loteNombre ? `<br /><span class="muted">Lote ${esc(r.lote ?? "")}: ${esc(truncate(r.loteNombre, 90))}</span>` : ""}<br /><span class="search-meta">${esc(meta(l))}</span></td><td>${bids}</td><td>${i === 0 ? eur(l.presupuesto) : ""}</td><td>${r.tipoImporte === "precio unitario" ? `${esc(r.importe!.toLocaleString("es-ES", { style: "currency", currency: "EUR" }))}<br /><span class="muted" title="La Plataforma publica un precio por hora o por unidad, no el total: no se suma ni se usa para la baja">precio unitario</span>` : eur(r.importe)}</td><td>${eur(perMonth(l, r))}</td><td>${d === null ? "—" : pct(d)}</td><td>${company(r)}</td></tr>`;
       })
     )
     .join("");

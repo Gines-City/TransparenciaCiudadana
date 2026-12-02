@@ -110,12 +110,29 @@ export function renderMethodPage(origin: string, prompt: string): string {
           <li>Los documentos escaneados no tienen texto: un modelo de visión lee sus dos primeras páginas y el resumen se hace con lo que lee, así que puede tener errores de lectura (lo indica la procedencia de cada anuncio). Los escaneados en blanco y negro de fax todavía no se leen.</li>
           <li>Algunos PDF del BOP son imágenes: los de este año se leen con el modelo de visión para sacar sus números de expediente; los anteriores, no, y no se enlazan.</li>
           ${I.normativa?.length ? `<li>La normativa se divide en artículos automáticamente y puede fallar con formatos poco habituales; los anuncios del BOP escaneados aún no se leen, y las normas publicadas antes del ${esc((I.boletin.historico ?? "").split("-").reverse().join("/"))} que no se han modificado desde entonces solo aparecen si están en el portal de transparencia.</li>` : ""}
-          ${I.contratosMenores ? `<li>De los decretos de adjudicación solo se lee el año: su fecha está en el margen del documento.</li>` : ""}
+          ${I.contratosMenores ? `<li>De los decretos de adjudicación solo se lee el año: su fecha está en el margen del documento.</li><li>La fecha de un contrato menor es la «fecha de adjudicación» que imprime su anuncio. Desde 2024 suele coincidir con la de la firma del anuncio, así que varios contratos de un mismo día pueden haberse adjudicado antes y publicado juntos.</li>` : ""}
           ${I.limites.map((l) => `<li>${esc(l)}</li>`).join("")}
           ${budgetGaps()}
           <li>Los temas de los canales${I.contratosMenores ? " y las fiestas de cada contrato" : ""} se asignan por reglas sobre el título y pueden fallar en casos raros.</li>
         </ul>
         <p>¿Has encontrado un error? <a href="${REPO_URL}/issues" rel="noopener">Abre una incidencia</a> con la dirección de la página y lo que esperabas ver.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="m-correcciones">
+        <h2 id="m-correcciones">Correcciones</h2>
+        <p>Cambios en cifras ya publicadas, con su motivo. El documento oficial es siempre la referencia: cuando el error está en él, no se corrige, se señala.</p>
+        <h3>Diciembre de 2026: auditoría externa de los datos</h3>
+        <p>Una revisión externa comparó lo publicado aquí con los documentos de la sede y con los datos abiertos de la Plataforma de Contratación. Lo que ha cambiado:</p>
+        <ul>
+          <li><strong>IVA de los contratos menores.</strong> Este sitio decía que los importes de los anuncios de 2018–2020 eran «sin IVA» en un sitio y «con IVA» en otro. Los anuncios solo dicen «IMPORTE», sin aclararlo: ahora se dice así (<code>ivaIncluido: null</code> en <a href="/api/contratos">/api/contratos</a>). Cifras como 18.150 € (15.000 € + 21 %) hacen pensar que lo incluyen, pero no se da por hecho. Los decretos de adjudicación sí dan precio, IVA y total, y se guardan por separado. La señal de límite compara el importe con el límite más el IVA (la lectura más favorable al Ayuntamiento) y avisa cuando la respuesta depende del IVA. Las cifras publicadas no cambian.</li>
+          <li><strong>Contratos publicados dos veces.</strong> El Ayuntamiento publicó 13 contratos en dos documentos (el mismo anuncio dos veces, o el anuncio y el decreto que lo corrige). Antes se contaban dos veces; ahora, una. Totales con importe: 2018, de 95.346,99 € a 79.053,63 €; 2019, de 1.184.367,35 € a 1.107.157,46 €. Número de contratos: 2018, de 8 a 7; 2019, de 156 a 147; 2024, de 255 a 253; 2026, de 453 a 452. Los rankings de empresas de esos años cambian en consecuencia. Los dos documentos siguen enlazados.</li>
+          <li><strong>Avisos de los propios documentos.</strong> Siete números de expediente aparecen en dos contratos distintos (836/2019 está escrito también como 836/19) y nueve contratos tienen un expediente de un año posterior a su fecha de adjudicación: está así en los anuncios, y se marca sin cambiarlo.</li>
+          <li><strong>Empresas escritas de varias formas.</strong> Se unen las grafías de una misma empresa por su CIF cuando el documento lo da, y si no, por el nombre sin palabras menores ni plurales («AD SONIDO AUDIOVISUALES» y «AD SONIDOS Y AUDIOVISUALES»), nunca uniendo una sociedad anónima con una limitada. Las personas físicas nunca se unen por el nombre. La dirección antigua de cada empresa lleva a la nueva.</li>
+          <li><strong>2021–2023.</strong> La sección de contratos menores de la sede solo tiene unos pocos decretos de esos años (sobre todo de ambulancias). Ahora se avisa junto a cada total y ranking: que falten no significa que no hubiera contratos.</li>
+          <li><strong>Junta de Gobierno.</strong> En actas escaneadas, la fecha de la sesión se tomaba a veces de una fecha citada en el texto (la sesión JGL/2021/29, del 2 de julio de 2021, figuraba el 26 de febrero de 2020). Ahora se toma de la cabecera del acta o del título de la sede. Un número de expediente ya no pasa al punto anterior cuando el acta anuncia el asunto urgente antes de tratarlo. <a href="/api/junta">/api/junta</a> dice si el acta es escaneada y cómo se leyó (<code>lectura</code>), y marca con <code>avisos</code> las sesiones cuyo número, título o fechas citadas no cuadran con su fecha. Las actas se releen poco a poco.</li>
+          <li><strong>Licitaciones.</strong> Cuando la Plataforma da como adjudicación de un lote un precio por hora o por unidad (lotes 2 y 3 de la 6485/2024: 31,80 € y 23,30 €), se muestra como «precio unitario» y no entra en sumas ni en bajas.</li>
+          <li><strong>Pleno.</strong> Si un punto con el mismo título y número se trata en dos sesiones, se dice en las dos: en 2021, el «reconocimiento extrajudicial de crédito n.º 1/2021» se aprobó el 5 de febrero (16 facturas) y el 31 de marzo (una factura de 2.032,80 €); son dos expedientes distintos con el mismo número.</li>
+        </ul>
       </section>`;
   return layout({
     title: "Método",

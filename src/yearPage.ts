@@ -4,6 +4,7 @@
 // The same blocks work on any span of time (a Period): src/termPages.ts uses them for each
 // council term and each mayor.
 
+import { INCOMPLETE_NOTE, INCOMPLETE_YEARS } from "./contractChecks";
 import I from "@instancia/instancia";
 import type { BudgetData } from "./budget";
 import { annexBlocks, plannedDebt } from "./annexes";
@@ -286,6 +287,7 @@ function contractsBlock(p: Period, all: MinorContract[]): string {
   const biggest = [...withAmount].sort((a, b) => b.importe! - a.importe!).slice(0, 5);
   return `<section class="panel" aria-labelledby="y-contracts">
         <h2 id="y-contracts">Contratos menores</h2>
+        ${p.years.some((y) => INCOMPLETE_YEARS.includes(y)) ? `<p class="note incomplete-years"><strong>Datos incompletos.</strong> ${esc(INCOMPLETE_NOTE.replace(/^Datos incompletos para 2021–2023: /, ""))}</p>` : ""}
         <div class="tiles">
           ${tile(fmt(list.length), list.length === 1 ? `contrato menor publicado ${p.en}` : `contratos menores publicados ${p.en}`)}
           ${withAmount.length ? tile(eur(sum(withAmount.map((c) => c.importe!))), "en los que dicen su importe", undefined, `${fmt(withAmount.length)} de ${fmt(list.length)} lo publican`) : ""}

@@ -15,7 +15,7 @@ import { sourceInfo } from "./version";
 import { renderDataPage, renderMethodPage } from "./method";
 import { annexDocuments, lastAnnexYear } from "./annexes";
 import { renderToday } from "./today";
-import { renderCompaniesPage, renderCompanyPage } from "./companies";
+import { companyRedirect, renderCompaniesPage, renderCompanyPage } from "./companies";
 import { governmentOf } from "./government";
 import { renderYearPage, siteYears } from "./yearPage";
 import { linkableCaseFiles, linkCaseFiles, renderCaseFilePage } from "./casePage";
@@ -40,11 +40,12 @@ import { buildIndex, search, type Kind } from "./search";
 import { renderSearchPage } from "./searchPage";
 import { computeSignals, renderSignalsPage } from "./signals";
 import { isCodeName, publicContracts } from "./people";
+import { checkContracts, tipoInferido, vatOf } from "./contractChecks";
 import { handleMcp, renderMcpPage } from "./mcp";
 import { loadJunta, saveJunta, syncJunta, dedupeJunta, JUNTA_COPY_MAX_FAILURES } from "./juntaSync";
 import { renderJuntaIndex, renderJuntaSession, renderJuntaYear } from "./juntaPages";
 import { companySlug, buildCompanies, majorContracts, type JuntaMention, type PendingMajor } from "./companies";
-import { SENALES } from "./junta";
+import { SENALES, sessionDateIssues } from "./junta";
 import { alertText, checkHealth, shouldSend, signature, type Problem } from "./health";
 import { REPO_URL } from "./version";
 import { api as tgApi } from "./telegram";
@@ -291,6 +292,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const companyMatch = url.pathname.match(/^\/empresas(?:\/([a-z0-9-]+))?\/?$/);
     if (companyMatch && I.contratosMenores) {
       const contracts = await loadPublicContracts(env);
+      // A spelling joined to another (src/companies.ts, joinKeys): its old URL moves there.
+      const moved = companyMatch[1] ? companyRedirect(contracts, companyMatch[1]) : null;
+      if (moved) return withSecurityHeaders(Response.redirect(`${url.origin}/empresas/${moved}`, 301), "public, max-age=3600");
       const html = companyMatch[1] ? renderCompanyPage(url.origin, contracts, companyMatch[1], I.actasJunta ? juntaMentions(await loadJunta(env.TRANSPARENCIA_KV), companyMatch[1]) : []) : renderCompaniesPage(url.origin, contracts, ((JSON.parse((await env.TRANSPARENCIA_KV.get("mayoresNuevos")) ?? "null") as { pendientes?: PendingMajor[] } | null)?.pendientes ?? []));
       return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/empresas`), 404);
     }
@@ -646,7 +650,15 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
     if (url.pathname === "/api/contratos") {
       // As printed, plus the values /contratos groups them by (src/contractFacets.ts).
-      const response = jsonResponse((await loadPublicContracts(env)).map((c) => ({ ...c, ...contractFacets(c) })));
+      // Every document, each with its checks (duplicadoDe, avisos), what is known about its VAT,
+      // and the contract type inferred from the title where the notice gives none.
+      const response = jsonResponse(
+        (await loadPublicContracts(env, { withDuplicates: true })).map((c) => {
+          const tipo = tipoInferido(c);
+          // fechaAdjudicacion: the "FECHA DE ADJUDICACIÓN" the notice prints (same as fecha).
+          return { ...c, ...contractFacets(c), fechaAdjudicacion: c.fecha, importePublicado: c.importe ?? null, ...vatOf(c), ...(tipo ? { tipoInferido: tipo, tipoInferidoDe: "título" } : {}) };
+        })
+      );
       return withSecurityHeaders(response, "public, max-age=3600");
     }
 
@@ -751,12 +763,25 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
     const [date, extra] = [key.slice(0, 10), key.slice(11)];
     const session = sessions.find((s) => s.fecha === date && (!extra || s.numero === extra || s.id.startsWith(extra)));
-    return session ? htmlPage(renderSessionPage(url.origin, session, url.pathname, (await loadPublicNormativa(env.TRANSPARENCIA_KV)).normas)) : htmlPage(notFoundPage(url.origin, `${url.origin}/pleno`), 404);
+    return session ? htmlPage(renderSessionPage(url.origin, session, url.pathname, (await loadPublicNormativa(env.TRANSPARENCIA_KV)).normas, sessions)) : htmlPage(notFoundPage(url.origin, `${url.origin}/pleno`), 404);
   }
 
   if (I.actasJunta && (url.pathname === "/junta-de-gobierno" || url.pathname.startsWith("/junta-de-gobierno/") || url.pathname === "/api/junta")) {
     const sessions = dedupeJunta(await loadJunta(env.TRANSPARENCIA_KV));
-    if (url.pathname === "/api/junta") return withSecurityHeaders(jsonResponse(sessions.map(({ copiaFallos: _f, ...s }) => s)), "public, max-age=900, s-maxage=900");
+    // escaneada: the minutes are a scan (an image), whether already read by OCR or not;
+    // lectura says how the text was obtained ("texto": the PDF's text layer; "ocr"; "pendiente":
+    // a scan not read yet), as the session page says it. Until December 2026 escaneada meant
+    // only "not read yet", so a scan read by OCR showed escaneada: false.
+    if (url.pathname === "/api/junta")
+      return withSecurityHeaders(
+        jsonResponse(
+          sessions.map(({ copiaFallos: _f, ...s }) => {
+            const avisos = sessionDateIssues(s);
+            return { ...s, escaneada: s.escaneada || Boolean(s.ocr), lectura: s.escaneada ? "pendiente" : s.ocr ? "ocr" : "texto", ...(avisos.length ? { avisos } : {}) };
+          })
+        ),
+        "public, max-age=900, s-maxage=900"
+      );
     const known = await companyLookup(env);
     if (url.pathname === "/junta-de-gobierno") return htmlPage(renderJuntaIndex(url.origin, sessions, known));
     const key = url.pathname.slice("/junta-de-gobierno/".length).replace(/\/$/, "");
@@ -883,6 +908,8 @@ export default {
       run("copias de contratos", () => archiveMissingContracts(env, { retryFailed: event.cron === FULL_RUN_CRON }).then(async (r) => (event.cron === FULL_RUN_CRON && I.contratosMenores ? (await retryUnparsedContracts(env), r) : r))),
       withNotifications("tablón", () => runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }))
     ]);
+    // After the copies: it reads them, and writes the contracts list (not at the same time).
+    if (I.contratosMenores) await run("contratos: releer IVA y CIF", () => rereadPendingContracts(env));
     if (event.cron === FULL_RUN_CRON && I.bdns) await run("subvenciones", () => syncSubvenciones(env.TRANSPARENCIA_KV, USER_AGENT));
     if (event.cron === FULL_RUN_CRON) await run("salud", () => runHealthCheck(env));
   }
@@ -2132,10 +2159,54 @@ async function rereadContractFields(env: Env, after: string, limit: number) {
   return { total: all.length, hechos: done, leidos: Object.keys(patch).length, actualizados: merged.updated, campos: merged.fields, sinCopia, sinLeer, siguiente: done < all.length ? last : null };
 }
 
+// The fields added after the December 2026 audit (src/contracts.ts): VAT as the document states
+// it and the company's CIF. Every contract with a text layer is read again from its archived copy
+// by the hourly run, CONTRACT_REREAD_PER_RUN at a time, until all carry CONTRACT_FIELDS_VERSION
+// (scans keep what they have: their figures stay as published, VAT unknown). The published
+// amount is never changed here.
+const CONTRACT_FIELDS_VERSION = 2;
+const CONTRACT_REREAD_PER_RUN = 30;
+async function rereadPendingContracts(env: Env) {
+  if (!env.ARCHIVE) return { pendientes: 0 };
+  const contracts = await loadContracts(env.TRANSPARENCIA_KV);
+  const todo = contracts.filter((c) => (c.campos ?? 0) < CONTRACT_FIELDS_VERSION).slice(0, CONTRACT_REREAD_PER_RUN);
+  const patch: Record<string, Record<string, unknown>> = {};
+  let sinCopia = 0;
+  for (const c of todo) {
+    const object = await env.ARCHIVE.get(`contratos/${c.id}.pdf`);
+    if (!object) {
+      sinCopia += 1;
+      continue; // retried when the copy exists
+    }
+    const read = await documentText(env, await object.arrayBuffer(), false);
+    const parsed = read.text ? parseNotice(read.text, c.url) : null;
+    const fields: Record<string, unknown> = { campos: CONTRACT_FIELDS_VERSION };
+    if (parsed) {
+      Object.assign(fields, { cif: parsed.cif ?? null, ivaIncluido: parsed.ivaIncluido ?? null, importeSinIva: parsed.importeSinIva ?? null, importeConIva: parsed.importeConIva ?? null, cifrasNoCuadran: parsed.cifrasNoCuadran ?? null });
+      // The published amount stays: a difference is logged for review, never applied.
+      if ((parsed.importe ?? null) !== (c.importe ?? null)) console.warn(`contrato ${c.id}: importe publicado ${c.importe}, releído ${parsed.importe}`);
+      if (parsed.plantilla === "2020") Object.assign(fields, { tramitacion: parsed.tramitacion ?? null, tipoContrato: parsed.tipoContrato ?? null, duracion: parsed.duracion ?? null, organo: parsed.organo ?? null, cpv: parsed.cpv ?? null });
+    }
+    patch[c.id] = fields;
+  }
+  const merged = await mergeContractFields(env.TRANSPARENCIA_KV, patch);
+  const left = contracts.filter((c) => (c.campos ?? 0) < CONTRACT_FIELDS_VERSION).length - Object.keys(patch).length;
+  return { releidos: Object.keys(patch).length, actualizados: merged.updated, campos: merged.fields, sinCopia, pendientes: left };
+}
+
 // Only these fields are merged, and only as strings or null; the awardee only where the
 // stored contract has none (the notices whose label the parser used to miss). Ids not in the
 // list are ignored. Running it twice changes nothing the second time.
 const MERGEABLE_FIELDS = ["tramitacion", "tipoContrato", "duracion", "organo", "cpv"] as const;
+// Typed fields of the re-read: a CIF only in a legal entity's form, numbers, flags.
+const TYPED_FIELDS: Record<string, (v: unknown) => boolean> = {
+  cif: (v) => v === null || (typeof v === "string" && /^[ABCDEFGHJNPQRSUVW]\d{7}[0-9A-J]$/.test(v)),
+  ivaIncluido: (v) => v === null || typeof v === "boolean",
+  importeSinIva: (v) => v === null || (typeof v === "number" && Number.isFinite(v)),
+  importeConIva: (v) => v === null || (typeof v === "number" && Number.isFinite(v)),
+  cifrasNoCuadran: (v) => v === null || v === true,
+  campos: (v) => typeof v === "number" && Number.isInteger(v)
+};
 async function mergeContractFields(kv: KVNamespace, patch: Record<string, Record<string, unknown>>) {
   const contracts = await loadContracts(kv);
   const byId = new Map(contracts.map((c) => [c.id, c]));
@@ -2154,6 +2225,16 @@ async function mergeContractFields(kv: KVNamespace, patch: Record<string, Record
       if ((c[f] ?? null) !== v) {
         c[f] = v;
         result.fields[f] = (result.fields[f] ?? 0) + 1;
+        changed = true;
+      }
+    }
+    for (const [f, ok] of Object.entries(TYPED_FIELDS)) {
+      if (!(f in fields) || !ok(fields[f])) continue;
+      const v = fields[f] === null ? undefined : fields[f];
+      if (c[f] !== v) {
+        if (v === undefined) delete c[f];
+        else c[f] = v;
+        if (f !== "campos") result.fields[f] = (result.fields[f] ?? 0) + 1;
         changed = true;
       }
     }
@@ -2225,8 +2306,8 @@ const BOARD_CRON = "7 * * * *";
 const AI_USD_PER_1000_NEURONS = 0.011;
 // A function: some of the cron constants are declared further down.
 const SCHEDULE = (): { cron: string; tareas: string }[] => [
-  { cron: FULL_RUN_CRON, tareas: "Tablón completo (resúmenes con IA y sus reintentos), copias de contratos y reintento de los no leídos, subvenciones de la BDNS, revisión de salud y avisos" },
-  { cron: BOARD_CRON, tareas: "Tablón (anuncios nuevos, resumidos con IA) y copias de contratos; avisos de lo nuevo" },
+  { cron: FULL_RUN_CRON, tareas: "Tablón completo (resúmenes con IA y sus reintentos), copias de contratos y reintento de los no leídos, relectura de IVA y CIF de los contratos (30 por hora hasta acabar), subvenciones de la BDNS, revisión de salud y avisos" },
+  { cron: BOARD_CRON, tareas: "Tablón (anuncios nuevos, resumidos con IA), copias de contratos y relectura de IVA y CIF (30 por hora hasta acabar); avisos de lo nuevo" },
   { cron: BOP_CRON, tareas: "BOP: anuncios nuevos y archivo hacia atrás; avisos" },
   { cron: PLENOS_REPARSE_CRON, tareas: "Periódico municipal, relectura de actas del Pleno con el lector nuevo y temas del Pleno con IA" },
   { cron: NORMATIVA_CRON, tareas: "Normativa: textos nuevos y OCR de las escaneadas con IA" },
@@ -3284,8 +3365,11 @@ async function searchIndex(env: Env, origin: string) {
 
 // The contracts as published: natural persons by code, never by name (src/people.ts). The
 // syncs keep reading loadContracts (with the names, to group a person's spellings).
-async function loadPublicContracts(env: Env) {
-  return publicContracts(await loadContracts(env.TRANSPARENCIA_KV), env.PSEUDONYM_KEY);
+// With the checks of src/contractChecks.ts; a notice the council published twice is left out
+// (counted once) unless asked for, as /api/contratos does, where it is marked.
+async function loadPublicContracts(env: Env, options: { withDuplicates?: boolean } = {}) {
+  const checked = checkContracts(await publicContracts(await loadContracts(env.TRANSPARENCIA_KV), env.PSEUDONYM_KEY));
+  return options.withDuplicates ? checked : checked.filter((c) => !c.duplicadoDe);
 }
 
 // What the feeds publish (withdrawn notices excluded), for the Telegram bot.

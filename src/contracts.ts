@@ -208,9 +208,33 @@ function isoDate(value: string | undefined): string | null {
   return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
+// The scanned 2018–2020 notices carry the council's address down the left margin ("… Fax:
+// 954 715 402 – informatica@aytogines.es"); OCR reads a piece of it into the table as a stray
+// "tica" ("ASFALTADO EN ZONAS DE APARCAMIENTOS Y tica CALLES"). It is never a word of its own.
+export const MARGIN_NOISE = /(?<![\p{L}\d])tica(?![\p{L}\d@])/gu;
+export const withoutMarginNoise = (s: string) => s.replace(MARGIN_NOISE, " ").replace(/\s{2,}/g, " ").trim();
+
 function clean(value: string | undefined, limit = 300): string | null {
-  const v = value?.replace(/\s+/g, " ").replace(/^[\s.:-]+|[\s.:-]+$/g, "").slice(0, limit);
+  const v = value && withoutMarginNoise(value).replace(/\s+/g, " ").replace(/^[\s.:-]+|[\s.:-]+$/g, "").slice(0, limit);
   return v || null;
+}
+
+// A legal entity's CIF (letter for the kind of entity, 7 digits, control). A natural person's
+// NIF (8 digits and a letter) or NIE (X/Y/Z) never matches, so it is never kept.
+const CIF = /\b([ABCDEFGHJNPQRSUVW])[\s.-]?(\d{7})[\s.-]?([0-9A-J])\b/;
+export function companyCif(text: string | null | undefined): string | null {
+  const m = text?.toUpperCase().match(CIF);
+  return m ? `${m[1]}${m[2]}${m[3]}` : null;
+}
+// "ESPUBLICO SERVICIOS PARA LA ADMINISTRACIÓN S.A., con CIF A50878842" → the name alone.
+export const withoutTaxId = (name: string | null) => (name ? name.replace(/[,\s]*(?:con\s+)?(?:CIF|NIF)(?:\s+con)?\s*(?:n[º°.o]*\s*)?:?\s*[A-Z]?[\s.-]?\d{7,8}[\s.-]?[0-9A-Z]?\b.*$/i, "").trim() || null : null);
+
+// What the notice says about VAT next to its amount, if anything.
+export function vatStated(text: string | undefined): boolean | null {
+  if (!text) return null;
+  if (/(?:\+|m[áa]s)\s*(?:el\s+)?I\.?V\.?A|I\.?V\.?A\.?\s+(?:excluido|no\s+incluido)|sin\s+I\.?V\.?A/i.test(text)) return false;
+  if (/I\.?V\.?A\.?\s+incluido|incluido\s+(?:el\s+)?I\.?V\.?A/i.test(text)) return true;
+  return null;
 }
 
 // Award decrees ("Resolución … PRIMERO. Adjudicar el contrato menor de X a favor de Y con NIF/CIF …
@@ -218,7 +242,7 @@ function clean(value: string | undefined, limit = 300): string | null {
 // instead of the usual notice. A correction decree quotes the wrong and the right wording
 // ("donde dice … debe decir"): the last award clause is the one in force. Tax ids are never kept.
 const DECREE_AWARD =
-  /Adjudicar\s+(?:el\s+)?(?:contrato\s+menor\s+(?:de\s+)?)?([\s\S]{5,600}?)\s*\.?\s+a\s+favor\s+de\s+(?:la\s+(?:entidad|empresa)\s+|D(?:o[nñ]a?|\.ª|ª|\.)?\s+)?([\s\S]{2,200}?)\s*,?\s+(?:con\s+)?(?:N\s?\.?\s?I\s?\.?\s?F|C\s?\.?\s?I\s?\.?\s?F|D\s?\.?\s?N\s?\.?\s?I)\b/gi;
+  /Adjudicar\s+(?:el\s+)?(?:contrato\s+menor\s+(?:de\s+)?)?([\s\S]{5,600}?)\s*\.?\s+a\s+favor\s+de\s+(?:la\s+(?:entidad|empresa)\s+|D(?:o[nñ]a?|\.ª|ª|\.)?\s+)?([\s\S]{2,200}?)\s*,?\s+(?:con\s+)?(?:N\s?\.?\s?I\s?\.?\s?F|C\s?\.?\s?I\s?\.?\s?F|D\s?\.?\s?N\s?\.?\s?I)\b([^,]{0,30})/gi;
 
 export function parseDecree(text: string, url: string): MinorContract | null {
   const flat = text.replace(NOISE, " ").replace(/\s+/g, " ");
@@ -226,10 +250,21 @@ export function parseDecree(text: string, url: string): MinorContract | null {
   const award = awards.at(-1);
   if (!award) return null;
   const tail = flat.slice(award.index!);
+  // "por un precio de 2.633,07 € al que le corresponde por IVA la cantidad de 552,94 €
+  // totalizándose el precio de adjudicación del contrato en 3.186,01 €" (or "siendo el precio
+  // total de …"). The total is the published amount; the price before VAT is kept apart.
   const total =
-    tail.match(/totaliz[aá]ndose\s+el\s+precio\s+de\s+adjudicaci[óo]n\s+del\s+contrato\s+en\s+([\d.,\s]+€)/i)?.[1] ??
-    tail.match(/gasto\s+por\s+(?:un\s+)?importe\s+de\s+([\d.,\s]+€)/i)?.[1] ??
-    tail.match(/por\s+un\s+(?:precio|importe)\s+de\s+([\d.,\s]+€)/i)?.[1];
+    tail.match(/totaliz[aá]ndose\s+el\s+precio\s+de\s+adjudicaci[óo]n\s+del\s+contrato\s+en\s+(\d[\d.,\s]*€)/i)?.[1] ??
+    tail.match(/siendo\s+el\s+precio\s+total\s+de\s+(\d[\d.,\s]*€)/i)?.[1] ??
+    tail.match(/gasto\s+por\s+(?:un\s+)?importe\s+de\s+(\d[\d.,\s]*€)/i)?.[1] ??
+    tail.match(/por\s+un\s+(?:precio|importe)\s+de\s+(\d[\d.,\s]*€)/i)?.[1];
+  const price = tail.match(/por\s+un\s+(?:precio|importe)\s+de\s+(\d[\d.,\s]*€)/i)?.[1];
+  const vatPart = tail.match(/corresponde\s+por\s+I\.?V\.?A\.?\s+la\s+cantidad\s+de\s+(\d[\d.,]*)\s*(€|%)?/i);
+  const exempt = /exento\s+de\s+I\.?V\.?A|no\s+(?:le\s+)?corresponde\s+I\.?V\.?A|no\s+contiene\s+I\.?V\.?A/i.test(tail);
+  const importeConIva = amount(total);
+  const importeSinIva = amount(price);
+  const vat = vatPart && vatPart[2] !== "%" ? amount(`${vatPart[1]} €`) : exempt || (vatPart && /^0+(?:[.,]0+)?$/.test(vatPart[1])) ? 0 : null;
+  const addsUp = importeConIva === null || importeSinIva === null || vat === null || Math.abs(importeSinIva + vat - importeConIva) <= 1;
   const expediente = flat.match(/Expediente\s*n?[º°o]?\s*:?\s*(\d{1,6}\s*\/\s*20\d{2})/i)?.[1].replace(/\s/g, "") ?? null;
   // The decree's own number and date ("Número: 2023-0395 Fecha: 23/02/2023"); a resolution it
   // cites reads "Número: … y Fecha: …".
@@ -244,11 +279,17 @@ export function parseDecree(text: string, url: string): MinorContract | null {
     titulo: titulo[0].toUpperCase() + titulo.slice(1),
     unidad: clean(flat.match(/departamento\s+de\s+(.{3,60}?)\s+(?:con|de\s+fecha|en\s+el\s+que|,)/i)?.[1], 80),
     adjudicatario: clean(award[2].replace(/\s+con$/i, ""), 160),
-    importe: amount(total),
+    importe: importeConIva,
     fecha,
     año: fecha?.slice(0, 4) ?? expediente?.match(/\/(20\d{2})/)?.[1] ?? null,
     plantilla: "decreto",
-    url
+    url,
+    // "Autorizar y disponer el gasto por importe de X €, IVA incluido": the total includes VAT.
+    ivaIncluido: importeConIva === null ? null : true,
+    importeConIva,
+    importeSinIva,
+    ...(addsUp ? {} : { cifrasNoCuadran: true }),
+    cif: companyCif(award[3] ?? null)
   };
 }
 
@@ -258,13 +299,16 @@ export function parseNotice(text: string, url: string): MinorContract | null {
   if (!f.titulo) return parseDecree(text, url);
   const fecha = isoDate(f.fecha);
   const id = url.slice(url.lastIndexOf("/") + 1);
+  const iva = isNew ? null : vatStated(f.importe);
   return {
     id,
     expediente: clean(f.expediente, 40),
     titulo: clean(f.titulo)!,
     unidad: clean(f.unidad, 80),
-    adjudicatario: clean(f.adjudicatario, 160),
+    adjudicatario: withoutTaxId(clean(f.adjudicatario, 160)),
     importe: amount(f.importe),
+    ...(iva === null ? {} : { ivaIncluido: iva }),
+    cif: companyCif(isNew ? f.cif : f.adjudicatario),
     fecha,
     año: fecha?.slice(0, 4) ?? f.expediente?.match(/\/\s*(20\d{2})/)?.[1] ?? null,
     plantilla: isNew ? "2020" : "2018",

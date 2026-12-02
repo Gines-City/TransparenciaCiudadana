@@ -4,6 +4,7 @@
 // provincial bulletin, instancias/<slug>/instancia.ts). Counts only: since 2024 the notices
 // don't publish amounts, so a contract of one day and one of a year weigh the same here.
 
+import { INCOMPLETE_NOTE } from "./contractChecks";
 import I from "@instancia/instancia";
 import budget from "@instancia/presupuesto.json";
 import type { BudgetData } from "./budget";
@@ -285,6 +286,7 @@ export function renderContractsPage(origin: string, all: MinorContract[], extras
         <p class="eyebrow">Contratos menores</p>
         <h1>Cómo contrata el Ayuntamiento</h1>
         <p class="lede">Cada anuncio de contrato menor dice cómo se tramitó, qué tipo de contrato es, cuánto dura y quién lo adjudicó. Aquí están contados año a año, con enlace a cada anuncio.</p>
+        <p class="note incomplete-years"><strong>Datos incompletos para 2021–2023.</strong> ${esc(INCOMPLETE_NOTE.replace(/^Datos incompletos para 2021–2023: /, ""))}</p>
         <div class="tiles">
           ${tile(fmt(withData.length), "contratos con estos datos", undefined, span)}
           ${tile(fmt(emergencias.length), "por emergencia", "#c-emergencia", pct(emergencias.length, withData.length))}

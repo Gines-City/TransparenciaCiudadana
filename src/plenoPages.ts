@@ -203,13 +203,28 @@ function whoSpoke(turnos: Turno[]): string {
   return groups.length > 1 ? `${groups.slice(0, -1).join(", ")} y ${groups.at(-1)}` : groups[0] ?? "";
 }
 
-export function renderSessionPage(origin: string, s: SesionPublicada, path: string, normas: Norma[] = []): string {
+// The same numbered matter ("RECONOCIMIENTO EXTRAJUDICIAL DE CRÉDITO N.º 1/2021") in another
+// session: said on both, since it can be a matter brought twice or two matters the council
+// numbered alike (in 2021 two different debt recognitions were both "1/2021": 5 February,
+// 16 invoices; 31 March, one). The minutes are the reference.
+const numbered = (t: string) => {
+  const n = t.match(/\b(?:n\.?\s*[º°o]\.?\s*)?(\d{1,4}\/20\d{2})\b/i)?.[1];
+  const head = t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/^aprobacion,?\s*(?:si procede,?)?\s*(?:del?\s+)?/, "").replace(/[^a-z ]+/g, " ").trim().split(/\s+/).slice(0, 3).join(" ");
+  return n ? `${head}|${n}` : null;
+};
+export function sameMatterElsewhere(s: SesionPublicada, p: Punto, all: SesionPublicada[]): { s: SesionPublicada; p: Punto }[] {
+  const key = numbered(p.titulo);
+  if (!key) return [];
+  return all.filter((o) => o.id !== s.id).flatMap((o) => o.puntos.filter((q) => numbered(q.titulo) === key).map((q) => ({ s: o, p: q })));
+}
+
+export function renderSessionPage(origin: string, s: SesionPublicada, path: string, normas: Norma[] = [], all: SesionPublicada[] = []): string {
   const debate = new Map<string, Turno[]>();
   for (const t of s.turnos ?? []) debate.set(t.punto, [...(debate.get(t.punto) ?? []), t]);
   const spoken = (p: Punto) => (debate.get(puntoLabel(p)) ?? []).filter((t) => t.rol !== "secretaría");
   const rows = s.puntos
     .map(
-      (p) => `<tr id="${puntoAnchor(p)}"><td>${puntoLabel(p)}</td><th scope="row">${esc(p.titulo)}${p.proponente ? ` <span class="ref">${esc(p.proponente)}</span>` : ""}${p.expedientes?.length ? ` <span class="ref">exp. ${p.expedientes.map(esc).join(", ")}</span>` : ""}${normasCitadas(p.titulo, normas).map((n) => ` <a class="ref" href="/normativa/${esc(n.slug)}">Texto: ${esc(n.titulo.length > 60 ? `${n.titulo.slice(0, n.titulo.lastIndexOf(" ", 58))}…` : n.titulo)}</a>`).join("")}${p.tipo !== "ruegos" && spoken(p).length ? ` <a class="ref" href="#debate-${puntoAnchor(p)}">Debate (${spoken(p).length})</a>` : ""}</th><td>${p.resultado ? resultLabel[p.resultado] : "—"}${p.unanimidad ? " (unanimidad)" : ""}</td><td>${p.unanimidad ? "Todos" : votesCell(p.aFavor)}</td><td>${votesCell(p.abstencion)}</td><td>${votesCell(p.enContra)}</td></tr>`
+      (p) => `<tr id="${puntoAnchor(p)}"><td>${puntoLabel(p)}</td><th scope="row">${esc(p.titulo)}${p.proponente ? ` <span class="ref">${esc(p.proponente)}</span>` : ""}${p.expedientes?.length ? ` <span class="ref">exp. ${p.expedientes.map(esc).join(", ")}</span>` : ""}${sameMatterElsewhere(s, p, all).map((o) => ` <span class="ref">Un punto con el mismo título y número se trató también en el <a href="${sessionHref(o.s, all)}#${puntoAnchor(o.p)}">Pleno del ${esc(day(o.s.fecha))}</a>: compruébalo en las actas</span>`).join("")}${normasCitadas(p.titulo, normas).map((n) => ` <a class="ref" href="/normativa/${esc(n.slug)}">Texto: ${esc(n.titulo.length > 60 ? `${n.titulo.slice(0, n.titulo.lastIndexOf(" ", 58))}…` : n.titulo)}</a>`).join("")}${p.tipo !== "ruegos" && spoken(p).length ? ` <a class="ref" href="#debate-${puntoAnchor(p)}">Debate (${spoken(p).length})</a>` : ""}</th><td>${p.resultado ? resultLabel[p.resultado] : "—"}${p.unanimidad ? " (unanimidad)" : ""}</td><td>${p.unanimidad ? "Todos" : votesCell(p.aFavor)}</td><td>${votesCell(p.abstencion)}</td><td>${votesCell(p.enContra)}</td></tr>`
     )
     .join("");
   const questions = s.intervenciones

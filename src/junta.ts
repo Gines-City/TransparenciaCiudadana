@@ -13,7 +13,7 @@
 // members of the Junta), identity numbers, e-mails, phones, and any name given in `hide`
 // (natural persons who won contracts); emergency social aid keeps only its category and amounts.
 
-export const JUNTA_PARSER_VERSION = 4;
+export const JUNTA_PARSER_VERSION = 5;
 
 export type Categoria =
   | "subvenciones"
@@ -261,25 +261,30 @@ export function dateFromTitle(title: string): string | null {
 
 function header(text: string, title: string) {
   const head = text.slice(0, 6000).replace(/[ \t]+/g, " ");
-  let fecha: string | null = null;
-  const patterns = [
-    new RegExp(`Fecha:?\\s*(\\d{1,2})\\s+de\\s+(${MONTH})\\s+de\\s+(\\d{4})`, "i"),
-    new RegExp(`(?:D[ÍI]A|celebrada el)\\s+(\\d{1,2})\\s+DE\\s+(${MONTH})\\s+DE\\s+(\\d{4})`, "i"),
-    new RegExp(`a\\s+(\\d{1,2})\\s+de\\s+(${MONTH})\\s+de\\s+(\\d{4})`, "i")
-  ];
-  for (const re of patterns) {
-    const m = head.match(re);
-    if (m) {
-      fecha = iso(Number(m[1]), MONTHS[m[2].toLowerCase()], Number(m[3]));
-      if (fecha) break;
-    }
-  }
-  if (!fecha) fecha = dateFromTitle(title);
+  // The date of the session, in order of trust: the "Fecha" of the header table; the date
+  // printed just before its "Desde las … hasta las …" (in OCR'd minutes the table's labels and
+  // values come apart: "Tipo Convocatoria / Fecha / …" then "Ordinaria / 2 de Julio de 2021 /
+  // Desde las 13:39"); "DÍA … DE … DE …"; the date in the e-office title; "celebrada el …".
+  // Only then any "a 26 de febrero de 2020" in the first pages, which can be a date the minutes
+  // cite (JGL/2021/29, f9246e5e: dated 2020-02-26 until December 2026), and only if the title
+  // has no date.
+  const at = (m: RegExpMatchArray | null) => (m ? iso(Number(m[1]), MONTHS[m[2].toLowerCase()], Number(m[3])) : null);
+  const fecha =
+    // The label starts its line: "… con fecha 26 de febrero de 2020" in an agreement is not it.
+    at(head.match(new RegExp(`(?:^|\\n)[ \\t]*Fecha:?\\s*(\\d{1,2})\\s+de\\s+(${MONTH})\\s+de\\s+(\\d{4})`, "i"))) ??
+    at(head.match(new RegExp(`(\\d{1,2})\\s+de\\s+(${MONTH})\\s+de\\s+(\\d{4})\\s*\\n\\s*Desde las`, "i"))) ??
+    at(head.match(new RegExp(`D[ÍI]A\\s+(\\d{1,2})\\s+DE\\s+(${MONTH})\\s+DE\\s+(\\d{4})`, "i"))) ??
+    dateFromTitle(title) ??
+    // "celebrada el día …" is often the previous session, whose minutes are approved.
+    at(head.match(new RegExp(`celebrada el\\s+(\\d{1,2})\\s+DE\\s+(${MONTH})\\s+DE\\s+(\\d{4})`, "i"))) ??
+    at(head.match(new RegExp(`a\\s+(\\d{1,2})\\s+de\\s+(${MONTH})\\s+de\\s+(\\d{4})`, "i")));
   const kind = head.match(/Tipo Convocatoria:?\s*([^\n]+)/i)?.[1] ?? head.match(/SESI[ÓO]N\s+(ORDINARIA|EXTRAORDINARIA(?:\s+Y\s+URGENTE)?|URGENTE)/i)?.[1] ?? "";
   const tipo = /urgente/i.test(kind) ? "urgente" : /extra\s?ordinaria/i.test(kind) ? "extraordinaria" : /ordinaria/i.test(kind) ? "ordinaria" : null;
   const numero = head.match(/\b(JGL\/\d{4}\/\d{1,3})\b/)?.[1] ?? title.match(/\b(20\d{2}-\d{4})\b/)?.[1] ?? null;
   const hours = head.match(/Desde las\s+(\d{1,2}[:.]\d{2})\s+hasta las\s+(\d{1,2}[:.]\d{2})/i);
-  const presidente = head.match(/Presidida por:?\s*([^\n]+)/i)?.[1]?.trim() ?? head.match(/Presidiendo la sesi[óo]n el Sr\.? Alcalde,?\s*D\.?\s*([^,\n]+)/i)?.[1]?.trim() ?? null;
+  // In OCR'd minutes "Presidida por" can be followed by the next label ("Secretario").
+  const chair = head.match(/Presidida por:?[ \t]*([^\n]+)/i)?.[1]?.trim();
+  const presidente = (chair && !/^(?:Secretari[oa]|Tipo|Fecha|Duraci|Lugar|DNI|Asiste)/i.test(chair) ? chair : null) ?? head.match(/Presidiendo la sesi[óo]n el Sr\.? Alcalde,?\s*D\.?\s*([^,\n]+)/i)?.[1]?.trim() ?? null;
   return { fecha, tipo: tipo as SesionJunta["tipo"], numero, horario: hours ? { inicio: hours[1].replace(".", ":"), fin: hours[2].replace(".", ":") } : null, presidente };
 }
 
@@ -467,6 +472,15 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
       ...(categoria !== "tramite" && !resultado && !agreed && !sums.length && !detalles?.length && isEmptyItem(flatBody) ? { vacio: true as const } : {})
     });
   }
+  // A file number named in another item's title belongs to that item: an urgent matter is often
+  // announced at the end of the item before it ("… APROBACIÓN DEL EXPEDIENTE DEL CONTRATO DE
+  // ARRENDAMIENTO DE NAVE … EXPTE. 3978/2021." closing 6.1, which then got 3978/2021: JGL/2021/29).
+  const titled = new Map<string, string[]>();
+  for (const p of puntos) for (const e of caseFiles(p.titulo)) titled.set(e, [...(titled.get(e) ?? []), p.numero]);
+  for (const p of puntos) {
+    const own = new Set(caseFiles(p.titulo));
+    p.expedientes = p.expedientes.filter((e) => own.has(e) || !(titled.get(e) ?? []).some((n) => n !== p.numero));
+  }
   for (const p of puntos) {
     // A heading's own text is often empty before its first sub-item: it is a heading, not empty.
     if (puntos.some((q) => q.numero.startsWith(`${p.numero}.`))) {
@@ -498,4 +512,31 @@ export function readable(text: string): boolean {
 
 export function isJuntaMinutes(text: string): boolean {
   return /JUNTA DE GOBIERNO/i.test(text.slice(0, 5000)) || !readable(text);
+}
+
+// Checks on a session's date, shown in /api/junta ("avisos"): the e-office title gives another
+// date; the year of its number (JGL/2021/29) differs from the year of its date; or an agreement
+// cites as past ("de
+// fecha …", "con fecha …", "celebrada el …") a date later than the session.
+export function sessionDateIssues(s: Pick<SesionJunta, "fecha" | "numero" | "puntos"> & { titulo?: string }): string[] {
+  const issues: string[] = [];
+  if (!s.fecha) return ["sin fecha"];
+  const titled = s.titulo ? dateFromTitle(s.titulo) : null;
+  if (titled && titled.slice(0, 4) >= "2015" && titled.slice(0, 4) <= "2035" && titled !== s.fecha) issues.push(`el título de la sede dice ${titled} y la fecha leída es ${s.fecha}`);
+  const year = s.numero?.match(/JGL\/(\d{4})\//)?.[1];
+  // A session in the first days of January can still carry the old year's series (JGL/2025/58
+  // on 2 January 2026), as the minutes print it.
+  const carried = year && Number(year) === Number(s.fecha.slice(0, 4)) - 1 && s.fecha.slice(5) <= "01-15";
+  if (year && year !== s.fecha.slice(0, 4) && !carried) issues.push(`el número ${s.numero} es de ${year} y la fecha es ${s.fecha}`);
+  const cited = new RegExp(`(?:de fecha|con fecha|celebrada el(?: d[ií]a)?)\\s+(\\d{1,2})\\s+de\\s+(${MONTH})\\s+de\\s+(\\d{4})`, "gi");
+  for (const p of s.puntos) {
+    for (const m of `${p.titulo} ${p.acuerdo ?? ""}`.matchAll(cited)) {
+      const d = iso(Number(m[1]), MONTHS[m[2].toLowerCase()], Number(m[3]));
+      if (d && d > s.fecha) {
+        issues.push(`el punto ${p.numero} cita como pasada una fecha posterior (${d})`);
+        break;
+      }
+    }
+  }
+  return issues;
 }

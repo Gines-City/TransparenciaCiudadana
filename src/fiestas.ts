@@ -32,6 +32,18 @@ export type MinorContract = {
   cpv?: string | null;
   // Set on public copies (src/people.ts): the awardee is a natural person, shown by code.
   personaFisica?: boolean;
+  // VAT, only as the document states it (src/contracts.ts): the award decrees give the price,
+  // its VAT and the total; the 2018–2020 notices print one "IMPORTE" without saying whether it
+  // includes VAT, so ivaIncluido stays absent (unknown) there. importe is always the published
+  // figure (for a decree, the total).
+  ivaIncluido?: boolean | null;
+  importeSinIva?: number | null;
+  importeConIva?: number | null;
+  cifrasNoCuadran?: boolean; // the decree's price + VAT does not add up to its total
+  // The company's tax id (CIF) when the notice prints it: legal entities only, never a
+  // natural person's NIF. Used to join spellings of one company.
+  cif?: string | null;
+  campos?: number; // version of the fields read from the archived copy (src/worker.ts)
 };
 
 export function eventOf(contract: MinorContract): string | null {

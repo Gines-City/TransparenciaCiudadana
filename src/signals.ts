@@ -7,6 +7,7 @@
 // services and supplies and 40.000 € for works, without VAT; the notices publish the amount with
 // VAT, so the lines are 18.150 € and 48.400 €.
 
+import { INCOMPLETE_NOTE } from "./contractChecks";
 import I from "@instancia/instancia";
 import { buildCompanies } from "./companies";
 import type { MinorContract } from "./fiestas";
@@ -151,7 +152,8 @@ export function renderSignalsPage(origin: string, s: Signals): string {
       </section>
       <section class="panel">
         <h2>Los límites</h2>
-        <p>Un contrato menor se adjudica directamente, sin concurso, si no pasa de <strong>15.000 €</strong> en servicios y suministros o de <strong>40.000 €</strong> en obras, sin IVA (<a href="${LAW}" rel="noopener">Ley 9/2017, art. 118</a>). Los anuncios publican el importe con IVA, así que las líneas son <strong>${eur(LIMIT_SERVICES)}</strong> y <strong>${eur(LIMIT_WORKS)}</strong>. La ley no permite dividir un contrato para quedar por debajo del límite.</p>
+        <p>Un contrato menor se adjudica directamente, sin concurso, si no pasa de <strong>15.000 €</strong> en servicios y suministros o de <strong>40.000 €</strong> en obras, sin IVA (<a href="${LAW}" rel="noopener">Ley 9/2017, art. 118</a>). Los anuncios de 2018–2020 no dicen si su importe incluye el IVA, así que aquí se comparan con el límite más el 21 % de IVA, <strong>${eur(LIMIT_SERVICES)}</strong> y <strong>${eur(LIMIT_WORKS)}</strong>: la lectura más favorable al Ayuntamiento. Lo que pasa de esa línea pasa el límite en cualquier caso; lo que queda entre el límite y esa línea depende del IVA, que el anuncio no aclara. Obras o servicio: lo dice el anuncio desde 2024; antes se deduce del título. La ley no permite dividir un contrato para quedar por debajo del límite.</p>
+        <p class="note incomplete-years"><strong>Datos incompletos para 2021–2023.</strong> ${esc(INCOMPLETE_NOTE.replace(/^Datos incompletos para 2021–2023: /, ""))}</p>
         <p class="note">Los anuncios solo publican el importe de ${yearsText ? `${yearsText}` : "algunos años"} (${s.priced} contratos); desde 2024 no lo incluyen, así que las secciones con importes se limitan a esos años. Las personas físicas no se nombran: aparecen con un código («Adjudicatario 7K2QX») que agrupa todos sus contratos.</p>
       </section>
 
