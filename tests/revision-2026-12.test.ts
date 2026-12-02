@@ -8,7 +8,7 @@
 import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { parseNotice } from "../src/contracts";
+import { clean, parseNotice } from "../src/contracts";
 
 // Run from the repository root (npm test bundles this file into .replicar/).
 const fixture = (name: string) => readFileSync(`tests/fixtures/${name}.txt`, "utf8");
@@ -33,4 +33,19 @@ test("10055/2026: 'Ayuntamiento de Gines' inside the object is kept; the footer 
   assert.equal(c.plantilla, "2020");
   assert.equal(c.tipoContrato, "Servicios");
   assert.equal(c.cpv, "92312100-2");
+});
+
+// --- Long fields ---------------------------------------------------------------------------
+
+test("a field cut at its limit ends at a whole word with '…'; one within the limit is untouched", () => {
+  const long = "El presente contrato tiene por objeto el suministro de material de fontanería ".repeat(5).trim();
+  const cut = clean(long)!;
+  assert.ok(cut.length <= 300);
+  assert.ok(cut.endsWith("…"));
+  assert.ok(long.startsWith(cut.slice(0, -1)));
+  assert.match(cut, /\p{L}…$/u); // not "fontanería …" nor "fon…"
+  const exact = "x".repeat(300);
+  assert.equal(clean(exact), exact);
+  // The CPV is only read for its code: cut as is, without a mark.
+  assert.equal(clean("92300000-4 Servicios de entretenimiento", 20, false), "92300000-4 Servicios");
 });
