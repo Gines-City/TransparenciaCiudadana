@@ -26,7 +26,7 @@ export type Intervencion = { concejal: string; grupo: string | null; tipo: "preg
 
 // Bump when the parser changes what it extracts: the weekly sync re-parses older sessions from
 // their archived copy (src/plenoSync.ts).
-export const PARSER_VERSION = 8;
+export const PARSER_VERSION = 9;
 
 export type Sesion = {
   id: string; // e-office document id
@@ -248,7 +248,7 @@ function itemKind(title: string): Punto["tipo"] {
   if (/^aprobaci[óo]n,?\s+(?:si procede,?\s+)?(?:del?\s+)?(?:los?\s+)?(?:borrador(?:es)?\s+de\s+)?(?:las?\s+)?actas?/i.test(title)) return "acta";
   if (/moci[óo]n|proposici[óo]n\s+(?:del?\s+)?grupo|grupo\b.{0,30}proposici[óo]n/i.test(title)) return "mocion";
   if (/dar cuenta|daci[óo]n de cuenta|toma de conocimiento|informe trimestral|resoluciones de (?:la )?alcald/i.test(title)) return "dacion";
-  if (/asuntos? urgentes?|urgencia/i.test(title)) return "urgencia";
+  if (/asuntos? urgentes?|urgencia(?!s? social)/i.test(title)) return "urgencia";
   if (/propuesta|aprobaci[óo]n|modificaci[óo]n|declaraci[óo]n|nombramiento|designaci[óo]n|ratificaci|elecci[óo]n/i.test(title)) return "propuesta";
   return "otro";
 }
@@ -382,9 +382,7 @@ function splitByHeadings(lines: string[]) {
       expect = current.numero;
       continue;
     }
-    // A title cut after "DE", "DEL", "Y"… goes on whatever its case.
-    const cut = /\s(?:de|del|y|e|la|las|el|los|en|a|al|para|por|con|sobre|que)$/i.test(current.titulo);
-    if (!current.body.length && !/^\d/.test(line) && line.length >= 3 && ((/^[^a-záéíóúñ]{8,}$/.test(line) && heading === heading.toUpperCase()) || cut)) {
+    if (!current.body.length && !/^\d/.test(line) && line.length >= 3 && (/^[^a-záéíóúñ]{8,}$/.test(line) && heading === heading.toUpperCase() || continuesTitle(current.titulo, line))) {
       current.titulo = `${current.titulo} ${line}`;
       continue;
     }
@@ -418,11 +416,31 @@ function agendaList(lines: string[]): { numero: number; titulo: string; at: numb
 
 type Item = { numero: number; apartado?: number; titulo: string; body: string[] };
 
+// Whether the line after a title is still the title, wrapped:
+// - the title stops after "DE", "DEL", "Y"… (whatever the case);
+// - a quotation or a bracket is still open ("…proyecto: "RENOVACIÓN" / DEL SERVIDOR CENTRAL"");
+// - the title ends in capitals and the line is in capitals ("Moción grupo PP - MOCIÓN … PARA INSTAR" /
+//   "AL GOBIERNO DE ESPAÑA…");
+// - a short tail with no full stop before it ("…a la Guardia" / "Civil 2024").
+const SENTENCE_LEAD = /^(?:(?:El|La|Los|Las|Don|Doña|Por|Se|Visto|Vista|Considerando|Resultando|Toma|Interviene|A continuación|Abierto|Sometid[oa])\b|D\.|Dª|Dña\.?)/;
+// Capital headings inside an item's text, never part of its title.
+const BODY_HEADING = /^(?:EXPOSICI[ÓO]N DE MOTIVOS|ANTECEDENTES|FUNDAMENTOS|ACUERDOS?|PROPUESTA DE ACUERDO|PARTE DISPOSITIVA|MOCI[ÓO]N|PROPUESTA|DICTAMEN)\b/;
+function continuesTitle(titulo: string, line: string): boolean {
+  if (!line || line.length < 3 || /^\d/.test(line) || BODY_HEADING.test(line)) return false;
+  if (/\s(?:de|del|y|e|la|las|el|los|en|a|al|para|por|con|sobre|que)$/i.test(titulo)) return true;
+  const open = (titulo.match(/[“«(]/g) ?? []).length > (titulo.match(/[”»)]/g) ?? []).length || (titulo.match(/"/g) ?? []).length % 2 === 1;
+  if (open && line.length <= 200 && !SENTENCE_LEAD.test(line)) return true;
+  const tail = titulo.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, "").slice(-20);
+  if (tail.length >= 12 && tail === tail.toUpperCase() && /^[^a-záéíóúñ]{8,}$/.test(line)) return true;
+  if (!/[.:;)»"”]\s*$/.test(titulo) && line.length <= 25 && /^\p{Lu}/u.test(line) && !SENTENCE_LEAD.test(line) && !/[:.]$/.test(line) && titulo !== titulo.toUpperCase()) return true;
+  return false;
+}
+
 // Matters brought in by urgency are numbered under their item ("13.1.- MOCIÓN…", "8. 2 MOCIÓN…"),
 // each with its own votes on the urgency and on the matter: each one is an item of its own.
 function splitUrgent(items: Item[]): Item[] {
   return items.flatMap((item) => {
-    if (!/urgen/i.test(item.titulo)) return [item];
+    if (!/urgen(?!cias? social)/i.test(item.titulo)) return [item];
     const out: Item[] = [{ ...item, body: [] }];
     for (const line of item.body) {
       const sub = line.match(/^(\d{1,2})\s*\.\s*(\d)\s*\.?\s*(?:[-–.]\s*)*(\S.{2,})$/);
@@ -432,8 +450,8 @@ function splitUrgent(items: Item[]): Item[] {
         out.push({ numero: item.numero, apartado: Number(sub[2]), titulo: title, body: [] });
         continue;
       }
-      // A title cut after "DE", "DEL"… goes on in the next line.
-      if (current.apartado && !current.body.length && /\s(?:de|del|y|e|la|las|el|los|en|a|al|para|por|con|sobre|que)$/i.test(current.titulo) && !PAGE_FURNITURE.test(line.trim())) {
+      // A title wrapped over two lines goes on in the next one.
+      if (current.apartado && !current.body.length && !/^\d/.test(line.trim()) && !PAGE_FURNITURE.test(line.trim()) && continuesTitle(current.titulo, line.trim())) {
         current.titulo = `${current.titulo} ${line.trim()}`;
         continue;
       }
