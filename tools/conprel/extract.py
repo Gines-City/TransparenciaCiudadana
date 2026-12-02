@@ -17,10 +17,20 @@ t0 = time.time()
 def strip(v):
     return v.strip() if isinstance(v, str) else v
 
+UNREADABLE = []
+
+
 def num(v):
+    """An Access cell as a number. An empty cell is 0; anything else that is not a number is
+    also counted as 0 but reported (stderr), never silently: a budget line would read as 0 €."""
+    if v is None or (isinstance(v, str) and not v.strip()):
+        return 0.0
     try:
         return float(v)
     except (TypeError, ValueError):
+        UNREADABLE.append(v)
+        if len(UNREADABLE) <= 20:
+            print(f"warning: unreadable amount {v!r}, counted as 0", file=sys.stderr)
         return 0.0
 
 inv = db.parse_table("tb_inventario")
@@ -98,5 +108,7 @@ result["peers"] = {
 prog_table = "tb_cuentasProgramas" if "tb_cuentasProgramas" in tables else "tb_cuentasFuncional"
 result["cuentasProgramas"] = {r["cdfgr"]: r["nombre"] for r in accounts(prog_table, None)}
 result["cuentasEconomica"] = {f'{r["tipreig"]}{r["cdcta"]}': r["nombre"] for r in accounts("tb_cuentasEconomica", None)}
+if UNREADABLE:
+    print(f"warning: {len(UNREADABLE)} unreadable amounts counted as 0", file=sys.stderr)
 json.dump(result, open(out, "w"), ensure_ascii=False)
 print(year, kind, "done", f"{time.time()-t0:.0f}s", file=sys.stderr)
