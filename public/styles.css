@@ -3472,3 +3472,7 @@ td:has(> .limit-flag) {
 .matter-list a { font-weight: 600; }
 .matter-more { margin-top: 0.4rem; }
 .matter-more summary { cursor: pointer; color: var(--muted, inherit); }
+
+/* Junta session: a heading over its sub-items, and a standing item with nothing brought to it */
+.junta-heading td { background: var(--accent-soft); }
+.junta-empty td { color: var(--muted); }

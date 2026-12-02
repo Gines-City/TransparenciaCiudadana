@@ -13,7 +13,7 @@
 // members of the Junta), identity numbers, e-mails, phones, and any name given in `hide`
 // (natural persons who won contracts); emergency social aid keeps only its category and amounts.
 
-export const JUNTA_PARSER_VERSION = 3;
+export const JUNTA_PARSER_VERSION = 4;
 
 export type Categoria =
   | "subvenciones"
@@ -68,7 +68,27 @@ export type PuntoJunta = {
   acuerdo: string | null; // redacted extract of what was agreed
   detalles?: { expediente: string | null; texto: string; importe: number | null }[]; // licences listed in one item
   fase?: "solicitada" | "aceptada" | "justificada"; // grants: the stage this agreement is about
+  encabezado?: true; // a heading whose matters are its sub-items ("5 AUTORIZACIÓN DE GASTOS…" over 5.1, 5.2)
+  vacio?: true; // a standing item with nothing brought to it ("No se presentaron ninguno")
 };
+
+// An agreement of its own: not procedure, not a heading over sub-items, not an empty item.
+export const isAgreement = (p: PuntoJunta) => p.categoria !== "tramite" && !p.encabezado && !p.vacio;
+
+// "No se presentaron ninguno" (or "ninguna", "nunguno") near the start, after at most the tail of
+// a wrapped title; or nothing but a rule of underscores.
+const NOTHING_LEAD = /\bno se (?:han )?present\w*\s+(?:ning|nung)\w*|^\s*(?:ninguno|sin asuntos)\b/i;
+const isEmptyItem = (flatBody: string) => NOTHING_LEAD.test(flatBody.slice(0, 140)) || /^[\s_.\-–]*$/.test(flatBody);
+
+// "Factura n.º X, de la entidad CLECE S.A. con CIF n.º …, correspondiente al servicio de ayuda a
+// domicilio del mes de octubre 2019, por importe de 40.567,48 €": who, what for and how much.
+function invoices(body: string): string | null {
+  const flat = body.replace(/\s+/g, " ");
+  const found = [...flat.matchAll(/factura\s+n\.?\s*[º°o]?\s*[\w/.-]+,?\s+de\s+(?:la\s+(?:entidad|empresa|mercantil)\s+)?(.+?)(?:,?\s+con\s+(?:CIF|NIF)[^,]*?)?,?\s+(?:correspondiente|relativa|por el concepto)\s+(?:al?|a la|de)?\s*(.+?),?\s+por\s+(?:un\s+)?importe\s+(?:total\s+)?de\s+([\d.]+,\d{2})\s*€/gi)];
+  if (!found.length) return null;
+  const list = found.slice(0, 6).map((m) => `${m[1].trim()}, ${m[2].trim()}: ${m[3]} €`);
+  return `Se aprueban ${found.length === 1 ? "la factura" : `${found.length} facturas`}: ${list.join("; ")}${found.length > 6 ? "; y otras" : ""}.`;
+}
 
 export type SesionJunta = {
   id: string;
@@ -422,7 +442,7 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
     const parent = raw.numero.includes(".") ? headings.get(raw.numero.split(".")[0]) : undefined;
     const categoria = own === "otros" && parent && parent !== "tramite" && parent !== "otros" ? parent : own;
     if (!raw.numero.includes(".")) headings.set(raw.numero, own);
-    const agreed = agreement(body);
+    const agreed = agreement(body) ?? invoices(body);
     const vote = flatBody.match(/\b(Favorable|Desfavorable)\s+Tipo de votaci[oó]n:\s*([A-Za-záéíóúÁÉÍÓÚ]+)/);
     const withdrawn = /\b(?:queda sobre la mesa|se retira (?:del orden del d[ií]a|el punto)|retirad[oa] del orden)/i.test(flatBody);
     const resultado = vote ? (vote[1] === "Favorable" ? "favorable" : "desfavorable") : withdrawn ? "retirado" : /\b(?:se aprueba|aprobad[oa]|acuerda|adopta(?:n)? el siguiente acuerdo)\b/i.test(flatBody) ? "favorable" : null;
@@ -442,8 +462,17 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
       senales: categoria === "tramite" ? [] : signals(raw.titulo, agreed ?? ""),
       acuerdo: sensitive || !agreed ? null : redact(clean(agreed), keep, hide).slice(0, 480),
       ...(detalles?.length ? { detalles } : {}),
-      ...(categoria === "subvenciones" && grantStage(raw.titulo, agreed) ? { fase: grantStage(raw.titulo, agreed) } : {})
+      ...(categoria === "subvenciones" && grantStage(raw.titulo, agreed) ? { fase: grantStage(raw.titulo, agreed) } : {}),
+      // Nothing brought to it: the phrase, and no result, extract or amount of its own.
+      ...(categoria !== "tramite" && !resultado && !agreed && !sums.length && !detalles?.length && isEmptyItem(flatBody) ? { vacio: true as const } : {})
     });
+  }
+  for (const p of puntos) {
+    // A heading's own text is often empty before its first sub-item: it is a heading, not empty.
+    if (puntos.some((q) => q.numero.startsWith(`${p.numero}.`))) {
+      p.encabezado = true;
+      delete p.vacio;
+    }
   }
   return {
     id,

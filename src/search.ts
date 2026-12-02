@@ -15,7 +15,7 @@ import { sessionHref } from "./plenoPages";
 import { puntoAnchor } from "./pleno";
 import type { SesionPublicada } from "./plenoSync";
 import type { Norma, NormaTexto } from "./normativa";
-import { CATEGORIAS } from "./junta";
+import { CATEGORIAS, isAgreement } from "./junta";
 import type { SesionJuntaPublicada } from "./juntaSync";
 
 export type Kind = "norma" | "anuncio" | "pleno" | "junta" | "contrato" | "empresa";
@@ -206,7 +206,7 @@ export function buildIndex(items: FeedItem[], sessions: SesionPublicada[], contr
   for (const s of junta) {
     const when = `Junta de Gobierno del ${dmy(s.fecha)}`;
     for (const p of s.puntos) {
-      if (p.categoria === "tramite") continue;
+      if (!isAgreement(p)) continue;
       docs.push({
         kind: "junta",
         title: p.titulo,

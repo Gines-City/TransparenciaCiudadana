@@ -3,7 +3,7 @@
 // signs (contract modifications, extrajudicial credit, validations) and a page per session.
 
 import I from "@instancia/instancia";
-import { CATEGORIAS, SENALES, type Categoria, type PuntoJunta, type Senal } from "./junta";
+import { CATEGORIAS, isAgreement, SENALES, type Categoria, type PuntoJunta, type Senal } from "./junta";
 import type { SesionJuntaPublicada } from "./juntaSync";
 import { esc, fmt, layout, tile, truncate } from "./pages";
 import { day } from "./plenoPages";
@@ -35,6 +35,8 @@ export function juntaStats(sessions: SesionJuntaPublicada[]) {
     b.sesiones += 1;
     if (s.escaneada) b.escaneadas += 1;
     for (const p of s.puntos) {
+      // Headings over sub-items and empty standing items are not agreements of their own.
+      if (p.encabezado || p.vacio) continue;
       b.puntos[p.categoria] += 1;
       if (isIndividualAid(p) && p.importe) { b.ayudas += p.importe; b.ayudasN += 1; }
       if (p.categoria === "subvenciones" && p.importe && p.fase === "solicitada") b.solicitadas += p.importe;
@@ -43,7 +45,7 @@ export function juntaStats(sessions: SesionJuntaPublicada[]) {
     }
   }
   flagged.sort((a, b) => (b.s.fecha ?? "").localeCompare(a.s.fecha ?? ""));
-  const puntos = sessions.reduce((n, s) => n + s.puntos.length, 0);
+  const puntos = sessions.reduce((n, s) => n + s.puntos.filter(isAgreement).length, 0);
   return { years, byYear, flagged, puntos, escaneadas: sessions.filter((s) => s.escaneada).length };
 }
 
@@ -158,7 +160,7 @@ export function renderJuntaYear(origin: string, sessions: SesionJuntaPublicada[]
   const rows = list
     .flatMap((s) =>
       s.puntos
-        .filter((p) => p.categoria !== "tramite")
+        .filter(isAgreement)
         .map((p) => `<tr><td><a href="${sessionPath(s)}#p-${esc(p.numero)}">${shortDay(s.fecha)}</a></td><td>${esc(CATEGORIAS[p.categoria].nombre)}</td><td>${itemCell(p, known)}</td><td>${eur(p.importe)}</td></tr>`)
     )
     .join("");
@@ -190,7 +192,7 @@ export function renderJuntaYear(origin: string, sessions: SesionJuntaPublicada[]
 // What was agreed, for search results: how many agreements and of what kind (by topic, never by
 // name: the agreements may name private people).
 function juntaDescription(s: SesionJuntaPublicada): string {
-  const items = s.puntos.filter((p) => p.categoria !== "tramite");
+  const items = s.puntos.filter(isAgreement);
   const counts = new Map<string, number>();
   for (const p of items) counts.set(CATEGORIAS[p.categoria].nombre, (counts.get(CATEGORIAS[p.categoria].nombre) ?? 0) + 1);
   const kinds = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name, n]) => `${name.toLowerCase()} (${n})`).join(", ");
@@ -200,7 +202,14 @@ function juntaDescription(s: SesionJuntaPublicada): string {
 
 export function renderJuntaSession(origin: string, s: SesionJuntaPublicada, known: (name: string) => string | null): string {
   const rows = s.puntos
-    .map((p) => `<tr id="p-${esc(p.numero)}"><td>${esc(p.numero)}</td><td>${itemCell(p, known)}</td><td>${esc(CATEGORIAS[p.categoria].nombre)}</td><td>${p.resultado ? RESULT[p.resultado] : "—"}${p.votacion ? `<br /><span class="muted">${esc(p.votacion.toLowerCase())}</span>` : ""}</td><td>${eur(p.importe)}</td></tr>`)
+    .map((p) =>
+      // A heading over its sub-items: a row that names the group. An empty standing item: its
+      // title and "nothing was brought".
+      p.encabezado
+        ? `<tr id="p-${esc(p.numero)}" class="junta-heading"><td>${esc(p.numero)}</td><td colspan="4"><strong>${esc(p.titulo)}</strong></td></tr>`
+        : p.vacio
+          ? `<tr id="p-${esc(p.numero)}" class="junta-empty"><td>${esc(p.numero)}</td><td colspan="4">${esc(p.titulo)} <span class="muted">· no se presentó ningún asunto</span></td></tr>`
+          : `<tr id="p-${esc(p.numero)}"><td>${esc(p.numero)}</td><td>${itemCell(p, known)}</td><td>${esc(CATEGORIAS[p.categoria].nombre)}</td><td>${p.resultado ? RESULT[p.resultado] : "—"}${p.votacion ? `<br /><span class="muted">${esc(p.votacion.toLowerCase())}</span>` : ""}</td><td>${eur(p.importe)}</td></tr>`)
     .join("");
   const copy = copyPath(s);
   const present = s.asistentes.filter((a) => a.asiste).map((a) => a.nombre);

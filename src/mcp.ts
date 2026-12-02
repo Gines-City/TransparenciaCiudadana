@@ -14,7 +14,7 @@ import { esc, layout } from "./pages";
 import type { SesionPublicada } from "./plenoSync";
 import type { Kind, Results } from "./search";
 import { licitaciones } from "./tenders";
-import { CATEGORIAS, SENALES, type Categoria, type Senal } from "./junta";
+import { CATEGORIAS, isAgreement, SENALES, type Categoria, type Senal } from "./junta";
 import type { SesionJuntaPublicada } from "./juntaSync";
 import { isIndividualAid } from "./juntaPages";
 
@@ -252,6 +252,8 @@ const TOOLS: Tool[] = [
           b.sesiones += 1;
           if (s.escaneada) b.escaneadasSinLeer += 1;
           for (const p of s.puntos) {
+            // Headings over sub-items and empty standing items are not agreements.
+            if (p.encabezado || p.vacio) continue;
             b.acuerdosPorTema[p.categoria] = (b.acuerdosPorTema[p.categoria] ?? 0) + 1;
             if (isIndividualAid(p) && p.importe) b.ayudasEmergenciaSocial = Math.round(b.ayudasEmergenciaSocial + p.importe);
           }
@@ -262,7 +264,7 @@ const TOOLS: Tool[] = [
       const hits = sessions
         .filter((s) => !year || s.fecha?.startsWith(year))
         .flatMap((s) => s.puntos.map((p) => ({ s, p })))
-        .filter(({ p }) => p.categoria !== "tramite" || tema === "tramite")
+        .filter(({ p }) => isAgreement(p) || (tema === "tramite" && p.categoria === "tramite"))
         .filter(({ p }) => !tema || p.categoria === tema)
         .filter(({ p }) => !senal || p.senales.includes(senal))
         .filter(({ p }) => !text || (ref ? p.expedientes.includes(`${Number(ref[1])}/${ref[2]}`) : has(`${p.titulo} ${p.acuerdo ?? ""} ${p.empresas.join(" ")} ${(p.detalles ?? []).map((x) => x.texto).join(" ")}`, text)))
