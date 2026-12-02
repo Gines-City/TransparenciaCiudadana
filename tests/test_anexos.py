@@ -14,7 +14,7 @@ import unittest
 
 from pyload import functions
 
-X = functions("tools/sede/anexos.py", "AMOUNT", "num", "clean", "plantilla", "inversiones", "DEBT_TYPES", "deuda")
+X = functions("tools/sede/anexos.py", "AMOUNT", "num", "clean", "plantilla", "inversiones", "stated_total", "DEBT_TYPES", "deuda")
 
 
 def lines(name):
@@ -38,7 +38,8 @@ class Inversiones2021(unittest.TestCase):
     def test_rows_add_up_to_the_documents_total(self):
         rows = X["inversiones"](lines("anexo-inversiones-2021"))
         self.assertEqual(len(rows), 6)
-        self.assertEqual(round(sum(r["importe"] for r in rows), 2), 179000.0)  # TOTAL FINAL 179.000,00 €
+        self.assertEqual(round(sum(r["importe"] for r in rows), 2), 179000.0)
+        self.assertEqual(X["stated_total"](lines("anexo-inversiones-2021")), 179000.0)  # TOTAL FINAL 179.000,00 €
         first = rows[0]
         self.assertEqual((first["programa"], first["economica"], first["importe"]), ("153", "619", 46000.0))
         self.assertEqual(first["descripcion"], "Inversiones de reposición de infraestructuras")
@@ -48,6 +49,16 @@ class Inversiones2021(unittest.TestCase):
         self.assertEqual(parque["programa"], "170")
         self.assertEqual(parque["importe"], 30000.0)
         self.assertTrue(parque["descripcion"].startswith("Mejoras en Parque Concejala Dolores Camino"))
+
+
+class Amounts(unittest.TestCase):
+    def test_thousands_without_decimals_are_one_number(self):
+        line = "  153 625 Mobiliario urbano            2022  2022  15.000 €  15.000 €   Concejal Delegado de Urbanismo"
+        [row] = X["inversiones"]([line])
+        self.assertEqual(row["importe"], 15000.0)
+        self.assertEqual(row["descripcion"], "Mobiliario urbano")
+        debt = ["Préstamos y créditos……  1.420.400  0  536.268,33  884.131,67", "Operaciones de tesorería…  0  0  0  0", "Fianzas y depósitos……  0  0  0  0", "Otros pasivos……  0  0  0  0"]
+        self.assertEqual(X["deuda"](debt)["prestamos"], {"inicio": 1420400.0, "altas": 0.0, "cancelaciones": 536268.33, "fin": 884131.67})
 
 
 class Plantilla2021(unittest.TestCase):
