@@ -48,6 +48,7 @@ import { api as tgApi } from "./telegram";
 import { renderTendersPage } from "./tenders";
 import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr";
 import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
+import { loadPublicNormativa } from "./normativaCurada";
 import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
 import { extractPdfPages } from "./extract";
 import { renderHaciendaPage, type CuentasData, type HaciendaData } from "./hacienda";
@@ -412,7 +413,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
         origin: url.origin,
         search: async (q, kind, limit) => search(await searchIndex(env, url.origin), q, { kind, limit }),
         contracts: () => loadPublicContracts(env),
-        normas: () => loadNormativa(env.TRANSPARENCIA_KV),
+        normas: async () => (await loadPublicNormativa(env.TRANSPARENCIA_KV)).normas,
         normaText: (id) => loadNormaTexto(env.TRANSPARENCIA_KV, id),
         sessions: async () => dedupe(await loadSessions(env.TRANSPARENCIA_KV)),
         feed: () => loadFeedItems(env, url.origin),
@@ -701,13 +702,16 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
   // Regulations (src/normativa.ts): the index and one page per regulation.
   if (url.pathname === "/normativa" || url.pathname === "/api/normativa") {
-    const normas = await loadNormativa(env.TRANSPARENCIA_KV);
+    const { normas } = await loadPublicNormativa(env.TRANSPARENCIA_KV);
     if (url.pathname === "/api/normativa") return withSecurityHeaders(jsonResponse(normas), "public, max-age=3600");
     return htmlPage(renderNormativaIndex(url.origin, normas));
   }
   const normaMatch = url.pathname.match(/^\/normativa\/([a-z0-9-]+)$/);
   if (normaMatch) {
-    const norma = (await loadNormativa(env.TRANSPARENCIA_KV)).find((n) => n.slug === normaMatch[1]);
+    const { normas, alias } = await loadPublicNormativa(env.TRANSPARENCIA_KV);
+    const norma = normas.find((n) => n.slug === normaMatch[1]);
+    // The address of a regulation renamed, or of a copy joined to another one.
+    if (!norma && alias.has(normaMatch[1])) return withSecurityHeaders(Response.redirect(`${url.origin}/normativa/${alias.get(normaMatch[1])}`, 301), "public, max-age=86400");
     const texto = norma ? await loadNormaTexto(env.TRANSPARENCIA_KV, norma.id) : null;
     if (!norma || !texto) return htmlPage(notFoundPage(url.origin, `${url.origin}/normativa`), 404);
     return htmlPage(renderNormaPage(url.origin, norma, texto));
@@ -715,7 +719,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
   // Sitemap: the sections, every regulation and every Pleno session.
   if (url.pathname === "/sitemap.xml") {
-    const [normas, sessions, junta] = await Promise.all([loadNormativa(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([])]);
+    const [{ normas }, sessions, junta] = await Promise.all([loadPublicNormativa(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([])]);
     const all = dedupe(sessions);
     const juntaPaths = I.actasJunta ? ["/junta-de-gobierno", ...[...new Set(junta.map((s) => s.fecha?.slice(0, 4)).filter(Boolean))].map((y) => `/junta-de-gobierno/${y}`), ...dedupeJunta(junta).filter((s) => !s.escaneada).map((s) => `/junta-de-gobierno/${s.id}`)] : [];
     const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/empresas/senales", "/empresas/licitaciones", ...(I.contratosMenores ? ["/contratos"] : []), "/publicaciones", "/plazos", "/fiestas", "/transparencia", ...(I.prensa ? ["/prensa"] : []), ...(I.bdns ? ["/subvenciones"] : []), "/deuda-y-pagos", "/sociedades-municipales", "/cifras", "/datos", "/metodo", "/feeds",
@@ -3113,7 +3117,7 @@ const REMINDER_DAYS = 20; // removal requests must be answered within a month
 let searchCache: { at: number; origin: string; docs: ReturnType<typeof buildIndex> } | null = null;
 async function searchIndex(env: Env, origin: string) {
   if (searchCache && searchCache.origin === origin && Date.now() - searchCache.at < 600000) return searchCache.docs;
-  const [entries, bop, contracts, sessions, normativa, junta] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadPublicContracts(env), loadSessions(env.TRANSPARENCIA_KV), loadNormativa(env.TRANSPARENCIA_KV), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([])]);
+  const [entries, bop, contracts, sessions, normativa, junta] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadPublicContracts(env), loadSessions(env.TRANSPARENCIA_KV), loadPublicNormativa(env.TRANSPARENCIA_KV).then((x) => x.normas), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([])]);
   const normas = (await Promise.all(normativa.map(async (norma) => ({ norma, texto: await loadNormaTexto(env.TRANSPARENCIA_KV, norma.id) })))).filter((x): x is { norma: typeof x.norma; texto: NonNullable<typeof x.texto> } => Boolean(x.texto));
   const docs = buildIndex(itemsFrom(origin, entries, bop, contracts), dedupe(sessions), contracts, normas, dedupeJunta(junta));
   searchCache = { at: Date.now(), origin, docs };

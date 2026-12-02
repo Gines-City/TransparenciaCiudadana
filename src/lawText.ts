@@ -22,6 +22,10 @@ export function shiftedRuns(line: string): ShiftedRun[] {
     const run = m[0].replace(/\s+$/, "");
     if (run.includes(" ") || run.length < 6) continue;
     const decoded = decodeShifted(run);
+    // Shifted lower-case letters are capitals in the PDF ("GHXQ"): a run made mostly of digits
+    // and signs is a figure or a law number ("720,00", "2/2004,", "38/2003,"), never shifted.
+    const letters = run.match(/[A-Z\]]/g)?.length ?? 0;
+    if (letters < 4 || letters / run.length < 0.6) continue;
     if (vowelShare(run) < 0.25 && vowelShare(decoded) > 0.3 && /^[\p{L}\d«»,.;:()\-–—'"/%ºª]+$/u.test(decoded)) out.push({ start: m.index!, end: m.index! + run.length, decoded });
   }
   return out;
@@ -82,13 +86,22 @@ export function isolateNotice(text: string, town: string): string {
   return notice.filter((l) => !BOP_HEADER.test(l.trim()) && !SEPARATOR.test(l.trim())).join("\n");
 }
 
-// Page furniture of the council's own PDFs (e-office footers, validation codes).
-const FURNITURE = /^(?:P[áa]gina \d+ de un total de \d+|Cód\.? Validación:.*|Verificación:.*|Documento firmado electrónicamente.*|P[áa]gina \d+ de \d+|Ayuntamiento de [A-ZÁÉÍÓÚ][\wáéíóú]+$|Calle .{5,80}Tfno\..*|HASH:.*|Fecha Firma:.*|Número: \d{4}-\d+ Fecha: .*)$/i;
+// Page furniture of the council's own PDFs (e-office footers, validation codes) and the
+// department letterhead repeated at the top of every page ("INTERVENCIÓN").
+const FURNITURE = /^(?:P[áa]gina \d+ de un total de \d+|Cód\.? Validación:.*|Verificación:.*|Documento firmado electrónicamente.*|P[áa]gina \d+ de \d+|(?:Calle|C\/|Plaza|Pza\.|Avda\.|Avenida)\s.{5,90}Tfno\..*|HASH:.*|Fecha Firma:.*|Número: \d{4}-\d+ Fecha: .*|INTERVENCI[ÓO]N|SECRETAR[ÍI]A(?: GENERAL)?|TESORER[ÍI]A)$/i;
+// The footer's first line, "Ayuntamiento de Gines", only next to the address line: alone it
+// may be the end of a sentence that wrapped ("… aprobada por el" / "Ayuntamiento de Gines").
+const FOOTER_NAME = /^Ayuntamiento de [A-ZÁÉÍÓÚ][\wáéíóú]+$/;
+const ADDRESS = /^(?:Calle|C\/|Plaza|Pza\.|Avda\.|Avenida)\s.{5,90}Tfno\./i;
 
 export function stripFurniture(text: string): string {
-  return text
-    .split("\n")
-    .filter((l) => !FURNITURE.test(l.trim()) && !BOP_HEADER.test(l.trim()))
+  const lines = text.split("\n");
+  return lines
+    .filter((l, i) => {
+      const t = l.trim();
+      if (FURNITURE.test(t) || BOP_HEADER.test(t)) return false;
+      return !(FOOTER_NAME.test(t) && (ADDRESS.test(lines[i + 1]?.trim() ?? "") || ADDRESS.test(lines[i - 1]?.trim() ?? "")));
+    })
     .join("\n");
 }
 
@@ -112,17 +125,20 @@ export type Regulation = {
 const UPPER_SHARE = (s: string) => (s.match(/[A-ZÁÉÍÓÚÑ]/g)?.length ?? 0) / Math.max(1, s.match(/\p{L}/gu)?.length ?? 1);
 // The regulation's title; the council's tax ordinances are numbered and may start with the
 // tax itself: "NÚMERO 14.- TASA POR EL SERVICIO DE ESCUELA …" (only after the number).
-const DOC_TITLE = /^[“"«']?\s*(?:N[ÚU]MERO\s+\d+\s*[.\-–—]+\s*(?:TASAS?|IMPUESTOS?|PRECIOS?\s+P[ÚU]BLICOS?)\b|(?:N[ÚU]MERO\s+\d+\s*[.\-–—]+\s*)?(?:TEXTO\s+(?:ÍNTEGRO|DEFINITIVO)\s+DE\s+LA\s+)?(?:ORDENANZA|REGLAMENTO|ESTATUTOS?|BASES|NORMAS|NORMATIVA|PLAN|CARTA)\b)/i;
+const DOC_TITLE = /^[“"«']?\s*(?:N[ÚU]M(?:ERO|\.)\s*\d+\s*[.\-–—]+\s*(?:TASAS?|IMPUESTOS?|PRECIOS?\s+P[ÚU]BLICOS?)\b|(?:N[ÚU]M(?:ERO|\.)\s*\d+\s*[.\-–—]+\s*)?(?:TEXTO\s+(?:ÍNTEGRO|DEFINITIVO)\s+DE\s+LA\s+)?(?:ORDENANZA|REGLAMENTO|ESTATUTOS?|BASES|NORMAS|NORMATIVA|PLAN|CARTA)\b)/i;
 const ROMAN = "[IVXLC]+";
 const ORDINALS = "primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|sext[oa]|s[ée]ptim[oa]|octav[oa]|noven[oa]|d[ée]cim[oa]|[úu]nic[oa]";
 
 const H_TITULO = new RegExp(`^T[ÍI]TULO\\s+(${ROMAN}|PRELIMINAR|\\d+|${ORDINALS})\\b\\.?\\s*[.:\\-–—]*\\s*(.*)$`, "i");
-const H_CAPITULO = new RegExp(`^CAP[ÍI]TULO\\s+(${ROMAN}|\\d+|${ORDINALS})\\b\\.?\\s*[.:\\-–—]*\\s*(.*)$`, "i");
+const H_CAPITULO = new RegExp(`^CAP[ÍI]TULO\\s+(${ROMAN}|\\d+(?:\\.\\d+)?|${ORDINALS})\\b\\.?\\s*[.:\\-–—]*\\s*(.*)$`, "i");
+// Parts numbered in Roman numerals, in capitals, above the articles of some tax ordinances:
+// "I.- FUNDAMENTO, NATURALEZA Y OBJETO.", "II. HECHO IMPONIBLE".
+const H_PARTE = new RegExp(`^(${ROMAN})\\s*[.\\-–—]+\\s*([A-ZÁÉÍÓÚÑ][^a-z]{3,140})$`);
 const H_SECCION = new RegExp(`^SECCI[ÓO]N\\s+(\\d+|${ROMAN}|${ORDINALS})[ªºa]?\\.?\\s*[.:\\-–—]*\\s*(.*)$`, "i");
 // "Artículo 12. Objeto.", "ARTÍCULO 1.- DENOMINACIÓN.-", "Art. 3.º", "Artículo 7 bis." — not
 // "artículo 10.1 como …" (a reference that wrapped to the start of a line).
 const H_ARTICULO = /^(?:Art[íi]culo|ART[ÍI]CULO|Art\.)\s*(\d{1,3})\s*(?:\.?\s*[ºo°])?\s*((?:bis|ter|qu[aá]ter)\b)?(?!\s*\.\d|\d|\s+de\s|\s+del\s)\s*[.:\-–—]*\s*(.*)$/;
-const H_DISPOSICION = new RegExp(`^DISPOSICI[ÓO]N(?:ES)?\\s+(ADICIONAL|TRANSITORIA|DEROGATORIA|FINAL)(?:ES)?\\s*(${ORDINALS}|\\d+)?\\b\\.?\\s*[.:\\-–—]*\\s*(.*)$`, "i");
+const H_DISPOSICION = new RegExp(`^DISPOSICI[ÓO]N(ES)?\\s+(ADICIONAL|TRANSITORIA|DEROGATORIA|FINAL)(?:ES)?\\s*(${ORDINALS}|\\d+)?\\b\\.?\\s*[.:\\-–—]*\\s*(.*)$`, "i");
 const H_ANEXO = new RegExp(`^ANEXO\\s*(${ROMAN}|\\d+|[ÚU]NICO)?\\b\\.?\\s*[.:\\-–—]*\\s*(.*)$`, "i");
 // Bases: "Base 1. Objeto.", "BASE IV.", "Base primera.-"
 const H_BASE = new RegExp(`^BASE\\s+(\\d{1,2}|${ROMAN}|${ORDINALS})[ªº]?\\b\\.?\\s*[.:\\-–—]*\\s*(.*)$`, "i");
@@ -130,15 +146,36 @@ const H_BASE = new RegExp(`^BASE\\s+(\\d{1,2}|${ROMAN}|${ORDINALS})[ªº]?\\b\\.
 const H_NUMBERED = /^(\d{1,2})\s*[.ºª]?\s*[-–—.)]\s*([A-ZÁÉÍÓÚÑ][^a-z]{3,140})$/;
 const H_PREAMBULO = /^(?:EXPOSICI[ÓO]N\s+DE\s+MOTIVOS|PRE[ÁA]MBULO|INTRODUCCI[ÓO]N)\s*[.:]?\s*$/i;
 // After the regulation, the agreement goes on ("Segundo. Someter a información pública …").
-const AGREEMENT_TAIL = /^(?:Segundo|Tercero|Cuarto|Quinto)\s*[.:\-–—]\s+(?:Someter|Exponer|Publicar|Dar|Facultar|Notificar|Remitir|Considerar|Que)|^Lo que se hace p[úu]blico|^En [A-ZÁÉÍÓÚ][\wáéíóúñ]+,? a \d{1,2} de [a-z]+ de \d{4}/;
+const AGREEMENT_TAIL = /^(?:SEGUNDO|TERCERO|CUARTO|QUINTO|Segundo|Tercero|Cuarto|Quinto)\s*[.:\-–—]+\s*(?:Someter|Exponer|Publicar|Ordenar|Dar|Facultar|Notificar|Remitir|Considerar|Que)|^Lo que se hace p[úu]blico|^En [A-ZÁÉÍÓÚ][\wáéíóúñ]+,? a \d{1,2} de [a-z]+ de \d{4}/;
 
 const slug = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+// Word boundaries are written (?<!\p{L}) and not \b: in JavaScript \b treats accented letters
+// as non-word characters, so "tipología" would end in the word "a" and "año" in "o".
+
 // Headings printed in capitals read better in sentence case.
 // Names that keep their capitals: the town, its council and common acronyms.
 const PROPER = [/\bayuntamiento\b/g, /\bgines\b/g, /\bandaluc[ií]a\b/g, /\bsevilla\b/g, /\bespaña\b/g];
+const KEEP = [/polic[íi]a local/, /junta de gobierno local/, /seguridad social/, /casa de (?:la )?cultura/, /carlos cano/];
 const ACRONYMS = /\b(vmp|iva|ibi|bop|boe|boja|dni|nif|cif|api|pgou|lbrl|lpacap)\b/g;
+
+// Headings typed In Title Case ("Fundamento, Naturaleza y Hecho Imponible") read like the rest,
+// in sentence case; and the stray space before a comma or missing after a full stop goes
+// ("Exenciones , Reducciones", "Fiscales.Exenciones"). Letters and words are not changed.
+export function headingCase(s: string): string {
+  let t = s.replace(/\s+,/g, ",").replace(/,(?=\p{L})/gu, ", ").replace(/(\p{Ll})\.(\p{Lu})/gu, "$1. $2").replace(/\s{2,}/g, " ");
+  const words = t.split(" ").slice(1).filter((w) => /^\p{L}{4,}/u.test(w));
+  const titled = words.filter((w) => /^\p{Lu}\p{Ll}+/u.test(w));
+  if (!titled.length || titled.length * 2 < words.length) return t;
+  const original = t;
+  t = t.replace(/(?<=\s)(\p{Lu})(\p{Ll}*)(?!\p{L})/gu, (_, c: string, rest: string) => c.toLowerCase() + rest);
+  // Names keep their capitals, as printed.
+  for (const re of [...PROPER, ...KEEP]) {
+    for (const m of original.matchAll(new RegExp(re.source, "giu"))) t = t.slice(0, m.index) + m[0] + t.slice(m.index + m[0].length);
+  }
+  return t.replace(/([.:]\s+)(\p{Ll})/gu, (_, sep: string, c: string) => sep + c.toUpperCase());
+}
 
 export function sentenceCase(s: string): string {
   const t = s.replace(/[.\-–—:\s]+$/, "").trim();
@@ -147,6 +184,8 @@ export function sentenceCase(s: string): string {
   let lower = t.toLowerCase();
   for (const re of PROPER) lower = lower.replace(re, (w) => w.charAt(0).toUpperCase() + w.slice(1));
   lower = lower.replace(ACRONYMS, (w) => w.toUpperCase());
+  // A heading of two sentences ("ACTIVIDADES RECREATIVAS. TERRAZAS Y VELADORES").
+  lower = lower.replace(/([.:]\s+)(\p{Ll})/gu, (_, sep: string, c: string) => sep + c.toUpperCase());
   return capitalFirst(lower);
 }
 
@@ -155,9 +194,11 @@ function splitHeadingRest(rest: string): { titulo: string | null; texto: string 
   const r = rest.trim();
   if (!r) return { titulo: null, texto: "" };
   const m = r.match(/^(.{2,110}?)[.:](?:[-–—]+)?(?:\s+|$)(.*)$/);
-  if (m && !/\b(?:de|del|la|el|los|las|y|en|a|por|con)$/i.test(m[1]) && m[1].split(" ").length <= 14) return { titulo: sentenceCase(m[1]), texto: m[2] };
+  if (m && !/(?<!\p{L})(?:de|del|la|el|los|las|y|en|a|por|con)$/iu.test(m[1]) && m[1].split(" ").length <= 14) return { titulo: sentenceCase(m[1]), texto: m[2] };
   // "Artículo 1.- Objeto": a short heading with no sentence after it.
-  if (!/[.;:,]/.test(r) && r.split(" ").length <= 12 && !/\b(?:de|del|la|el|los|las|y|en|a|por|con)$/i.test(r)) return { titulo: sentenceCase(r), texto: "" };
+  if (!/[.;:,]/.test(r) && r.split(" ").length <= 12 && !/(?<!\p{L})(?:de|del|la|el|los|las|y|en|a|por|con)$/iu.test(r)) return { titulo: sentenceCase(r), texto: "" };
+  // In capitals, a heading may list several things: "EXENCIONES, REDUCCIONES Y BONIFICACIONES".
+  if (UPPER_SHARE(r) > 0.85 && !/[.;:]/.test(r) && r.split(" ").length <= 16) return { titulo: sentenceCase(r), texto: "" };
   return { titulo: null, texto: r };
 }
 
@@ -192,7 +233,7 @@ function paragraphs(lines: string[]): string[] {
     const ended = /[.:;»”)]$/.test(current);
     // A short line ending in a comma or a word that needs what follows ("de los", "el") was cut
     // by the layout, not by the end of the paragraph.
-    const shortBefore = prevLine.length > 0 && prevLine.length < usual * 0.6 && !/(?:[a-záéíóúñ]-|,|\b(?:de|del|la|el|lo|los|las|un|una|unos|unas|al|a|en|y|e|o|u|ni|que|por|para|con|sin|sobre|entre|su|sus|se|cuyo|cuya))$/i.test(prevLine);
+    const shortBefore = prevLine.length > 0 && prevLine.length < usual * 0.6 && !/(?:[a-záéíóúñ]-|,|(?<!\p{L})(?:de|del|la|el|lo|los|las|un|una|unos|unas|al|a|en|y|e|o|u|ni|que|por|para|con|sin|sobre|entre|su|sus|se|cuyo|cuya))$/iu.test(prevLine);
     if (current && ((ended || shortBefore) && startsNew || nextInList(line))) {
       out.push(current);
       current = line;
@@ -218,16 +259,23 @@ function heading(line: string, prev: string): Heading | null {
   const afterBreak = !prev || /[.:;»”)\]]$/.test(prev.trim()) || UPPER_SHARE(prev) > 0.8 || prev.trim().length < 60 || (prev !== line && heading(prev, "") !== null);
   // "Artículo 32. Ejecución subsidiaria." at the start of a line is a heading even after a list
   // item without its full stop, unless the line before leads into it ("previsto en / Artículo 5").
-  const articleAtStart = H_ARTICULO.test(l) && !/(?:,|\b(?:de|del|el|la|los|las|al|a|en|y|e|o|según|conforme|por|con|sus?))$/i.test(prev.trim());
+  const articleAtStart = H_ARTICULO.test(l) && !/(?:,|(?<!\p{L})(?:de|del|el|la|los|las|al|a|en|y|e|o|según|conforme|por|con|sus?))$/iu.test(prev.trim());
   if (!afterBreak && !articleAtStart) return null;
   let m: RegExpMatchArray | null;
-  if (H_PREAMBULO.test(l)) return { tipo: "preambulo", etiqueta: sentenceCase(l), titulo: null, ancla: "preambulo", texto: "" };
+  if (H_PREAMBULO.test(l)) {
+    // Written as printed, with its accent ("PREAMBULO" → "Preámbulo").
+    const name = /motivos/i.test(l) ? "Exposición de motivos" : /introduc/i.test(l) ? "Introducción" : "Preámbulo";
+    return { tipo: "preambulo", etiqueta: name, titulo: null, ancla: "preambulo", texto: "" };
+  }
   if ((m = l.match(H_TITULO))) {
     const { titulo, texto } = splitHeadingRest(m[2]);
     return { tipo: "titulo", etiqueta: `Título ${m[1].toUpperCase()}`, titulo: titulo ?? (m[2] ? sentenceCase(m[2]) : null), ancla: `titulo-${slug(m[1])}`, texto: titulo ? texto : "", crudo: m[2] };
   }
   if ((m = l.match(H_CAPITULO))) {
     return { tipo: "capitulo", etiqueta: `Capítulo ${m[1].toUpperCase()}`, titulo: m[2] ? sentenceCase(m[2]) : null, ancla: `capitulo-${slug(m[1])}`, texto: "", crudo: m[2] };
+  }
+  if ((m = l.match(H_PARTE)) && UPPER_SHARE(m[2]) > 0.85 && /^(?:I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII|XIII|XIV|XV)$/.test(m[1])) {
+    return { tipo: "capitulo", etiqueta: m[1], titulo: sentenceCase(m[2]), ancla: `parte-${m[1].toLowerCase()}`, texto: "", crudo: m[2] };
   }
   if ((m = l.match(H_SECCION))) {
     return { tipo: "seccion", etiqueta: `Sección ${m[1]}`, titulo: m[2] ? sentenceCase(m[2]) : null, ancla: `seccion-${slug(m[1])}`, texto: "", crudo: m[2] };
@@ -243,13 +291,16 @@ function heading(line: string, prev: string): Heading | null {
     return { tipo: "articulo", etiqueta: `Base ${/^\d+$/.test(n) ? Number(n) : n.toUpperCase()}`, titulo, ancla: `base-${slug(n)}`, texto };
   }
   if ((m = l.match(H_NUMBERED)) && UPPER_SHARE(m[2]) > 0.85) {
-    return { tipo: "articulo", etiqueta: `Apartado ${Number(m[1])}`, titulo: sentenceCase(m[2]), ancla: `apartado-${Number(m[1])}`, texto: "" };
+    return { tipo: "articulo", etiqueta: String(Number(m[1])), titulo: sentenceCase(m[2]), ancla: `apartado-${Number(m[1])}`, texto: "", crudo: m[2] };
   }
   if ((m = l.match(H_DISPOSICION))) {
-    const kind = m[1].toLowerCase();
-    const n = m[2] ? m[2].toLowerCase() : "";
-    const { titulo, texto } = splitHeadingRest(m[3]);
-    return { tipo: "disposicion", etiqueta: `Disposición ${kind}${n ? ` ${n}` : ""}`, titulo, ancla: `disposicion-${slug(`${kind} ${n}`)}`, texto };
+    // "DISPOSICIONES FINALES": one heading over several provisions, kept in the plural.
+    const plural = Boolean(m[1]);
+    const kind = m[2].toLowerCase();
+    const n = m[3] ? m[3].toLowerCase() : "";
+    const { titulo, texto } = splitHeadingRest(m[4]);
+    const name = plural ? `Disposiciones ${kind === "final" ? "finales" : `${kind}s`}` : `Disposición ${kind}${n ? ` ${n}` : ""}`;
+    return { tipo: "disposicion", etiqueta: name, titulo, ancla: `${plural ? "disposiciones" : "disposicion"}-${slug(`${plural ? name.split(" ")[1] : kind} ${n}`)}`, texto };
   }
   if ((m = l.match(H_ANEXO)) && (l.length < 120 || UPPER_SHARE(l) > 0.7)) {
     return { tipo: "anexo", etiqueta: `Anexo${m[1] ? ` ${m[1].toUpperCase()}` : ""}`, titulo: m[2] ? sentenceCase(m[2]) : null, ancla: `anexo-${slug(m[1] ?? "unico")}`, texto: "" };
@@ -257,14 +308,28 @@ function heading(line: string, prev: string): Heading | null {
   return null;
 }
 
+// A printed table of contents ("ÍNDICE", then the headings with leader dots and page numbers):
+// the regulation's own headings follow it, so it goes from the "Índice" line to the second time
+// the first heading after it appears. Left as it is when that can't be found.
+function dropPrintedIndex(lines: string[]): string[] {
+  const at = lines.findIndex((l) => /^[ÍI]NDICE:?$/i.test(l));
+  if (at < 0) return lines;
+  const first = lines.findIndex((l, i) => i > at && heading(l.replace(/[\s_.…·]+\d{1,3}$/, ""), "") !== null);
+  if (first < 0 || first > at + 6) return lines;
+  const label = heading(lines[first].replace(/[\s_.…·]+\d{1,3}$/, ""), "")!.etiqueta;
+  const body = lines.findIndex((l, i) => i > first && !/[_.…·]{3,}\s*\d{1,3}$/.test(l) && heading(l, lines[i - 1] ?? "")?.etiqueta === label);
+  return body < 0 ? lines : [...lines.slice(0, at), ...lines.slice(body)];
+}
+
 export function parseRegulation(text: string): Regulation {
-  const lines = text.split("\n").map((l) => l.trim());
+  const lines = dropPrintedIndex(text.split("\n").map((l) => l.trim()));
   // Where the regulation starts: its title in capitals, else the first article or preamble.
-  let start = lines.findIndex((l, i) => DOC_TITLE.test(l) && UPPER_SHARE(l) > 0.7 && l.length > 12 && i < lines.length - 5);
+  // Not a line that continues a sentence ("… Aprobar inicialmente la ORDENANZA … DE LAS" / "BASES PARA …").
+  let start = lines.findIndex((l, i) => DOC_TITLE.test(l) && UPPER_SHARE(l) > 0.7 && l.length > 12 && i < lines.length - 5 && !/(?<!\p{L})(?:de|del|la|las|el|los|a|y|en)$/iu.test(lines[i - 1] ?? ""));
   let titulo: string | null = null;
   if (start >= 0) {
     let end = start;
-    while (end + 1 < lines.length && UPPER_SHARE(lines[end + 1]) > 0.8 && lines[end + 1].length > 3 && !heading(lines[end + 1], lines[end])) end += 1;
+    while (end + 1 < lines.length && !/\.["”»]?$/.test(lines[end]) && UPPER_SHARE(lines[end + 1]) > 0.8 && lines[end + 1].length >= 2 && !heading(lines[end + 1], lines[end])) end += 1;
     titulo = sentenceCase(lines.slice(start, end + 1).join(" ").replace(/^[“"«'\s]+|[”"»'.\s]+$/g, ""));
     start = end + 1;
   } else {
@@ -280,26 +345,58 @@ export function parseRegulation(text: string): Regulation {
     const line = lines[i];
     if (bloques.length && AGREEMENT_TAIL.test(line)) {
       tail = lines.slice(i);
+      // A bulletin page goes on with the next town's notice after the signature and the notice's
+      // registration code ("… Romualdo Garrido Sánchez 15W-5092").
+      const code = tail.findIndex((l) => /\b\d{1,2}[A-Z]{1,2}-\d{3,6}\b/.test(l));
+      if (code >= 0) tail = tail.slice(0, code + 1);
       break;
     }
     const h = heading(line, lines[i - 1] ?? "");
     if (h) {
       // A heading in capitals that wraps onto the next line(s): "… DEL SERVICIO DE" / "DEPORTES MUNICIPAL."
-      if ((h.tipo === "capitulo" || h.tipo === "titulo" || h.tipo === "seccion") && h.titulo && UPPER_SHARE(line) > 0.8) {
+      const structural = h.tipo === "capitulo" || h.tipo === "titulo" || h.tipo === "seccion" || h.tipo === "anexo" || (h.tipo === "articulo" && /^\d+$/.test(h.etiqueta));
+      if (structural && h.titulo && UPPER_SHARE(line) > 0.8) {
         let raw = h.crudo ?? h.titulo;
-        while (lines[i + 1] && UPPER_SHARE(lines[i + 1]) > 0.8 && lines[i + 1].length < 120 && !heading(lines[i + 1], lines[i]) && !/[.:]$/.test(lines[i])) {
+        // Lines in capitals up to the next heading belong to this one, even after a full stop
+        // ("… RUIDO VECINAL." / "INSTALACIONES EDIFICACIONES.").
+        const capsUntilHeading = (k: number) => {
+          let j = k;
+          while (lines[j] && UPPER_SHARE(lines[j]) > 0.8 && lines[j].length < 120 && !heading(lines[j], lines[j - 1] ?? "")) j += 1;
+          return j > k && j - k <= 2 && lines[j] !== undefined && heading(lines[j], lines[j - 1] ?? "") !== null;
+        };
+        while (lines[i + 1] && UPPER_SHARE(lines[i + 1]) > 0.8 && lines[i + 1].length < 120 && !heading(lines[i + 1], lines[i]) && (!/[.:]$/.test(lines[i]) || capsUntilHeading(i + 1))) {
           raw = `${raw} ${lines[i + 1]}`;
           i += 1;
         }
         h.titulo = sentenceCase(raw);
+        h.texto = "";
+      }
+      // A heading in mixed case that wraps: "Capítulo I. Trabajos … susceptibles de" / "producir
+      // ruidos y/o vibraciones." (the second line starts in lower case and ends the heading).
+      if ((structural || h.tipo === "articulo") && h.titulo && !h.texto && !/[.:]$/.test(line) && lines[i + 1] && /^\p{Ll}/u.test(lines[i + 1]) && lines[i + 1].length < 90 && /[.:]$/.test(lines[i + 1]) && !heading(lines[i + 1], line)) {
+        h.titulo = sentenceCase(`${h.titulo} ${lines[i + 1].replace(/[.:]$/, "")}`);
+        i += 1;
       }
       // A chapter or title whose name is on the next line, in capitals.
-      if ((h.tipo === "capitulo" || h.tipo === "titulo" || h.tipo === "seccion" || h.tipo === "anexo") && !h.titulo && lines[i + 1] && UPPER_SHARE(lines[i + 1]) > 0.8 && lines[i + 1].length < 120 && !heading(lines[i + 1], line)) {
+      // Or in mixed case, alone and short, when a heading follows it ("Título II" / "Limpieza de la
+      // vía pública" / "Capítulo 2.1. …").
+      if ((h.tipo === "capitulo" || h.tipo === "titulo" || h.tipo === "seccion" || h.tipo === "anexo") && !h.titulo && lines[i + 1] && !heading(lines[i + 1], line) && lines[i + 1].length < 120 && (UPPER_SHARE(lines[i + 1]) > 0.8 || (lines[i + 1].length < 80 && !/[.,;:]$/.test(lines[i + 1]) && lines[i + 2] !== undefined && heading(lines[i + 2], lines[i + 1]) !== null))) {
         h.titulo = sentenceCase(lines[i + 1]);
         i += 1;
       }
+      // An article whose title goes on to the next line ("Artículo 83: Infracciones relativas a
+      // actividades … sujetas o no a licencia de" / "actividad."): joined when that line ends the
+      // title with a full stop and the whole reads as a title.
+      if (h.tipo === "articulo" && !h.titulo && h.texto && !/[.:;]/.test(h.texto) && lines[i + 1] && lines[i + 1].length < 90 && /[.:]$/.test(lines[i + 1]) && !heading(lines[i + 1], line)) {
+        const joined = `${h.texto} ${lines[i + 1]}`.replace(/[.:]$/, "");
+        if (joined.split(" ").length <= 22 && !/[.;:]/.test(joined)) {
+          h.titulo = sentenceCase(joined);
+          h.texto = "";
+          i += 1;
+        }
+      }
       // An article whose title is alone on the next line ("Artículo 1." / "Objeto.").
-      if (h.tipo === "articulo" && !h.titulo && !h.texto && lines[i + 1] && lines[i + 1].length < 90 && /[.:]$/.test(lines[i + 1]) && lines[i + 1].split(" ").length <= 12) {
+      if (h.tipo === "articulo" && !h.titulo && !h.texto && lines[i + 1] && lines[i + 1].length < 90 && /\.$/.test(lines[i + 1]) && lines[i + 1].split(" ").length <= 12) {
         h.titulo = sentenceCase(lines[i + 1]);
         i += 1;
       }
@@ -311,7 +408,12 @@ export function parseRegulation(text: string): Regulation {
     else intro.push(line);
   }
   // Text between the title and the first heading is a preamble.
-  if (intro.some(Boolean)) bloques.unshift({ tipo: "preambulo", etiqueta: "Preámbulo", titulo: null, ancla: "preambulo", parrafos: [], lines: intro } as Block & { lines: string[] });
+  const introText = intro.filter(Boolean);
+  // A single short line with no full stop is an unnumbered heading ("Disposiciones generales"
+  // above Artículo 1, where the printed text forgot "Título I"), not a preamble.
+  if (introText.length === 1 && introText[0].length < 60 && !/[.;:,]$/.test(introText[0]) && bloques.length) {
+    bloques.unshift({ tipo: "titulo", etiqueta: sentenceCase(introText[0]), titulo: null, ancla: slug(introText[0]), parrafos: [], lines: [] } as Block & { lines: string[] });
+  } else if (introText.length) bloques.unshift({ tipo: "preambulo", etiqueta: "Preámbulo", titulo: null, ancla: "preambulo", parrafos: [], lines: intro } as Block & { lines: string[] });
   // A table of contents at the start repeats the headings with at most a short line each: an
   // entry whose heading appears again later with more text is dropped.
   const size = (b: Block) => ((b as Block & { lines?: string[] }).lines ?? []).join(" ").length;
@@ -328,7 +430,9 @@ export function parseRegulation(text: string): Regulation {
   // Unique anchors (a reform may repeat "Artículo 1").
   const seen = new Map<string, number>();
   for (const b of bloques as (Block & { lines?: string[] })[]) {
-    b.parrafos = paragraphs(b.lines ?? []);
+    if (b.titulo) b.titulo = headingCase(b.titulo);
+    // A space typed before a comma ("Exenciones , reducciones") is not part of the text.
+    b.parrafos = paragraphs(b.lines ?? []).map((x) => x.replace(/(?<=\S) +,/g, ","));
     delete b.lines;
     const n = (seen.get(b.ancla) ?? 0) + 1;
     seen.set(b.ancla, n);

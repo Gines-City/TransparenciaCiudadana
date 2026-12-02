@@ -108,7 +108,7 @@ export function buildIndex(items: FeedItem[], sessions: SesionPublicada[], contr
   // Regulations: the regulation itself and each of its articles (full text: they name no one).
   for (const { norma, texto } of normas) {
     const url = `/normativa/${norma.slug}`;
-    docs.push({ kind: "norma", title: norma.titulo, url, date: null, text: `${norma.tipo}${norma.articulos ? ` · ${norma.articulos} artículos` : ""}`, meta: norma.tipo, refs: [], fields: [field(norma.titulo, 4)] });
+    docs.push({ kind: "norma", title: norma.titulo, url, date: null, text: norma.resumen ?? `${norma.tipo}${norma.articulos ? ` · ${norma.articulos} artículos` : ""}`, meta: norma.tipo, refs: [], fields: [field(norma.titulo, 4), field((norma.temas ?? []).join(" "), 4), field(norma.resumen, 2), field(norma.tituloSede, 1)] });
     for (const b of texto.bloques) {
       if (b.tipo !== "articulo" && b.tipo !== "disposicion" && b.tipo !== "anexo") continue;
       const body = b.parrafos.join(" ");

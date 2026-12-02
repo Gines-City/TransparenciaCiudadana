@@ -2208,6 +2208,61 @@ code.hash {
   margin: 2px 0 0;
 }
 
+/* "n.º 27" before a tax ordinance's title. */
+.norm-num {
+  display: inline-block;
+  min-width: 3.6em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--muted, #6b665e);
+}
+
+/* Topics to find a regulation by (/normativa) and those of one regulation. */
+.norm-topics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.norm-topics a,
+.norm-tags span:not(.muted) {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.88rem;
+}
+
+.norm-topics a {
+  color: var(--accent-strong);
+  text-decoration: none;
+}
+
+.norm-topics a:hover {
+  background: var(--accent-soft);
+}
+
+.norm-more {
+  margin-top: 12px;
+}
+
+.norm-more summary {
+  cursor: pointer;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.norm-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+
 .tag {
   display: inline-block;
   padding: 1px 8px;

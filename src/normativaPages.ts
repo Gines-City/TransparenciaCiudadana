@@ -4,11 +4,13 @@
 import I from "@instancia/instancia";
 import { citations, type Block } from "./lawText";
 import type { Norma, NormaTexto, Tipo } from "./normativa";
+import { DESTACADOS } from "./normativaCurada";
 import { esc, layout, truncate } from "./pages";
 
-const TIPOS: { tipo: Tipo; plural: string }[] = [
-  { tipo: "Ordenanza fiscal", plural: "Ordenanzas fiscales" },
-  { tipo: "Ordenanza", plural: "Ordenanzas" },
+// Order on the index: the rules of daily life first, then taxes and fees (by their number).
+const TIPOS: { tipo: Tipo; plural: string; lede?: string }[] = [
+  { tipo: "Ordenanza", plural: "Ordenanzas", lede: "Las normas de convivencia y de los servicios municipales." },
+  { tipo: "Ordenanza fiscal", plural: "Impuestos, tasas y precios públicos", lede: "Las ordenanzas fiscales, por su número: qué se paga al Ayuntamiento, quién lo paga y cuánto." },
   { tipo: "Reglamento", plural: "Reglamentos" },
   { tipo: "Estatutos", plural: "Estatutos" },
   { tipo: "Bases", plural: "Bases" },
@@ -16,6 +18,9 @@ const TIPOS: { tipo: Tipo; plural: string }[] = [
 ];
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const numberLabel = (n: Norma) => (n.numero !== undefined ? `n.º ${n.numero}` : "");
+// Numbered ones by number, then the rest by title.
+const byNumber = (a: Norma, b: Norma) => (a.numero ?? 1e9) - (b.numero ?? 1e9) || a.titulo.localeCompare(b.titulo, "es");
 
 function meta(n: Norma): string {
   const parts = [
@@ -27,46 +32,78 @@ function meta(n: Norma): string {
   return parts.join(" · ");
 }
 
+// Topics people search by ("basura", "vado", "piscina"), each pointing at its regulation, or at a
+// search when several regulations share it.
+function topics(normas: Norma[]): string {
+  const map = new Map<string, { label: string; normas: Norma[] }>();
+  for (const n of normas) {
+    for (const t of n.temas ?? []) {
+      const key = t.toLocaleLowerCase("es");
+      const e = map.get(key) ?? { label: t, normas: [] };
+      if (!e.normas.includes(n)) e.normas.push(n);
+      map.set(key, e);
+    }
+  }
+  if (!map.size) return "";
+  const chip = (e: { label: string; normas: Norma[] }) =>
+      e.normas.length === 1
+        ? `<li><a href="/normativa/${esc(e.normas[0].slug)}" title="${esc(e.normas[0].titulo)}">${esc(e.label)}</a></li>`
+        : `<li><a href="/buscar?tipo=norma&amp;q=${encodeURIComponent(e.label)}" title="${esc(e.normas.map((n) => n.titulo).join(" · "))}">${esc(e.label)}</a></li>`;
+  const all = [...map.values()].sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+  const featured = DESTACADOS.map((t) => map.get(t.toLocaleLowerCase("es"))).filter((e): e is { label: string; normas: Norma[] } => Boolean(e));
+  return `<section class="panel" aria-labelledby="t-temas">
+        <h2 id="t-temas">Busca por tema</h2>
+        ${featured.length ? `<ul class="norm-topics">${featured.map(chip).join("")}</ul>` : ""}
+        <details class="norm-more"><summary>Todos los temas (${all.length})</summary><ul class="norm-topics">${all.map(chip).join("")}</ul></details>
+      </section>`;
+}
+
 export function renderNormativaIndex(origin: string, normas: Norma[]): string {
-  const groups = TIPOS.map(({ tipo, plural: name }) => {
-    const list = normas.filter((n) => n.tipo === tipo);
+  const groups = TIPOS.map(({ tipo, plural: name, lede }) => {
+    const list = normas.filter((n) => n.tipo === tipo).sort(byNumber);
     if (!list.length) return "";
+    const id = `t-${tipo.replace(/\s/g, "-").toLowerCase()}`;
     return `
-      <section class="panel" aria-labelledby="t-${tipo.replace(/\s/g, "-").toLowerCase()}">
-        <h2 id="t-${tipo.replace(/\s/g, "-").toLowerCase()}">${esc(name)} <span class="muted">(${list.length})</span></h2>
+      <section class="panel" aria-labelledby="${id}">
+        <h2 id="${id}">${esc(name)} <span class="muted">(${list.length})</span></h2>
+        ${lede ? `<p class="muted">${esc(lede)}</p>` : ""}
         <ul class="norm-list">${list
-          .map((n) => `<li><a href="/normativa/${esc(n.slug)}">${esc(n.titulo)}</a><p class="search-meta">${meta(n)}</p></li>`)
+          .map(
+            (n) =>
+              `<li>${n.numero !== undefined ? `<span class="norm-num">${esc(numberLabel(n))}</span> ` : ""}<a href="/normativa/${esc(n.slug)}">${esc(n.titulo)}</a>${n.resumen ? `<p>${esc(n.resumen)}</p>` : ""}<p class="search-meta">${meta(n)}</p></li>`
+          )
           .join("")}</ul>
       </section>`;
   }).join("");
   const articles = normas.reduce((s, n) => s + n.articulos, 0);
   return layout({
-    title: "Normativa municipal",
-    description: `Ordenanzas, reglamentos, estatutos y bases del ${I.ayuntamiento}, con el texto completo artículo por artículo y enlace al documento oficial.`,
+    title: `Ordenanzas y normas municipales de ${I.municipio}`,
+    description: `Todas las ordenanzas del ${I.ayuntamiento} con su texto completo, artículo por artículo y explicadas en una frase: ruidos, limpieza de calles, impuestos y tasas (IBI, vados, basura, cementerio…), reglamentos y bases.`,
     canonical: `${origin}/normativa`,
     origin,
     active: "normativa",
     jsonLd: {
       "@context": "https://schema.org",
       "@type": "CollectionPage",
-      name: `Normativa municipal de ${I.municipio}`,
+      name: `Ordenanzas y normas municipales de ${I.municipio}`,
       url: `${origin}/normativa`,
       hasPart: normas.map((n) => ({ "@type": "Legislation", name: n.titulo, url: `${origin}/normativa/${n.slug}` }))
     },
     body: `
       <section class="intro">
         <p class="eyebrow">Normativa</p>
-        <h1>Las normas del ${esc(I.ayuntamiento)}</h1>
-        <p class="lede">Ordenanzas, reglamentos, estatutos y bases que el Ayuntamiento publica en su portal de transparencia, con el texto completo artículo por artículo: cada artículo tiene su propio enlace para citarlo.</p>
+        <h1>Ordenanzas y normas de ${esc(I.municipio)}</h1>
+        <p class="lede">Lo que dicen las ordenanzas, reglamentos y bases del ${esc(I.ayuntamiento)}, con el texto completo artículo por artículo, tal como se publicó, y enlace al documento oficial. Cada artículo tiene su propio enlace para citarlo.</p>
       </section>
       <form class="filters search-form" action="/buscar" method="get" role="search" aria-label="Buscar en la normativa">
-        <label class="field field-grow"><span>Buscar en la normativa</span><input type="search" name="q" placeholder="Terrazas, perros, ruido, tasa de basura…" autocomplete="off" /></label>
+        <label class="field field-grow"><span>Buscar en la normativa</span><input type="search" name="q" placeholder="Terrazas, perros, ruido, vado, piscina…" autocomplete="off" /></label>
         <input type="hidden" name="tipo" value="norma" />
         <button class="button" type="submit">Buscar</button>
       </form>
       <p class="muted">${plural(normas.length, "norma", "normas")} · ${plural(articles, "artículo", "artículos")}</p>
+      ${topics(normas)}
       ${groups || '<section class="panel"><p>Todavía no hay normas leídas.</p></section>'}
-      <p class="note">El texto se lee del documento oficial y se divide en artículos automáticamente; si algo no cuadra, el documento oficial es la referencia. Las ordenanzas fiscales vigentes solo están en el Boletín Oficial de la Provincia, no en el portal de transparencia.</p>`
+      <p class="note">El texto se lee del documento oficial y se divide en artículos automáticamente; si algo no cuadra, el documento oficial es la referencia. Los títulos cortos y los resúmenes de una frase son nuestros; el título oficial está en cada página.</p>`
   });
 }
 
@@ -102,26 +139,38 @@ function toc(blocks: Block[]): string {
 }
 
 function description(n: Norma, t: NormaTexto): string {
+  if (n.resumen) return truncate(n.resumen, 200);
   const first = t.bloques.find((b) => b.tipo === "articulo" && b.parrafos.length)?.parrafos[0] ?? t.bloques.find((b) => b.parrafos.length)?.parrafos[0];
   return truncate(`${n.titulo}. ${first ?? `${n.tipo} del ${I.ayuntamiento}.`}`, 200);
+}
+
+// The browser tab and search result title: what it is first, then the town.
+function pageTitle(n: Norma): string {
+  if (n.numero !== undefined) return `${n.titulo} (ordenanza fiscal n.º ${n.numero}) · ${I.municipio}`;
+  return /^(?:ordenanza|reglamento|estatutos)\b/i.test(n.titulo) && !n.titulo.includes(I.municipio) ? `${n.titulo} de ${I.municipio}` : `${n.titulo} · ${I.municipio}`;
 }
 
 export function renderNormaPage(origin: string, n: Norma, t: NormaTexto): string {
   const canonical = `${origin}/normativa/${n.slug}`;
   const copy = n.copia ? `/archivo/${n.copia.replace(/^documentos\//, "")}` : null;
   const notes = [
-    n.estado === "En tramitación" ? "Este texto está <strong>en tramitación</strong>: se publicó para información pública y puede cambiar antes de su aprobación definitiva." : "",
+    n.situacion ? esc(n.situacion) : "",
+    n.estado === "En tramitación" && !n.situacion ? "Este texto está <strong>en tramitación</strong>: se publicó para información pública y puede cambiar antes de su aprobación definitiva." : "",
     n.lectura.pendientes ? `El documento es un escaneado y se está leyendo página a página: faltan ${plural(n.lectura.pendientes, "página", "páginas")}.` : "",
     n.lectura.ocr && !n.lectura.pendientes ? "El documento es un escaneado: su texto lo ha leído un modelo de visión y puede tener errores de lectura." : "",
     n.lectura.aviso ? esc(n.lectura.aviso) : ""
   ].filter(Boolean);
   const articles = t.bloques.filter((b) => b.tipo === "articulo");
+  // The title as printed, when ours is a shorter one ("Número 27.- Precio público …" → as is).
+  const official = t.titulo && t.titulo.toLocaleLowerCase("es") !== n.titulo.toLocaleLowerCase("es") ? t.titulo.replace(/^N[úu]m(?:ero|\.)\s*\d+\s*[.\-–—]+\s*/i, "").replace(/^\p{Ll}/u, (c) => c.toUpperCase()) : null;
   const body = `
       <nav class="crumbs" aria-label="Ruta"><a href="/normativa">Normativa</a> <span aria-hidden="true">›</span> ${esc(n.tipo)}</nav>
       <section class="intro">
-        <p class="eyebrow">${esc(n.tipo)}${n.estado === "En tramitación" ? " · en tramitación" : ""}</p>
+        <p class="eyebrow">${esc(n.tipo)}${n.numero !== undefined ? ` n.º ${n.numero}` : ""} · ${esc(I.municipio)}${n.estado === "En tramitación" ? " · en tramitación" : ""}</p>
         <h1>${esc(n.titulo)}</h1>
-        <p class="lede">${[n.boletin ? `Publicada en el ${esc(n.boletin)}` : "", articles.length ? plural(articles.length, "artículo", "artículos") : ""].filter(Boolean).join(" · ")}</p>
+        ${n.resumen ? `<p class="lede">${esc(n.resumen)}</p>` : ""}
+        <p class="search-meta">${[official ? `Título oficial: «${esc(official)}»` : "", n.boletin ? `publicada en el ${esc(n.boletin)}` : "", articles.length ? plural(articles.length, "artículo", "artículos") : ""].filter(Boolean).join(" · ")}</p>
+        ${n.temas?.length ? `<p class="norm-tags"><span class="muted">Temas:</span> ${n.temas.map((x) => `<span>${esc(x)}</span>`).join("")}</p>` : ""}
         <p class="actions"><a class="button" href="${esc(n.enlace)}" rel="noopener noreferrer">Documento oficial</a>${copy ? ` <a class="button secondary" href="${esc(copy)}">Copia archivada</a>` : ""}</p>
       </section>
       ${notes.length ? `<section class="panel note-panel">${notes.map((x) => `<p>${x}</p>`).join("")}</section>` : ""}
@@ -136,7 +185,7 @@ export function renderNormaPage(origin: string, n: Norma, t: NormaTexto): string
       ${t.citas.length ? `<section class="panel"><h2>Leyes que cita</h2><ul class="norm-laws">${t.citas.map((c) => `<li><a href="${esc(c.url)}" rel="noopener">${esc(c.norma)}</a></li>`).join("")}</ul><p class="note">Enlaces al texto consolidado en el BOE.</p></section>` : ""}
       <p class="note">Texto leído automáticamente del documento oficial (${esc(n.seccion)} del portal de transparencia). Si algo no cuadra, el documento oficial es la referencia.</p>`;
   return layout({
-    title: n.titulo,
+    title: pageTitle(n),
     description: description(n, t),
     canonical,
     origin,
@@ -146,6 +195,10 @@ export function renderNormaPage(origin: string, n: Norma, t: NormaTexto): string
       "@context": "https://schema.org",
       "@type": "Legislation",
       name: n.titulo,
+      ...(official ? { alternateName: official } : {}),
+      ...(n.numero !== undefined ? { legislationIdentifier: `Ordenanza fiscal n.º ${n.numero}` } : {}),
+      ...(n.resumen ? { abstract: n.resumen } : {}),
+      ...(n.temas?.length ? { keywords: n.temas.join(", ") } : {}),
       legislationType: n.tipo,
       legislationJurisdiction: `${I.municipio} (${I.provincia}, España)`,
       legislationPassedBy: { "@type": "GovernmentOrganization", name: I.ayuntamiento },

@@ -4,6 +4,10 @@ declare module "@instancia/instancia" {
   const instancia: import("./instance").Instancia;
   export default instancia;
 }
+declare module "@instancia/normativa.json" {
+  const data: unknown;
+  export default data;
+}
 declare module "@instancia/presupuesto.json" {
   const data: unknown;
   export default data;

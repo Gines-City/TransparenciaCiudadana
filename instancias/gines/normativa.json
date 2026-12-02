@@ -1,0 +1,411 @@
+{
+  "_comentario": "Datos revisados a mano de cada norma (src/normativaCurada.ts), por id: título claro, número de la ordenanza fiscal, de qué trata, temas para encontrarla y, si hace falta, su estado real, otras publicaciones y las copias repetidas que se unen a ella (sus enlaces redirigen aquí). El texto de la norma sigue saliendo del documento oficial.",
+  "destacados": [
+    "ruido",
+    "basura",
+    "terrazas",
+    "excrementos de perros",
+    "vado",
+    "IBI",
+    "plusvalía",
+    "impuesto de circulación",
+    "piscina",
+    "cementerio",
+    "grúa",
+    "licencia de obras",
+    "abrir un negocio",
+    "empadronamiento"
+  ],
+  "normas": {
+    "a672884f-525b-4f8b-a873-06d58907d544": {
+      "titulo": "IBI: impuesto sobre bienes inmuebles",
+      "numero": 1,
+      "resumen": "El impuesto anual sobre pisos, casas, locales y terrenos de Gines: quién lo paga, qué inmuebles están exentos, el tipo de gravamen y las bonificaciones, como la de familia numerosa o la de placas solares.",
+      "temas": [
+        "IBI",
+        "contribución",
+        "familia numerosa",
+        "placas solares",
+        "bonificaciones"
+      ]
+    },
+    "a0728d12-5658-44f7-8483-83b3230773cb": {
+      "titulo": "Impuesto de circulación: vehículos de tracción mecánica",
+      "numero": 2,
+      "resumen": "El impuesto anual de coches, motos y demás vehículos matriculados en Gines: exenciones (por ejemplo, por discapacidad), bonificaciones para vehículos históricos, eléctricos e híbridos, y la cuota de cada tipo de vehículo.",
+      "temas": [
+        "impuesto de circulación",
+        "coche",
+        "moto",
+        "vehículos eléctricos",
+        "vehículos históricos",
+        "discapacidad"
+      ]
+    },
+    "6cb19e80-601d-4232-b0da-2112ae43aa0c": {
+      "titulo": "IAE: impuesto sobre actividades económicas",
+      "numero": 3,
+      "resumen": "El impuesto por ejercer una actividad empresarial, profesional o artística: quién lo paga, los coeficientes que aplica el Ayuntamiento y la categoría de cada calle.",
+      "temas": [
+        "IAE",
+        "empresas",
+        "categoría de las calles"
+      ]
+    },
+    "7a2ee473-9e01-4d14-aeb3-53e44e13e89e": {
+      "titulo": "Plusvalía municipal: impuesto sobre el incremento de valor de los terrenos urbanos",
+      "numero": 4,
+      "resumen": "El impuesto que se paga cuando se transmite un inmueble urbano (en vida, por herencia, en subasta o por expropiación): cuándo se paga, exenciones, quién es el sujeto pasivo, cómo se calcula y cómo se gestiona.",
+      "temas": [
+        "plusvalía",
+        "herencia",
+        "transmisión de inmuebles"
+      ]
+    },
+    "505622d4-1575-4dfb-a44f-22bf119738ee": {
+      "titulo": "ICIO: impuesto sobre construcciones, instalaciones y obras",
+      "numero": 5,
+      "resumen": "El impuesto de las obras: se paga al hacer una construcción, instalación u obra que necesita licencia o declaración responsable. Exenciones, bonificaciones, base imponible, tipo de gravamen y cuándo se devenga.",
+      "temas": [
+        "obras",
+        "licencia de obras",
+        "ICIO",
+        "reformas"
+      ]
+    },
+    "0647e2ad-9876-436d-83ec-3324dd188738": {
+      "titulo": "Tasa por ocupar el subsuelo, el suelo y el vuelo de la vía pública con cables, postes y palomillas",
+      "numero": 6,
+      "resumen": "Lo que se paga por ocupar la vía pública con cables, postes, palomillas y elementos parecidos: quién paga, la cuota y cómo se gestiona.",
+      "temas": [
+        "cables",
+        "postes",
+        "vía pública"
+      ]
+    },
+    "5fbd7f0a-9ab3-4bb9-b963-003da07d09b7": {
+      "titulo": "Tasa por columnas, carteles y otras instalaciones de anuncios en suelo público",
+      "numero": 7,
+      "resumen": "Lo que se paga por usar terrenos de dominio público con columnas, carteles y otras instalaciones para exhibir anuncios, y por instalaciones de telefonía móvil.",
+      "temas": [
+        "anuncios",
+        "carteles",
+        "telefonía móvil"
+      ]
+    },
+    "58d8201b-7028-40a2-8232-2d4858d89a84": {
+      "titulo": "Tasa de vados: entrada de vehículos por la acera y reservas de aparcamiento y de carga y descarga",
+      "numero": 8,
+      "resumen": "La tasa del vado: lo que se paga por entrar con el vehículo a través de la acera y por reservar vía pública para aparcamiento exclusivo o para carga y descarga.",
+      "temas": [
+        "vado",
+        "cochera",
+        "carga y descarga",
+        "aparcamiento"
+      ]
+    },
+    "2c41847a-d30e-40f2-98f6-b9f025da4357": {
+      "titulo": "Tasa por ocupar la vía pública con materiales de obra, escombros, vallas y andamios",
+      "numero": 9,
+      "resumen": "Lo que se paga por ocupar la calle con mercancías, materiales de construcción, escombros, vallas, puntales, andamios y otras instalaciones parecidas, según la categoría de la calle.",
+      "temas": [
+        "obras",
+        "andamios",
+        "vallas",
+        "escombros"
+      ]
+    },
+    "8158f3f7-2592-45d9-bd2b-e5b2e09596da": {
+      "titulo": "Tasa por instalar quioscos en la vía pública",
+      "numero": 10,
+      "resumen": "Lo que se paga por tener un quiosco en la vía pública, según la categoría de la calle: quién paga, la cuota, el periodo y el pago.",
+      "temas": [
+        "quiosco"
+      ]
+    },
+    "923d9fb3-df9d-4a70-ba6d-709be1a06b13": {
+      "titulo": "Tasa por abrir calicatas o zanjas y levantar el pavimento o las aceras",
+      "numero": 11,
+      "resumen": "Lo que se paga por abrir calicatas o zanjas en terrenos de uso público y por cualquier remoción del pavimento o de las aceras.",
+      "temas": [
+        "zanjas",
+        "aceras",
+        "obras en la calle"
+      ]
+    },
+    "BOP-SE-2025-181013": {
+      "titulo": "Tasa por puestos, barracas, casetas, atracciones, venta ambulante y rodajes en la vía pública",
+      "numero": 13,
+      "slug": "tasa-por-puestos-barracas-casetas-de-venta-espectaculos-o-atracciones-situados",
+      "resumen": "Lo que se paga por ocupar la vía pública con puestos, barracas, casetas de venta, espectáculos o atracciones, industrias callejeras y ambulantes y rodajes de cine. Texto con la modificación aprobada en 2025.",
+      "temas": [
+        "feria",
+        "atracciones",
+        "venta ambulante",
+        "mercadillo",
+        "rodajes"
+      ],
+      "unir": [
+        "0f9380da-00b6-4e83-9b59-d3c7281ced20"
+      ]
+    },
+    "3776818a-c3d5-476c-b232-602392992d9e": {
+      "titulo": "Tasa de la Escuela Municipal de Música y Danza",
+      "numero": 14,
+      "resumen": "Lo que se paga por estudiar en la Escuela Municipal de Música y Danza: quién paga, las tarifas, las reducciones y bonificaciones y el plazo de matrícula.",
+      "temas": [
+        "escuela de música",
+        "danza",
+        "matrícula"
+      ]
+    },
+    "9a7b1863-4beb-4b71-a912-be21b5a04def": {
+      "titulo": "Tasa por cursos y talleres socioculturales y sociosaludables",
+      "numero": 15,
+      "resumen": "Lo que se paga por los cursos, talleres y actividades socioculturales y sociosaludables del Ayuntamiento: quién paga, la cuota, las exenciones y cómo se paga.",
+      "temas": [
+        "talleres",
+        "cursos"
+      ]
+    },
+    "aa054eb7-da00-4e08-b51e-e90dd6d0b938": {
+      "titulo": "Tasa por el uso de las instalaciones deportivas municipales",
+      "numero": 16,
+      "resumen": "Los precios de la piscina, las pistas de tenis y pádel, el gimnasio y el resto de instalaciones deportivas municipales, para abonados y no abonados.",
+      "temas": [
+        "piscina",
+        "pádel",
+        "tenis",
+        "gimnasio",
+        "deportes"
+      ]
+    },
+    "BOP-SE-2023-028005": {
+      "titulo": "Tasa por expedición de documentos administrativos y derechos de examen",
+      "numero": 17,
+      "resumen": "Lo que cuesta pedir documentos al Ayuntamiento (certificados, cédulas urbanísticas, volantes de empadronamiento…) y presentarse a sus oposiciones.",
+      "temas": [
+        "certificados",
+        "empadronamiento",
+        "oposiciones",
+        "derechos de examen"
+      ]
+    },
+    "b872ec6f-1de0-4522-8f00-b658b79fc475": {
+      "titulo": "Tasa de la grúa: retirada e inmovilización de vehículos mal aparcados o abandonados",
+      "numero": 19,
+      "resumen": "Lo que se paga cuando la grúa retira o inmoviliza un vehículo mal estacionado o abandonado, y por su custodia en el depósito.",
+      "temas": [
+        "grúa",
+        "depósito de vehículos",
+        "mal aparcado"
+      ]
+    },
+    "25244dd1-6666-4ae5-b33c-2363afe03686": {
+      "titulo": "Precio público del servicio de ayuda a domicilio",
+      "numero": 20,
+      "resumen": "Lo que paga cada persona usuaria del Servicio de Ayuda a Domicilio (SAD): la tarifa, quién está obligado al pago y cómo se paga.",
+      "temas": [
+        "ayuda a domicilio",
+        "SAD"
+      ]
+    },
+    "a4f815ff-9d28-4ceb-9386-bb732a553f1f": {
+      "titulo": "Tasa del cementerio municipal: servicios funerarios, nichos y sepulturas",
+      "numero": 21,
+      "resumen": "Las tarifas del cementerio municipal: inhumaciones, exhumaciones y concesiones de nichos, terrenos y sepulturas.",
+      "temas": [
+        "cementerio",
+        "nichos",
+        "entierro"
+      ]
+    },
+    "3cac888e-5fdf-4cef-8c67-1d3dd04b6716": {
+      "titulo": "Tasa por la apertura de establecimientos",
+      "numero": 22,
+      "resumen": "Lo que se paga para abrir un negocio: la tasa por el control municipal de la licencia de apertura o la declaración responsable de una actividad, sus ampliaciones y cambios de titular.",
+      "temas": [
+        "licencia de apertura",
+        "abrir un negocio",
+        "declaración responsable"
+      ]
+    },
+    "82ae9caf-1dac-4233-9e8d-7274bf41c0ca": {
+      "titulo": "Tasa por servicios urbanísticos: licencias de obras",
+      "numero": 23,
+      "resumen": "Lo que se paga por tramitar las licencias urbanísticas: tarifas, módulos de las obras de nueva edificación, cuándo se paga y qué pasa si se desiste.",
+      "temas": [
+        "licencia de obras",
+        "urbanismo"
+      ]
+    },
+    "6141627e-8d80-43c1-88bd-431b821dc04b": {
+      "titulo": "Tasa por el servicio de mercado",
+      "numero": 24,
+      "resumen": "Lo que pagan los puestos del mercado municipal, por día y según lo que venden.",
+      "temas": [
+        "mercado",
+        "puestos"
+      ]
+    },
+    "8fbfede0-3d17-41c5-b58a-0e29b86de74a": {
+      "titulo": "Tasa por el uso del salón de actos de la Casa de la Cultura",
+      "numero": 25,
+      "resumen": "Cómo se pide el salón de actos de la Casa de la Cultura, quién tiene prioridad, el horario, las obligaciones, las tarifas y la fianza.",
+      "temas": [
+        "Casa de la Cultura",
+        "salón de actos",
+        "alquiler de espacios"
+      ]
+    },
+    "cfa497d4-d11b-4cd8-8e97-4e1a30ece6c2": {
+      "titulo": "Tasa por el uso del Auditorio Municipal Carlos Cano",
+      "numero": 26,
+      "resumen": "Cómo se pide el Auditorio Municipal Carlos Cano, quién tiene prioridad, el horario, las obligaciones, las tarifas y la fianza.",
+      "temas": [
+        "auditorio",
+        "Carlos Cano",
+        "alquiler de espacios"
+      ]
+    },
+    "03e15e2f-873d-419f-82d5-44a9962e8dda": {
+      "titulo": "Precio público por el uso de las carpas municipales",
+      "numero": 27,
+      "resumen": "Lo que se paga por usar las carpas del Ayuntamiento: quién paga, la cuota, las bonificaciones y cómo se gestiona.",
+      "temas": [
+        "carpas",
+        "eventos"
+      ]
+    },
+    "689cb6c9-0531-49c3-9eee-c2c271142f63": {
+      "titulo": "Tasa por el uso de los ecohuertos municipales",
+      "numero": 28,
+      "resumen": "Lo que se paga por usar una parcela de los ecohuertos municipales: quién paga, la cuota y cómo se gestiona.",
+      "temas": [
+        "ecohuertos",
+        "huertos"
+      ]
+    },
+    "BOP-SE-2022-286028": {
+      "titulo": "Ordenanza de ruidos y vibraciones",
+      "resumen": "Las normas contra el ruido en Gines: horarios de día y de noche, límites de ruido y vibraciones, bares, terrazas y locales con música, obras, vehículos, alarmas, ruido vecinal y animales domésticos, y las infracciones y sanciones.",
+      "temas": [
+        "ruido",
+        "música",
+        "terrazas",
+        "bares y locales",
+        "obras",
+        "alarmas",
+        "vecinos",
+        "animales domésticos",
+        "multas"
+      ],
+      "estado": "Publicada",
+      "situacion": "Aprobada definitivamente sin reclamaciones: el BOP n.º 45, de 24 de febrero de 2023, eleva a definitiva la aprobación inicial publicada en el BOP n.º 286, de 13 de diciembre de 2022, cuyo texto es el de esta página.",
+      "publicaciones": [
+        {
+          "titulo": "Aprobación definitiva de la ordenanza municipal reguladora de emisión de ruidos y vibraciones",
+          "enlace": "/bop/BOP-SE-2023-045035",
+          "fuente": "BOP de Sevilla",
+          "boletin": "BOP de Sevilla n.º 45, 24/02/2023",
+          "estado": "Publicada"
+        },
+        {
+          "titulo": "Incorporación de anexos al anuncio de la aprobación inicial de la ordenanza",
+          "enlace": "/bop/BOP-SE-2024-020010",
+          "fuente": "BOP de Sevilla",
+          "boletin": "BOP de Sevilla, 29/01/2024",
+          "estado": "Publicada"
+        },
+        {
+          "titulo": "Aprobación inicial de los mapas de ruido de la ordenanza",
+          "enlace": "/bop/BOP-SE-2024-024009",
+          "fuente": "BOP de Sevilla",
+          "boletin": "BOP de Sevilla, 2024",
+          "estado": "En tramitación"
+        }
+      ]
+    },
+    "BOP-SE-2025-214015": {
+      "titulo": "Ordenanza de limpieza viaria",
+      "resumen": "Cómo se mantienen limpias las calles de Gines: qué está prohibido tirar o hacer en la vía pública, papeleras y contenedores, excrementos de perros, obras, carga y descarga, carteles y pintadas, solares, y las infracciones y sanciones.",
+      "temas": [
+        "basura",
+        "limpieza de calles",
+        "excrementos de perros",
+        "papeleras",
+        "contenedores",
+        "pintadas",
+        "carteles",
+        "solares",
+        "multas"
+      ]
+    },
+    "f315eaf0-814f-458c-b28a-7aaa3bbd9acd": {
+      "titulo": "Ordenanza de los huertos sociales",
+      "resumen": "Quién puede tener una parcela en los huertos sociales municipales, cómo se adjudican, cuánto duran, los derechos y obligaciones de quienes los cultivan y las infracciones y sanciones.",
+      "temas": [
+        "huertos sociales",
+        "parcelas",
+        "pensionistas"
+      ]
+    },
+    "e52af496-ecb8-4c7b-b7e8-1ea95dfd2972": {
+      "titulo": "Ordenanza general de precios públicos",
+      "slug": "ordenanza-general-de-precios-publicos",
+      "resumen": "Las reglas comunes a todos los precios públicos del Ayuntamiento: qué son, quién paga, quién los aprueba (el Pleno, que en el mismo acuerdo delegó esa competencia en la Junta de Gobierno Local), cómo se calcula su cuantía, las exenciones y bonificaciones y cómo se recurren.",
+      "temas": [
+        "precios públicos"
+      ],
+      "unir": [
+        "8ca85422-87dc-45f3-8c13-5fc1f4240e28"
+      ]
+    },
+    "e127c98a-9896-4321-a126-bd275ac52b84": {
+      "titulo": "Bases de las subvenciones a deportistas destacados (temporada 2019-2020)",
+      "resumen": "Las ayudas del Ayuntamiento a deportistas individuales destacados de Gines: requisitos, plazo de solicitud, criterios de valoración, importes, justificación y pago.",
+      "temas": [
+        "subvenciones",
+        "deportistas",
+        "ayudas"
+      ],
+      "tipo": "Bases"
+    },
+    "f741ee0f-30d9-4b09-b132-b00fdf44001b": {
+      "titulo": "Reglamento de control horario del personal municipal",
+      "resumen": "Cómo fichan los empleados del Ayuntamiento (con reconocimiento facial), la protección de sus datos, la jornada y los descansos, los saldos de horas y la justificación de ausencias.",
+      "temas": [
+        "fichaje",
+        "reconocimiento facial",
+        "empleados municipales"
+      ]
+    },
+    "c7830918-d465-4542-8cc2-d13ef01cff6c": {
+      "titulo": "Ordenanza de administración electrónica",
+      "resumen": "Las reglas para hacer trámites con el Ayuntamiento por internet: la sede electrónica, el tablón de anuncios electrónico, el registro, las notificaciones y los documentos electrónicos.",
+      "temas": [
+        "sede electrónica",
+        "trámites por internet",
+        "notificaciones electrónicas"
+      ]
+    },
+    "af72860f-f600-4498-9e96-311e0f274e56": {
+      "titulo": "Reglamento de la Agrupación Local del Voluntariado de Protección Civil",
+      "resumen": "Cómo se organiza el voluntariado de Protección Civil de Gines: quién puede formar parte, sus funciones, derechos y deberes, y su formación.",
+      "temas": [
+        "Protección Civil",
+        "voluntariado"
+      ]
+    },
+    "86443c62-daa0-4105-87cd-d9cea75bf39f": {
+      "titulo": "Reglamento orgánico municipal",
+      "resumen": "Cómo se organiza y funciona el Ayuntamiento de Gines: el alcalde, los tenientes de alcalde, el Pleno, la Junta de Gobierno Local y las comisiones informativas; las sesiones, convocatorias y debates, y los derechos y deberes de los concejales.",
+      "temas": [
+        "Pleno",
+        "concejales",
+        "alcalde",
+        "Junta de Gobierno Local"
+      ]
+    }
+  }
+}

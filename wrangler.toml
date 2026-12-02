@@ -49,6 +49,7 @@ fallthrough = true
 # The instance this build is for (instancias/<slug>/): config and budget data.
 "@instancia/instancia" = "./instancias/gines/instancia.ts"
 "@instancia/presupuesto.json" = "./instancias/gines/presupuesto.json"
+"@instancia/normativa.json" = "./instancias/gines/normativa.json"
 "@instancia/gobierno.json" = "./instancias/gines/gobierno.json"
 "@instancia/anexos.json" = "./instancias/gines/anexos.json"
 "@instancia/contratos-mayores.json" = "./instancias/gines/contratos-mayores.json"

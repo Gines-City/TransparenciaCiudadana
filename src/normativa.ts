@@ -13,7 +13,7 @@ import { citations, hasShiftedText, isolateNotice, parseRegulation, repairShifte
 import { FULL_PAGE_MAX_NEURONS, OCR_MODEL, scanPages, transcribePage } from "./ocr";
 
 // Bump when the text processing changes: documents are re-read from their archived copy.
-export const NORMATIVA_VERSION = 5;
+export const NORMATIVA_VERSION = 6;
 const NEW_PER_RUN = 4;
 const BOP_PER_RUN = 3;
 const REDO_PER_RUN = 6;
@@ -40,6 +40,11 @@ export type Norma = {
   // Every publication of this regulation (initial and final approval, amendments), in the
   // e-office and the BOP; the text shown is the most complete one.
   publicaciones?: Publicacion[];
+  // From the hand-reviewed data (src/normativaCurada.ts), never stored in KV.
+  numero?: number; // number of the tax ordinance ("Ordenanza fiscal n.º 27")
+  resumen?: string; // what it is about, in plain words
+  temas?: string[]; // words people search it by
+  situacion?: string; // its real status, when the listing says less
   version: number;
   actualizado: string;
 };
@@ -163,14 +168,20 @@ async function respace(deps: NormativaDeps, runs: string[]): Promise<string[] | 
   }
 }
 
-async function build(deps: NormativaDeps, pages: string[], listed: Listed, tituloSede: string, ocr: boolean, taken: Set<string>, previous?: Norma): Promise<{ norma: Norma; texto: NormaTexto }> {
+// The text of a regulation from the text of its pages: no network, no state (also run by
+// tools/normativa/revisar.ts on local copies, to check the result against the PDF).
+export async function readRegulation(pages: string[], respaceRuns?: (runs: string[]) => Promise<string[] | null>) {
   const raw = pages.join("\n");
-  const boletin = listed.boletin ?? bulletinOf(raw);
   const shifted = hasShiftedText(raw);
-  const text = await repairShifted(isolateNotice(stripFurniture(raw), I.municipio), shifted ? (runs) => respace(deps, runs) : undefined);
-  const regulation = parseRegulation(text);
+  const text = await repairShifted(isolateNotice(stripFurniture(raw), I.municipio), shifted ? respaceRuns : undefined);
+  return { raw, text, shifted, regulation: parseRegulation(text) };
+}
+
+async function build(deps: NormativaDeps, pages: string[], listed: Listed, tituloSede: string, ocr: boolean, taken: Set<string>, previous?: Norma): Promise<{ norma: Norma; texto: NormaTexto }> {
+  const { raw, text, shifted, regulation } = await readRegulation(pages, (runs) => respace(deps, runs));
+  const boletin = listed.boletin ?? bulletinOf(raw);
   // "Número 16. Ordenanza fiscal reguladora de …" → "Ordenanza fiscal reguladora de … (n.º 16)"
-  const numbered = regulation.titulo?.match(/^N[úu]mero\s+(\d+)\s*[.\-–—]+\s*(.+)$/i);
+  const numbered = regulation.titulo?.match(/^N[úu]m(?:ero|\.)\s*(\d+)\s*[.\-–—]+\s*(.+)$/i);
   const titulo = numbered ? `${sentenceCase(numbered[2])} (n.º ${numbered[1]})` : regulation.titulo ?? cleanSedeTitle(tituloSede);
   // A regulation with no recognisable structure is shown as full text.
   if (!regulation.bloques.length) regulation.bloques.push({ tipo: "preambulo", etiqueta: "Texto", titulo: null, ancla: "texto", parrafos: regulation.anuncio.splice(0) });
