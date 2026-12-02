@@ -1,7 +1,8 @@
 """Load some functions (and constants) of a tools/ script without running it. The scripts read
 sys.argv and start working when loaded, and are run with python3 -I (so they can't import each
 other): the script's imports and the named top-level functions and assignments are taken from
-the source with ast and run in a fresh namespace."""
+the source with ast and run in a fresh namespace. An import of a module that is not installed
+is skipped."""
 import ast
 
 
@@ -20,5 +21,11 @@ def functions(path, *names):
     if missing:
         raise LookupError(f"{path}: {sorted(missing)} not found")
     namespace = {}
-    exec(compile(ast.Module(body=wanted, type_ignores=[]), path, "exec"), namespace)
+    for node in wanted:
+        try:
+            exec(compile(ast.Module(body=[node], type_ignores=[]), path, "exec"), namespace)
+        except ModuleNotFoundError:
+            # A third-party module the tested functions don't use (access_parser in conprel).
+            if not isinstance(node, (ast.Import, ast.ImportFrom)):
+                raise
     return namespace
