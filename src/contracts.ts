@@ -190,11 +190,17 @@ function byLabels(text: string, labels: [string, RegExp][]): Record<string, stri
   return out;
 }
 
-function amount(value: string | undefined): number | null {
+// "18.150,00 €", "605,54€", "15 000 €", and also "1500.50 €" (a dot before one or two final
+// digits is a decimal point: thousands always have three). A number is read whole: never from
+// its middle ("1500.50" was read as 50).
+export function amount(value: string | undefined): number | null {
   if (!value) return null;
-  const m = value.match(/(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(?:€|euros?|EUR)/i) ?? value.match(/(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)/);
+  const m =
+    value.match(/(?<![\d.,])(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d.,]\d)\s*(?:€|euros?|EUR)/i) ??
+    value.match(/(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d.,]\d)/);
   if (!m) return null;
-  const n = Number(m[1].replace(/\s/g, "").replace(/\./g, "").replace(",", "."));
+  const digits = m[1].replace(/\s/g, "");
+  const n = Number(/^\d+\.\d{1,2}$/.test(digits) ? digits : digits.replace(/\./g, "").replace(",", "."));
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
 }
 

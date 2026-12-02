@@ -51,11 +51,16 @@ def fields(text):
 def amount(value):
     if not value:
         return None
-    m = re.search(r"(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(?:€|euros?|EUR)", value, re.I) or re.search(r"(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)", value)
+    # Same rule as amount() in src/contracts.ts: a number is read whole ("17521,85" was read as
+    # 175), and a dot before one or two final digits is a decimal point.
+    m = re.search(r"(?<![\d.,])(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d.,]\d)\s*(?:€|euros?|EUR)", value, re.I) or re.search(
+        r"(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d.,]\d)", value
+    )
     if not m:
         return None
+    digits = m.group(1).replace(" ", "")
     try:
-        return round(float(m.group(1).replace(" ", "").replace(".", "").replace(",", ".")), 2)
+        return round(float(digits if re.fullmatch(r"\d+\.\d{1,2}", digits) else digits.replace(".", "").replace(",", ".")), 2)
     except ValueError:
         return None
 
