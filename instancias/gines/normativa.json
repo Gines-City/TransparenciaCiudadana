@@ -79,6 +79,9 @@
             "articulo-10"
           ]
         }
+      ],
+      "claves": [
+        "bienes inmuebles"
       ]
     },
     "a0728d12-5658-44f7-8483-83b3230773cb": {
@@ -92,6 +95,9 @@
         "vehículos eléctricos",
         "vehículos históricos",
         "discapacidad"
+      ],
+      "claves": [
+        "vehiculos de traccion mecanica"
       ]
     },
     "6cb19e80-601d-4232-b0da-2112ae43aa0c": {
@@ -102,6 +108,9 @@
         "IAE",
         "empresas",
         "categoría de las calles"
+      ],
+      "claves": [
+        "actividades economicas"
       ]
     },
     "7a2ee473-9e01-4d14-aeb3-53e44e13e89e": {
@@ -112,6 +121,12 @@
         "plusvalía",
         "herencia",
         "transmisión de inmuebles"
+      ],
+      "claves": [
+        "incremento del valor de los terrenos",
+        "incremento de valor de los terrenos",
+        "incremento de valor de terrenos",
+        "plusvalia"
       ]
     },
     "505622d4-1575-4dfb-a44f-22bf119738ee": {
@@ -123,6 +138,10 @@
         "licencia de obras",
         "ICIO",
         "reformas"
+      ],
+      "claves": [
+        "construcciones, instalaciones y obras",
+        "construcciones instalaciones y obras"
       ]
     },
     "0647e2ad-9876-436d-83ec-3324dd188738": {
@@ -133,6 +152,10 @@
         "cables",
         "postes",
         "vía pública"
+      ],
+      "claves": [
+        "cables, postes",
+        "subsuelo, suelo y vuelo"
       ]
     },
     "5fbd7f0a-9ab3-4bb9-b963-003da07d09b7": {
@@ -143,6 +166,9 @@
         "anuncios",
         "carteles",
         "telefonía móvil"
+      ],
+      "claves": [
+        "columnas, carteles"
       ]
     },
     "58d8201b-7028-40a2-8232-2d4858d89a84": {
@@ -208,6 +234,11 @@
             "articulo-4"
           ]
         }
+      ],
+      "claves": [
+        "entradas de vehiculos",
+        "entrada de vehiculos",
+        "vados"
       ]
     },
     "2c41847a-d30e-40f2-98f6-b9f025da4357": {
@@ -219,6 +250,10 @@
         "andamios",
         "vallas",
         "escombros"
+      ],
+      "claves": [
+        "mercancias, materiales de construccion",
+        "escombros, vallas"
       ]
     },
     "8158f3f7-2592-45d9-bd2b-e5b2e09596da": {
@@ -227,6 +262,9 @@
       "resumen": "Lo que se paga por tener un quiosco en la vía pública, según la categoría de la calle: quién paga, la cuota, el periodo y el pago.",
       "temas": [
         "quiosco"
+      ],
+      "claves": [
+        "quioscos"
       ]
     },
     "923d9fb3-df9d-4a70-ba6d-709be1a06b13": {
@@ -237,6 +275,9 @@
         "zanjas",
         "aceras",
         "obras en la calle"
+      ],
+      "claves": [
+        "calicatas"
       ]
     },
     "BOP-SE-2025-181013": {
@@ -253,6 +294,10 @@
       ],
       "unir": [
         "0f9380da-00b6-4e83-9b59-d3c7281ced20"
+      ],
+      "claves": [
+        "puestos, barracas",
+        "puestos barracas"
       ]
     },
     "3776818a-c3d5-476c-b232-602392992d9e": {
@@ -263,6 +308,9 @@
         "escuela de música",
         "danza",
         "matrícula"
+      ],
+      "claves": [
+        "escuela de musica"
       ]
     },
     "9a7b1863-4beb-4b71-a912-be21b5a04def": {
@@ -272,6 +320,10 @@
       "temas": [
         "talleres",
         "cursos"
+      ],
+      "claves": [
+        "cursos y talleres",
+        "talleres socio"
       ]
     },
     "aa054eb7-da00-4e08-b51e-e90dd6d0b938": {
@@ -284,6 +336,10 @@
         "tenis",
         "gimnasio",
         "deportes"
+      ],
+      "claves": [
+        "uso de las instalaciones deportivas",
+        "uso instalaciones deportivas"
       ]
     },
     "BOP-SE-2023-028005": {
@@ -295,6 +351,9 @@
         "empadronamiento",
         "oposiciones",
         "derechos de examen"
+      ],
+      "claves": [
+        "expedicion de documentos"
       ]
     },
     "b872ec6f-1de0-4522-8f00-b658b79fc475": {
@@ -305,6 +364,9 @@
         "grúa",
         "depósito de vehículos",
         "mal aparcado"
+      ],
+      "claves": [
+        "retirada e inmovilizacion"
       ]
     },
     "25244dd1-6666-4ae5-b33c-2363afe03686": {
@@ -314,6 +376,9 @@
       "temas": [
         "ayuda a domicilio",
         "SAD"
+      ],
+      "claves": [
+        "ayuda a domicilio"
       ]
     },
     "a4f815ff-9d28-4ceb-9386-bb732a553f1f": {
@@ -324,6 +389,9 @@
         "cementerio",
         "nichos",
         "entierro"
+      ],
+      "claves": [
+        "servicios funerarios"
       ]
     },
     "3cac888e-5fdf-4cef-8c67-1d3dd04b6716": {
@@ -334,6 +402,9 @@
         "licencia de apertura",
         "abrir un negocio",
         "declaración responsable"
+      ],
+      "claves": [
+        "apertura de establecimientos"
       ]
     },
     "82ae9caf-1dac-4233-9e8d-7274bf41c0ca": {
@@ -343,6 +414,9 @@
       "temas": [
         "licencia de obras",
         "urbanismo"
+      ],
+      "claves": [
+        "servicios urbanisticos"
       ]
     },
     "6141627e-8d80-43c1-88bd-431b821dc04b": {
@@ -352,6 +426,9 @@
       "temas": [
         "mercado",
         "puestos"
+      ],
+      "claves": [
+        "servicio de mercado"
       ]
     },
     "8fbfede0-3d17-41c5-b58a-0e29b86de74a": {
@@ -362,6 +439,9 @@
         "Casa de la Cultura",
         "salón de actos",
         "alquiler de espacios"
+      ],
+      "claves": [
+        "salon de actos de la casa de la cultura"
       ]
     },
     "cfa497d4-d11b-4cd8-8e97-4e1a30ece6c2": {
@@ -372,6 +452,9 @@
         "auditorio",
         "Carlos Cano",
         "alquiler de espacios"
+      ],
+      "claves": [
+        "uso del auditorio"
       ]
     },
     "03e15e2f-873d-419f-82d5-44a9962e8dda": {
@@ -381,6 +464,9 @@
       "temas": [
         "carpas",
         "eventos"
+      ],
+      "claves": [
+        "carpas municipales"
       ]
     },
     "689cb6c9-0531-49c3-9eee-c2c271142f63": {
@@ -390,6 +476,10 @@
       "temas": [
         "ecohuertos",
         "huertos"
+      ],
+      "claves": [
+        "ecohuertos",
+        "eco-huertos"
       ]
     },
     "BOP-SE-2022-286028": {
@@ -503,6 +593,11 @@
             "articulo-30"
           ]
         }
+      ],
+      "claves": [
+        "ruidos y vibraciones",
+        "mapa de ruido",
+        "mapas de ruido"
       ]
     },
     "BOP-SE-2025-214015": {
@@ -589,6 +684,9 @@
             "articulo-13"
           ]
         }
+      ],
+      "claves": [
+        "limpieza viaria"
       ]
     },
     "f315eaf0-814f-458c-b28a-7aaa3bbd9acd": {
@@ -598,6 +696,9 @@
         "huertos sociales",
         "parcelas",
         "pensionistas"
+      ],
+      "claves": [
+        "huertos sociales"
       ]
     },
     "e52af496-ecb8-4c7b-b7e8-1ea95dfd2972": {
@@ -609,6 +710,10 @@
       ],
       "unir": [
         "8ca85422-87dc-45f3-8c13-5fc1f4240e28"
+      ],
+      "claves": [
+        "ordenanza general reguladora de los precios publicos",
+        "ordenanza general de precios publicos"
       ]
     },
     "e127c98a-9896-4321-a126-bd275ac52b84": {
@@ -619,7 +724,10 @@
         "deportistas",
         "ayudas"
       ],
-      "tipo": "Bases"
+      "tipo": "Bases",
+      "claves": [
+        "deportistas destacados"
+      ]
     },
     "f741ee0f-30d9-4b09-b132-b00fdf44001b": {
       "titulo": "Reglamento de control horario del personal municipal",
@@ -628,6 +736,9 @@
         "fichaje",
         "reconocimiento facial",
         "empleados municipales"
+      ],
+      "claves": [
+        "control horario"
       ]
     },
     "c7830918-d465-4542-8cc2-d13ef01cff6c": {
@@ -637,6 +748,10 @@
         "sede electrónica",
         "trámites por internet",
         "notificaciones electrónicas"
+      ],
+      "claves": [
+        "medios electronicos",
+        "administracion electronica"
       ]
     },
     "af72860f-f600-4498-9e96-311e0f274e56": {
@@ -645,6 +760,9 @@
       "temas": [
         "Protección Civil",
         "voluntariado"
+      ],
+      "claves": [
+        "voluntariado de proteccion civil"
       ]
     },
     "86443c62-daa0-4105-87cd-d9cea75bf39f": {
@@ -655,6 +773,9 @@
         "concejales",
         "alcalde",
         "Junta de Gobierno Local"
+      ],
+      "claves": [
+        "reglamento organico"
       ]
     }
   }

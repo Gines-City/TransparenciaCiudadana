@@ -49,6 +49,7 @@ export type Norma = {
   temas?: string[]; // words people search it by
   situacion?: string; // its real status, when the listing says less
   preguntas?: Pregunta[]; // what people ask about it, answered from its articles
+  claves?: string[]; // phrases that name it in other documents ("limpieza viaria"), for links
   version: number;
   actualizado: string;
 };

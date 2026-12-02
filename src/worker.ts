@@ -49,6 +49,7 @@ import { renderTendersPage } from "./tenders";
 import { OCR_MODEL, OCR_NEURONS, OCR_PAGES, scanPages, transcribe } from "./ocr";
 import { loadNormaTexto, loadNormativa, syncNormativa, type BopRef } from "./normativa";
 import { loadPublicNormativa } from "./normativaCurada";
+import { normaHistory } from "./normaLinks";
 import { boardUrls, bulletinUrls, companyUrls, latest, SITEMAP_NAMES, sitemapIndex, urlset, type SitemapUrl } from "./sitemap";
 import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
 import { extractPdfPages } from "./extract";
@@ -322,8 +323,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
 
     if (url.pathname === "/" || url.pathname === "/index.html") {
-      const [entries, bop, sessions, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadSessions(env.TRANSPARENCIA_KV), loadPublicContracts(env)]);
-      return htmlPage(renderToday(url.origin, entries, bop, dedupe(sessions), contracts));
+      const [entries, bop, sessions, contracts, normativa] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadSessions(env.TRANSPARENCIA_KV), loadPublicContracts(env), loadPublicNormativa(env.TRANSPARENCIA_KV)]);
+      return htmlPage(renderToday(url.origin, entries, bop, dedupe(sessions), contracts, normativa.normas));
     }
 
     if (url.pathname === "/publicaciones" || url.pathname === "/procedimientos" || url.pathname === "/plazos" || url.pathname === "/cifras" || url.pathname.startsWith("/p/") || url.pathname.startsWith("/bop/")) {
@@ -334,14 +335,15 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       if (url.pathname === "/plazos") return htmlPage(renderDeadlinesPage(url.origin, entries));
       if (url.pathname === "/procedimientos") return htmlPage(renderProceduresPage(url.origin, procedures, docs));
       if (url.pathname === "/cifras") return htmlPage(renderFiguresPage(url.origin, entries, bop, procedures));
+      const { normas } = await loadPublicNormativa(env.TRANSPARENCIA_KV);
       if (url.pathname.startsWith("/p/")) {
         const id = decodeURIComponent(url.pathname.slice(3));
         const entry = entries.find((item) => item.id === id) ?? null;
-        return htmlPage(renderEntryPage(url.origin, entry, entries, bop, procedures), entry ? 200 : 404);
+        return htmlPage(renderEntryPage(url.origin, entry, entries, bop, procedures, normas), entry ? 200 : 404);
       }
       const cve = url.pathname.slice(5).toUpperCase();
       const notice = bop.find((item) => item.cve === cve) ?? null;
-      return htmlPage(notice ? renderBopPage(url.origin, notice, procedures) : notFoundPage(url.origin, `${url.origin}/`), notice ? 200 : 404);
+      return htmlPage(notice ? renderBopPage(url.origin, notice, procedures, normas) : notFoundPage(url.origin, `${url.origin}/`), notice ? 200 : 404);
     }
 
     if (url.pathname === "/admin/run") {
@@ -713,9 +715,9 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const norma = normas.find((n) => n.slug === normaMatch[1]);
     // The address of a regulation renamed, or of a copy joined to another one.
     if (!norma && alias.has(normaMatch[1])) return withSecurityHeaders(Response.redirect(`${url.origin}/normativa/${alias.get(normaMatch[1])}`, 301), "public, max-age=86400");
-    const texto = norma ? await loadNormaTexto(env.TRANSPARENCIA_KV, norma.id) : null;
+    const [texto, sessions, bop] = norma ? await Promise.all([loadNormaTexto(env.TRANSPARENCIA_KV, norma.id), I.actasPleno ? loadSessions(env.TRANSPARENCIA_KV) : Promise.resolve([]), loadPublicBop(env)]) : [null, [], []];
     if (!norma || !texto) return htmlPage(notFoundPage(url.origin, `${url.origin}/normativa`), 404);
-    return htmlPage(renderNormaPage(url.origin, norma, texto));
+    return htmlPage(renderNormaPage(url.origin, norma, texto, normaHistory(norma, normas, dedupe(sessions), bop)));
   }
 
   // Sitemap: the sections, every regulation and every Pleno session.
@@ -742,7 +744,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const key = url.pathname.slice("/pleno/".length);
     const [date, extra] = [key.slice(0, 10), key.slice(11)];
     const session = sessions.find((s) => s.fecha === date && (!extra || s.numero === extra || s.id.startsWith(extra)));
-    return session ? htmlPage(renderSessionPage(url.origin, session, url.pathname)) : htmlPage(notFoundPage(url.origin, `${url.origin}/pleno`), 404);
+    return session ? htmlPage(renderSessionPage(url.origin, session, url.pathname, (await loadPublicNormativa(env.TRANSPARENCIA_KV)).normas)) : htmlPage(notFoundPage(url.origin, `${url.origin}/pleno`), 404);
   }
 
   if (I.actasJunta && (url.pathname === "/junta-de-gobierno" || url.pathname.startsWith("/junta-de-gobierno/") || url.pathname === "/api/junta")) {

@@ -9,6 +9,8 @@ import { type Bloqueo, GRACE_DAYS, lockDate, type Privacidad } from "./privacy";
 import { hbars, vcolumns } from "./charts";
 import type { ArchiveRecord, BoardEntry, BopNotice } from "./worker";
 import { daysBetween, madridToday, nextPleno, openDeadlines, type Deadline, type PlenoInfo } from "./deadlines";
+import { normasCitadas } from "./normaLinks";
+import type { Norma } from "./normativa";
 
 export const SITE_NAME = "Transparencia Ciudadana";
 const TOWN = I.municipio;
@@ -586,12 +588,22 @@ export function renderDeadlinesPage(origin: string, entries: BoardEntry[]): stri
 // ---------------------------------------------------------------------------
 // Board entry page
 
+// The regulations a document is about, linked to their text on this site.
+export function normasPanel(normas: Norma[]): string {
+  if (!normas.length) return "";
+  const items = normas
+    .map((n) => `<li><a href="/normativa/${esc(n.slug)}">${esc(n.titulo)}</a> <span class="search-meta">${esc(n.tipo)}${n.numero !== undefined ? ` n.º ${n.numero}` : ""}${n.preguntas?.length ? ` · con ${n.preguntas.length} preguntas frecuentes` : ""}</span></li>`)
+    .join("");
+  return `<section class="panel" aria-labelledby="norm-related"><h2 id="norm-related">${normas.length === 1 ? "La norma de la que trata" : "Las normas de las que trata"}</h2><ul class="norm-pubs">${items}</ul><p class="note">El texto completo, artículo por artículo. Si este documento la modifica, el cambio aparece en ella cuando se publica la aprobación definitiva.</p></section>`;
+}
+
 export function renderEntryPage(
   origin: string,
   entry: BoardEntry | null,
   entries: BoardEntry[],
   bop: BopNotice[],
-  procedures: Procedure[]
+  procedures: Procedure[],
+  normas: Norma[] = []
 ): string {
   if (!entry) return notFoundPage(origin, `${origin}/`);
   const title = entryTitle(entry);
@@ -656,6 +668,7 @@ export function renderEntryPage(
             : ""
         }
         ${agenda}
+        ${normasPanel(normasCitadas([entry.titulo, entry.procedimiento, entry.resumen, ...puntos.map((p) => p.texto)].filter(Boolean).join(". "), normas))}
         ${procedurePanels(related, "tablon", entry.id)}
         ${provenancePanel({ sourceName: "Tablón de anuncios de la sede electrónica", official: entry.link, archivo: entry.archivo, ia: entry.ia, aiUsed: hasSummary(entry), replicateId: entry.bloqueo ? undefined : entry.id, bloqueo: entry.bloqueo, privacidad: entry.privacidad, page: `${origin}/p/${encodeURIComponent(entry.id)}` })}
         <p class="note">Resumen y datos generados con ayuda de IA a partir del documento; pueden contener errores. El documento oficial es la referencia.</p>
@@ -747,7 +760,7 @@ function provenancePanel(o: {
 // ---------------------------------------------------------------------------
 // BOP notice page
 
-export function renderBopPage(origin: string, notice: BopNotice | null, procedures: Procedure[]): string {
+export function renderBopPage(origin: string, notice: BopNotice | null, procedures: Procedure[], normas: Norma[] = []): string {
   if (!notice) return notFoundPage(origin, `${origin}/`);
   const copy = notice.bloqueo ? null : copyPath(notice.archivo);
   const related = proceduresOf(procedures, "bop", notice.cve);
@@ -763,6 +776,7 @@ export function renderBopPage(origin: string, notice: BopNotice | null, procedur
             ${copy ? `<a class="button secondary" href="${esc(copy)}" target="_blank" rel="noopener">Copia archivada</a>` : ""}
           </div>
         </header>
+        ${normasPanel(normasCitadas(notice.titulo, normas))}
         ${procedurePanels(related, "bop", notice.cve)}
         ${provenancePanel({ sourceName: I.boletin.nombreLargo, official: notice.url, archivo: notice.archivo, aiUsed: false, replicateId: notice.bloqueo ? undefined : notice.cve, bloqueo: notice.bloqueo, page: `${origin}/bop/${notice.cve}` })}
       </article>`;

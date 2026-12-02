@@ -11,6 +11,7 @@ import type { Punto, Voto } from "./pleno";
 import type { SesionPublicada } from "./plenoSync";
 import { isCompany, yearFacts } from "./yearPage";
 import { limitFlag } from "./limits";
+import type { Norma } from "./normativa";
 import type { BoardEntry, BopNotice } from "./worker";
 
 const longDay = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" });
@@ -112,7 +113,17 @@ function yearStrip(entries: BoardEntry[], bop: BopNotice[], sessions: SesionPubl
     </section>`;
 }
 
-export function renderToday(origin: string, entries: BoardEntry[], bop: BopNotice[], sessions: SesionPublicada[], contracts: MinorContract[]): string {
+// The regulations of daily life, with their questions answered: noise, rubbish, the IBI…
+function normasBlock(normas: Norma[]): string {
+  const pick = [...normas.filter((n) => n.preguntas?.length), ...normas.filter((n) => !n.preguntas?.length && (n.numero === 2 || n.numero === 4))];
+  if (!pick.length) return "";
+  return `<section class="panel" aria-labelledby="normas-title">
+      <div class="section-head"><h2 id="normas-title">Normas del día a día</h2><a href="/normativa">Todas las ordenanzas</a></div>
+      <ul class="plain-list">${pick.map((n) => `<li><a href="/normativa/${esc(n.slug)}">${esc(n.titulo)}</a>${n.preguntas?.length ? ` <span class="muted">· ${n.preguntas.length} preguntas frecuentes</span>` : ""}</li>`).join("")}</ul>
+    </section>`;
+}
+
+export function renderToday(origin: string, entries: BoardEntry[], bop: BopNotice[], sessions: SesionPublicada[], contracts: MinorContract[], normas: Norma[] = []): string {
   const body = `
       <section class="intro">
         <p class="eyebrow">${esc(longDay.format(new Date()).replace(/^./, (c) => c.toUpperCase()))}</p>
@@ -124,7 +135,8 @@ export function renderToday(origin: string, entries: BoardEntry[], bop: BopNotic
       ${weekBlock(entries, bop)}
       ${lastPlenoBlock(sessions)}
       ${contractsBlock(contracts)}
-      ${yearStrip(entries, bop, sessions, contracts)}`;
+      ${yearStrip(entries, bop, sessions, contracts)}
+      ${normasBlock(normas)}`;
   return layout({
     title: SITE_NAME,
     description: `Lo que publica hoy el ${I.ayuntamiento}, explicado: anuncios del tablón y del ${I.boletin.nombre}, plazos abiertos, el Pleno y los contratos.`,

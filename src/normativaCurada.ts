@@ -19,6 +19,7 @@ type Curada = {
   publicaciones?: Publicacion[];
   unir?: string[];
   preguntas?: Pregunta[];
+  claves?: string[];
 };
 
 const CURADAS: Record<string, Curada> = (data as { normas?: Record<string, Curada> }).normas ?? {};
@@ -52,7 +53,8 @@ export function curate(normas: Norma[]): { normas: Norma[]; alias: Map<string, s
       ...(c.resumen ? { resumen: c.resumen } : {}),
       ...(c.temas?.length ? { temas: c.temas } : {}),
       ...(c.situacion ? { situacion: c.situacion } : {}),
-      ...(c.preguntas?.length ? { preguntas: c.preguntas } : {})
+      ...(c.preguntas?.length ? { preguntas: c.preguntas } : {}),
+      ...(c.claves?.length ? { claves: c.claves } : {})
     };
     if (m.slug !== n.slug) alias.set(n.slug, m.slug);
     for (const o of others) if (o.slug !== m.slug) alias.set(o.slug, m.slug);

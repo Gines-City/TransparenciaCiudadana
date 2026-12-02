@@ -8,6 +8,8 @@ import { governmentHtml, governmentOf } from "./government";
 import { partyLabel } from "./parties";
 import { puntoAnchor, puntoLabel, type Punto, type Voto } from "./pleno";
 import type { SesionPublicada } from "./plenoSync";
+import { normasCitadas } from "./normaLinks";
+import type { Norma } from "./normativa";
 
 const ELECTIONS = [2015, 2019, 2023, 2027, 2031];
 const dayFmt = new Intl.DateTimeFormat("es-ES", { dateStyle: "long", timeZone: "UTC" });
@@ -181,10 +183,10 @@ function votesCell(list: Voto[]): string {
   return list.length ? list.map((v) => `${partyLabel(v.grupo)} (${v.concejales})`).join(", ") : "—";
 }
 
-export function renderSessionPage(origin: string, s: SesionPublicada, path: string): string {
+export function renderSessionPage(origin: string, s: SesionPublicada, path: string, normas: Norma[] = []): string {
   const rows = s.puntos
     .map(
-      (p) => `<tr id="${puntoAnchor(p)}"><td>${puntoLabel(p)}</td><th scope="row">${esc(p.titulo)}${p.proponente ? ` <span class="ref">${esc(p.proponente)}</span>` : ""}${p.expedientes?.length ? ` <span class="ref">exp. ${p.expedientes.map(esc).join(", ")}</span>` : ""}</th><td>${p.resultado ? resultLabel[p.resultado] : "—"}${p.unanimidad ? " (unanimidad)" : ""}</td><td>${p.unanimidad ? "Todos" : votesCell(p.aFavor)}</td><td>${votesCell(p.abstencion)}</td><td>${votesCell(p.enContra)}</td></tr>`
+      (p) => `<tr id="${puntoAnchor(p)}"><td>${puntoLabel(p)}</td><th scope="row">${esc(p.titulo)}${p.proponente ? ` <span class="ref">${esc(p.proponente)}</span>` : ""}${p.expedientes?.length ? ` <span class="ref">exp. ${p.expedientes.map(esc).join(", ")}</span>` : ""}${normasCitadas(p.titulo, normas).map((n) => ` <a class="ref" href="/normativa/${esc(n.slug)}">Texto: ${esc(n.titulo.length > 60 ? `${n.titulo.slice(0, n.titulo.lastIndexOf(" ", 58))}…` : n.titulo)}</a>`).join("")}</th><td>${p.resultado ? resultLabel[p.resultado] : "—"}${p.unanimidad ? " (unanimidad)" : ""}</td><td>${p.unanimidad ? "Todos" : votesCell(p.aFavor)}</td><td>${votesCell(p.abstencion)}</td><td>${votesCell(p.enContra)}</td></tr>`
     )
     .join("");
   const questions = s.intervenciones

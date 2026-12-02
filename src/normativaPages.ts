@@ -5,6 +5,7 @@ import I from "@instancia/instancia";
 import { citations, type Block } from "./lawText";
 import type { Norma, NormaTexto, Pregunta, Tipo } from "./normativa";
 import { DESTACADOS } from "./normativaCurada";
+import type { Mencion } from "./normaLinks";
 import { esc, layout, truncate } from "./pages";
 
 // Order on the index: the rules of daily life first, then taxes and fees (by their number).
@@ -170,7 +171,7 @@ function pageTitle(n: Norma): string {
   return /^(?:ordenanza|reglamento|estatutos)\b/i.test(n.titulo) && !n.titulo.includes(I.municipio) ? `${n.titulo} de ${I.municipio}` : `${n.titulo} · ${I.municipio}`;
 }
 
-export function renderNormaPage(origin: string, n: Norma, t: NormaTexto): string {
+export function renderNormaPage(origin: string, n: Norma, t: NormaTexto, history: Mencion[] = []): string {
   const canonical = `${origin}/normativa/${n.slug}`;
   const copy = n.copia ? `/archivo/${n.copia.replace(/^documentos\//, "")}` : null;
   const notes = [
@@ -194,13 +195,17 @@ export function renderNormaPage(origin: string, n: Norma, t: NormaTexto): string
         <p class="search-meta">${[official ? `Título oficial: «${esc(official)}»` : "", n.boletin ? `publicada en el ${esc(n.boletin)}` : "", articles.length ? plural(articles.length, "artículo", "artículos") : ""].filter(Boolean).join(" · ")}</p>
         ${n.temas?.length ? `<p class="norm-tags"><span class="muted">Temas:</span> ${n.temas.map((x) => `<span>${esc(x)}</span>`).join("")}</p>` : ""}
         <p class="actions"><a class="button" href="${esc(n.enlace)}" rel="noopener noreferrer">Documento oficial</a>${copy ? ` <a class="button secondary" href="${esc(copy)}">Copia archivada</a>` : ""}</p>
+        ${questions.length ? `<p class="norm-faq-jump"><a href="#norm-faq">${questions.length} preguntas frecuentes, respondidas</a> al final del texto</p>` : ""}
       </section>
       ${notes.length ? `<section class="panel note-panel">${notes.map((x) => `<p>${x}</p>`).join("")}</section>` : ""}
-      ${faq(n, t.bloques)}
       ${t.bloques.length > 2 ? toc(t.bloques) : ""}
       <article class="panel norm-text" lang="es">
         ${t.bloques.map(blockHtml).join("\n      ")}
       </article>
+      ${faq(n, t.bloques)}
+      ${history.length ? `<section class="panel" aria-labelledby="norm-history"><h2 id="norm-history">En el Pleno y en el BOP</h2><ul class="norm-pubs">${history
+        .map((m) => `<li><a href="${esc(m.href)}">${esc(m.titulo.replace(/^(?:Expediente|Expte\.?)\s*\d+\/\d{4}\.\s*/i, ""))}</a> <span class="search-meta">${m.fuente} · ${m.fecha.split("-").reverse().join("/")}</span></li>`)
+        .join("")}</ul></section>` : ""}
       ${t.anuncio.length ? `<section class="panel"><details><summary>Texto del anuncio de publicación</summary>${t.anuncio.map(paragraph).join("")}</details></section>` : ""}
       ${(n.publicaciones?.length ?? 0) > 1 ? `<section class="panel"><h2>Publicaciones</h2><p>El texto de arriba es el de la publicación más completa (<a href="${esc(n.enlace)}" rel="noopener noreferrer">documento oficial</a>).</p><ul class="norm-pubs">${n.publicaciones!
         .map((p) => `<li><a href="${esc(p.enlace)}" rel="noopener noreferrer">${esc(p.titulo)}</a> <span class="search-meta">${[esc(p.boletin ?? p.fuente), p.estado === "En tramitación" ? "en tramitación" : ""].filter(Boolean).join(" · ")}</span></li>`)
