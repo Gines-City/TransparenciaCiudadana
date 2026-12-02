@@ -214,9 +214,17 @@ function isoDate(value: string | undefined): string | null {
 export const MARGIN_NOISE = /(?<![\p{L}\d])tica(?![\p{L}\d@])/gu;
 export const withoutMarginNoise = (s: string) => s.replace(MARGIN_NOISE, " ").replace(/\s{2,}/g, " ").trim();
 
-function clean(value: string | undefined, limit = 300): string | null {
-  const v = value && withoutMarginNoise(value).replace(/\s+/g, " ").replace(/^[\s.:-]+|[\s.:-]+$/g, "").slice(0, limit);
-  return v || null;
+// A field longer than its limit is cut at the last whole word and ends in "…", so a reader can
+// tell it is not the whole text (the full text is in the archived document). The CPV field
+// (mark = false) is only read for its code (contractFacets.ts, cpvDivision), so it is cut as is.
+export function clean(value: string | undefined, limit = 300, mark = true): string | null {
+  const v = value && withoutMarginNoise(value).replace(/\s+/g, " ").replace(/^[\s.:-]+|[\s.:-]+$/g, "");
+  if (!v) return null;
+  if (v.length <= limit) return v;
+  if (!mark) return v.slice(0, limit);
+  const cut = v.slice(0, limit - 1);
+  const word = cut.lastIndexOf(" ");
+  return `${(word > limit / 2 ? cut.slice(0, word) : cut).replace(/[\s,;:.-]+$/, "")}…`;
 }
 
 // A legal entity's CIF (letter for the kind of entity, 7 digits, control). A natural person's
@@ -314,7 +322,7 @@ export function parseNotice(text: string, url: string): MinorContract | null {
     plantilla: isNew ? "2020" : "2018",
     url,
     ...(isNew
-      ? { tramitacion: clean(f.tramitacion, 40), tipoContrato: clean(f.tipoContrato, 40), duracion: clean(f.duracion, 80), organo: clean(f.organo, 80), cpv: clean(f.cpv, 20) }
+      ? { tramitacion: clean(f.tramitacion, 40), tipoContrato: clean(f.tipoContrato, 40), duracion: clean(f.duracion, 80), organo: clean(f.organo, 80), cpv: clean(f.cpv, 20, false) }
       : { duracion: clean(f.duracion, 80) })
   };
 }

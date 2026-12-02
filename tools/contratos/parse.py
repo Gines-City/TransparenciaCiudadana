@@ -73,11 +73,18 @@ def date(value):
     return f"{y:04d}-{mo:02d}-{d:02d}"
 
 
-def clean(value, limit=300):
+def clean(value, limit=300, mark=True):
     if not value:
         return None
     value = re.sub(r"\s+", " ", value).strip(" .:-")
-    return value[:limit] or None
+    if len(value) <= limit:
+        return value or None
+    if not mark:  # the CPV field: only its code is read
+        return value[:limit]
+    # Cut at the last whole word, ending in "…" (same rule as clean() in src/contracts.ts).
+    cut = value[: limit - 1]
+    word = cut.rfind(" ")
+    return re.sub(r"[\s,;:.-]+$", "", cut[:word] if word > limit / 2 else cut) + "…"
 
 
 # Newer template (2020 onwards): "ANUNCIO DE ADJUDICACIÓN DE CONTRATO MENOR." It has no amount.
@@ -157,7 +164,7 @@ for url in urls:
         "ofertas": clean(f.get("ofertas"), 20),
         "tramitacion": clean(f.get("tramitacion"), 40),
         "tipoContrato": clean(f.get("tipoContrato"), 40),
-        "cpv": clean(f.get("cpv"), 20),
+        "cpv": clean(f.get("cpv"), 20, False),
         "duracion": clean(f.get("duracion"), 80),
         "organo": clean(f.get("organo"), 80),
         "plantilla": template,
