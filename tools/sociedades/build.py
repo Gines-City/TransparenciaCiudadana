@@ -70,10 +70,13 @@ def key(name):
 
 
 def number(value):
+    """A figure as the viewer prints it, in Spanish: "1.234.567,89", "-2.974.537,81", "0,00".
+    Without a comma, dots in groups of three are thousands ("1.234" is 1234, not 1.234)."""
     v = (value or "").strip()
     if not v:
         return None
-    v = v.replace(".", "").replace(",", ".") if "," in v else v
+    if "," in v or re.fullmatch(r"-?\d{1,3}(?:\.\d{3})+", v):
+        v = v.replace(".", "").replace(",", ".")
     try:
         return round(float(v), 2)
     except ValueError:
