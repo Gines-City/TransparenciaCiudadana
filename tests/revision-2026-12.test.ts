@@ -72,6 +72,23 @@ test("417/19: 'IMPORTE 5017,02' is 5.017,02 €, not 501 €", () => {
   assert.equal(c.adjudicatario, "FURGONETAS DEMETRIO, S.L");
 });
 
+test("1806/2019 (scan, OCR): 'IMPORTE 2057.-€' is 2.057 €, not 205 €", () => {
+  const c = parseNotice(fixture("contrato-anuncio-1806-2019-ocr"), URL_OF("8fe801d6-33e2-48d7-add8-94260fc3b55e"))!;
+  assert.equal(c.expediente, "1806/2019");
+  assert.equal(c.importe, 2057); // was published as 205
+  assert.equal(c.titulo, "Contrato menor de mantenimiento de persianas mecánicas y eléctricas en diferentes instalaciones municipales");
+  assert.equal(c.fecha, "2019-05-22");
+  assert.equal(c.cif, null); // a natural person
+});
+
+test("2047/2019 (scan, OCR): 'IMPORTE 2528.90 euros' is 2.528,90 €, not 90 €", () => {
+  const c = parseNotice(fixture("contrato-anuncio-2047-2019-ocr"), URL_OF("ffa768d2-4b20-418b-8dd8-6a3e344ff298"))!;
+  assert.equal(c.expediente, "2047/2019");
+  assert.equal(c.importe, 2528.9); // was published as 90
+  // The date is on the line after its label.
+  assert.equal(c.fecha, "2019-07-29");
+});
+
 test("amount(): numbers are read whole, in the Spanish and the dot-decimal forms", () => {
   const cases: [string, number | null][] = [
     ["18.150,00 €", 18150],
