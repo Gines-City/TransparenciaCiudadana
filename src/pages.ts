@@ -136,7 +136,7 @@ export function layout(options: LayoutOptions): string {
     <header class="site-header">
       ${I.aviso ? `<div class="test-banner" role="note"><div class="wrap">${esc(I.aviso)}</div></div>` : ""}
       <div class="wrap header-inner">
-        <a class="brand" href="/">
+        <a class="brand" href="/" aria-label="${SITE_NAME} ${TOWN}: inicio">
           <img class="brand-mark" src="/logo.png" width="36" height="36" alt="" />
           <span class="brand-text"><strong>${SITE_NAME}</strong><small>${TOWN}</small></span>
         </a>
