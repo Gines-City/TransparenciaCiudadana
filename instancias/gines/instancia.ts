@@ -48,7 +48,10 @@ const instancia: Instancia = {
     ]
   },
   direccion: /^calle conde de ofalia/i,
-  ruidoContratos: /(Excmo\.?\s*Ayto\.?.*|www\.gines\.es|AYUNTAMIENTO DE GINES|Cód\. Validación.*|Verificación:.*|Documento firmado.*|Página \d+ de \d+|Calle Conde de Ofalia.*)/gi,
+  // "Ayuntamiento de Gines" is noise only as a line of its own (the footer, above the address):
+  // inside the text it is part of the contract's object ("organizada por la Delegación de
+  // Cultura del Ayuntamiento de Gines, con motivo…") and must stay.
+  ruidoContratos: /(Excmo\.?\s*Ayto\.?.*|www\.gines\.es|^[ \t]*AYUNTAMIENTO DE GINES[ \t.]*$|Cód\. Validación.*|Verificación:.*|Documento firmado.*|Página \d+ de \d+|Calle Conde de Ofalia.*)/gim,
   // Words that are also place or school names (Rocío, Belén, Reyes) need their festive context.
   eventos: [
     { name: "Carnaval", pattern: /carnaval|chirigota|comparsa|murga|\bcoac?\b|agrupaci[oó]n carnavalesca/i },

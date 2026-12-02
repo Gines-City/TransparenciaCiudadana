@@ -24,7 +24,9 @@ LABELS = [
     ("duracion", r"DURACI[ÓO]N?"),
     ("fecha", r"FECHA\s+DE\s+ADJUDICACI[ÓO]N"),
 ]
-NOISE = re.compile(r"(Excmo\.?\s*Ayto\.?.*|www\.gines\.es|AYUNTAMIENTO DE GINES|Cód\. Validación.*|Verificación:.*|Documento firmado.*|Página \d+ de \d+)", re.I)
+# "Ayuntamiento de Gines" only as a line of its own (the footer): inside the text it is part of
+# the contract's object. Same rule as ruidoContratos in instancias/gines/instancia.ts.
+NOISE = re.compile(r"(Excmo\.?\s*Ayto\.?.*|www\.gines\.es|^[ \t]*AYUNTAMIENTO DE GINES[ \t.]*$|Cód\. Validación.*|Verificación:.*|Documento firmado.*|Página \d+ de \d+)", re.I | re.M)
 
 
 def fields(text):
