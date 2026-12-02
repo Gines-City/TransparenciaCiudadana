@@ -11,6 +11,14 @@ import { dateFromTitle, isJuntaMinutes, JUNTA_PARSER_VERSION, parseJunta, type S
 
 // copiaFallos: failed attempts to copy the minutes (3 or more: failed, shown as such in the
 // footer status line, and tried after the rest).
+// A new reading that finds no items where the old one found some is a reading problem, not
+// an empty session: the old items stay (with the new version, so it is not tried again).
+function keepItems(old: SesionJunta, fresh: SesionJunta): SesionJunta {
+  if (fresh.puntos.length || !old.puntos.length) return fresh;
+  console.error(`junta ${old.id}: the new reading has no items; the old ${old.puntos.length} are kept`);
+  return { ...old, version: fresh.version };
+}
+
 export type SesionJuntaPublicada = SesionJunta & { enlace: string; titulo: string; copia?: string; ocr?: boolean; copiaFallos?: number };
 
 export const JUNTA_COPY_MAX_FAILURES = 3;
@@ -148,17 +156,23 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
     // 3. Scans with OCR text waiting, and sessions from an older parser.
     for (const s of sessions) {
       if (reparsed >= REPARSE_PER_RUN || !timeLeft()) break;
-      const ocr = s.escaneada && deps.ocrText ? await deps.ocrText(s.id) : null;
-      if (ocr) {
-        Object.assign(s, parseJunta(ocr, s.id, s.titulo, await names()), { ocr: true });
-        reparsed += 1;
+      // Scans: read from their OCR text when it arrives, and again from it after a parser
+      // change. Never from the PDF: its text layer is missing or garbage (custom-encoded fonts),
+      // and parsing it would wipe the items the OCR gave.
+      if (s.escaneada || s.ocr) {
+        if (!s.escaneada && s.version >= JUNTA_PARSER_VERSION) continue;
+        const ocr = deps.ocrText ? await deps.ocrText(s.id) : null;
+        if (ocr) {
+          Object.assign(s, keepItems(s, parseJunta(ocr, s.id, s.titulo, await names())), { ocr: true });
+          reparsed += 1;
+        }
         continue;
       }
-      if (s.escaneada || !s.copia || s.version >= JUNTA_PARSER_VERSION || !deps.readArchive) continue;
+      if (!s.copia || s.version >= JUNTA_PARSER_VERSION || !deps.readArchive) continue;
       const buffer = await deps.readArchive(s.copia);
       const text = buffer ? await deps.extractPdfText(buffer, { pages: 400, chars: 3_000_000 }) : "";
       if (!text) continue;
-      Object.assign(s, parseJunta(text, s.id, s.titulo, await names()));
+      Object.assign(s, keepItems(s, parseJunta(text, s.id, s.titulo, await names())));
       reparsed += 1;
     }
   } catch (error) {

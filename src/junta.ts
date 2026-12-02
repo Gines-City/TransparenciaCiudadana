@@ -13,7 +13,7 @@
 // members of the Junta), identity numbers, e-mails, phones, and any name given in `hide`
 // (natural persons who won contracts); emergency social aid keeps only its category and amounts.
 
-export const JUNTA_PARSER_VERSION = 2;
+export const JUNTA_PARSER_VERSION = 3;
 
 export type Categoria =
   | "subvenciones"
@@ -412,10 +412,16 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
   const asistentes = attendance(all);
   const keep = new Set([...asistentes.map((a) => fold(a.nombre)), ...(h.presidente ? [fold(h.presidente)] : [])].map((k) => k.replace(/\s+/g, " ").trim()));
   const puntos: PuntoJunta[] = [];
+  // A sub-item ("2.1") whose own text says nothing of its kind (often just "EXPTE. 844/2020:
+  // [name]") is of the kind of its heading ("2 LICENCIAS DE OBRAS").
+  const headings = new Map<string, Categoria>();
   for (const raw of splitItems(all)) {
     const body = raw.body.join("\n");
     const flatBody = body.replace(/\s+/g, " ");
-    const categoria = categoryOf(raw.titulo, body);
+    const own = categoryOf(raw.titulo, body);
+    const parent = raw.numero.includes(".") ? headings.get(raw.numero.split(".")[0]) : undefined;
+    const categoria = own === "otros" && parent && parent !== "tramite" && parent !== "otros" ? parent : own;
+    if (!raw.numero.includes(".")) headings.set(raw.numero, own);
     const agreed = agreement(body);
     const vote = flatBody.match(/\b(Favorable|Desfavorable)\s+Tipo de votaci[oó]n:\s*([A-Za-záéíóúÁÉÍÓÚ]+)/);
     const withdrawn = /\b(?:queda sobre la mesa|se retira (?:del orden del d[ií]a|el punto)|retirad[oa] del orden)/i.test(flatBody);
