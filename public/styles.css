@@ -3459,3 +3459,9 @@ td:has(> .limit-flag) {
 .norm-faq .faq-item:target h3 { text-decoration: underline var(--highlight) 3px; }
 .norm-faq-jump { margin: 0.6rem 0 0; }
 .norm-faq-jump a { font-weight: 600; }
+
+/* The debate on each Pleno item, folded under the votes table */
+.debate-item { border-top: 1px solid var(--line); padding: 0.6rem 0; scroll-margin-top: 5rem; }
+.debate-item summary { cursor: pointer; line-height: 1.4; }
+.debate-item[open], .debate-item details[open] { padding-bottom: 0.4rem; }
+.debate-list { margin-top: 0.7rem; }

@@ -3,10 +3,11 @@
 // every session links to its minutes so any figure can be checked.
 
 import I from "@instancia/instancia";
-import { esc, fmt, layout, tile } from "./pages";
+import { esc, fmt, layout, tile, truncate } from "./pages";
 import { governmentHtml, governmentOf } from "./government";
 import { partyLabel } from "./parties";
 import { puntoAnchor, puntoLabel, type Punto, type Voto } from "./pleno";
+import type { Turno } from "./plenoDebate";
 import type { SesionPublicada } from "./plenoSync";
 import { normasCitadas } from "./normaLinks";
 import type { Norma } from "./normativa";
@@ -183,15 +184,51 @@ function votesCell(list: Voto[]): string {
   return list.length ? list.map((v) => `${partyLabel(v.grupo)} (${v.concejales})`).join(", ") : "—";
 }
 
+// Who is speaking in a turn: the councillor and their group, or the office.
+function speaker(t: Turno, presidente: string | null): string {
+  if (t.rol === "secretaría") return "Secretaría";
+  const name = t.concejal ?? (t.rol === "alcaldía" ? presidente : null);
+  const office = t.rol === "alcaldía" ? "Alcaldía" : null;
+  return [office, name ? `<strong>${esc(name)}</strong>` : "", t.grupo ? partyLabel(t.grupo) : ""].filter(Boolean).join(" · ");
+}
+
+function turnList(turnos: Turno[], presidente: string | null): string {
+  return `<ul class="question-list debate-list">${turnos.map((t) => `<li><span class="ref">${speaker(t, presidente)}${t.presenta ? " · presenta el punto" : ""}</span><br />${esc(t.texto)}</li>`).join("")}</ul>`;
+}
+
+// "PSOE, IU y Vox": the groups that spoke, in order of first turn.
+function whoSpoke(turnos: Turno[]): string {
+  const groups = [...new Set(turnos.filter((t) => t.rol !== "secretaría").map((t) => t.grupo).filter((g): g is string => Boolean(g)))];
+  return groups.length > 1 ? `${groups.slice(0, -1).join(", ")} y ${groups.at(-1)}` : groups[0] ?? "";
+}
+
 export function renderSessionPage(origin: string, s: SesionPublicada, path: string, normas: Norma[] = []): string {
+  const debate = new Map<string, Turno[]>();
+  for (const t of s.turnos ?? []) debate.set(t.punto, [...(debate.get(t.punto) ?? []), t]);
+  const spoken = (p: Punto) => (debate.get(puntoLabel(p)) ?? []).filter((t) => t.rol !== "secretaría");
   const rows = s.puntos
     .map(
-      (p) => `<tr id="${puntoAnchor(p)}"><td>${puntoLabel(p)}</td><th scope="row">${esc(p.titulo)}${p.proponente ? ` <span class="ref">${esc(p.proponente)}</span>` : ""}${p.expedientes?.length ? ` <span class="ref">exp. ${p.expedientes.map(esc).join(", ")}</span>` : ""}${normasCitadas(p.titulo, normas).map((n) => ` <a class="ref" href="/normativa/${esc(n.slug)}">Texto: ${esc(n.titulo.length > 60 ? `${n.titulo.slice(0, n.titulo.lastIndexOf(" ", 58))}…` : n.titulo)}</a>`).join("")}</th><td>${p.resultado ? resultLabel[p.resultado] : "—"}${p.unanimidad ? " (unanimidad)" : ""}</td><td>${p.unanimidad ? "Todos" : votesCell(p.aFavor)}</td><td>${votesCell(p.abstencion)}</td><td>${votesCell(p.enContra)}</td></tr>`
+      (p) => `<tr id="${puntoAnchor(p)}"><td>${puntoLabel(p)}</td><th scope="row">${esc(p.titulo)}${p.proponente ? ` <span class="ref">${esc(p.proponente)}</span>` : ""}${p.expedientes?.length ? ` <span class="ref">exp. ${p.expedientes.map(esc).join(", ")}</span>` : ""}${normasCitadas(p.titulo, normas).map((n) => ` <a class="ref" href="/normativa/${esc(n.slug)}">Texto: ${esc(n.titulo.length > 60 ? `${n.titulo.slice(0, n.titulo.lastIndexOf(" ", 58))}…` : n.titulo)}</a>`).join("")}${p.tipo !== "ruegos" && spoken(p).length ? ` <a class="ref" href="#debate-${puntoAnchor(p)}">Debate (${spoken(p).length})</a>` : ""}</th><td>${p.resultado ? resultLabel[p.resultado] : "—"}${p.unanimidad ? " (unanimidad)" : ""}</td><td>${p.unanimidad ? "Todos" : votesCell(p.aFavor)}</td><td>${votesCell(p.abstencion)}</td><td>${votesCell(p.enContra)}</td></tr>`
     )
     .join("");
   const questions = s.intervenciones
     .map((q) => `<li><strong>${esc(q.concejal)}</strong> <span class="ref">${partyLabel(q.grupo)} · ${q.tipo}${q.reiterada ? " · reiterada" : ""}</span><br />${esc(q.texto)}</li>`)
     .join("");
+  // The debate on each item, folded: the table stays the summary.
+  const debated = s.puntos.filter((p) => p.tipo !== "ruegos" && spoken(p).length);
+  const debateHtml = debated.length
+    ? `<section class="panel" aria-labelledby="se-debate"><h2 id="se-debate">El debate, punto por punto</h2>
+        <p class="muted">Lo que dijo cada grupo en cada punto, tal como lo resume el acta.</p>
+        ${debated
+          .map((p) => {
+            const list = debate.get(puntoLabel(p)) ?? [];
+            return `<div id="debate-${puntoAnchor(p)}" class="debate-item"><details><summary><strong>${puntoLabel(p)}.</strong> ${esc(truncate(p.titulo, 120))} <span class="muted">· ${spoken(p).length} ${spoken(p).length === 1 ? "intervención" : "intervenciones"}${whoSpoke(list) ? `: ${esc(whoSpoke(list))}` : ""}</span></summary>${turnList(list, s.presidente)}<p><a href="#${puntoAnchor(p)}">Ver la votación</a></p></details></div>`;
+          })
+          .join("")}
+        <p class="note">Resumen de la Secretaría del Ayuntamiento, no transcripción literal; leído automáticamente del acta.</p>
+      </section>`
+    : "";
+  const ruegos = debate.get("ruegos") ?? [];
   const copy = s.copia ? `/archivo/${s.copia.replace(/^documentos\//, "")}` : null;
   const body = `
       <nav class="crumbs" aria-label="Ruta"><a href="/pleno">Pleno</a> <span aria-hidden="true">›</span> ${esc(day(s.fecha))}</nav>
@@ -211,7 +248,8 @@ export function renderSessionPage(origin: string, s: SesionPublicada, path: stri
           <tbody>${rows}</tbody></table></div>
         <p class="note">Leído automáticamente del acta; si algo no cuadra, el acta oficial es la referencia.</p>
       </section>
-      ${questions ? `<section class="panel" aria-labelledby="se-preguntas"><h2 id="se-preguntas">Ruegos y preguntas</h2><ul class="question-list">${questions}</ul></section>` : ""}`;
+      ${debateHtml}
+      ${questions || ruegos.length ? `<section class="panel" aria-labelledby="se-preguntas"><h2 id="se-preguntas">Ruegos y preguntas</h2>${questions ? `<ul class="question-list">${questions}</ul>` : ""}${ruegos.length ? `<details class="debate-item"><summary>Todo lo que se dijo en este turno <span class="muted">· ${ruegos.length} ${ruegos.length === 1 ? "intervención" : "intervenciones"}, con las respuestas del gobierno</span></summary>${turnList(ruegos, s.presidente)}</details>` : ""}</section>` : ""}`;
   return layout({
     title: `Pleno del ${day(s.fecha)}`,
     description: sessionDescription(s),

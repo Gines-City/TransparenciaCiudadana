@@ -4,6 +4,8 @@
 // the text of the minutes (src/extract.ts, all pages), no AI. Shared by the Worker and
 // tools/sede/plenos.ts. Councillors are named because they act as elected officials.
 
+import { parseTurns, type Turno } from "./plenoDebate";
+
 export type Voto = { grupo: string; concejales: number };
 
 export type Punto = {
@@ -24,7 +26,7 @@ export type Intervencion = { concejal: string; grupo: string | null; tipo: "preg
 
 // Bump when the parser changes what it extracts: the weekly sync re-parses older sessions from
 // their archived copy (src/plenoSync.ts).
-export const PARSER_VERSION = 6;
+export const PARSER_VERSION = 7;
 
 export type Sesion = {
   id: string; // e-office document id
@@ -39,6 +41,7 @@ export type Sesion = {
   presidente: string | null;
   puntos: Punto[];
   intervenciones: Intervencion[];
+  turnos?: Turno[]; // the debate, turn by turn (src/plenoDebate.ts); from parser version 7
 };
 
 const MONTHS: Record<string, number> = {
@@ -128,7 +131,7 @@ export function isMinutes(text: string): boolean {
 
 // Attendance: "Concejales/as asistentes del GRUPO X" followed by one name per line, until
 // "Falta de asistencia" (absences, "D. Name, grupo X") or the opening of the session.
-function parseAttendance(lines: string[]) {
+export function parseAttendance(lines: string[]) {
   const grupos: Record<string, string[]> = {};
   const ausentes: { concejal: string; grupo: string | null }[] = [];
   let presidente: string | null = null;
@@ -290,7 +293,7 @@ const HEADING = new RegExp(`${HEADING_WORD.source}|^[^a-záéíóúñ]{12,}$`, "
 // "13.1.- …" (an urgent matter under item 13) is not item 13.
 const NUMBERED = /^(\d{1,2})(?!\s*\.\s*\d)\s*([.ºª°]*)\s*([-–.])\s*(.{3,})$/;
 // "C) RUEGOS Y PREGUNTAS", "RUEGOS Y PREGUNTAS", "13ª.- Ruegos y preguntas."
-const QUESTIONS = /^(?:[A-Z]\)\s*)?(?:\d{1,2}\s*[.ºª°]*\s*[-–.]\s*)?ruegos\s+y\s+preguntas\.?:?$/i;
+export const QUESTIONS = /^(?:[A-Z]\)\s*)?(?:\d{1,2}\s*[.ºª°]*\s*[-–.]\s*)?ruegos\s+y\s+preguntas\.?:?$/i;
 // Header and footer of every page, which can fall in the middle of a title.
 const PAGE_FURNITURE = /^(?:Ayuntamiento de [\p{L} ]+|.*\bTfno\.?.*|P[áa]gina \d+ de \d+|SECRETAR[ÍI]A)$/u;
 const FILE_LEAD = /^(?:expediente|expte\.?)\s*(?:n\.?\s*[º°o]\.?)?\s*:?\s*\d{1,6}\s*\/\s*20\d{2}\.?\s*/i;
@@ -440,7 +443,7 @@ function splitUrgent(items: Item[]): Item[] {
   });
 }
 
-function splitItems(lines: string[]): Item[] {
+export function splitItems(lines: string[]): Item[] {
   return splitUrgent(splitAgenda(lines));
 }
 
@@ -616,5 +619,5 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
   }
   const listed = Object.values(grupos).reduce((n, l) => n + l.length, 0) + (presidente && !roster.has(nameKey(presidente)) ? 1 : 0);
   const voted = Math.max(0, ...puntos.map((p) => [...p.aFavor, ...p.enContra, ...p.abstencion].reduce((n, v) => n + v.concejales, 0)));
-  return { id, version: PARSER_VERSION, numero, fecha: header.fecha, tipo: header.tipo, horario: header.horario, asistencia: attendance(text, listed, voted), grupos, ausentes, presidente, puntos, intervenciones };
+  return { id, version: PARSER_VERSION, numero, fecha: header.fecha, tipo: header.tipo, horario: header.horario, asistencia: attendance(text, listed, voted), grupos, ausentes, presidente, puntos, intervenciones, turnos: parseTurns(text).turnos };
 }
