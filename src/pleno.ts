@@ -26,7 +26,7 @@ export type Intervencion = { concejal: string; grupo: string | null; tipo: "preg
 
 // Bump when the parser changes what it extracts: the weekly sync re-parses older sessions from
 // their archived copy (src/plenoSync.ts).
-export const PARSER_VERSION = 7;
+export const PARSER_VERSION = 8;
 
 export type Sesion = {
   id: string; // e-office document id

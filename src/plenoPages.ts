@@ -135,6 +135,7 @@ export function renderPlenoPage(origin: string, sessions: SesionPublicada[]): st
           ${tile(fmt(motions.length), "mociones de los grupos", undefined, `${motions.filter(({ p }) => p.resultado === "aprobado").length} aprobadas`)}
           ${tile(fmt(list.reduce((s, x) => s + x.intervenciones.length, 0)), "ruegos y preguntas de la oposición")}
         </div>
+        <p><a href="/pleno/temas">De qué se habla en el Pleno</a>: los temas de cada grupo en el último año, intervención por intervención.</p>
         <p class="note"><strong>Lectura automática:</strong> las cifras salen del texto de cada acta con reglas fijas, sin IA, y pueden contener errores (actas escaneadas o con formatos distintos). Cada sesión enlaza a su acta para comprobarlo. Las actas en vídeo y las escaneadas no se pueden leer.</p>
       </section>
 

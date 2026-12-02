@@ -36,6 +36,8 @@ const COMES_GOES = /^[^.]{0,160}\b(?:se ausenta|abandona|se incorpora|se reincor
 // The member who brings an item explaining it ("da cuenta de la propuesta"): government business
 // or the motion's own group, told apart from the debate.
 const PRESENTS = /\b(?:da cuenta de (?:la|el) (?:siguiente )?(?:propuesta|moci[óo]n|proposici[óo]n|expediente|asunto)|presenta para su (?:debate|aprobaci)|defiende (?:la|su) (?:moci[óo]n|propuesta|proposici[óo]n)|da lectura (?:a|de) la (?:moci[óo]n|propuesta|proposici[óo]n))/i;
+// The signatures at the end ("El Alcalde. El Vicesecretario P.S."): an office and nothing said.
+const SIGNATURE = (t: string) => t.length < 60 && /^(?:el|la)\s+(?:sr\.?\s*|sra\.?\s*)?(?:alcalde|alcaldesa|presidente|secretari|vicesecretari)/i.test(t) && !/\b(?:informa|responde|indica|manifiesta|recuerda|explica|pregunta|ruega|señala|dice|contesta|añade|agradece|considera|propone)\b/i.test(t);
 // A heading in capitals (the title of a motion, of a section of it) is not part of a turn.
 const CAPS = (line: string) => line.length > 15 && (line.match(/\p{Lu}/gu)?.length ?? 0) > 0.7 * (line.match(/\p{L}/gu)?.length ?? 1);
 const LEAD = /^(?:(?:a continuaci[óo]n|seguidamente|acto seguido|en (?:el )?turno de r[ée]plica|por (?:su |otra )?parte)[,:]?\s*)?(?:(?:toma|pide|toma de nuevo|retoma) la palabra|interviene(?: de nuevo)?|responde|contesta|replica|cierra (?:el debate|el turno))?[,:]?\s*(?:el |la )?/i;
@@ -145,9 +147,12 @@ function turns(body: string[], punto: string, roster: { v: string[]; name: strin
       .replace(/\s+/g, " ")
       // The vote, when it starts in the middle of a line: from the sentence that opens it.
       .replace(/(?:^|(?<=[.;]\s))[^.;]*?\b(?:turno de votaci|se pasa (?:directamente )?(?:a|al) (?:la )?votaci|sometid[oa] a votaci)[\s\S]*$/i, "")
+      // The close of the session, from the sentence that closes it.
+      .replace(/(?:^|(?<=[.;]\s))[^.;]*?\b(?:no habiendo m[áa]s asuntos|se levanta la sesi[óo]n)[\s\S]*$/i, "")
       .trim();
   return out
-    .filter((t) => t.texto.length > 0 && !COMES_GOES.test(t.texto))
+    // A turn left with almost nothing ("El Sr.") was the close of the session.
+    .filter((t) => t.texto.length > 15 && !COMES_GOES.test(t.texto) && !SIGNATURE(t.texto))
     .map((t) => (PRESENTS.test(t.texto.slice(0, 220)) ? { ...t, presenta: true } : t));
 }
 

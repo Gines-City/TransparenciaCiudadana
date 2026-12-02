@@ -23,6 +23,8 @@ import { caseFiles } from "./search";
 import { renderMayorPage, renderTermPage, renderTermsIndex, shownTenures, shownTerms, termOgCard } from "./termPages";
 import { dedupe, loadSessions, reparsePlenos, syncPlenos } from "./plenoSync";
 import { renderPlenoPage, renderSessionPage, sessionHref } from "./plenoPages";
+import { loadTemas, runTemas, TEMAS_MAX_NEURONS } from "./plenoTemas";
+import { renderTemasPage } from "./plenoTemasPage";
 import { puntoAnchor } from "./pleno";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
 import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
@@ -742,6 +744,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (url.pathname === "/api/plenos") return withSecurityHeaders(jsonResponse(sessions), "public, max-age=900, s-maxage=900");
     if (url.pathname === "/pleno") return htmlPage(renderPlenoPage(url.origin, sessions));
     const key = url.pathname.slice("/pleno/".length);
+    if (key === "temas" || key.startsWith("temas-")) {
+      const html = await renderTemasPage(url.origin, sessions, await loadTemas(env.TRANSPARENCIA_KV), key === "temas" ? null : key.slice("temas-".length));
+      return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/pleno/temas`), 404);
+    }
     const [date, extra] = [key.slice(0, 10), key.slice(11)];
     const session = sessions.find((s) => s.fecha === date && (!extra || s.numero === extra || s.id.startsWith(extra)));
     return session ? htmlPage(renderSessionPage(url.origin, session, url.pathname, (await loadPublicNormativa(env.TRANSPARENCIA_KV)).normas)) : htmlPage(notFoundPage(url.origin, `${url.origin}/pleno`), 404);
@@ -851,6 +857,12 @@ export default {
     if (event.cron === PLENOS_REPARSE_CRON) {
       if (I.prensa && env.ARCHIVE) await run("prensa", runPrensa(env));
       if (I.actasPleno && env.ARCHIVE) await run("plenos reparse", reparsePlenos(env.TRANSPARENCIA_KV, { extractPdfText, readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null }));
+      // Topics of what is said in the Pleno (src/plenoTemas.ts); keeps a reserve for the board summaries.
+      if (I.actasPleno)
+        await run(
+          "plenos temas",
+          (async () => runTemas(env.TRANSPARENCIA_KV, dedupe(await loadSessions(env.TRANSPARENCIA_KV)), { ai: env.AI, budgetAllows: (need) => aiBudgetAllows(env, need + AI_RESERVE_FOR_SUMMARIES), record: (usage) => recordAiUsage(env, usage, undefined, TEMAS_MAX_NEURONS) }))().then((r) => console.log("plenos temas", JSON.stringify(r)))
+        );
       return;
     }
     if (event.cron === PLENOS_CRON) return withNotifications("plenos", (I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(() => archiveAnnexes(env)));
@@ -1747,6 +1759,8 @@ async function summarizeText(env: Env, text: string, title: string): Promise<Ext
 // Per instance (var AI_DAILY_NEURONS): instances on one account share the 10,000 free neurons a day,
 // so their limits must add up to less than that.
 const AI_DAILY_NEURONS_DEFAULT = 8000;
+// Background jobs (Pleno topics) stop while less than this is left of the day's allowance.
+const AI_RESERVE_FOR_SUMMARIES = 3000;
 // @cf/meta/llama-3.3-70b-instruct-fp8-fast: neurons per token, from its published price.
 const NEURONS_PER_INPUT_TOKEN = 26668 / 1e6;
 const NEURONS_PER_OUTPUT_TOKEN = 204805 / 1e6;
@@ -3140,6 +3154,7 @@ async function sitemaps(env: Env): Promise<Record<string, SitemapUrl[]>> {
     section("/plazos", news, "daily", 0.8),
     section("/normativa", lastNorma, "weekly", 0.9),
     section("/pleno", lastPleno, "weekly", 0.8),
+    ...(I.actasPleno ? [section("/pleno/temas", lastPleno, "weekly", 0.7)] : []),
     ...(I.actasJunta ? [section("/junta-de-gobierno", lastJunta, "weekly", 0.7), ...[...new Set(juntas.map((s) => s.fecha?.slice(0, 4)).filter((y): y is string => Boolean(y)))].map((y) => section(`/junta-de-gobierno/${y}`, latest(juntas.filter((s) => s.fecha?.startsWith(y)).map((s) => s.fecha)), "monthly", 0.5))] : []),
     ...(I.contratosMenores ? [section("/contratos", lastContract, "weekly", 0.8), section("/empresas", lastContract, "weekly", 0.7), section("/empresas/senales", lastContract, "weekly", 0.6)] : []),
     section("/empresas/licitaciones", null, "daily", 0.7),
