@@ -1,0 +1,134 @@
+// The run watcher for /admin: every scheduled job records when it started, how long it took,
+// what it answered, its error and the Workers AI neurons it used. Each cron has its own KV key
+// ("ejecuciones:<cron>"), so two crons running at once never overwrite each other's log; the
+// entry is written when the run starts (en curso) and replaced when it ends.
+// Neurons are counted per job with AsyncLocalStorage (compatibility flag nodejs_als):
+// recordAiUsage adds to the store of the job that is running.
+
+import { AsyncLocalStorage } from "node:async_hooks";
+
+export type Ejecucion = {
+  tarea: string;
+  cron: string;
+  inicio: string;
+  ms: number | null; // null while running
+  ok: boolean | null;
+  error?: string;
+  resultado?: Record<string, number | string | boolean>;
+  neuronas: number;
+};
+
+export const jobUsage = new AsyncLocalStorage<{ neurons: number }>();
+
+// Called by recordAiUsage: the neurons go to the job running now, if any.
+export function countNeurons(n: number): void {
+  const store = jobUsage.getStore();
+  if (store) store.neurons += n;
+}
+
+const KEEP = 200; // per cron: about 8 days of an hourly job
+const key = (cron: string) => `ejecuciones:${cron}`;
+
+// The answer of a job, in a few fields: numbers, flags and short texts at the top level.
+function brief(result: unknown): Record<string, number | string | boolean> | undefined {
+  if (!result || typeof result !== "object" || Array.isArray(result)) return undefined;
+  const out: Record<string, number | string | boolean> = {};
+  for (const [k, v] of Object.entries(result)) {
+    if (typeof v === "number" || typeof v === "boolean") out[k] = v;
+    else if (typeof v === "string" && v.length <= 160 && !/^\d{4}-\d{2}-\d{2}T/.test(v)) out[k] = v;
+    else if (Array.isArray(v)) out[k] = v.length;
+    if (Object.keys(out).length >= 12) break;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+// The jobs of one cron invocation: each run is timed and its neurons counted; the log is read
+// once at the start and written at the start and at the end.
+export class RunLog {
+  private entries: Ejecucion[] = [];
+  private previous: Ejecucion[] = [];
+  private ready: Promise<void>;
+
+  constructor(private kv: KVNamespace, private cron: string) {
+    this.ready = kv
+      .get(key(cron))
+      .then((raw) => {
+        this.previous = (JSON.parse(raw ?? "[]") as Ejecucion[]).filter((e) => e.ms !== null || Date.now() - Date.parse(e.inicio) < 2 * 3600_000);
+      })
+      .catch(() => undefined);
+  }
+
+  async run<T>(tarea: string, job: () => Promise<T>): Promise<T | undefined> {
+    const entry: Ejecucion = { tarea, cron: this.cron, inicio: new Date().toISOString(), ms: null, ok: null, neuronas: 0 };
+    this.entries.push(entry);
+    await this.save();
+    const store = { neurons: 0 };
+    const started = Date.now();
+    try {
+      const result = await jobUsage.run(store, job);
+      const r = brief(result);
+      const problem = r && (r.lastError ?? r.error);
+      Object.assign(entry, { ok: !problem, resultado: r, ...(problem ? { error: String(problem) } : {}) });
+      return result;
+    } catch (error) {
+      entry.ok = false;
+      entry.error = (error instanceof Error ? error.message : String(error)).slice(0, 300);
+      console.error(`${tarea} failed`, error);
+      return undefined;
+    } finally {
+      entry.ms = Date.now() - started;
+      entry.neuronas = Math.round(store.neurons);
+      await this.save();
+    }
+  }
+
+  private async save(): Promise<void> {
+    await this.ready;
+    // Newest first; a run of this invocation replaces its own earlier "en curso" entry.
+    const all = [...[...this.entries].reverse(), ...this.previous].slice(0, KEEP);
+    await this.kv.put(key(this.cron), JSON.stringify(all)).catch((error) => console.error("run log not saved", error));
+  }
+}
+
+export async function loadRuns(kv: KVNamespace, crons: string[]): Promise<Ejecucion[]> {
+  const lists = await Promise.all(crons.map(async (c) => JSON.parse((await kv.get(key(c))) ?? "[]") as Ejecucion[]));
+  return lists.flat().sort((a, b) => b.inicio.localeCompare(a.inicio));
+}
+
+// --- Next run of a cron expression (UTC, as Cloudflare runs them) ---------------------------
+// Supports what wrangler.toml uses: numbers, "*", lists, ranges, steps and weekday names.
+const DAYS: Record<string, number> = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 };
+
+function field(spec: string, min: number, max: number): Set<number> {
+  const out = new Set<number>();
+  for (const part of spec.toUpperCase().split(",")) {
+    const [range, stepRaw] = part.split("/");
+    const step = Number(stepRaw ?? 1);
+    const value = (v: string) => (v in DAYS ? DAYS[v] : Number(v));
+    const [lo, hi] = range === "*" ? [min, max] : range.includes("-") ? range.split("-").map(value) : [value(range), stepRaw ? max : value(range)];
+    for (let v = lo; v <= hi; v += step) out.add(v === 7 && max === 6 ? 0 : v);
+  }
+  return out;
+}
+
+export function nextRun(cron: string, from: Date = new Date()): Date | null {
+  const [m, h, dom, mon, dow] = cron.trim().split(/\s+/);
+  const [mins, hours, days, months, weekdays] = [field(m, 0, 59), field(h, 0, 23), field(dom, 1, 31), field(mon, 1, 12), field(dow, 0, 6)];
+  const t = new Date(from);
+  t.setUTCSeconds(0, 0);
+  t.setUTCMinutes(t.getUTCMinutes() + 1);
+  for (let i = 0; i < 8 * 24 * 60; i++) {
+    if (mins.has(t.getUTCMinutes()) && hours.has(t.getUTCHours()) && days.has(t.getUTCDate()) && months.has(t.getUTCMonth() + 1) && weekdays.has(t.getUTCDay())) return t;
+    t.setUTCMinutes(t.getUTCMinutes() + 1);
+  }
+  return null;
+}
+
+// How many times a cron still runs before the next 00:00 UTC (when the AI allowance resets).
+export function runsLeftToday(cron: string, from: Date = new Date()): number {
+  const end = new Date(from);
+  end.setUTCHours(24, 0, 0, 0);
+  let n = 0;
+  for (let t = nextRun(cron, from); t && t < end; t = nextRun(cron, t)) n++;
+  return n;
+}

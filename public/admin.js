@@ -43,6 +43,7 @@ const auth = () => ({ authorization: `Bearer ${sessionStorage.getItem(KEY)}` });
 
 // Names of the counts the jobs answer with.
 const LABELS = {
+  classified: "clasificados", dropped: "descartados", total: "total",
   listed: "en la sede", sessions: "sesiones", added: "nuevas", copies: "copias", reparsed: "releídas", porReleer: "por releer",
   newEntries: "nuevos", retried: "reintentados", redone: "rehechos", failures: "fallos", fromPdf: "del PDF", archived: "archivados",
   pendingRetries: "por reintentar", pendingRedo: "por rehacer", pending: "pendientes", scans: "escaneadas", withoutCopy: "sin copia",
@@ -211,6 +212,110 @@ function bar(fraction, label) {
   return box;
 }
 
+// --- Run watcher: what is running, what ran, what comes next and what the AI costs ---------
+const usd = (n) => (n ? `${n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} $` : "0 $");
+const dur = (ms) => (ms === null || ms === undefined ? "—" : ms < 1000 ? `${ms} ms` : ms < 120000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60000)} min`);
+const time = (iso) => new Date(iso).toLocaleTimeString("es-ES", { timeStyle: "short" });
+const DOW = { MON: "los lunes", TUE: "los martes", WED: "los miércoles", THU: "los jueves", FRI: "los viernes", SAT: "los sábados", SUN: "los domingos" };
+
+// "cada hora, a las y 25", "cada día a las 07:00", "los lunes a las 06:45": local time.
+function cronText(cron) {
+  const [m, h, , , dow] = cron.split(/\s+/);
+  if (h === "*") return `cada hora, a y ${m.padStart(2, "0")}`;
+  const d = new Date();
+  d.setUTCHours(Number(h), Number(m), 0, 0);
+  return `${dow === "*" ? "cada día" : DOW[dow.toUpperCase()] ?? dow} a las ${time(d.toISOString())}`;
+}
+
+function until(iso) {
+  if (!iso) return "—";
+  const min = Math.round((Date.parse(iso) - Date.now()) / 60000);
+  const rel = min < 1 ? "ahora" : min < 60 ? `en ${min} min` : min < 48 * 60 ? `en ${Math.floor(min / 60)} h ${min % 60 ? `${min % 60} min` : ""}` : `en ${Math.round(min / 1440)} días`;
+  return `${new Date(iso).toLocaleString("es-ES", { weekday: "short", hour: "2-digit", minute: "2-digit" })} (${rel.trim()})`;
+}
+
+function runLine(e) {
+  const state = e.ms === null ? "en marcha" : e.ok === false ? "error" : "bien";
+  const li = el("li", e.ok === false ? "is-error" : e.ms === null ? "is-running" : "");
+  li.append(el("strong", "", e.tarea), el("span", "muted", ` · ${when(e.inicio)} · ${e.ms === null ? `en marcha desde las ${time(e.inicio)}` : dur(e.ms)} · ${state}${e.neuronas ? ` · ${fmt(e.neuronas)} neuronas` : ""}`));
+  const detail = e.error ? `Error: ${e.error}` : e.resultado ? summary(e.resultado) : "";
+  if (detail) li.append(el("div", "run-detail", detail));
+  return li;
+}
+
+function runsPanel(t) {
+  const box = el("section", "panel admin-runs");
+  box.append(el("h2", "", "Tareas programadas"));
+  if (!t) return box;
+  // Running now.
+  const now = el("p", t.enCurso.length ? "runs-now is-running" : "runs-now muted");
+  now.textContent = t.enCurso.length ? `En marcha: ${t.enCurso.map((e) => `${e.tarea} (desde las ${time(e.inicio)})`).join(", ")}` : "Nada en marcha ahora.";
+  box.append(now);
+  // AI today, the forecast and the cost.
+  const ia = t.ia;
+  const ai = el("div", "runs-ai");
+  const stat = (label, value, note) => {
+    const d = el("div", "runs-stat");
+    d.append(el("span", "muted", label), el("strong", "", value));
+    if (note) d.append(el("small", "muted", note));
+    return d;
+  };
+  ai.append(
+    stat("IA hoy", `${fmt(ia.hoy)} neuronas`, `límite ${fmt(ia.limite)} · gratis ${fmt(ia.gratis)}`),
+    stat("Previsión al cerrar el día", `${fmt(ia.previsionHoy)} neuronas`, "media de la semana × ejecuciones que quedan; el límite la corta"),
+    stat("Coste hoy", usd(ia.costeHoyUsd), `previsto: ${usd(ia.costePrevistoHoyUsd)} · ${ia.usdPorMil} $ por 1.000 neuronas pasadas las gratis`),
+    stat("Fuera de las tareas", `${fmt(ia.fueraDeTareasHoy)} neuronas`, "botones de esta página, o antes de que hubiera registro")
+  );
+  box.append(ai);
+  box.append(bar(Math.min(1, ia.hoy / (ia.limite || 1)), `${Math.round((ia.hoy / (ia.limite || 1)) * 100)} % del límite diario; se reinicia a las ${time(new Date(new Date().setUTCHours(24, 0, 0, 0)).toISOString())}`));
+  // The schedule: when, what, next, last run of each job and its AI use.
+  const wrap = el("div", "table-scroll");
+  const table = el("table", "runs-table");
+  const head = el("tr");
+  for (const h of ["Cuándo", "Qué hace", "Próxima", "Última ejecución de cada tarea", "IA"]) head.append(el("th", "", h));
+  table.append(el("thead"), el("tbody"));
+  table.tHead.append(head);
+  for (const j of [...t.programa].sort((a, b) => (a.proxima ?? "").localeCompare(b.proxima ?? ""))) {
+    const tr = el("tr");
+    const cell = (label, text) => {
+      const td = el("td", "", text);
+      td.dataset.label = label;
+      return td;
+    };
+    tr.append(cell("Cuándo", cronText(j.cron)), cell("Qué hace", j.tareas), cell("Próxima", until(j.proxima)));
+    const last = cell("Última ejecución");
+    if (j.trabajos.length) {
+      const ul = el("ul", "runs-list");
+      for (const w of j.trabajos) {
+        const li = runLine(w.ultima);
+        li.append(el("div", "run-detail muted", `7 días: ${fmt(w.ejecuciones7d)} ejecuciones${w.fallos7d ? `, ${fmt(w.fallos7d)} con error` : ""} · ${dur(w.msMedio)} de media`));
+        ul.append(li);
+      }
+      last.append(ul);
+    } else last.textContent = "sin registro aún";
+    tr.append(last);
+    const aiCell = cell("IA");
+    const perRun = j.trabajos.reduce((n, w) => n + w.neuronasPorEjecucion, 0);
+    const today = j.trabajos.reduce((n, w) => n + w.neuronasHoy, 0);
+    aiCell.textContent = perRun || today ? `${fmt(perRun)} por ejecución · hoy ${fmt(today)} · quedan ${fmt(j.quedanHoy)} hoy ≈ ${fmt(j.previsionNeuronas)}` : `—${j.quedanHoy ? ` · quedan ${fmt(j.quedanHoy)} hoy` : ""}`;
+    tr.append(aiCell);
+    table.tBodies[0].append(tr);
+  }
+  wrap.append(table);
+  box.append(wrap);
+  // Per day this week, and the full log.
+  if (ia.porDia.length) box.append(el("p", "muted runs-days", `IA registrada por día: ${ia.porDia.map((d) => `${d.dia.slice(5)}: ${fmt(d.neuronas)}${d.costeUsd ? ` (${usd(d.costeUsd)})` : ""}`).join(" · ")}`));
+  const wasOpen = out.querySelector(".runs-log")?.open ?? false;
+  const log = el("details", "runs-log");
+  log.open = wasOpen;
+  log.append(el("summary", "", `Últimas ejecuciones (${t.recientes.length})`));
+  const ul = el("ul", "runs-list");
+  for (const e of t.recientes) ul.append(runLine(e));
+  log.append(ul);
+  box.append(log);
+  return box;
+}
+
 function render(s) {
   const grid = el("div", "admin-grid");
   const h = s.salud ?? {};
@@ -304,11 +409,6 @@ function render(s) {
       ["", flow]
     ]));
   }
-  const ia = s.ia ?? {};
-  grid.append(card("IA hoy", [
-    ["Neuronas usadas", `${fmt(ia.neuronasHoy)} de ${fmt(ia.limiteDiario)}`],
-    ["Uso", bar(Math.min(1, (ia.neuronasHoy ?? 0) / (ia.limiteDiario || 1)), `${Math.round(((ia.neuronasHoy ?? 0) / (ia.limiteDiario || 1)) * 100)} % del límite · gratis hasta ${fmt(ia.gratisDiario)} al día`)]
-  ]));
   const tg = s.telegram;
   if (tg) grid.append(card("Telegram", [["Canal", tg.canal], ["Último resumen", tg.ultimoResumen], ["En cola", fmt(tg.enCola)], ["Presentación", tg.presentacion ? `versión ${tg.presentacion.version ?? "—"}${tg.presentacion.errores?.length ? ` · ${tg.presentacion.errores.join("; ")}` : ""}` : "—"]], tg.ultimoError));
   grid.append(card("Webhooks", (s.webhooks ?? []).length ? s.webhooks.map((h) => [h.url, `${h.ultimoEstado ?? "sin envíos"} · ${h.fallos} fallos`]) : [["Suscriptores", "ninguno"]]));
@@ -317,7 +417,7 @@ function render(s) {
   const raw = el("details", "panel admin-raw");
   raw.open = wasOpen;
   raw.append(el("summary", "", "Datos completos (JSON)"), el("pre", "admin-json", JSON.stringify(s, null, 2)));
-  out.replaceChildren(grid, raw);
+  out.replaceChildren(runsPanel(s.tareas), grid, raw);
   msg.textContent = `Actualizado ${when(s.generado)} · versión ${s.codigo?.commit?.slice(0, 7) ?? "—"} · se actualiza cada minuto`;
 }
 

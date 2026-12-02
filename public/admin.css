@@ -61,3 +61,34 @@
 .admin-actions .button[disabled] { opacity: 0.6; cursor: progress; }
 .admin-result { flex-basis: 100%; margin: 0; font-size: 0.82rem; overflow-wrap: anywhere; max-height: 6em; overflow: auto; }
 .admin-result.is-error { color: var(--bop); }
+
+/* Run watcher: the schedule, what ran and the AI spend. */
+.admin-runs.panel { display: block; padding: 16px 18px; margin-bottom: 14px; }
+.admin-runs h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.runs-now { margin: 0 0 10px; font-size: 0.92rem; }
+.runs-now.is-running { color: var(--accent); font-weight: 700; }
+.runs-ai { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.runs-stat { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--radius-small); background: var(--accent-soft); }
+.runs-stat span, .runs-stat small { font-size: 0.8rem; }
+.runs-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.86rem; }
+.runs-table th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.runs-table td { vertical-align: top; padding: 8px; border-top: 1px solid var(--line); min-width: 9em; }
+.runs-table td:nth-child(2) { min-width: 14em; }
+.runs-table td:nth-child(4) { min-width: 20em; }
+.runs-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.runs-list li { overflow-wrap: anywhere; }
+.runs-list li.is-error strong { color: var(--bop); }
+.runs-list li.is-running strong { color: var(--accent); }
+.run-detail { font-size: 0.8rem; }
+li.is-error > .run-detail:first-of-type { color: var(--bop); }
+.runs-days { font-size: 0.82rem; margin: 10px 0 0; }
+.runs-log { margin-top: 10px; }
+.runs-log summary { cursor: pointer; font-weight: 600; }
+.runs-log .runs-list { margin-top: 8px; max-height: 50vh; overflow: auto; }
+@media (max-width: 760px) {
+  .runs-table thead { display: none; }
+  .runs-table, .runs-table tbody, .runs-table tr, .runs-table td { display: block; width: 100%; min-width: 0 !important; }
+  .runs-table tr { border-top: 2px solid var(--line); padding: 6px 0; }
+  .runs-table td { border-top: 0; padding: 3px 0; }
+  .runs-table td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 0.76rem; }
+}

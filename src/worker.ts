@@ -24,6 +24,7 @@ import { renderMayorPage, renderTermPage, renderTermsIndex, shownTenures, shownT
 import { dedupe, loadSessions, reparsePlenos, syncPlenos } from "./plenoSync";
 import { renderPlenoPage, renderSessionPage, sessionHref } from "./plenoPages";
 import { loadTemas, runTemas, TEMAS_MAX_NEURONS } from "./plenoTemas";
+import { countNeurons, loadRuns, nextRun, RunLog, runsLeftToday } from "./runs";
 import { renderTemasPage } from "./plenoTemasPage";
 import { puntoAnchor } from "./pleno";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
@@ -568,7 +569,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
     // The admin page (public/admin.js asks for the token and reads /admin/estado).
     if (url.pathname === "/admin" || url.pathname === "/admin/") {
-      const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Estado · ${esc(I.municipio)}</title><link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}" /><link rel="stylesheet" href="/admin.css?v=${ASSET_VERSION}" /><script src="/theme.js?v=${ASSET_VERSION}"></script></head><body><main class="wrap admin"><header class="admin-head"><img src="/logo.png" width="36" height="36" alt="" /><h1>Estado del sitio</h1><a href="/">Ver la web</a>${THEME_TOGGLE}</header><form id="login" class="filters"><label class="field field-grow"><span>Token de administración</span><input type="password" id="token" autocomplete="current-password" required /></label><button class="button" type="submit">Entrar</button></form><p id="msg" class="muted" aria-live="polite"></p><div id="estado"></div></main><script src="/admin.js" type="module"></script></body></html>`;
+      const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Estado · ${esc(I.municipio)}</title><link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}" /><link rel="stylesheet" href="/admin.css?v=${ASSET_VERSION}" /><script src="/theme.js?v=${ASSET_VERSION}"></script></head><body><main class="wrap admin"><header class="admin-head"><img src="/logo.png" width="36" height="36" alt="" /><h1>Estado del sitio</h1><a href="/">Ver la web</a>${THEME_TOGGLE}</header><form id="login" class="filters"><label class="field field-grow"><span>Token de administración</span><input type="password" id="token" autocomplete="current-password" required /></label><button class="button" type="submit">Entrar</button></form><p id="msg" class="muted" aria-live="polite"></p><div id="estado"></div></main><script src="/admin.js?v=${ASSET_VERSION}" type="module"></script></body></html>`;
       return withSecurityHeaders(new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } }), "no-store");
     }
 
@@ -844,45 +845,46 @@ export default {
     // After every run, new publications go to the webhooks (src/notify.ts).
     // Every job is awaited: a cron invocation may run for minutes while its handler is pending,
     // but work left to waitUntil is cancelled shortly after the handler returns.
-    const run = (name: string, job: Promise<unknown>) => job.catch((error) => console.error(`${name} failed`, error));
-    const withNotifications = async (name: string, job: Promise<unknown>) => {
+    // Each job is timed and logged for /admin, with the AI neurons it used (src/runs.ts).
+    const log = new RunLog(env.TRANSPARENCIA_KV, event.cron);
+    const run = <T>(name: string, job: () => Promise<T>) => log.run(name, job);
+    const withNotifications = async (name: string, job: () => Promise<unknown>) => {
       await run(name, job);
-      await runNotifications(env);
+      await run("avisos", () => runNotifications(env));
     };
     if (event.cron === CONTRACTS_CRON) {
-      if (I.contratosMenores) await withNotifications("contracts", runContractsSync(env).then(() => retryUnparsedContracts(env)));
-      await run("major contracts", detectMajorContracts(env));
+      if (I.contratosMenores) await withNotifications("contratos menores", () => runContractsSync(env).then(() => retryUnparsedContracts(env)));
+      await run("contratos mayores", () => detectMajorContracts(env));
       return;
     }
     if (event.cron === PLENOS_REPARSE_CRON) {
-      if (I.prensa && env.ARCHIVE) await run("prensa", runPrensa(env));
-      if (I.actasPleno && env.ARCHIVE) await run("plenos reparse", reparsePlenos(env.TRANSPARENCIA_KV, { extractPdfText, readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null }));
+      if (I.prensa && env.ARCHIVE) await run("periódico", () => runPrensa(env));
+      if (I.actasPleno && env.ARCHIVE) await run("pleno: releer actas", () => reparsePlenos(env.TRANSPARENCIA_KV, { extractPdfText, readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null }));
       // Topics of what is said in the Pleno (src/plenoTemas.ts); keeps a reserve for the board summaries.
       if (I.actasPleno)
-        await run(
-          "plenos temas",
-          (async () => runTemas(env.TRANSPARENCIA_KV, dedupe(await loadSessions(env.TRANSPARENCIA_KV)), { ai: env.AI, budgetAllows: (need) => aiBudgetAllows(env, need + AI_RESERVE_FOR_SUMMARIES), record: (usage) => recordAiUsage(env, usage, undefined, TEMAS_MAX_NEURONS) }))().then((r) => console.log("plenos temas", JSON.stringify(r)))
+        await run("pleno: temas", async () =>
+          runTemas(env.TRANSPARENCIA_KV, dedupe(await loadSessions(env.TRANSPARENCIA_KV)), { ai: env.AI, budgetAllows: (need) => aiBudgetAllows(env, need + AI_RESERVE_FOR_SUMMARIES), record: (usage) => recordAiUsage(env, usage, undefined, TEMAS_MAX_NEURONS) })
         );
       return;
     }
-    if (event.cron === PLENOS_CRON) return withNotifications("plenos", (I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(() => archiveAnnexes(env)));
-    if (event.cron === BOP_CRON) return withNotifications("bop", syncBop(env));
+    if (event.cron === PLENOS_CRON) return withNotifications("pleno: actas nuevas", () => (I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(async (r) => (await archiveAnnexes(env), r)));
+    if (event.cron === BOP_CRON) return withNotifications("BOP", () => syncBop(env));
     if (event.cron === JUNTA_CRON) {
-      if (I.actasJunta) await run("junta", runJuntaSync(env));
+      if (I.actasJunta) await run("Junta de Gobierno", () => runJuntaSync(env));
       return;
     }
     // Regulations on their own cron: reading long PDFs needs this invocation's whole CPU allowance.
     if (event.cron === NORMATIVA_CRON) {
-      if (I.normativa?.length && env.ARCHIVE) await run("normativa", runNormativa(env));
+      if (I.normativa?.length && env.ARCHIVE) await run("normativa", () => runNormativa(env));
       return;
     }
     // The board run and the contract copies (the daily run also retries ids that failed 3 times).
     await Promise.all([
-      run("contract copies", archiveMissingContracts(env, { retryFailed: event.cron === FULL_RUN_CRON }).then(() => (event.cron === FULL_RUN_CRON && I.contratosMenores ? retryUnparsedContracts(env) : undefined))),
-      withNotifications("monitor", runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }))
+      run("copias de contratos", () => archiveMissingContracts(env, { retryFailed: event.cron === FULL_RUN_CRON }).then(async (r) => (event.cron === FULL_RUN_CRON && I.contratosMenores ? (await retryUnparsedContracts(env), r) : r))),
+      withNotifications("tablón", () => runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }))
     ]);
-    if (event.cron === FULL_RUN_CRON && I.bdns) await run("subvenciones", syncSubvenciones(env.TRANSPARENCIA_KV, USER_AGENT));
-    if (event.cron === FULL_RUN_CRON) await run("health", runHealthCheck(env));
+    if (event.cron === FULL_RUN_CRON && I.bdns) await run("subvenciones", () => syncSubvenciones(env.TRANSPARENCIA_KV, USER_AGENT));
+    if (event.cron === FULL_RUN_CRON) await run("salud", () => runHealthCheck(env));
   }
 };
 
@@ -1788,6 +1790,7 @@ async function recordAiUsage(env: Env, usage: AiUsage | undefined, rates = { inp
       : usage && typeof usage.prompt_tokens === "number" && typeof usage.completion_tokens === "number"
         ? usage.prompt_tokens * rates.input + usage.completion_tokens * rates.output
         : worstCase;
+  countNeurons(used);
   const total = (await aiNeuronsToday(env)) + Math.ceil(used);
   await env.TRANSPARENCIA_KV.put(aiUsageKey(), String(total), { expirationTtl: 3 * 24 * 3600 });
 }
@@ -2216,6 +2219,87 @@ async function retryUnparsedContracts(env: Env, limit = 20) {
   return result;
 }
 
+// --- Run watcher (/admin): the cron schedule, the run log and the AI spend per job --------
+// The schedule as wrangler.toml sets it (UTC); "tareas" says what each cron does.
+const BOARD_CRON = "7 * * * *";
+const AI_USD_PER_1000_NEURONS = 0.011;
+// A function: some of the cron constants are declared further down.
+const SCHEDULE = (): { cron: string; tareas: string }[] => [
+  { cron: FULL_RUN_CRON, tareas: "Tablón completo (resúmenes con IA y sus reintentos), copias de contratos y reintento de los no leídos, subvenciones de la BDNS, revisión de salud y avisos" },
+  { cron: BOARD_CRON, tareas: "Tablón (anuncios nuevos, resumidos con IA) y copias de contratos; avisos de lo nuevo" },
+  { cron: BOP_CRON, tareas: "BOP: anuncios nuevos y archivo hacia atrás; avisos" },
+  { cron: PLENOS_REPARSE_CRON, tareas: "Periódico municipal, relectura de actas del Pleno con el lector nuevo y temas del Pleno con IA" },
+  { cron: NORMATIVA_CRON, tareas: "Normativa: textos nuevos y OCR de las escaneadas con IA" },
+  { cron: JUNTA_CRON, tareas: "Junta de Gobierno: actas nuevas" },
+  { cron: CONTRACTS_CRON, tareas: "Contratos menores (lista y lectura) y detección de contratos mayores; avisos" },
+  { cron: PLENOS_CRON, tareas: "Pleno: actas nuevas y sus anexos; avisos" }
+];
+
+async function runsState(env: Env) {
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
+  const weekAgo = new Date(now.getTime() - 7 * 86400_000).toISOString();
+  const runs = await loadRuns(env.TRANSPARENCIA_KV, SCHEDULE().map((j) => j.cron));
+  const neuronsToday = await aiNeuronsToday(env);
+  const limit = Number(env.AI_DAILY_NEURONS ?? AI_DAILY_NEURONS_DEFAULT);
+  const week = runs.filter((e) => e.inicio >= weekAgo && e.ms !== null);
+  // Per job: its runs this week, mean neurons per run, and what it used today.
+  const tasks = [...new Set(runs.map((e) => `${e.cron}|${e.tarea}`))].map((k) => {
+    const [cron, tarea] = k.split("|");
+    const own = week.filter((e) => e.cron === cron && e.tarea === tarea);
+    const last = runs.find((e) => e.cron === cron && e.tarea === tarea)!;
+    const neurons = own.reduce((n, e) => n + e.neuronas, 0);
+    return {
+      cron,
+      tarea,
+      ultima: last,
+      ejecuciones7d: own.length,
+      fallos7d: own.filter((e) => e.ok === false).length,
+      msMedio: own.length ? Math.round(own.reduce((n, e) => n + (e.ms ?? 0), 0) / own.length) : null,
+      neuronas7d: neurons,
+      neuronasPorEjecucion: own.length ? Math.round(neurons / own.length) : 0,
+      neuronasHoy: own.filter((e) => e.inicio.startsWith(today)).reduce((n, e) => n + e.neuronas, 0)
+    };
+  });
+  const schedule = SCHEDULE().map((j) => {
+    const quedanHoy = runsLeftToday(j.cron, now);
+    const own = tasks.filter((t) => t.cron === j.cron);
+    return {
+      cron: j.cron,
+      tareas: j.tareas,
+      proxima: nextRun(j.cron, now)?.toISOString() ?? null,
+      quedanHoy,
+      // Expected AI use for the rest of the day, from this week's mean per run.
+      previsionNeuronas: own.reduce((n, t) => n + t.neuronasPorEjecucion, 0) * quedanHoy,
+      trabajos: own
+    };
+  });
+  const byDay = new Map<string, number>();
+  for (const e of week) byDay.set(e.inicio.slice(0, 10), (byDay.get(e.inicio.slice(0, 10)) ?? 0) + e.neuronas);
+  const logged = tasks.reduce((n, t) => n + t.neuronasHoy, 0);
+  // The guard stops the jobs at the limit; what is already spent stays spent.
+  const forecast = Math.max(neuronsToday, Math.min(limit, neuronsToday + schedule.reduce((n, j) => n + j.previsionNeuronas, 0)));
+  const usd = (n: number) => Math.round(Math.max(0, n - 10000) * AI_USD_PER_1000_NEURONS) / 1000;
+  return {
+    ahora: now.toISOString(),
+    enCurso: runs.filter((e) => e.ms === null),
+    programa: schedule,
+    recientes: runs.filter((e) => e.ms !== null).slice(0, 40),
+    ia: {
+      hoy: neuronsToday,
+      limite: limit,
+      gratis: 10000,
+      // AI used outside the scheduled jobs (admin buttons, runs from before the log).
+      fueraDeTareasHoy: Math.max(0, neuronsToday - logged),
+      previsionHoy: forecast,
+      costeHoyUsd: usd(neuronsToday),
+      costePrevistoHoyUsd: usd(forecast),
+      porDia: [...byDay].sort((a, b) => b[0].localeCompare(a[0])).map(([dia, neuronas]) => ({ dia, neuronas, costeUsd: usd(neuronas) })),
+      usdPorMil: AI_USD_PER_1000_NEURONS
+    }
+  };
+}
+
 async function adminState(env: Env) {
   const kv = env.TRANSPARENCIA_KV;
   const get = async (key: string) => {
@@ -2243,6 +2327,7 @@ async function adminState(env: Env) {
   return {
     generado: new Date().toISOString(),
     codigo: sourceInfo(),
+    tareas: await runsState(env),
     ia: { neuronasHoy: neurons, limiteDiario: Number(env.AI_DAILY_NEURONS ?? AI_DAILY_NEURONS_DEFAULT), gratisDiario: 10000 },
     tablon: status,
     bop: {

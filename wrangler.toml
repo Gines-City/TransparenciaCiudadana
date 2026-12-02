@@ -1,6 +1,8 @@
 name = "transparenciaciudadana"
 main = "src/worker.ts"
 compatibility_date = "2026-02-04"
+# AsyncLocalStorage only (src/runs.ts counts AI neurons per job); not nodejs_compat, see [define].
+compatibility_flags = ["nodejs_als"]
 
 routes = ["https://transparencia.gines.city/*"]
 
