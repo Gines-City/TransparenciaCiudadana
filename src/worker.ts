@@ -823,7 +823,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
   }
 
-    return withSecurityHeaders(new Response("Not found", { status: 404 }));
+  // Any other address: the 404 page, with a way back.
+  return htmlPage(notFoundPage(url.origin, `${url.origin}/`), 404);
 }
 
 export default {

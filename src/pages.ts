@@ -973,13 +973,30 @@ function describeRefs(refs: string[]): string {
     .join(" · ");
 }
 
+// The 404 page: the closed gate of the Hacienda del Santo Ángel, recoloured in the site's colours
+// (public/img/hacienda-404.*, a CC BY-SA 4.0 photo, credited under it as the licence asks).
 export function notFoundPage(origin: string, canonical: string): string {
+  const back = canonical.replace(origin, "") || "/";
   return layout({
-    title: "No encontrado",
-    description: "La publicación solicitada no existe o todavía no está disponible.",
+    title: "Página no encontrada",
+    description: "La página que buscas no existe o ha cambiado de dirección.",
     canonical,
     origin,
-    body: `<section class="intro"><h1>Publicación no encontrada</h1><p class="lede">No existe o todavía no está disponible.</p><p><a class="button" href="/publicaciones">Ver todas las publicaciones</a></p></section>`
+    noindex: true,
+    body: `<section class="notfound">
+        <figure class="notfound-figure">
+          <picture><source srcset="/img/hacienda-404.webp" type="image/webp" /><img src="/img/hacienda-404.jpg" width="1200" height="800" alt="La torre y la puerta cerrada de la Hacienda del Santo Ángel, en Gines, en verde y amarillo" /></picture>
+          <figcaption>Hacienda del Santo Ángel, Gines. Foto: <a href="https://commons.wikimedia.org/wiki/File:Hacienda_del_Santo_%C3%81ngel.jpg" rel="noopener">CarlosVdeHabsburgo</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es" rel="noopener license">CC BY-SA 4.0</a>), recortada y recoloreada; esta versión, con la misma licencia.</figcaption>
+        </figure>
+        <p class="eyebrow">Error 404</p>
+        <h1>Esta puerta está cerrada</h1>
+        <p class="lede">La página que buscas no existe, ha cambiado de dirección o el documento ya no está publicado. El resto del sitio sigue abierto.</p>
+        <form class="notfound-search" action="/buscar" method="get" role="search" aria-label="Buscar en el sitio">
+          <input type="search" name="q" placeholder="Anuncio, ordenanza, empresa…" aria-label="Buscar" autocomplete="off" />
+          <button class="button" type="submit">Buscar</button>
+        </form>
+        <p class="notfound-links">${back !== "/" ? `<a class="button secondary" href="${esc(back)}">Volver a ${esc(back.slice(1).split("/")[0].replace(/-/g, " "))}</a> ` : ""}<a class="button secondary" href="/">Lo último del Ayuntamiento</a> ${back.startsWith("/normativa") ? "" : '<a class="button secondary" href="/normativa">Ordenanzas</a>'}</p>
+      </section>`
   });
 }
 

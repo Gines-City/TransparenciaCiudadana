@@ -2396,6 +2396,61 @@ code.hash {
   columns: 2 300px;
 }
 
+/* 404: a picture, a short message and a way back, centred. */
+.notfound {
+  max-width: 720px;
+  margin: 8px auto 40px;
+  text-align: center;
+}
+
+.notfound-figure {
+  margin: 0 0 24px;
+}
+
+.notfound-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.notfound-figure figcaption {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.notfound .lede {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.notfound-search {
+  display: flex;
+  gap: 8px;
+  max-width: 520px;
+  margin: 20px auto 16px;
+}
+
+.notfound-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.notfound-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
 /* Back to the top of long pages (public/ui.js shows it after scrolling). */
 html {
   scroll-behavior: smooth;
