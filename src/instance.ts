@@ -16,6 +16,9 @@ export type Delegacion = {
   decreto: string; // "Resolución de Alcaldía 2023-1159, de 21 de junio de 2023"
   bop: string; // CVE of the bulletin notice that published it
   fin?: { decreto: string; bop: string }; // the one that ended it
+  // Budget policies (two-digit functional codes, Orden EHA/3565/2008) that match the area by
+  // its name: an approximation, shown as such, to put the area's spending next to its contracts.
+  politicas?: string[];
 };
 
 export type Instancia = {

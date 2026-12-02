@@ -182,3 +182,112 @@ export function contractFacets(c: MinorContract): { tramitacionNormalizada?: str
   const o = organoOf(c);
   return { ...(t ? { tramitacionNormalizada: t } : {}), ...(p ? { plazoDias: p.dias } : {}), ...(o ? { organoNormalizado: o } : {}) };
 }
+
+// ---------------------------------------------------------------------------------------
+// What is bought: the division (first two digits) of the CPV code, the EU's common procurement
+// vocabulary (Reglamento (CE) 213/2008). Names as in the regulation, some shortened.
+
+export const CPV_DIVISIONES: Record<string, string> = {
+  "03": "Productos agrícolas, ganaderos, pesqueros y forestales",
+  "09": "Combustibles, electricidad y otras fuentes de energía",
+  "14": "Productos de la minería y metales de base",
+  "15": "Alimentos, bebidas y tabaco",
+  "16": "Maquinaria agrícola",
+  "18": "Ropa, calzado, artículos de viaje y accesorios",
+  "19": "Piel, textiles, plástico y caucho",
+  "22": "Impresos y productos relacionados",
+  "24": "Productos químicos",
+  "30": "Máquinas y material de oficina e informática",
+  "31": "Material eléctrico e iluminación",
+  "32": "Equipos de radio, televisión y telecomunicaciones",
+  "33": "Material médico, farmacéutico y de higiene personal",
+  "34": "Vehículos y equipos de transporte",
+  "35": "Equipos de seguridad, extinción de incendios, policía y defensa",
+  "37": "Instrumentos musicales, artículos deportivos, juegos y juguetes",
+  "38": "Equipos de laboratorio, ópticos y de precisión",
+  "39": "Mobiliario, electrodomésticos y productos de limpieza",
+  "41": "Agua recogida y depurada",
+  "42": "Maquinaria industrial",
+  "43": "Maquinaria de minería y equipos de construcción",
+  "44": "Estructuras y materiales de construcción",
+  "45": "Trabajos de construcción",
+  "48": "Paquetes de software y sistemas de información",
+  "50": "Servicios de reparación y mantenimiento",
+  "51": "Servicios de instalación",
+  "55": "Hostelería y restauración",
+  "60": "Servicios de transporte",
+  "63": "Servicios auxiliares de transporte y agencias de viajes",
+  "64": "Servicios de correos y telecomunicaciones",
+  "65": "Servicios públicos (agua, gas, electricidad)",
+  "66": "Servicios financieros y de seguros",
+  "70": "Servicios inmobiliarios",
+  "71": "Arquitectura, ingeniería e inspección",
+  "72": "Servicios de tecnologías de la información",
+  "73": "Investigación y desarrollo",
+  "75": "Servicios de administración pública y defensa",
+  "76": "Servicios de la industria del gas y del petróleo",
+  "77": "Servicios agrícolas, forestales y de jardinería",
+  "79": "Servicios a empresas: asesoría, publicidad, imprenta, seguridad…",
+  "80": "Enseñanza y formación",
+  "85": "Servicios de salud y asistencia social",
+  "90": "Alcantarillado, residuos, limpieza y medio ambiente",
+  "92": "Servicios de esparcimiento, culturales y deportivos",
+  "98": "Otros servicios comunitarios, sociales o personales"
+};
+
+// The division of the notice's CPV code, or null when the code is missing or not a CPV
+// (fewer than 7 digits, or a division that doesn't exist).
+export function cpvDivision(c: MinorContract): string | null {
+  const digits = c.cpv?.match(/\d{7,9}/)?.[0];
+  if (!digits) return null;
+  const d = digits.slice(0, 2);
+  return CPV_DIVISIONES[d] ? d : null;
+}
+
+// Type and CPV that contradict each other: works (whose limit is 40.000 € instead of 15.000 €)
+// with a code that is not construction (45), or services and supplies coded as construction.
+export function typeCpvMismatch(c: MinorContract): boolean {
+  const d = cpvDivision(c);
+  const tipo = fold(c.tipoContrato ?? "");
+  if (!d || !tipo) return false;
+  if (tipo.startsWith("obra")) return d !== "45";
+  return (tipo.startsWith("servicio") || tipo.startsWith("suministro")) && d === "45";
+}
+
+// ---------------------------------------------------------------------------------------
+// Contracts that come back every year: the same awardee and an almost identical object (at
+// least half of the meaningful words in common) in three or more different years.
+
+const IGNORED = new Set(
+  "para del las los con por que una uno unos unas este esta como desde hasta sobre entre durante segun mediante dicho dicha objeto contrato contratacion contratar servicio servicios suministro suministros adquisicion adquirir realizacion prestacion municipal municipales ayuntamiento delegacion area menor anual temporada edicion enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split(" ")
+);
+export function titleWords(title: string): Set<string> {
+  const town = fold(I.municipio);
+  return new Set(fold(title).split(" ").filter((w) => w.length >= 4 && !/\d/.test(w) && !IGNORED.has(w) && w !== town));
+}
+const similar = (a: Set<string>, b: Set<string>) => {
+  let common = 0;
+  for (const w of a) if (b.has(w)) common += 1;
+  const union = a.size + b.size - common;
+  return union > 0 && common / union >= 0.5;
+};
+
+export type Recurrence = { contracts: MinorContract[]; years: string[] };
+
+// One awardee's contracts grouped by object; the groups that span three years or more.
+export function recurrences(contracts: MinorContract[], minYears = 3): Recurrence[] {
+  const yearOf = (c: MinorContract) => (c.fecha ?? c.año ?? "").slice(0, 4);
+  const groups: { contracts: MinorContract[]; words: Set<string>[] }[] = [];
+  for (const c of [...contracts].filter(yearOf).sort((a, b) => (a.fecha ?? a.año ?? "").localeCompare(b.fecha ?? b.año ?? ""))) {
+    const w = titleWords(c.titulo);
+    if (!w.size) continue;
+    const g = groups.find((x) => x.words.some((y) => similar(w, y)));
+    if (g) {
+      g.contracts.push(c);
+      g.words.push(w);
+    } else groups.push({ contracts: [c], words: [w] });
+  }
+  return groups
+    .map((g) => ({ contracts: g.contracts, years: [...new Set(g.contracts.map(yearOf))].sort() }))
+    .filter((r) => r.years.length >= minYears);
+}

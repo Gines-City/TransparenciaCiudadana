@@ -272,7 +272,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
     // /contratos: how the minor contracts are made (src/contractsPage.ts).
     if (url.pathname === "/contratos" && I.contratosMenores) {
-      return htmlPage(renderContractsPage(url.origin, await loadPublicContracts(env)));
+      const [contracts, cases, junta] = await Promise.all([loadPublicContracts(env), caseIndex(env, url.origin), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve(null)]);
+      return htmlPage(renderContractsPage(url.origin, contracts, { linkable: cases.linkable, junta: junta ? juntaCounts(junta) : undefined }));
     }
 
     // /empresas/senales: patterns in the minor contracts (src/signals.ts).
@@ -1912,6 +1913,14 @@ function juntaMentions(sessions: Awaited<ReturnType<typeof loadJunta>>, slug: st
   return dedupeJunta(sessions)
     .flatMap((s) => s.puntos.filter((p) => p.empresas.some((e) => companySlug(e) === slug)).map((p) => ({ fecha: s.fecha, titulo: p.titulo, importe: p.importe, url: `/junta-de-gobierno/${s.id}#p-${p.numero}`, senales: p.senales.map((x) => SENALES[x].nombre) })))
     .slice(0, 60);
+}
+
+// How many Junta de Gobierno agreements name each company (by its /empresas slug).
+function juntaCounts(sessions: Awaited<ReturnType<typeof loadJunta>>): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const s of dedupeJunta(sessions))
+    for (const p of s.puntos) for (const slug of new Set(p.empresas.map(companySlug))) out.set(slug, (out.get(slug) ?? 0) + 1);
+  return out;
 }
 
 // Transfers to the council's own companies (economic article 44) in each year's final accounts.

@@ -13,6 +13,9 @@ entries per page, each page linking to the previous one. This keeps the entries 
 
 The body comes from the existing JSON ("organo": {"dir3", "nif"}) or --dir3/--nif. Natural
 persons who win a tender are kept without their name (only that it was a natural person).
+Each tender also keeps its processing ("tramitacion": Ordinaria, Urgente, Emergencia) and planned
+duration ("duracion": {"valor", "unidad"} or {"inicio", "fin"}); tenders read before these fields
+existed get them when their archive year is read again (licitaciones-historico.yml).
 PLACSP's firewall rejects plain automated requests, so the live feed is read with browser-like
 headers.
 """
@@ -44,6 +47,9 @@ NS = {
 ESTADOS = {"PRE": "Anuncio previo", "PUB": "En plazo", "EV": "Pendiente de adjudicación", "ADJ": "Adjudicada", "RES": "Resuelta", "ANUL": "Anulada"}
 TIPOS = {"1": "Suministros", "2": "Servicios", "3": "Obras", "21": "Gestión de servicios públicos", "22": "Concesión de servicios", "31": "Concesión de obras públicas", "32": "Concesión de obras", "40": "Colaboración público-privada", "7": "Administrativo especial", "8": "Privado", "50": "Patrimonial", "999": "Otros"}
 PROCEDIMIENTOS = {"1": "Abierto", "2": "Restringido", "3": "Negociado con publicidad", "4": "Negociado sin publicidad", "5": "Diálogo competitivo", "6": "Concurso de proyectos", "7": "Abierto simplificado", "8": "Basado en acuerdo marco", "9": "Abierto simplificado", "10": "Asociación para la innovación", "11": "Basado en sistema dinámico", "100": "Normas internas", "999": "Otros"}
+# How the tender is processed (CODICE DiligenceTypeCode) and the units of its planned duration.
+TRAMITACIONES = {"1": "Ordinaria", "2": "Urgente", "3": "Emergencia"}
+UNIDADES = {"DAY": "días", "MON": "meses", "ANN": "años"}
 RESULTADOS = {"1": "Adjudicado provisionalmente", "2": "Adjudicado definitivamente", "3": "Desierto", "4": "Desistimiento", "5": "Renuncia", "6": "Desierto provisionalmente", "7": "Desierto definitivamente", "8": "Adjudicado", "9": "Formalizado", "10": "Licitador mejor valorado: requerimiento de documentación", "11": "Licitador mejor valorado"}
 
 
@@ -81,6 +87,24 @@ def parties(entry):
         if p.text:
             ids.add(p.text.strip().upper())
     return ids
+
+
+def duration(project):
+    """The planned duration: an amount and unit ({"valor": 2, "unidad": "años"}) or dates."""
+    period = project.find("cac:PlannedPeriod", NS) if project is not None else None
+    if period is None:
+        return None
+    measure = period.find("cbc:DurationMeasure", NS)
+    if measure is not None and (measure.text or "").strip():
+        try:
+            value = float(measure.text.strip())
+        except ValueError:
+            value = None
+        unit = UNIDADES.get(measure.get("unitCode") or "")
+        if value is not None and value > 0 and unit:
+            return {"valor": int(value) if value.is_integer() else value, "unidad": unit}
+    start, end = text(period, "cbc:StartDate"), text(period, "cbc:EndDate")
+    return {"inicio": start, "fin": end} if start and end else None
 
 
 def record(entry):
@@ -123,6 +147,8 @@ def record(entry):
         "codigoEstado": code,
         "tipo": TIPOS.get(text(project, "cbc:TypeCode") or "", text(project, "cbc:TypeCode")),
         "procedimiento": PROCEDIMIENTOS.get(text(process, "cbc:ProcedureCode") or "", text(process, "cbc:ProcedureCode")),
+        "tramitacion": TRAMITACIONES.get(text(process, "cbc:UrgencyCode") or "", text(process, "cbc:UrgencyCode")),
+        "duracion": duration(project),
         "presupuesto": amount(project, "cac:BudgetAmount/cbc:TaxExclusiveAmount"),
         "presupuestoConIva": amount(project, "cac:BudgetAmount/cbc:TotalAmount"),
         "valorEstimado": amount(project, "cac:BudgetAmount/cbc:EstimatedOverallContractAmount"),
@@ -148,7 +174,8 @@ def entries(stream, ids, out, stats):
             try:
                 r = record(el)
                 key = r["id"] or r["expediente"]
-                if key not in out or (r["actualizado"] or "") > (out[key]["actualizado"] or ""):
+                # The same version read again replaces it too, so fields added to record() fill in.
+                if key not in out or (r["actualizado"] or "") >= (out[key]["actualizado"] or ""):
                     out[key] = r
                 stats["kept"] += 1
             except Exception as e:  # one malformed entry must not stop the run
