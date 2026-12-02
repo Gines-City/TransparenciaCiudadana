@@ -9,7 +9,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { vatOf } from "../src/contractChecks";
-import { amount, clean, parseNotice } from "../src/contracts";
+import { amount, clean, parseNotice, withoutTaxId } from "../src/contracts";
 import { limitFlag } from "../src/limits";
 import { publicContracts } from "../src/people";
 
@@ -109,4 +109,12 @@ test("an awardee whose notice gives a company's CIF is not hidden as a natural p
   assert.ok(!b.personaFisica);
   assert.match(c.adjudicatario!, /^Adjudicatario [0-9A-Z]{5}$/);
   assert.equal(c.personaFisica, true);
+});
+
+test("2373/2019: the name is kept without 'con CIF/DNI B91552471'; the CIF is kept apart", () => {
+  const c = parseNotice(fixture("contrato-anuncio-2373-2019-ocr"), URL_OF("063174ff-ad41-4b83-ae4f-d7ca50382340"))!;
+  assert.equal(c.adjudicatario, "VIVENSUR S.L");
+  assert.equal(c.cif, "B91552471");
+  assert.equal(withoutTaxId("ESPUBLICO SERVICIOS PARA LA ADMINISTRACIÓN S.A., con CIF A50878842"), "ESPUBLICO SERVICIOS PARA LA ADMINISTRACIÓN S.A.");
+  assert.equal(withoutTaxId("VIVENSUR S.L con CIF/DNI B91552471"), "VIVENSUR S.L");
 });
