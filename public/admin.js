@@ -18,7 +18,9 @@ const ACTIONS = {
   contratos: {
     run: ["POST", "/admin/contratos"],
     full: ["POST", "/admin/contratos?forzar"],
-    extra: { req: ["POST", "/admin/contratos/revisar"], label: "Releer los que no tienen texto", title: "Vuelve a leer, desde su copia, los anuncios que no se pudieron leer (hasta 20; los escaneados usan OCR)" }
+    extra: { req: ["POST", "/admin/contratos/revisar"], label: "Releer los que no tienen texto", title: "Vuelve a leer, desde su copia, los anuncios que no se pudieron leer (hasta 20; los escaneados usan OCR)" },
+    // Called batch after batch until the server says there is no next one.
+    loop: { url: "/admin/contratos/campos/releer", label: "Releer tramitación, plazo y órgano", title: "Vuelve a leer, desde su copia, todos los anuncios desde 2024 y guarda su tramitación, tipo, plazo y órgano de contratación (25 por petición, sin IA)" }
   },
   pleno: { run: ["POST", "/admin/plenos"], full: ["POST", "/admin/plenos?forzar"] },
   prensa: { run: ["POST", "/admin/prensa"], note: "Copia hasta 3 números; la búsqueda de números nuevos va una vez al día." },
@@ -27,6 +29,7 @@ const ACTIONS = {
 // Kept across the refresh every minute: what is running, and the last result of each card.
 const running = new Map(); // key → start time
 const results = new Map(); // key → { ok, text, at }
+const progress = new Map(); // key → text, while a looping job runs
 
 const el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -82,6 +85,41 @@ async function runAction(key, [method, url]) {
   }
 }
 
+// A job done in batches: each answer says how far it got and where the next batch starts.
+async function runLoop(key, spec) {
+  if (running.has(key)) return;
+  running.set(key, Date.now());
+  results.delete(key);
+  refreshActions(key);
+  const totals = { leidos: 0, actualizados: 0, sinCopia: 0, sinLeer: 0 };
+  let cursor = "";
+  try {
+    for (let batch = 0; batch < 500; batch += 1) {
+      const r = await fetch(`${spec.url}?desde=${encodeURIComponent(cursor)}`, { method: "POST", headers: auth(), cache: "no-store" });
+      const data = await r.json().catch(() => null);
+      if (r.status === 401) throw new Error("token incorrecto");
+      if (!r.ok || !data) throw new Error(data?.error ?? `respuesta ${r.status}`);
+      totals.leidos += data.leidos;
+      totals.actualizados += data.actualizados;
+      totals.sinCopia += data.sinCopia.length;
+      totals.sinLeer += data.sinLeer.length;
+      progress.set(key, `${fmt(data.hechos)} de ${fmt(data.total)} anuncios…`);
+      refreshActions(key);
+      if (!data.siguiente) break;
+      cursor = data.siguiente;
+    }
+    const problems = totals.sinCopia + totals.sinLeer;
+    results.set(key, { ok: problems === 0, text: `releídos: ${fmt(totals.leidos)} · actualizados: ${fmt(totals.actualizados)}${totals.sinCopia ? ` · sin copia: ${fmt(totals.sinCopia)}` : ""}${totals.sinLeer ? ` · no se pudieron leer: ${fmt(totals.sinLeer)}` : ""}`, at: new Date().toISOString() });
+  } catch (error) {
+    results.set(key, { ok: false, text: `No se pudo (${progress.get(key) ?? "al empezar"}): ${error.message}. Puede volver a pulsarse: lo ya guardado no cambia.`, at: new Date().toISOString() });
+  } finally {
+    running.delete(key);
+    progress.delete(key);
+    await load();
+    refreshActions(key);
+  }
+}
+
 // The buttons and the result line of a card, drawn from `running` and `results`.
 function actions(key) {
   const spec = ACTIONS[key];
@@ -109,9 +147,18 @@ function actions(key) {
     extra.addEventListener("click", () => runAction(key, spec.extra.req));
     box.append(extra);
   }
+  if (spec.loop) {
+    const loop = el("button", "button secondary small", spec.loop.label);
+    loop.type = "button";
+    loop.disabled = busy;
+    loop.title = spec.loop.title;
+    loop.addEventListener("click", () => runLoop(key, spec.loop));
+    box.append(loop);
+  }
   const res = results.get(key);
   const line = el("p", res ? (res.ok ? "admin-result" : "admin-result is-error") : "admin-result muted");
-  if (busy) line.textContent = `En marcha desde las ${new Date(running.get(key)).toLocaleTimeString("es-ES", { timeStyle: "short" })}; puede tardar un minuto.`;
+  if (busy && progress.has(key)) line.textContent = progress.get(key);
+  else if (busy) line.textContent = `En marcha desde las ${new Date(running.get(key)).toLocaleTimeString("es-ES", { timeStyle: "short" })}; puede tardar un minuto.`;
   else if (res) line.textContent = `${when(res.at)} · ${res.text}`;
   else if (spec.note) line.textContent = spec.note;
   box.append(line);
@@ -208,7 +255,8 @@ function render(s) {
     ["Copias pendientes", fmt(k.copiasPendientes)],
     ["Copias fallidas", fmt(k.copiasFallidas)],
     ["Última tanda de copias", when(k.ultimasCopias)],
-    ["Sin leer (por revisar)", fmt(k.sinLeer)]
+    ["Sin leer (por revisar)", fmt(k.sinLeer)],
+    ["Sin tramitación, plazo ni órgano", fmt(k.sinCampos)]
   ], k.lastError, "contratos"));
   const m = s.contratosMayoresNuevos;
   if (m) grid.append(card("Contratos mayores nuevos", [["Última revisión", when(m.revisado)], ["Pendientes de leer", fmt((m.pendientes ?? []).length)]], null, "mayores"));

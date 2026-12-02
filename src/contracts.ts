@@ -162,12 +162,14 @@ const NEW_LABELS: [string, RegExp][] = [
   ["tramitacion", /TIPO\s+DE\s+TRAMITACI[ÓO]N:/i],
   ["tipoContrato", /TIPO\s+DE\s+CONTRATO:/i],
   ["duracion", /PLAZO\s+DE\s+EJECUCI[ÓO]N:/i],
-  ["cpv", /C[óo]digo\s+CPV:/i],
+  // Some notices say "Códigos CPVs:" (several codes, each with its name).
+  ["cpv", /C[óo]digos?\s+CPVs?:/i],
   ["fecha", /FECHA\s+DE\s+ADJUDICACI[ÓO]N:/i],
   ["organo", /[ÓO]RGANO\s+DE\s+CONTRATACI[ÓO]N:/i],
-  ["adjudicatario", /Datos\s+de\s+Adjudicatario\/?a?:\s*(?:Nombre\s+y\s+Apellidos|Raz[óo]n\s+Social):/i],
+  // Some 2024 notices say "Datos personales interesado:" and "Datos del representante:".
+  ["adjudicatario", /Datos\s+(?:de\s+Adjudicatario\/?a?|personales\s+interesado):\s*(?:Nombre\s+y\s+Apellidos|Raz[óo]n\s+Social):/i],
   ["cif", /CIF:/i],
-  ["representante", /Datos\s+de\s+representante:/i]
+  ["representante", /Datos\s+del?\s+representante:/i]
 ];
 
 function byLabels(text: string, labels: [string, RegExp][]): Record<string, string> {
@@ -266,7 +268,10 @@ export function parseNotice(text: string, url: string): MinorContract | null {
     fecha,
     año: fecha?.slice(0, 4) ?? f.expediente?.match(/\/\s*(20\d{2})/)?.[1] ?? null,
     plantilla: isNew ? "2020" : "2018",
-    url
+    url,
+    ...(isNew
+      ? { tramitacion: clean(f.tramitacion, 40), tipoContrato: clean(f.tipoContrato, 40), duracion: clean(f.duracion, 80), organo: clean(f.organo, 80), cpv: clean(f.cpv, 20) }
+      : { duracion: clean(f.duracion, 80) })
   };
 }
 

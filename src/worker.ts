@@ -28,6 +28,8 @@ import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, lo
 import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
 import { listCategory, loadContracts, parseNotice, Session, syncContracts } from "./contracts";
+import { renderContractsPage } from "./contractsPage";
+import { contractFacets } from "./contractFacets";
 import { renderFiestasPage, type MinorContract } from "./fiestas";
 import { runTelegram, testTelegram } from "./telegram";
 import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
@@ -178,7 +180,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|subvenciones|deuda-y-pagos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|contratos|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|subvenciones|deuda-y-pagos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -266,6 +268,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     // /empresas/licitaciones: tenders from the Plataforma de Contratación (src/tenders.ts).
     if (url.pathname === "/empresas/licitaciones") {
       return htmlPage(renderTendersPage(url.origin, await loadPublicContracts(env)));
+    }
+
+    // /contratos: how the minor contracts are made (src/contractsPage.ts).
+    if (url.pathname === "/contratos" && I.contratosMenores) {
+      return htmlPage(renderContractsPage(url.origin, await loadPublicContracts(env)));
     }
 
     // /empresas/senales: patterns in the minor contracts (src/signals.ts).
@@ -589,6 +596,29 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return withSecurityHeaders(jsonResponse(await retryUnparsedContracts(env)), "no-store");
     }
 
+    // The same, from the admin page: reads the archived copies in the Worker, one batch per
+    // request (?desde=<last id of the previous batch>); the page calls it until "siguiente" is null.
+    if (url.pathname === "/admin/contratos/campos/releer") {
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      const n = Math.min(Math.max(Number(url.searchParams.get("n")) || FIELDS_REREAD_BATCH, 1), 60);
+      return withSecurityHeaders(jsonResponse(await rereadContractFields(env, url.searchParams.get("desde") ?? "", n)), "no-store");
+    }
+
+    // Fields read again from the archived notices by tools/contratos/campos.ts (its campos.json).
+    if (url.pathname === "/admin/contratos/campos") {
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      let patch: unknown;
+      try {
+        patch = await request.json();
+      } catch {
+        return withSecurityHeaders(new Response("Invalid JSON", { status: 400 }), "no-store");
+      }
+      if (!patch || typeof patch !== "object" || Array.isArray(patch)) return withSecurityHeaders(new Response("Expected {id: {campo: valor}}", { status: 400 }), "no-store");
+      return withSecurityHeaders(jsonResponse(await mergeContractFields(env.TRANSPARENCIA_KV, patch as Record<string, Record<string, unknown>>)), "no-store");
+    }
+
     if (url.pathname === "/admin/contratos/copias") {
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
@@ -607,7 +637,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
 
     if (url.pathname === "/api/contratos") {
-      const response = jsonResponse(await loadPublicContracts(env));
+      // As printed, plus the values /contratos groups them by (src/contractFacets.ts).
+      const response = jsonResponse((await loadPublicContracts(env)).map((c) => ({ ...c, ...contractFacets(c) })));
       return withSecurityHeaders(response, "public, max-age=3600");
     }
 
@@ -686,7 +717,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const [normas, sessions, junta] = await Promise.all([loadNormativa(env.TRANSPARENCIA_KV), loadSessions(env.TRANSPARENCIA_KV), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([])]);
     const all = dedupe(sessions);
     const juntaPaths = I.actasJunta ? ["/junta-de-gobierno", ...[...new Set(junta.map((s) => s.fecha?.slice(0, 4)).filter(Boolean))].map((y) => `/junta-de-gobierno/${y}`), ...dedupeJunta(junta).filter((s) => !s.escaneada).map((s) => `/junta-de-gobierno/${s.id}`)] : [];
-    const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/empresas/senales", "/empresas/licitaciones", "/publicaciones", "/plazos", "/fiestas", "/transparencia", ...(I.prensa ? ["/prensa"] : []), ...(I.bdns ? ["/subvenciones"] : []), "/deuda-y-pagos", "/sociedades-municipales", "/cifras", "/datos", "/metodo", "/feeds",
+    const paths = ["/", "/normativa", "/pleno", "/presupuesto", "/empresas", "/empresas/senales", "/empresas/licitaciones", ...(I.contratosMenores ? ["/contratos"] : []), "/publicaciones", "/plazos", "/fiestas", "/transparencia", ...(I.prensa ? ["/prensa"] : []), ...(I.bdns ? ["/subvenciones"] : []), "/deuda-y-pagos", "/sociedades-municipales", "/cifras", "/datos", "/metodo", "/feeds",
       ...(shownTerms(budgetData as unknown as BudgetData).length ? ["/mandatos"] : []), ...shownTerms(budgetData as unknown as BudgetData).map((t) => `/mandatos/${t.slug}`), ...shownTenures(budgetData as unknown as BudgetData).map((t) => `/alcaldes/${t.slug}`),
       ...normas.map((n) => `/normativa/${n.slug}`), ...all.map((s) => sessionHref(s, all)), ...juntaPaths];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${url.origin}${p}</loc></url>`).join("\n")}\n</urlset>\n`;
@@ -2040,6 +2071,74 @@ async function archiveMissingContracts(env: Env, { limit = CONTRACT_COPIES_PER_R
 // Notices the sync couldn't parse (contratosSync.noText: award decrees before the decree
 // parser, scans before OCR) are read again from their archived copy; the ones that parse join
 // the list. Up to 3 tries each (KV contratosRevision). Runs daily, a few AI calls at most.
+// Re-read the 2024-template notices (plantilla "2020") from their archived copies, in id order,
+// and merge what the parser finds now (mergeContractFields). Text layer only: these notices all
+// have one, so it costs no AI. One KV write per batch.
+const FIELDS_REREAD_BATCH = 25;
+async function rereadContractFields(env: Env, after: string, limit: number) {
+  const all = (await loadContracts(env.TRANSPARENCIA_KV)).filter((c) => c.plantilla === "2020").map((c) => c.id).sort();
+  const todo = all.filter((id) => id > after).slice(0, limit);
+  const patch: Record<string, Record<string, unknown>> = {};
+  const sinCopia: string[] = [];
+  const sinLeer: string[] = [];
+  for (const id of todo) {
+    const object = await env.ARCHIVE?.get(`contratos/${id}.pdf`);
+    if (!object) {
+      sinCopia.push(id);
+      continue;
+    }
+    const read = await documentText(env, await object.arrayBuffer(), false);
+    const parsed = read.text ? parseNotice(read.text, `${I.sede}/preview-document/${id}`) : null;
+    if (!parsed || parsed.plantilla !== "2020") {
+      sinLeer.push(id);
+      continue;
+    }
+    patch[id] = { tramitacion: parsed.tramitacion ?? null, tipoContrato: parsed.tipoContrato ?? null, duracion: parsed.duracion ?? null, organo: parsed.organo ?? null, cpv: parsed.cpv ?? null, adjudicatario: parsed.adjudicatario };
+  }
+  const merged = await mergeContractFields(env.TRANSPARENCIA_KV, patch);
+  const last = todo[todo.length - 1];
+  const done = last ? all.indexOf(last) + 1 : all.length;
+  return { total: all.length, hechos: done, leidos: Object.keys(patch).length, actualizados: merged.updated, campos: merged.fields, sinCopia, sinLeer, siguiente: done < all.length ? last : null };
+}
+
+// Only these fields are merged, and only as strings or null; the awardee only where the
+// stored contract has none (the notices whose label the parser used to miss). Ids not in the
+// list are ignored. Running it twice changes nothing the second time.
+const MERGEABLE_FIELDS = ["tramitacion", "tipoContrato", "duracion", "organo", "cpv"] as const;
+async function mergeContractFields(kv: KVNamespace, patch: Record<string, Record<string, unknown>>) {
+  const contracts = await loadContracts(kv);
+  const byId = new Map(contracts.map((c) => [c.id, c]));
+  const result = { received: Object.keys(patch).length, updated: 0, unknown: [] as string[], fields: {} as Record<string, number> };
+  const value = (v: unknown) => (typeof v === "string" ? v.slice(0, 300) || null : null);
+  for (const [id, fields] of Object.entries(patch)) {
+    const c = byId.get(id) as (MinorContract & Record<string, unknown>) | undefined;
+    if (!c || !fields || typeof fields !== "object") {
+      result.unknown.push(id);
+      continue;
+    }
+    let changed = false;
+    for (const f of MERGEABLE_FIELDS) {
+      if (!(f in fields)) continue;
+      const v = value(fields[f]);
+      if ((c[f] ?? null) !== v) {
+        c[f] = v;
+        result.fields[f] = (result.fields[f] ?? 0) + 1;
+        changed = true;
+      }
+    }
+    const awardee = value(fields.adjudicatario);
+    if (awardee && !c.adjudicatario) {
+      c.adjudicatario = awardee;
+      result.fields.adjudicatario = (result.fields.adjudicatario ?? 0) + 1;
+      changed = true;
+    }
+    if (changed) result.updated += 1;
+  }
+  if (result.updated) await kv.put("contratos", JSON.stringify(contracts));
+  console.log("mergeContractFields", JSON.stringify(result));
+  return result;
+}
+
 async function retryUnparsedContracts(env: Env, limit = 20) {
   const result = { added: [] as string[], failed: [] as string[] };
   if (!env.ARCHIVE) return result;
@@ -2135,6 +2234,9 @@ async function adminState(env: Env) {
       ...contratosStatus,
       enLista: contracts.length,
       sinLeer: (contratosSync?.noText ?? []).length,
+      // 2024-template notices still without the fields added in December 2026 (re-read them
+      // with the "Releer tramitación, plazo y órgano" button).
+      sinCampos: contracts.filter((c) => c.plantilla === "2020" && !c.tramitacion).length,
       copiasPendientes: copias?.faltan ?? null,
       copiasFallidas: Object.keys(copias?.fallos ?? {}).length,
       ultimasCopias: copias?.ultimaEjecucion ?? null,
@@ -2691,6 +2793,10 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
     case "empresas":
       return I.contratosMenores
         ? { eyebrow: `${I.ayuntamiento} · contratos menores`, title: "Qué empresas contratan con el Ayuntamiento y cuánto cobran", detail: "Contratos menores por empresa y año, con el importe cuando el anuncio lo publica." }
+        : null;
+    case "contratos":
+      return I.contratosMenores
+        ? { eyebrow: `${I.ayuntamiento} · contratos menores`, title: "Cómo contrata el Ayuntamiento: urgencias, emergencias, plazos y quién adjudica", detail: "Cada contrato menor por tramitación, tipo, plazo de ejecución y órgano de contratación, con el concejal responsable." }
         : null;
     case "transparencia": {
       const last = transparencyByYear(await transparencyInput(env)).scores.filter((x) => x.score !== null && !x.current).pop();

@@ -212,7 +212,7 @@ export function renderSignalsPage(origin: string, s: Signals): string {
         </div>
         ${s.topAmount.length ? `<h3>Más importe adjudicado (${esc(yearsText)})</h3><ol>${s.topAmount.map((r) => `<li>${companyLink(r.company, null)} · ${eur(r.amount)} en ${r.n} contratos (${pct(r.share)} del total)</li>`).join("")}</ol>` : ""}
       </section>
-      <p class="note">Calculado con los anuncios de adjudicación publicados en la sede electrónica. Las obras se reconocen por el título del contrato (obra, reforma, pavimentación…), así que alguna puede contarse como servicio. Si ves un error, el anuncio original de cada contrato es la referencia.</p>`;
+      <p class="note">Calculado con los anuncios de adjudicación publicados en la sede electrónica. Las obras se reconocen por el título del contrato (obra, reforma, pavimentación…), así que alguna puede contarse como servicio. Si ves un error, el anuncio original de cada contrato es la referencia. Contratos por urgencia o emergencia, plazos y quién adjudica: <a href="/contratos">cómo contrata el Ayuntamiento</a>.</p>`;
   return layout({
     title: "Señales en los contratos menores",
     description: `Contratos menores del ${I.ayuntamiento} junto al límite legal, contratos seguidos a la misma empresa, sumas anuales y concentración, con enlace a cada anuncio.`,

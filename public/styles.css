@@ -2216,6 +2216,47 @@ code.hash {
   background: var(--bop-soft);
 }
 
+/* Facts of a minor contract next to its title (src/contractFacets.ts): emergency or urgent
+   processing, and the plazo. */
+.chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--muted);
+  background: var(--surface-soft);
+  white-space: nowrap;
+}
+
+/* A plazo given as dates can be long: it wraps instead of widening the table. */
+.chip-plazo {
+  white-space: normal;
+  border-radius: 10px;
+}
+
+.chip-urgente {
+  color: var(--bop);
+  background: var(--bop-soft);
+  border-color: transparent;
+}
+
+.chip-emergencia {
+  color: var(--danger);
+  background: var(--danger-soft);
+  border-color: transparent;
+}
+
 .note-panel p {
   margin: 0 0 6px;
 }

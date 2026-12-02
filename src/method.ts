@@ -143,7 +143,7 @@ export function renderDataPage(origin: string, counts: { tablon: number; bop: nu
           <tbody>
             ${row("Tablón de anuncios", "/api/entries", `${counts.tablon.toLocaleString("es-ES")} anuncios: resumen, datos clave, orden del día, expedientes, enlace al original y a la copia`, "cada hora")}
             ${row("BOP de Sevilla", "/api/bop", `${counts.bop.toLocaleString("es-ES")} anuncios del Ayuntamiento en el boletín provincial`, "cada hora")}
-            ${row("Contratos menores", "/api/contratos", `${counts.contratos.toLocaleString("es-ES")} contratos: objeto, adjudicatario, importe si se publicó, fecha`, "cada lunes")}
+            ${row("Contratos menores", "/api/contratos", `${counts.contratos.toLocaleString("es-ES")} contratos: objeto, adjudicatario, importe si se publicó, fecha y, desde 2024, tramitación, tipo, plazo y órgano de contratación`, "cada lunes")}
             ${I.normativa?.length ? row("Normativa", "/api/normativa", "Ordenanzas, reglamentos y otras normas: tipo, estado, publicaciones, artículos y enlace al documento oficial; el texto de cada una en su página", "cada hora") : ""}
             ${I.actasJunta ? row("Junta de Gobierno", "/api/junta", "Sesiones y acuerdos: expediente, tema, resultado, cifra mayor, empresas, señales y extracto (sin datos de particulares)", "cada hora") : ""}
             ${I.actasPleno ? row("Pleno", "/api/plenos", "Sesiones: asistencia por grupo, puntos del orden del día con su votación, mociones, ruegos y preguntas", "cada lunes") : ""}

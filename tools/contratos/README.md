@@ -39,3 +39,27 @@ date is printed in the margin, which the text extraction skips, so only the year
 ids are never stored. `parse.py` does not handle them. Notices the sync could not parse
 (`contratosSync.noText`) are read again from their archived copy, with OCR for scans, by the daily
 run (`retryUnparsedContracts`, up to 3 tries each; `POST /admin/contratos/revisar` runs it now).
+
+## Tramitación, tipo, plazo and órgano (2024 template)
+
+The notices since 2024 also say how the contract was processed (`tramitacion`: Ordinario,
+Urgente, Emergencia), its type (`tipoContrato`), its `duracion` (plazo de ejecución, free text)
+and the `organo` de contratación (the mayor or a councillor's delegación). The parsers keep them
+as printed; `src/contractFacets.ts` groups them when `/contratos` is built (a month is 30 days, a
+year 365; dates and numbers without a unit are listed apart, never guessed) and adds who held
+each delegación on the award date, from the decrees listed in `delegaciones` in
+`instancias/<slug>/instancia.ts`.
+
+To fill them in for notices read before they were kept, or after a parser change:
+
+    mkdir -p /tmp/cm/pdf /tmp/cm/out
+    curl -s https://transparencia.gines.city/api/contratos -o /tmp/cm/api.json
+    # every archived copy: /archivo/contratos/<id>.pdf → /tmp/cm/pdf/<id>.pdf
+    npm run campos -- /tmp/cm/pdf /tmp/cm/out --api /tmp/cm/api.json
+    # read /tmp/cm/out/informe.txt: every difference with what is published, field by field
+    curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+      --data @/tmp/cm/out/campos.json https://transparencia.gines.city/admin/contratos/campos
+
+`campos.ts` reads each copy with the Worker's own `extractPdfText` and `parseNotice`. The endpoint
+merges only those five fields, plus the awardee where the stored contract has none; running it
+twice changes nothing.

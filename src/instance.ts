@@ -5,6 +5,19 @@
 
 export type Evento = { name: string; pattern: RegExp };
 
+// One delegation as the decree words it. "genérica": the whole area, including its minor
+// contracts; "específica": limited to studying, proposing and carrying out the service.
+export type Delegacion = {
+  nombre: string; // as in the decree, without "Delegación de"
+  concejal: string;
+  tipo: "genérica" | "específica";
+  desde: string; // ISO date of the decree
+  hasta?: string; // ISO date of the decree that revoked or replaced it
+  decreto: string; // "Resolución de Alcaldía 2023-1159, de 21 de junio de 2023"
+  bop: string; // CVE of the bulletin notice that published it
+  fin?: { decreto: string; bop: string }; // the one that ended it
+};
+
 export type Instancia = {
   slug: string;
   municipio: string; // "Gines"
@@ -59,6 +72,10 @@ export type Instancia = {
   ruidoContratos: RegExp;
   // Festivities, recognised from contract titles; checked in order, the first match wins.
   eventos: Evento[];
+  // Council members' delegated areas, from the mayor's decrees published in the provincial
+  // bulletin: which concejal answers for a delegación that appears as "órgano de contratación"
+  // in a minor contract (src/contractFacets.ts). Optional: without it, the órgano is shown alone.
+  delegaciones?: Delegacion[];
   // Known gaps of this instance's data, shown on /metodo.
   limites: string[];
   // Branch of the repository that receives the weekly copy of the open data

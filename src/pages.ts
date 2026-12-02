@@ -29,7 +29,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo";
+  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "contratos" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
@@ -79,6 +79,7 @@ export function layout(options: LayoutOptions): string {
     ...(I.normativa?.length ? [["normativa", "/normativa", "Normativa"]] : []),
     ["plazos", "/plazos", "Plazos abiertos"],
     ["empresas", "/empresas", "Empresas"],
+    ...(I.contratosMenores ? [["contratos", "/contratos", "Contratos"]] : []),
     ["procedimientos", "/procedimientos", "Procedimientos"],
     ["fiestas", "/fiestas", "Fiestas"],
     ["transparencia", "/transparencia", "Transparencia"],

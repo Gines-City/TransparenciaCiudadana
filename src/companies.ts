@@ -4,6 +4,7 @@
 // people, who stay in the official notices and the API but aren't singled out here.
 // One company is written many ways ("X, S.L", "X SOCIEDAD LIMITADA"): companyKey joins them.
 
+import { contractChips } from "./contractFacets";
 import I from "@instancia/instancia";
 import mayores from "@instancia/contratos-mayores.json";
 import type { MinorContract } from "./fiestas";
@@ -242,7 +243,7 @@ export function renderCompaniesPage(origin: string, all: MinorContract[], pendin
       <section class="panel" aria-labelledby="c-all">
         <h2 id="c-all">Contratos menores por empresa y año</h2>
         <p>Ordenadas por número de contratos. Cada empresa enlaza a la lista de sus contratos, con el anuncio oficial de cada uno.</p>
-        <p class="note">Cuántos contratos se publican cada año y cuántos dicen su importe: <a href="/transparencia">transparencia año a año</a>.</p>
+        <p class="note">Cuántos contratos se publican cada año y cuántos dicen su importe: <a href="/transparencia">transparencia año a año</a>. Cómo se tramitan (urgencias, emergencias), cuánto duran y quién los adjudica: <a href="/contratos">cómo contrata el Ayuntamiento</a>.</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla: contratos de cada empresa por año"><table class="budget-table company-table">
           ${head}
           <tbody>${companies.slice(0, TOP).map(row).join("")}</tbody>
@@ -298,7 +299,7 @@ export function renderCompanyPage(origin: string, all: MinorContract[], slug: st
   const rows = c.contracts
     .map(
       (k) =>
-        `<tr><td>${k.fecha ? esc(dayFmt.format(new Date(`${k.fecha}T00:00:00Z`))) : esc(yearOf(k))}</td><td><a href="${esc(k.url)}" rel="noopener noreferrer">${esc(truncate(k.titulo, 180))}</a>${k.expediente ? ` <span class="muted">· exp. ${esc(k.expediente)}</span>` : ""}</td><td>${k.importe !== null ? `${eur(k.importe)}${limitFlag(k)}` : '<span class="muted">no publicado</span>'}</td><td><a href="/archivo/contratos/${esc(k.id)}.pdf">copia</a></td></tr>`
+        `<tr><td>${k.fecha ? esc(dayFmt.format(new Date(`${k.fecha}T00:00:00Z`))) : esc(yearOf(k))}</td><td><a href="${esc(k.url)}" rel="noopener noreferrer">${esc(truncate(k.titulo, 180))}</a>${k.expediente ? ` <span class="muted">· exp. ${esc(k.expediente)}</span>` : ""}${contractChips(k)}</td><td>${k.importe !== null ? `${eur(k.importe)}${limitFlag(k)}` : '<span class="muted">no publicado</span>'}</td><td><a href="/archivo/contratos/${esc(k.id)}.pdf">copia</a></td></tr>`
     )
     .join("");
   const body = `

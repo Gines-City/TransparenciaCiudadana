@@ -23,6 +23,13 @@ export type MinorContract = {
   año?: string | null; // award year, or the file number's year when the date is unreadable
   plantilla?: string;
   url: string;
+  // As printed in the notice (2020 template; the 2018 one only has duracion). Grouped and
+  // converted at render time (src/contractFacets.ts), so a better rule needs no new read.
+  tramitacion?: string | null; // TIPO DE TRAMITACIÓN: Ordinario, Emergencia…
+  tipoContrato?: string | null; // TIPO DE CONTRATO: Servicios, Suministros, Obras…
+  duracion?: string | null; // PLAZO DE EJECUCIÓN (2018: DURACIÓN): free text
+  organo?: string | null; // ÓRGANO DE CONTRATACIÓN: Alcalde or a delegación
+  cpv?: string | null;
   // Set on public copies (src/people.ts): the awardee is a natural person, shown by code.
   personaFisica?: boolean;
 };

@@ -68,6 +68,31 @@ const instancia: Instancia = {
       pattern: /fiesta|festej|verbena|orquesta|charanga|fuegos artificiales|pirotecn|actuaci[oó]n (?:art[ií]stica|musical)|concierto|espect[aá]culo/i
     }
   ],
+  // Decrees of the 2023–2027 term: Resolución 2023-1159 (BOP-SE-2023-146014), changed by
+  // 2025-0270 (BOP-SE-2025-027011: more duties for Bienestar Social, no change of person),
+  // 2026-0044 (BOP-SE-2026-012011) and 2026-1017 (BOP-SE-2026-065007). The 2023 and 2025
+  // notices are scans; the January 2026 one has no readable text layer: read from the images.
+  delegaciones: (() => {
+    const d2023 = { desde: "2023-06-21", decreto: "Resolución de Alcaldía 2023-1159, de 21 de junio de 2023", bop: "BOP-SE-2023-146014" };
+    const r2026a = { decreto: "Resolución de Alcaldía 2026-0044, de 9 de enero de 2026", bop: "BOP-SE-2026-012011" };
+    const r2026b = { decreto: "Resolución de Alcaldía 2026-1017, firmada el 1 de abril de 2026", bop: "BOP-SE-2026-065007" };
+    return [
+      { ...d2023, tipo: "genérica" as const, nombre: "Economía, Hacienda Pública, Personal y Régimen Interno", concejal: "María Mercedes Camino Villadiego" },
+      { ...d2023, tipo: "genérica" as const, nombre: "Sostenibilidad, Urbanismo y Vivienda", concejal: "Ramón Carlos Peralías García" },
+      { ...d2023, tipo: "genérica" as const, nombre: "Presidencia, Educación, Integración y Transparencia", concejal: "David Ostos Ruiz" },
+      { ...d2023, tipo: "genérica" as const, nombre: "Seguridad Ciudadana, Policía, Tráfico y Movilidad", concejal: "Miguel Ángel Antúnez Moreno", hasta: "2026-01-09", fin: r2026a },
+      { ...d2023, tipo: "genérica" as const, nombre: "Impulso al Empleo, Formación, Emprendimiento y Desarrollo Local", concejal: "María Dolores de Dios Beltrán" },
+      { ...d2023, tipo: "específica" as const, nombre: "Bienestar Social, Políticas de Igualdad y Salud", concejal: "María Jesús de los Santos Alonso" },
+      { ...d2023, tipo: "específica" as const, nombre: "Deportes, Cooperación Internacional y Jóvenes Plus", concejal: "Manuel Camino Garrido" },
+      { ...d2023, tipo: "específica" as const, nombre: "Atención a la Ciudadana, Cultura, Bienestar Animal, Agenda Municipal y Mediación Vecinal", concejal: "Virginia Montiel Martín" },
+      { ...d2023, tipo: "específica" as const, nombre: "Políticas del Mayor, Participación Ciudadana y Comercio Local", concejal: "Fátima Martín Vega", hasta: "2026-01-09", fin: r2026a },
+      { ...r2026a, desde: "2026-01-09", tipo: "específica" as const, nombre: "Políticas del Mayor, Participación Ciudadana y Servicio de Cementerio", concejal: "Fátima Martín Vega" },
+      { ...d2023, tipo: "específica" as const, nombre: "Juventud, Voluntariado y Protección Civil", concejal: "Antonio Lara Falcón", hasta: "2026-04-01", fin: r2026b },
+      { ...r2026b, desde: "2026-04-01", tipo: "específica" as const, nombre: "Policía, Movilidad, Protección Civil, Juventud y Voluntariado", concejal: "Antonio Lara Falcón" },
+      { ...d2023, tipo: "específica" as const, nombre: "Grandes Proyectos, Contratación, Licencias de Actividad y Orden de Ejecución", concejal: "Almudena Melo Sánchez" },
+      { ...d2023, tipo: "específica" as const, nombre: "Limpieza Viaria y de Edificios e Instalaciones Municipales, Tradiciones Populares y Promoción Turística", concejal: "Manuel González Ayala" }
+    ];
+  })(),
   limites: [
     "Hasta noviembre de 2026 el sitio solo conservaba las 200 publicaciones más recientes del tablón; las anteriores no tienen copia.",
     "Los anuncios de contratos menores de 2024 a 2026 no publican el importe, y en la sede apenas hay anuncios de 2021 a 2023."

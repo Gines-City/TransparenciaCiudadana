@@ -85,12 +85,12 @@ NEW_LABELS = [
     ("tramitacion", r"TIPO\s+DE\s+TRAMITACI[ÓO]N:"),
     ("tipoContrato", r"TIPO\s+DE\s+CONTRATO:"),
     ("duracion", r"PLAZO\s+DE\s+EJECUCI[ÓO]N:"),
-    ("cpv", r"C[óo]digo\s+CPV:"),
+    ("cpv", r"C[óo]digos?\s+CPVs?:"),
     ("fecha", r"FECHA\s+DE\s+ADJUDICACI[ÓO]N:"),
     ("organo", r"[ÓO]RGANO\s+DE\s+CONTRATACI[ÓO]N:"),
-    ("adjudicatario", r"Datos\s+de\s+Adjudicatario/?a?:\s*(?:Nombre\s+y\s+Apellidos|Raz[óo]n\s+Social):"),
+    ("adjudicatario", r"Datos\s+(?:de\s+Adjudicatario/?a?|personales\s+interesado):\s*(?:Nombre\s+y\s+Apellidos|Raz[óo]n\s+Social):"),
     ("cif", r"CIF:"),
-    ("representante", r"Datos\s+de\s+representante:"),
+    ("representante", r"Datos\s+del?\s+representante:"),
 ]
 
 
@@ -153,6 +153,7 @@ for url in urls:
         # year from the award date, else from the file number ("4071/2021")
         "año": (date(f.get("fecha")) or "")[:4] or ((re.search(r"/\s*(20\d{2})", f.get("expediente") or "") or [None, None])[1]),
         "ofertas": clean(f.get("ofertas"), 20),
+        "tramitacion": clean(f.get("tramitacion"), 40),
         "tipoContrato": clean(f.get("tipoContrato"), 40),
         "cpv": clean(f.get("cpv"), 20),
         "duracion": clean(f.get("duracion"), 80),
