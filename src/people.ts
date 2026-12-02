@@ -9,7 +9,7 @@
 
 import type { MinorContract } from "./fiestas";
 import { companyKey } from "./companies";
-import { isCompany } from "./yearPage";
+import { isEntity } from "./yearPage";
 
 export const CODE_LABEL = "Adjudicatario";
 export const isCodeName = (name: string | null | undefined) => Boolean(name && new RegExp(`^${CODE_LABEL} [0-9A-Z]{5}$`).test(name));
@@ -69,8 +69,9 @@ async function codeOf(secret: string, key: string): Promise<string> {
 // The contracts as published: natural persons' names replaced by their code (or by nothing,
 // when no key is configured), marked personaFisica.
 export async function publicContracts(all: MinorContract[], secret: string | undefined): Promise<MinorContract[]> {
-  // A name is a company if any of its spellings is one (the same rule as /empresas).
-  const companies = new Set(all.filter((c) => c.adjudicatario && isCompany(c.adjudicatario)).map((c) => companyKey(c.adjudicatario!)));
+  // A name is a company if any of its spellings is one, or if a notice gives its CIF (the same
+  // rule as /empresas).
+  const companies = new Set(all.filter((c) => isEntity(c)).map((c) => companyKey(c.adjudicatario!)));
   const out: MinorContract[] = [];
   for (const c of all) {
     if (!c.adjudicatario || companies.has(companyKey(c.adjudicatario))) {

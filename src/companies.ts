@@ -1,6 +1,6 @@
 // /empresas: the companies the council awards minor contracts to, with how many each year
 // and how much, where the notice says. /empresas/<slug>: one company, every contract.
-// Only legal entities are listed (isCompany): many minor contracts go to self-employed
+// Only legal entities are listed (isEntity: by name or CIF): many minor contracts go to self-employed
 // people, who stay in the official notices and the API but aren't singled out here.
 // One company is written many ways ("X, S.L", "X SOCIEDAD LIMITADA"): companyKey joins them.
 
@@ -10,7 +10,7 @@ import I from "@instancia/instancia";
 import mayores from "@instancia/contratos-mayores.json";
 import type { MinorContract } from "./fiestas";
 import { esc, fmt, layout, tile, truncate } from "./pages";
-import { isCompany } from "./yearPage";
+import { isEntity } from "./yearPage";
 import { isCodeName } from "./people";
 import { limitFlag } from "./limits";
 
@@ -122,7 +122,7 @@ function joinKeys(all: MinorContract[]): Map<string, string> {
   // Sociedad anónima or limitada, as written: a name joined by spelling must not mix them.
   const form = new Map<string, Set<string>>();
   for (const c of all) {
-    if (!c.adjudicatario || c.personaFisica || !isCompany(c.adjudicatario)) continue;
+    if (!c.adjudicatario || c.personaFisica || !isEntity(c)) continue;
     const k = companyKey(c.adjudicatario);
     count.set(k, (count.get(k) ?? 0) + 1);
     if (c.cif && !cifOf.has(k)) cifOf.set(k, c.cif);
@@ -188,7 +188,7 @@ export function buildCompanies(all: MinorContract[]): { companies: Company[]; ot
   let others = 0;
   // A name is a company if any of its spellings is ("SP ASCENSORES" and "SP ASCENSORES S.L.").
   // Natural persons come with a code instead of their name (src/people.ts) and group by it.
-  const companyKeys = new Set(all.filter((c) => c.adjudicatario && (isCompany(c.adjudicatario) || c.personaFisica)).map((c) => companyKey(c.adjudicatario!)));
+  const companyKeys = new Set(all.filter((c) => c.adjudicatario && (isEntity(c) || c.personaFisica)).map((c) => companyKey(c.adjudicatario!)));
   for (const c of all) {
     if (!c.adjudicatario || !companyKeys.has(companyKey(c.adjudicatario))) {
       others += 1;
