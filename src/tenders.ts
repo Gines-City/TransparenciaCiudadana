@@ -12,6 +12,9 @@ import { esc, layout, tile, truncate } from "./pages";
 export type Resultado = {
   lote: string | null;
   loteNombre: string | null;
+  // The lot's own budget without VAT (tools/placsp/extract.py, December 2026): absent until the
+  // history is read again.
+  presupuestoLote?: number | null;
   resultado: string | null;
   fecha: string | null;
   ofertas: number | null;
@@ -51,16 +54,21 @@ export type Licitacion = {
 
 type Data = { fuente?: string; enlaceFuente?: string; leidoHasta?: string | null; licitaciones?: Licitacion[] };
 const file = data as Data;
-// An award below 1 % of the tender's budget and under 1.000 € is a unit price, not a total: no
-// tender of this council has been awarded at a 99 % discount. The figure stays as published.
+// An award below 1 % of its budget and under 1.000 € is a unit price, not a total: no tender of
+// this council has been awarded at a 99 % discount. The figure stays as published. A lot's
+// award is compared with the lot's own budget when the feed gives it: a small lot of a large
+// tender (5.500 € of 606.761 €) can be awarded below 1 % of the whole and still be a total.
 export const UNIT_PRICE_SHARE = 0.01;
 export function unitPrices(list: Licitacion[]): Licitacion[] {
   return list.map((l) => ({
     ...l,
-    resultados: l.resultados.map((r) => ({
-      ...r,
-      tipoImporte: r.importe !== null && l.presupuesto && r.importe < UNIT_PRICE_SHARE * l.presupuesto && r.importe < 1000 ? ("precio unitario" as const) : ("total" as const)
-    }))
+    resultados: l.resultados.map((r) => {
+      const budget = r.presupuestoLote ?? l.presupuesto;
+      return {
+        ...r,
+        tipoImporte: r.importe !== null && budget && r.importe < UNIT_PRICE_SHARE * budget && r.importe < 1000 ? ("precio unitario" as const) : ("total" as const)
+      };
+    })
   }));
 }
 export const licitaciones: Licitacion[] = unitPrices(file.licitaciones ?? []);

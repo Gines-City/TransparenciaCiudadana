@@ -113,9 +113,11 @@ def record(entry):
     process = status.find("cac:TenderingProcess", NS)
     deadline = process.find("cac:TenderSubmissionDeadlinePeriod", NS) if process is not None else None
     link = entry.find("a:link", NS)
-    lots = {}
+    lots, lot_budgets = {}, {}
     for lot in status.iterfind("cac:ProcurementProjectLot", NS):
         lots[text(lot, "cbc:ID")] = text(lot, "cac:ProcurementProject/cbc:Name")
+        # Each lot's own budget: an award is compared with it, not with the whole tender's.
+        lot_budgets[text(lot, "cbc:ID")] = amount(lot, "cac:ProcurementProject/cac:BudgetAmount/cbc:TaxExclusiveAmount")
     resultados = []
     for r in status.iterfind("cac:TenderResult", NS):
         nif = text(r, "cac:WinningParty/cac:PartyIdentification/cbc:ID")
@@ -124,6 +126,7 @@ def record(entry):
         resultados.append({
             "lote": lot_id,
             "loteNombre": lots.get(lot_id) if lot_id else None,
+            "presupuestoLote": lot_budgets.get(lot_id) if lot_id else None,
             "resultado": RESULTADOS.get(text(r, "cbc:ResultCode") or "", text(r, "cbc:ResultCode")),
             "fecha": text(r, "cbc:AwardDate"),
             "ofertas": int(text(r, "cbc:ReceivedTenderQuantity")) if (text(r, "cbc:ReceivedTenderQuantity") or "").isdigit() else None,

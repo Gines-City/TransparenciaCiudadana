@@ -12,6 +12,7 @@ import { vatOf } from "../src/contractChecks";
 import { amount, clean, parseNotice, withoutTaxId } from "../src/contracts";
 import { limitFlag } from "../src/limits";
 import { publicContracts } from "../src/people";
+import { unitPrices, type Licitacion } from "../src/tenders";
 
 // Run from the repository root (npm test bundles this file into .replicar/).
 const fixture = (name: string) => readFileSync(`tests/fixtures/${name}.txt`, "utf8");
@@ -134,4 +135,21 @@ test("2373/2019: the name is kept without 'con CIF/DNI B91552471'; the CIF is ke
   assert.equal(c.cif, "B91552471");
   assert.equal(withoutTaxId("ESPUBLICO SERVICIOS PARA LA ADMINISTRACIÓN S.A., con CIF A50878842"), "ESPUBLICO SERVICIOS PARA LA ADMINISTRACIÓN S.A.");
   assert.equal(withoutTaxId("VIVENSUR S.L con CIF/DNI B91552471"), "VIVENSUR S.L");
+});
+
+// --- Tenders -------------------------------------------------------------------------------
+
+test("a lot's award is a unit price only against the lot's own budget, when the feed gives it", () => {
+  const result = (lote: string, importe: number, presupuestoLote?: number) =>
+    ({ lote, loteNombre: null, resultado: "Adjudicado", fecha: null, ofertas: 1, ofertaMenor: null, ofertaMayor: null, adjudicatario: "X, S.L.", nif: null, personaFisica: null, pyme: null, importe, importeConIva: null, ...(presupuestoLote === undefined ? {} : { presupuestoLote }) }) as Licitacion["resultados"][number];
+  const tender = (resultados: Licitacion["resultados"]) => ({ id: "t", expediente: "1/2026", titulo: "t", estado: null, codigoEstado: null, tipo: null, procedimiento: null, presupuesto: 606761, presupuestoConIva: null, valorEstimado: null, plazo: null, enlace: null, resultados, actualizado: null }) as Licitacion;
+  // 950 € is 0,16 % of the whole tender but 17 % of its 5.500 € lot: a total.
+  const [withLot] = unitPrices([tender([result("1", 950, 5500)])]);
+  assert.equal(withLot.resultados[0].tipoImporte, "total");
+  // Without the lot's budget (read before December 2026), the tender's is used, as before.
+  const [withoutLot] = unitPrices([tender([result("1", 950)])]);
+  assert.equal(withoutLot.resultados[0].tipoImporte, "precio unitario");
+  // 31,80 € against a 9.000 € lot is still a unit price.
+  const [unit] = unitPrices([tender([result("2", 31.8, 9000)])]);
+  assert.equal(unit.resultados[0].tipoImporte, "precio unitario");
 });
