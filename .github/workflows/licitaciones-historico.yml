@@ -37,7 +37,10 @@ jobs:
           [[ "$DESDE" =~ ^20[0-9]{2}$ && "$HASTA" =~ ^20[0-9]{2}$ ]] || { echo "años no válidos"; exit 1; }
           tools/placsp/backfill.sh "$DESDE" "$HASTA"
 
+      # Also after a timeout: the years already read (newest first) are kept, and a new run
+      # for the remaining years starts from them.
       - name: Guardar
+        if: always()
         run: |
           if git diff --quiet instancias/gines/licitaciones.json; then
             echo "Sin cambios"
