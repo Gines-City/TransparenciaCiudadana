@@ -1,4 +1,4 @@
-"""tools/cuentas/build.py: figures read from the viewer of
+"""tools/cuentas/build.py and tools/sociedades/build.py: figures read from the viewer of
 rendiciondecuentas.es. Fixture: the three statements of Gines' 2023 accounts as the viewer
 showed them on 2026-12-02 (tests/fixtures/cuentas-gines-2023.json).
 
@@ -10,7 +10,23 @@ import unittest
 from pyload import functions
 
 CUENTAS = functions("tools/cuentas/build.py", "number", "values", "find", "section_sum", "figures")
+SOCIEDADES = functions("tools/sociedades/build.py", "number")
 ESTADOS = json.load(open("tests/fixtures/cuentas-gines-2023.json", encoding="utf-8"))["estados"]
+
+
+class Number(unittest.TestCase):
+    def test_spanish_figures(self):
+        for number in (CUENTAS["number"], SOCIEDADES["number"]):
+            self.assertEqual(number("1.234.567,89"), 1234567.89)
+            self.assertEqual(number("-2.974.537,81"), -2974537.81)
+            self.assertEqual(number("0,00"), 0.0)
+            self.assertEqual(number("5.674,06"), 5674.06)
+            # Without a comma, dots in groups of three are thousands, never decimals.
+            self.assertEqual(number("1.234"), 1234.0)
+            self.assertEqual(number("-12.500.000"), -12500000.0)
+            self.assertEqual(number("15"), 15.0)
+            self.assertIsNone(number(""))
+            self.assertIsNone(number("Ejercicio Actual"))
 
 
 class Figures2023(unittest.TestCase):
