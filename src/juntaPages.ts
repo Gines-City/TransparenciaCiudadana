@@ -187,6 +187,17 @@ export function renderJuntaYear(origin: string, sessions: SesionJuntaPublicada[]
   });
 }
 
+// What was agreed, for search results: how many agreements and of what kind (by topic, never by
+// name: the agreements may name private people).
+function juntaDescription(s: SesionJuntaPublicada): string {
+  const items = s.puntos.filter((p) => p.categoria !== "tramite");
+  const counts = new Map<string, number>();
+  for (const p of items) counts.set(CATEGORIAS[p.categoria].nombre, (counts.get(CATEGORIAS[p.categoria].nombre) ?? 0) + 1);
+  const kinds = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([name, n]) => `${name.toLowerCase()} (${n})`).join(", ");
+  if (s.escaneada || !items.length) return `Acuerdos de la Junta de Gobierno Local del ${I.ayuntamiento} del ${day(s.fecha)}.`;
+  return `Junta de Gobierno Local del ${I.ayuntamiento} del ${day(s.fecha)}: ${items.length} ${items.length === 1 ? "acuerdo" : "acuerdos"}${kinds ? `, entre ellos ${kinds}` : ""}.`;
+}
+
 export function renderJuntaSession(origin: string, s: SesionJuntaPublicada, known: (name: string) => string | null): string {
   const rows = s.puntos
     .map((p) => `<tr id="p-${esc(p.numero)}"><td>${esc(p.numero)}</td><td>${itemCell(p, known)}</td><td>${esc(CATEGORIAS[p.categoria].nombre)}</td><td>${p.resultado ? RESULT[p.resultado] : "—"}${p.votacion ? `<br /><span class="muted">${esc(p.votacion.toLowerCase())}</span>` : ""}</td><td>${eur(p.importe)}</td></tr>`)
@@ -215,11 +226,13 @@ export function renderJuntaSession(origin: string, s: SesionJuntaPublicada, know
       </section>`;
   return layout({
     title: `Junta de Gobierno del ${day(s.fecha)}`,
-    description: `Acuerdos de la Junta de Gobierno Local del ${I.ayuntamiento} del ${day(s.fecha)}.`,
+    description: juntaDescription(s),
     canonical: `${origin}${sessionPath(s)}`,
     origin,
     active: "junta",
     ogImage: "pleno",
+    ogType: "article",
+    publishedIso: s.fecha,
     body
   });
 }

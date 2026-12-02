@@ -348,7 +348,7 @@ export function renderCompanyPage(origin: string, all: MinorContract[], slug: st
         </table></div>
       </section>` : ""}`;
   return layout({
-    title: c.name,
+    title: `${c.name}: contratos con el Ayuntamiento`,
     // A natural person's page is kept out of search engines, even under a code.
     noindex: isCodeName(c.name),
     description: `${c.name}: ${fmt(c.contracts.length)} contratos menores con el ${I.ayuntamiento}${c.withAmount ? `, ${eur(c.amount)} publicados` : ""}.`,

@@ -2,6 +2,7 @@
 // minutes (src/pleno.ts). All figures are read automatically from the text of each acta;
 // every session links to its minutes so any figure can be checked.
 
+import I from "@instancia/instancia";
 import { esc, fmt, layout, tile } from "./pages";
 import { governmentHtml, governmentOf } from "./government";
 import { partyLabel } from "./parties";
@@ -32,6 +33,24 @@ function positionOf(p: Punto, group: string): "favor" | "contra" | "abstencion" 
 }
 
 // /pleno/<date>, or /pleno/<date>-<numero> when two sessions share a date.
+// Summer time in Spain: from the last Sunday of March to the last Sunday of October.
+function madridOffset(iso: string): string {
+  const y = Number(iso.slice(0, 4));
+  const lastSunday = (m: number) => {
+    const d = new Date(Date.UTC(y, m + 1, 0));
+    return new Date(Date.UTC(y, m, d.getUTCDate() - d.getUTCDay())).toISOString().slice(0, 10);
+  };
+  return iso >= lastSunday(2) && iso < lastSunday(9) ? "02:00" : "01:00";
+}
+
+// What was decided, for search results: how many items and the first matters debated.
+function sessionDescription(s: SesionPublicada): string {
+  const matters = s.puntos.filter((p) => p.tipo !== "acta" && p.tipo !== "ruegos" && p.tipo !== "dacion");
+  const first = matters.slice(0, 3).map((p) => p.titulo.replace(/\.$/, "")).join("; ");
+  const kind = s.tipo === "extraordinaria" ? "extraordinario" : s.tipo === "urgente" ? "urgente" : s.tipo === "ordinaria" ? "ordinario" : "";
+  return `Pleno ${kind} del ${I.ayuntamiento} del ${day(s.fecha)}: ${s.puntos.length} ${s.puntos.length === 1 ? "punto" : "puntos"}, con sus votaciones por grupo${first ? `. ${matters.length > 3 ? "Entre otros asuntos" : matters.length === 1 ? "Asunto" : "Asuntos"}: ${first}` : ""}.`.replace("Pleno  del", "Pleno del");
+}
+
 export function sessionHref(s: SesionPublicada, all: SesionPublicada[]): string {
   return `/pleno/${s.fecha}${all.filter((x) => x.fecha === s.fecha).length > 1 ? `-${s.numero ?? s.id.slice(0, 8)}` : ""}`;
 }
@@ -193,10 +212,28 @@ export function renderSessionPage(origin: string, s: SesionPublicada, path: stri
       ${questions ? `<section class="panel" aria-labelledby="se-preguntas"><h2 id="se-preguntas">Ruegos y preguntas</h2><ul class="question-list">${questions}</ul></section>` : ""}`;
   return layout({
     title: `Pleno del ${day(s.fecha)}`,
-    description: `Acuerdos, votaciones y ruegos y preguntas del Pleno del ${day(s.fecha)}.`,
+    description: sessionDescription(s),
     canonical: `${origin}${path}`,
     origin,
     active: "pleno",
+    ogType: "article",
+    publishedIso: s.fecha,
+    // A public session of the council: an event at the town hall.
+    jsonLd: s.fecha
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Event",
+          name: `Pleno del ${I.ayuntamiento} del ${day(s.fecha)}`,
+          description: sessionDescription(s),
+          startDate: /^\d{1,2}:\d{2}$/.test(s.horario?.inicio ?? "") ? `${s.fecha}T${s.horario!.inicio.padStart(5, "0")}:00+${madridOffset(s.fecha)}` : s.fecha,
+          ...(/^\d{1,2}:\d{2}$/.test(s.horario?.fin ?? "") && /^\d{1,2}:\d{2}$/.test(s.horario?.inicio ?? "") ? { endDate: `${s.fecha}T${s.horario!.fin.padStart(5, "0")}:00+${madridOffset(s.fecha)}` } : {}),
+          eventStatus: "https://schema.org/EventScheduled",
+          eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+          location: { "@type": "Place", name: `Casa Consistorial, ${I.ayuntamiento}`, address: { "@type": "PostalAddress", addressLocality: I.municipio, addressRegion: I.provincia, addressCountry: "ES" } },
+          organizer: { "@type": "GovernmentOrganization", name: I.ayuntamiento },
+          url: `${origin}${path}`
+        }
+      : undefined,
     body
   });
 }

@@ -61,9 +61,49 @@ export function newTabLinks(html: string, origin: string): string {
   });
 }
 
+// Search results show about 60 characters of a title: what the page is first, then the town (most
+// searches say "Gines"), and the site's name only when it fits.
+const TITLE_MAX = 65;
+function shorten(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max / 2)).replace(/[\s,.;:·(–—-]+$/, "")}…`;
+}
+export function pageTitle(title: string): string {
+  if (title === SITE_NAME) return `${SITE_NAME} · ${TOWN}`;
+  const named = new RegExp(`(?<!\\p{L})${TOWN}(?!\\p{L})`, "u").test(title);
+  const withTown = named ? title : `${title} · ${TOWN}`;
+  if (withTown.length + SITE_NAME.length + 3 <= TITLE_MAX) return `${withTown} · ${SITE_NAME}`;
+  if (withTown.length <= TITLE_MAX + 5) return withTown;
+  const short = shorten(title, TITLE_MAX - TOWN.length - 3);
+  return new RegExp(`(?<!\\p{L})${TOWN}(?!\\p{L})`, "u").test(short) ? short : `${short} · ${TOWN}`;
+}
+
+const unesc = (s: string) => s.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+
+// The page's place in the site for search results (schema.org BreadcrumbList): from the visible
+// trail (<nav class="crumbs">) when the page has one, else Inicio › section › page.
+function breadcrumbs(body: string, title: string, canonical: string, origin: string, section: { href: string; label: string } | null) {
+  const items: { name: string; item: string }[] = [{ name: "Inicio", item: `${origin}/` }];
+  const trail = body.match(/<nav class="crumbs"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+  if (trail) {
+    for (const m of trail.matchAll(/<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) if (m[1] !== "/") items.push({ name: unesc(m[2]), item: m[1].startsWith("http") ? m[1] : origin + m[1] });
+    // The last step is this page, named by its heading (the visible trail may end in its source,
+    // "Tablón de anuncios", or its type, "Ordenanza").
+    const h1 = unesc(body.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "");
+    const last = h1 || unesc(trail.split(/<\/span>/).at(-1) ?? "");
+    if (last) items.push({ name: truncate(last, 110), item: canonical });
+  } else if (section && canonical !== `${origin}/`) {
+    if (origin + section.href !== canonical) items.push({ name: section.label, item: origin + section.href });
+    items.push({ name: title, item: canonical });
+  }
+  if (items.length < 2) return null;
+  return { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: items.map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.name, item: x.item })) };
+}
+
 export function layout(options: LayoutOptions): string {
   const { title, description, canonical, origin, active, body } = options;
-  const fullTitle = title === SITE_NAME ? `${SITE_NAME} · ${TOWN}` : `${title} · ${SITE_NAME}`;
+  const fullTitle = pageTitle(title);
   const image = `${origin}/og/${options.ogImage ?? (active && active !== "hoy" ? active : "home")}.png`;
   // Today first, then the year, then the topics; the rest under "Más".
   const link = ([key, href, label]: string[]) => `<a href="${href}"${key === active ? ' aria-current="page"' : ""}>${label}</a>`;
@@ -93,6 +133,33 @@ export function layout(options: LayoutOptions): string {
     ["metodo", "/metodo", "Método"]
   ];
   const inMore = more.some(([key]) => key === active);
+  const sectionItem = [...main, ...more].find(([key]) => key === active);
+  const organization = { "@type": "Organization", "@id": `${origin}/#organizacion`, name: SITE_NAME, url: `${origin}/`, logo: `${origin}/logo.png`, ...(I.telegram ? { sameAs: [`https://t.me/${I.telegram}`, "https://github.com/plaguna/TransparenciaCiudadana"] } : {}) };
+  const structured = [
+    ...(Array.isArray(options.jsonLd) ? options.jsonLd : options.jsonLd ? [options.jsonLd] : []),
+    // Home: the site's name and logo for search results.
+    ...(canonical === `${origin}/` && !options.noindex
+      ? [{ "@context": "https://schema.org", "@graph": [{ "@type": "WebSite", "@id": `${origin}/#web`, name: SITE_NAME, alternateName: `${SITE_NAME} ${TOWN}`, url: `${origin}/`, inLanguage: "es", publisher: { "@id": `${origin}/#organizacion` } }, organization] }]
+      : []),
+    // A dated page (a notice, a session) with no structured data of its own: an article.
+    ...(!options.jsonLd && options.ogType === "article" && options.publishedIso
+      ? [{
+          "@context": "https://schema.org",
+          "@type": "Article",
+          headline: truncate(title, 110),
+          description: truncate(description, 300),
+          datePublished: options.publishedIso,
+          inLanguage: "es",
+          url: canonical,
+          mainEntityOfPage: canonical,
+          image: image,
+          author: organization,
+          publisher: organization,
+          about: { "@type": "GovernmentOrganization", name: I.ayuntamiento }
+        }]
+      : []),
+    ...(options.noindex ? [] : [breadcrumbs(body, title, canonical, origin, sectionItem && sectionItem[1] !== "/" ? { href: sectionItem[1], label: sectionItem[2] } : null)].filter(Boolean))
+  ];
   const nav = `${main.map(link).join("")}<details class="nav-more"><summary${inMore ? ' class="is-active"' : ""}>Más</summary><ul>${more.map((item) => `<li>${link(item)}</li>`).join("")}<li class="theme-item"><button class="theme-toggle theme-toggle-menu" type="button">Modo oscuro</button></li></ul></details>`;
 
   return newTabLinks(`<!doctype html>
@@ -103,7 +170,7 @@ export function layout(options: LayoutOptions): string {
     <title>${esc(fullTitle)}</title>
     <meta name="description" content="${esc(truncate(description, 200))}" />
     ${options.noindex ? '<meta name="robots" content="noindex, follow" />' : ""}
-    ${options.jsonLd ? `<script type="application/ld+json">${JSON.stringify(options.jsonLd).replace(/</g, "\\u003c")}</script>` : ""}
+    ${structured.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("\n    ")}
     <link rel="canonical" href="${esc(canonical)}" />
     <meta property="og:title" content="${esc(fullTitle)}" />
     <meta property="og:description" content="${esc(truncate(description, 200))}" />
@@ -594,9 +661,13 @@ export function renderEntryPage(
         <p class="note">Resumen y datos generados con ayuda de IA a partir del documento; pueden contener errores. El documento oficial es la referencia.</p>
       </article>`;
 
+  // Many notices share a title ("Convocatoria de la Junta de Gobierno Local"): the date tells them apart.
+  const items = entry.detalles?.puntos?.length ?? 0;
   return layout({
-    title,
-    description: hasSummary(entry) ? entry.resumen : `${entry.categoria} · ${entry.fechaPublicacion}`,
+    title: `${title}, ${entry.fechaPublicacion}`,
+    description: hasSummary(entry)
+      ? entry.resumen
+      : `${title}, publicado en el tablón de anuncios del ${I.ayuntamiento} el ${entry.fechaPublicacion}${items ? `: ${items} ${items === 1 ? "asunto" : "asuntos"}, con su resumen` : ""}. ${entry.categoria}.`,
     canonical: `${origin}/p/${encodeURIComponent(entry.id)}`,
     ogImage: `p/${encodeURIComponent(entry.id)}`,
     origin,
@@ -697,7 +768,7 @@ export function renderBopPage(origin: string, notice: BopNotice | null, procedur
       </article>`;
   return layout({
     title: notice.titulo,
-    description: `${I.boletin.nombre} núm. ${notice.boletin}, ${notice.fecha}: ${notice.titulo}`,
+    description: `Anuncio del ${I.ayuntamiento} en el ${I.boletin.nombre} núm. ${notice.boletin}, de ${notice.fecha}: ${notice.titulo}`,
     canonical: `${origin}/bop/${notice.cve}`,
     ogImage: `bop/${notice.cve}`,
     origin,
