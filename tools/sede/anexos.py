@@ -18,7 +18,9 @@ Every figure keeps the document it came from (id and link), so it can be checked
 import json, re, subprocess, sys
 
 sede, out, pairs = sys.argv[1].rstrip("/"), sys.argv[2], sys.argv[3:]
-AMOUNT = r"\d{1,3}(?:\.\d{3})*,\d{2}|\d+(?:,\d{2})?"
+# "46.000,00", "0,00", "0", and also "15.000" (thousands without decimals): a number is never
+# split at its thousands dot ("15.000" read as 15 and 000).
+AMOUNT = r"\d{1,3}(?:\.\d{3})+(?:,\d{2})?|\d+(?:,\d{2})?"
 
 
 def num(text):
@@ -119,6 +121,15 @@ def inversiones(lines):
     return rows
 
 
+def stated_total(lines):
+    """The "TOTAL FINAL" an investment annex states, if it has one."""
+    for line in lines:
+        m = re.search(rf"TOTAL\s+FINAL\s+({AMOUNT})", line)
+        if m:
+            return num(m.group(1))
+    return None
+
+
 DEBT_TYPES = [("Préstamos y créditos", "prestamos"), ("Operaciones de tesorería", "tesoreria"), ("Fianzas y depósitos", "fianzas"), ("Otros pasivos", "otros")]
 
 
@@ -153,6 +164,11 @@ for pair in pairs:
             continue
         if kind == "inversiones":
             data = {"lineas": data, "total": round(sum(r["importe"] for r in data), 2)}
+            # The rows must add up to the document's own total: a row that was not recognised
+            # would otherwise go unnoticed.
+            stated = stated_total(lines)
+            if stated is not None and abs(stated - data["total"]) > 0.01:
+                print(f"{year}: the rows of {doc['titulo']} add up to {data['total']}, the document says {stated}", file=sys.stderr)
         if kind == "deuda" and not any(re.search(rf"EJERCICIO\s+{year}", l) for l in lines):
             data["nota"] = "El documento lleva el encabezado de otro ejercicio; se archivó con el presupuesto de este año y su saldo inicial sigue al del año anterior."
         entry[kind] = {**data, "documento": source(doc)}
