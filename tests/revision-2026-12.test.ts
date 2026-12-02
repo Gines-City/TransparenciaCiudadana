@@ -11,6 +11,7 @@ import { test } from "node:test";
 import { vatOf } from "../src/contractChecks";
 import { amount, clean, parseNotice } from "../src/contracts";
 import { limitFlag } from "../src/limits";
+import { publicContracts } from "../src/people";
 
 // Run from the repository root (npm test bundles this file into .replicar/).
 const fixture = (name: string) => readFileSync(`tests/fixtures/${name}.txt`, "utf8");
@@ -86,4 +87,26 @@ test("amount(): numbers are read whole, in the Spanish and the dot-decimal forms
     ["sin importe", null]
   ];
   for (const [text, expected] of cases) assert.equal(amount(text), expected, text);
+});
+
+// --- Companies and natural persons ---------------------------------------------------------
+
+test("an awardee whose notice gives a company's CIF is not hidden as a natural person", async () => {
+  // 7181/2024: "Razón Social: MAPFRE VIDA / CIF: A28229599" (no legal form in the name).
+  const mapfre = parseNotice(fixture("contrato-anuncio-7181-2024"), URL_OF("f26ab4f3-36d2-43d6-affa-924c94069f90"))!;
+  assert.equal(mapfre.adjudicatario, "MAPFRE VIDA");
+  assert.equal(mapfre.cif, "A28229599");
+  // 2373/2019 (scan, OCR): "VIVENSUR S.L con CIF/DNI B91552471", 17.968,50 €.
+  const vivensur = parseNotice(fixture("contrato-anuncio-2373-2019-ocr"), URL_OF("063174ff-ad41-4b83-ae4f-d7ca50382340"))!;
+  assert.equal(vivensur.cif, "B91552471");
+  assert.equal(vivensur.importe, 17968.5);
+  // A self-employed person (no CIF; a NIF is never kept) is still replaced by a code.
+  const person = { ...mapfre, id: "p", adjudicatario: "NOMBRE APELLIDO APELLIDO", cif: null };
+  const [a, b, c] = await publicContracts([mapfre, vivensur, person], "clave-de-prueba");
+  assert.equal(a.adjudicatario, "MAPFRE VIDA");
+  assert.ok(!a.personaFisica);
+  assert.match(b.adjudicatario!, /^VIVENSUR S\.L/);
+  assert.ok(!b.personaFisica);
+  assert.match(c.adjudicatario!, /^Adjudicatario [0-9A-Z]{5}$/);
+  assert.equal(c.personaFisica, true);
 });

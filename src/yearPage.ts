@@ -270,6 +270,13 @@ export const isCompany = (name: string) => {
   return words.length === 1 && words[0].length >= 4;
 };
 
+// A contract's awardee is a company or another legal entity if its name says so, or if the
+// notice itself gives a legal entity's CIF ("MAPFRE VIDA", "COLEGIO OFICIAL DE VETERINARIOS DE
+// SEVILLA", "VIVENSUR S.L con CIF/DNI B91552471"): a CIF is kept only for legal entities
+// (companyCif in src/contracts.ts), never for a natural person's NIF or NIE.
+export const isEntity = (c: { adjudicatario?: string | null; cif?: string | null }) =>
+  Boolean(c.adjudicatario) && (isCompany(c.adjudicatario!) || /^[ABCDEFGHJNPQRSUVW]\d{7}[0-9A-J]$/.test(c.cif ?? ""));
+
 function contractsBlock(p: Period, all: MinorContract[]): string {
   const list = periodContracts(p, all);
   if (!list.length) return "";
@@ -278,7 +285,7 @@ function contractsBlock(p: Period, all: MinorContract[]): string {
   // Grouped like /empresas, so different spellings of one company count together.
   const names = new Map<string, string>();
   for (const c of list) {
-    if (!c.adjudicatario || !isCompany(c.adjudicatario)) continue;
+    if (!c.adjudicatario || !isEntity(c)) continue;
     const key = companyKey(c.adjudicatario);
     if (!names.has(key)) names.set(key, c.adjudicatario.trim());
     suppliers.set(names.get(key)!, (suppliers.get(names.get(key)!) ?? 0) + 1);
@@ -297,7 +304,7 @@ function contractsBlock(p: Period, all: MinorContract[]): string {
         ${
           biggest.length
             ? `<h3>Los de mayor importe</h3><ul class="plain-list">${biggest
-                .map((c) => `<li><a href="${esc(c.url)}" rel="noopener noreferrer">${esc(c.titulo.length > 140 ? `${c.titulo.slice(0, 139)}…` : c.titulo)}</a> <span class="muted">· ${eur(c.importe!)}</span>${limitFlag(c)}<span class="muted">${c.adjudicatario && isCompany(c.adjudicatario) ? ` · ${esc(c.adjudicatario)}` : ""}</span></li>`)
+                .map((c) => `<li><a href="${esc(c.url)}" rel="noopener noreferrer">${esc(c.titulo.length > 140 ? `${c.titulo.slice(0, 139)}…` : c.titulo)}</a> <span class="muted">· ${eur(c.importe!)}</span>${limitFlag(c)}<span class="muted">${isEntity(c) ? ` · ${esc(c.adjudicatario!)}` : ""}</span></li>`)
                 .join("")}</ul>`
             : ""
         }
