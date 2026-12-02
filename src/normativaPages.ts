@@ -3,7 +3,7 @@
 
 import I from "@instancia/instancia";
 import { citations, type Block } from "./lawText";
-import type { Norma, NormaTexto, Tipo } from "./normativa";
+import type { Norma, NormaTexto, Pregunta, Tipo } from "./normativa";
 import { DESTACADOS } from "./normativaCurada";
 import { esc, layout, truncate } from "./pages";
 
@@ -138,6 +138,26 @@ function toc(blocks: Block[]): string {
   return `<nav class="panel norm-toc" aria-label="Índice"><details${n <= 40 ? " open" : ""}><summary>Índice${n ? ` (${plural(n, "artículo", "artículos")})` : ""}</summary><ol>${items}</ol></details></nav>`;
 }
 
+// "¿Cuánto cuesta el vado…?" → "pregunta-cuanto-cuesta-el-vado".
+const faqAnchor = (q: Pregunta) => `pregunta-${q.pregunta.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").slice(0, 6).join("-")}`;
+
+// Common questions answered from the text, each with links to the articles it comes from. A
+// question whose article is not on the page (the text was read differently) is left out.
+function faq(n: Norma, blocks: Block[]): string {
+  const byAnchor = new Map(blocks.map((b) => [b.ancla, b]));
+  const questions = (n.preguntas ?? []).filter((q) => q.articulos.every((a) => byAnchor.has(a)));
+  if (!questions.length) return "";
+  const link = (a: string) => `<a href="#${esc(a)}">${esc(byAnchor.get(a)!.etiqueta.replace(/^Art[íi]culo\s*/, ""))}</a>`;
+  const source = (arts: string[]) => {
+    const links = arts.map(link);
+    return links.length === 1 ? `Lo dice el artículo ${links[0]}` : `Lo dicen los artículos ${links.slice(0, -1).join(", ")} y ${links.at(-1)}`;
+  };
+  const items = questions
+    .map((q) => `<div class="faq-item" id="${faqAnchor(q)}"><h3>${esc(q.pregunta)}</h3><p>${esc(q.respuesta)}</p><p class="search-meta">${source(q.articulos)}.</p></div>`)
+    .join("");
+  return `<section class="panel norm-faq" aria-labelledby="norm-faq"><h2 id="norm-faq">Preguntas frecuentes</h2>${items}<p class="note">Respuestas en palabras sencillas sacadas del texto de esta página; lo que vale es el artículo.</p></section>`;
+}
+
 function description(n: Norma, t: NormaTexto): string {
   if (n.resumen) return truncate(n.resumen, 200);
   const first = t.bloques.find((b) => b.tipo === "articulo" && b.parrafos.length)?.parrafos[0] ?? t.bloques.find((b) => b.parrafos.length)?.parrafos[0];
@@ -161,6 +181,8 @@ export function renderNormaPage(origin: string, n: Norma, t: NormaTexto): string
     n.lectura.aviso ? esc(n.lectura.aviso) : ""
   ].filter(Boolean);
   const articles = t.bloques.filter((b) => b.tipo === "articulo");
+  const anchors = new Set(t.bloques.map((b) => b.ancla));
+  const questions = (n.preguntas ?? []).filter((q) => q.articulos.every((a) => anchors.has(a)));
   // The title as printed, when ours is a shorter one ("Número 27.- Precio público …" → as is).
   const official = t.titulo && t.titulo.toLocaleLowerCase("es") !== n.titulo.toLocaleLowerCase("es") ? t.titulo.replace(/^N[úu]m(?:ero|\.)\s*\d+\s*[.\-–—]+\s*/i, "").replace(/^\p{Ll}/u, (c) => c.toUpperCase()) : null;
   const body = `
@@ -174,6 +196,7 @@ export function renderNormaPage(origin: string, n: Norma, t: NormaTexto): string
         <p class="actions"><a class="button" href="${esc(n.enlace)}" rel="noopener noreferrer">Documento oficial</a>${copy ? ` <a class="button secondary" href="${esc(copy)}">Copia archivada</a>` : ""}</p>
       </section>
       ${notes.length ? `<section class="panel note-panel">${notes.map((x) => `<p>${x}</p>`).join("")}</section>` : ""}
+      ${faq(n, t.bloques)}
       ${t.bloques.length > 2 ? toc(t.bloques) : ""}
       <article class="panel norm-text" lang="es">
         ${t.bloques.map(blockHtml).join("\n      ")}
@@ -191,7 +214,7 @@ export function renderNormaPage(origin: string, n: Norma, t: NormaTexto): string
     origin,
     active: "normativa",
     ogType: "article",
-    jsonLd: {
+    jsonLd: [{
       "@context": "https://schema.org",
       "@type": "Legislation",
       name: n.titulo,
@@ -208,6 +231,13 @@ export function renderNormaPage(origin: string, n: Norma, t: NormaTexto): string
       ...(n.estado === "En tramitación" ? { legislationLegalForce: "https://schema.org/NotInForce" } : {}),
       hasPart: articles.slice(0, 300).map((a) => ({ "@type": "Legislation", name: `${a.etiqueta}${a.titulo ? `. ${a.titulo}` : ""}`, url: `${canonical}#${a.ancla}` }))
     },
+    ...(questions.length
+      ? [{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: questions.map((q) => ({ "@type": "Question", name: q.pregunta, acceptedAnswer: { "@type": "Answer", text: q.respuesta, url: `${canonical}#${faqAnchor(q)}` } }))
+        }]
+      : [])],
     body
   });
 }

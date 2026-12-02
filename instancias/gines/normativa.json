@@ -27,6 +27,58 @@
         "familia numerosa",
         "placas solares",
         "bonificaciones"
+      ],
+      "preguntas": [
+        {
+          "pregunta": "¿Cuánto es el IBI en Gines?",
+          "respuesta": "El 0,65 % del valor catastral (base liquidable) para pisos, casas y locales urbanos, y el 0,75 % para fincas rústicas. Por ejemplo, una vivienda con una base liquidable de 60.000 euros paga 390 euros al año, antes de bonificaciones. Al 10 % de inmuebles de más valor de algunos usos se les aplica el 0,96 %: comercios de más de 170.000 euros, ocio y hostelería de más de 500.000, industria de más de 300.000, suelo sin edificar de más de 350.000 y oficinas de más de 78.000.",
+          "articulos": [
+            "articulo-9"
+          ]
+        },
+        {
+          "pregunta": "¿Qué descuento tienen las familias numerosas?",
+          "respuesta": "Sobre la vivienda habitual, si se está empadronado en ella y al corriente de los impuestos municipales: el 40 % si el valor catastral es menor de 64.000 euros, el 30 % si está entre 64.000 y 119.999,99 euros, y el 20 % si pasa de 120.000 euros. Sube un 10 % con 5 descendientes, un 20 % con 6 y un 30 % con 7 o más. Hay que pedirla cada año durante el mes de enero, con el título de familia numerosa en vigor.",
+          "articulos": [
+            "articulo-10"
+          ]
+        },
+        {
+          "pregunta": "¿Hay descuento por tener placas solares?",
+          "respuesta": "Sí: el 30 % del impuesto durante 5 años, para inmuebles con instalaciones de energía solar térmica o eléctrica. Hay que pedirlo antes del 30 de diciembre del año anterior, con el certificado del instalador autorizado y el de empadronamiento. Pasados los 5 años se puede renovar, con un certificado de que la instalación sigue funcionando.",
+          "articulos": [
+            "articulo-10"
+          ]
+        },
+        {
+          "pregunta": "¿Se pueden sumar varias bonificaciones?",
+          "respuesta": "No. Las bonificaciones no se acumulan: si a un inmueble le corresponden varias, se aplica la mayor.",
+          "articulos": [
+            "articulo-10"
+          ]
+        },
+        {
+          "pregunta": "Si vendo la casa a mitad de año, ¿quién paga el IBI?",
+          "respuesta": "El impuesto se devenga el 1 de enero y el periodo es el año natural: lo debe quien era titular ese día. Los cambios de titularidad cuentan a partir del año siguiente, y el inmueble queda afecto al pago de la cuota aunque cambie de dueño.",
+          "articulos": [
+            "articulo-11",
+            "articulo-6"
+          ]
+        },
+        {
+          "pregunta": "¿Quién no paga IBI?",
+          "respuesta": "Están exentos, entre otros, los inmuebles del Estado y de otras administraciones dedicados a seguridad, educación o prisiones, los de la Iglesia Católica y confesiones reconocidas y los de la Cruz Roja. Pidiéndolo, también los centros de enseñanza concertada, los monumentos declarados de interés cultural y las entidades sin ánimo de lucro; estas exenciones se aplican desde el año siguiente a la solicitud.",
+          "articulos": [
+            "articulo-4"
+          ]
+        },
+        {
+          "pregunta": "¿Qué bonificación tienen las promotoras y constructoras?",
+          "respuesta": "El 50 % para las empresas de construcción, urbanización y promoción inmobiliaria, en obra nueva o rehabilitación equiparable.",
+          "articulos": [
+            "articulo-10"
+          ]
+        }
       ]
     },
     "a0728d12-5658-44f7-8483-83b3230773cb": {
@@ -102,6 +154,60 @@
         "cochera",
         "carga y descarga",
         "aparcamiento"
+      ],
+      "preguntas": [
+        {
+          "pregunta": "¿Cuánto cuesta el vado de una cochera particular?",
+          "respuesta": "Con placa de prohibición de aparcar, 30 euros; sin prohibición de aparcar, 18,45 euros. Renovar o comprar la placa de vado cuesta 20 euros. La tasa se cobra por años naturales, con el padrón, en las fechas que anuncie el Ayuntamiento.",
+          "articulos": [
+            "articulo-3",
+            "articulo-6"
+          ]
+        },
+        {
+          "pregunta": "¿Y para un negocio o un garaje con varias plazas?",
+          "respuesta": "Entradas a actividades industriales, comerciales o similares: 72 euros al año con placa de prohibición y 30 euros sin ella. Garajes y locales particulares: hasta 5 vehículos, 40 euros al año; de 6 a 10, 80 euros; de 11 a 15, 120 euros; y con más de 15, esos 120 euros más 3,50 euros por cada vehículo.",
+          "articulos": [
+            "articulo-3"
+          ]
+        },
+        {
+          "pregunta": "¿Cuánto cuesta reservar sitio para carga y descarga o para aparcar?",
+          "respuesta": "La reserva para carga y descarga frente a una obra cuesta 70,78 euros al semestre por cada 5 metros de calzada o fracción. La reserva de aparcamiento exclusivo o de prohibición de aparcar (hoteles, entidades o particulares), 118,10 euros al semestre por cada 5 metros o fracción.",
+          "articulos": [
+            "articulo-3"
+          ]
+        },
+        {
+          "pregunta": "¿Cómo se pide un vado?",
+          "respuesta": "Hay que pedir la licencia antes de usarlo y presentar una declaración con un plano detallado de la entrada y de dónde está. Los Servicios Técnicos y la Policía Local la comprueban. El primer pago se hace al empezar a usarlo, en el plazo que indique la liquidación.",
+          "articulos": [
+            "articulo-5",
+            "articulo-6"
+          ]
+        },
+        {
+          "pregunta": "¿Cómo me doy de baja?",
+          "respuesta": "Presentando la declaración de baja: mientras no se presente, la autorización se renueva sola cada año. Si se deja de usar a mitad de año, se paga la parte proporcional.",
+          "articulos": [
+            "articulo-5",
+            "articulo-6"
+          ]
+        },
+        {
+          "pregunta": "¿Quién paga el vado?",
+          "respuesta": "Quien tiene la licencia o quien usa la entrada aunque no la haya pedido. El propietario de la finca o el local es el sustituto: paga en su lugar y puede cobrárselo a quien la usa.",
+          "articulos": [
+            "articulo-2"
+          ]
+        },
+        {
+          "pregunta": "¿Hay descuentos o exenciones?",
+          "respuesta": "No. La ordenanza no reconoce más beneficios fiscales que los que fije una ley o un tratado internacional.",
+          "articulos": [
+            "articulo-4"
+          ]
+        }
       ]
     },
     "2c41847a-d30e-40f2-98f6-b9f025da4357": {
@@ -324,6 +430,79 @@
           "boletin": "BOP de Sevilla, 2024",
           "estado": "En tramitación"
         }
+      ],
+      "preguntas": [
+        {
+          "pregunta": "¿A partir de qué hora empieza el horario nocturno?",
+          "respuesta": "Depende de la época del año. De mayo a septiembre, la noche va de 23:00 a 7:30. De octubre a abril, de 22:00 a 8:00. El resto del día es horario diurno.",
+          "articulos": [
+            "articulo-7"
+          ]
+        },
+        {
+          "pregunta": "¿En qué horario se pueden hacer obras?",
+          "respuesta": "Las obras no se pueden hacer en festivos. Los demás días están prohibidas de lunes a viernes entre las 22:00 y las 7:00, y los sábados entre las 22:00 y las 9:00. Solo se puede trabajar fuera de ese horario por urgencia, seguridad o peligro, o con autorización previa del Ayuntamiento. La maquinaria que pasa de 90 dB(A) necesita autorización y, como mucho, puede usarse entre las 10:00 y las 18:00.",
+          "articulos": [
+            "articulo-54"
+          ]
+        },
+        {
+          "pregunta": "¿Qué ruidos están prohibidos dentro de casa?",
+          "respuesta": "Gritar o vociferar y hacer ruidos de impacto; de noche, hacer reparaciones, mudanzas, mover muebles u obras, y usar aparatos de música o electrodomésticos que molesten a los vecinos; hacer fiestas que pasen de lo tolerable por la gente, el volumen de la música o el baile; y ensayar, tocar o poner música a volumen elevado.",
+          "articulos": [
+            "articulo-60"
+          ]
+        },
+        {
+          "pregunta": "¿Qué pasa si el perro ladra o los animales molestan?",
+          "respuesta": "De noche no se pueden dejar animales en patios, terrazas u otros espacios exteriores si con sus sonidos molestan el descanso de los vecinos. De día, el dueño tiene que retirarlos cuando molesten de forma evidente. Es una infracción leve, y se puede acordar que el dueño retire el animal; si pasa de noche en verano y sube el ruido ambiental, es muy grave.",
+          "articulos": [
+            "articulo-61",
+            "articulo-85",
+            "articulo-88"
+          ]
+        },
+        {
+          "pregunta": "¿Qué normas tienen las terrazas y veladores de los bares?",
+          "respuesta": "Las mesas, sillas y taburetes deben llevar tacos de goma u otro sistema para moverse sin ruido, y no se permite mobiliario metálico sin ellos. La terraza se recoge sin golpes. No se pueden poner televisores ni equipos de música en la terraza, salvo casos excepcionales con autorización. El titular del bar responde de que los clientes no molesten en la terraza, al entrar y salir y al abrir y cerrar. La ordenanza no fija una hora de cierre de las terrazas, pero en una zona declarada de protección acústica especial el plan zonal puede limitar el horario de mesas y sillas o retirar su autorización.",
+          "articulos": [
+            "articulo-49",
+            "articulo-38",
+            "articulo-21"
+          ]
+        },
+        {
+          "pregunta": "¿Cómo denuncio un ruido?",
+          "respuesta": "Ante el Ayuntamiento, también por vía electrónica, con tu nombre, apellidos, DNI y dirección; quién produce el ruido y dónde; qué actividad hace; el motivo; cuánto dura y a qué hora ocurre; y si ya lo has denunciado antes. Si el ruido es muy fuerte o urgente, se puede avisar por teléfono a la Policía Local, que hace una inspección inmediata.",
+          "articulos": [
+            "articulo-79",
+            "articulo-80"
+          ]
+        },
+        {
+          "pregunta": "¿Cuánto son las multas por ruido?",
+          "respuesta": "Para vecinos, personas en la calle y actividades domésticas: leves, de 90 a 400 euros; graves, de 401 a 1.500 euros; muy graves, de 1.501 a 3.000 euros. Por ejemplo, hacer reparaciones o mudanzas de noche que molesten es grave, y cantar o gritar de noche en la calle armando alboroto es muy grave. Para bares, locales e instalaciones: leves, de 100 a 600 euros; graves, de 601 a 12.000 euros; muy graves, de 12.001 a 300.000 euros, además de suspensión o clausura.",
+          "articulos": [
+            "articulo-85",
+            "articulo-88",
+            "articulo-86"
+          ]
+        },
+        {
+          "pregunta": "¿Cuándo se pueden probar las alarmas?",
+          "respuesta": "Solo las empresas homologadas, en días laborables, de 10:00 a 14:00 y de 17:00 a 19:00. Las pruebas periódicas, una vez al mes y durante cinco minutos como máximo. Si la alarma de un coche suena más de cinco minutos, la policía puede llevarse el coche al depósito, a costa del titular.",
+          "articulos": [
+            "articulo-65",
+            "articulo-66"
+          ]
+        },
+        {
+          "pregunta": "¿Qué está prohibido con el coche o la moto?",
+          "respuesta": "Circular con escape libre o silenciador defectuoso; acelerar sin necesidad o conducir de forma violenta; tocar el claxon salvo peligro; llevar la música alta con ventanillas, puertas o maletero abiertos; y tener el motor en marcha aparcado de noche, salvo para salir enseguida.",
+          "articulos": [
+            "articulo-30"
+          ]
+        }
       ]
     },
     "BOP-SE-2025-214015": {
@@ -339,6 +518,77 @@
         "carteles",
         "solares",
         "multas"
+      ],
+      "preguntas": [
+        {
+          "pregunta": "¿Qué pasa si no recojo los excrementos del perro?",
+          "respuesta": "Hay que recogerlos en el momento y limpiar la zona. Al pasear al perro hay que llevar bolsas y una botella con agua jabonosa para limpiar el orín, y la Policía Local puede pedir que los enseñes: no llevarlos o no usarlos es una infracción leve, con multa de 300 a 750 euros. Los excrementos se tiran en una bolsa cerrada a la papelera o al contenedor, o con la basura de casa.",
+          "articulos": [
+            "articulo-24",
+            "articulo-38"
+          ]
+        },
+        {
+          "pregunta": "¿Cuánto son las multas?",
+          "respuesta": "Leves, de 300 a 750 euros; graves, de 751 a 1.500 euros; muy graves, de 1.501 a 3.000 euros. Casi todo lo que prohíbe la ordenanza es leve; pasa a grave si se repite o tiene mucha trascendencia, y a muy grave si se repite una grave.",
+          "articulos": [
+            "articulo-38",
+            "articulo-36",
+            "articulo-35",
+            "articulo-37"
+          ]
+        },
+        {
+          "pregunta": "¿Cuándo puedo regar las plantas del balcón?",
+          "respuesta": "Si gotea a la calle, solo de 00:00 a 8:00 y con cuidado de no molestar a vecinos ni peatones. Desde el balcón tampoco se pueden sacudir alfombras ni ropa, tirar restos de macetas, vaciar agua sucia ni echar a la calle el desagüe del aire acondicionado.",
+          "articulos": [
+            "articulo-8"
+          ]
+        },
+        {
+          "pregunta": "¿Qué hago con muebles viejos o mucha basura de una vez?",
+          "respuesta": "Los residuos voluminosos, o los pequeños en gran cantidad, se sacan como diga la Mancomunidad de Residuos Sólidos del Guadalquivir o la empresa que haga el servicio. La basura pequeña, como papeles o envoltorios, va a la papelera o al contenedor de reciclaje.",
+          "articulos": [
+            "articulo-8"
+          ]
+        },
+        {
+          "pregunta": "¿Puedo tender la ropa en el balcón?",
+          "respuesta": "La ordenanza prohíbe tener a la vista, en ventanas, balcones y terrazas, ropa tendida u otros objetos contrarios al decoro de la vía pública. Es una infracción leve.",
+          "articulos": [
+            "articulo-22",
+            "articulo-37"
+          ]
+        },
+        {
+          "pregunta": "¿Dónde se pueden poner carteles?",
+          "respuesta": "Solo en los sitios autorizados. Las pancartas necesitan autorización expresa, y no se puede poner publicidad en edificios públicos ni monumentos. Del ensuciamiento responden a la vez el anunciante y quien coloca el cartel. Las pintadas en la calle están prohibidas, salvo murales artísticos con permiso del propietario u otros casos que autorice el Ayuntamiento.",
+          "articulos": [
+            "articulo-17",
+            "articulo-20"
+          ]
+        },
+        {
+          "pregunta": "¿Qué obligaciones tiene el dueño de un solar?",
+          "respuesta": "Vallarlo en la alineación oficial con una valla de entre dos y tres metros, y mantenerlo limpio, desratizado y desinfectado. Si hace falta por interés público, el Ayuntamiento puede hacerlo él y cobrar el coste al propietario.",
+          "articulos": [
+            "articulo-21"
+          ]
+        },
+        {
+          "pregunta": "¿Qué tiene que hacer quien hace una obra en la calle?",
+          "respuesta": "Poner vallas, dejar los materiales dentro de la obra o de la zona autorizada (nunca directamente en el suelo de la calle), hacer allí el amasado o el corte, reponer el pavimento de las calicatas en cuanto se rellenen y limpiar a diario la calle que ensucie la obra, también la que ensucien sus camiones y máquinas.",
+          "articulos": [
+            "articulo-10"
+          ]
+        },
+        {
+          "pregunta": "¿A qué hora se pueden limpiar los escaparates?",
+          "respuesta": "De 7:00 a 10:00 y de 20:00 a 22:00, sin ensuciar la calle.",
+          "articulos": [
+            "articulo-13"
+          ]
+        }
       ]
     },
     "f315eaf0-814f-458c-b28a-7aaa3bbd9acd": {

@@ -24,6 +24,9 @@ const RUN_BUDGET_MS = 60_000;
 
 export type Tipo = "Ordenanza fiscal" | "Ordenanza" | "Reglamento" | "Estatutos" | "Bases" | "Otras disposiciones";
 
+// A common question, answered in plain words from the text; the articles it comes from are linked.
+export type Pregunta = { pregunta: string; respuesta: string; articulos: string[] };
+
 export type Norma = {
   id: string;
   slug: string;
@@ -45,6 +48,7 @@ export type Norma = {
   resumen?: string; // what it is about, in plain words
   temas?: string[]; // words people search it by
   situacion?: string; // its real status, when the listing says less
+  preguntas?: Pregunta[]; // what people ask about it, answered from its articles
   version: number;
   actualizado: string;
 };

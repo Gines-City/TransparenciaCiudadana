@@ -3450,3 +3450,10 @@ td:has(> .limit-flag) {
   text-align: left;
   min-width: 14rem;
 }
+
+/* Common questions on a regulation's page */
+.norm-faq .faq-item { padding: 0.9rem 0; border-top: 1px solid var(--line); scroll-margin-top: 5rem; }
+.norm-faq .faq-item:first-of-type { border-top: 0; padding-top: 0.2rem; }
+.norm-faq h3 { margin: 0 0 0.35rem; font-size: 1.05rem; line-height: 1.35; }
+.norm-faq .faq-item p { margin: 0.25rem 0; }
+.norm-faq .faq-item:target h3 { text-decoration: underline var(--highlight) 3px; }

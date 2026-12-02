@@ -5,7 +5,7 @@
 // and its address redirects. Applied when reading, so it never needs the documents read again.
 
 import data from "@instancia/normativa.json";
-import { loadNormativa, type Norma, type Publicacion } from "./normativa";
+import { loadNormativa, type Norma, type Pregunta, type Publicacion } from "./normativa";
 
 type Curada = {
   titulo?: string;
@@ -18,6 +18,7 @@ type Curada = {
   situacion?: string;
   publicaciones?: Publicacion[];
   unir?: string[];
+  preguntas?: Pregunta[];
 };
 
 const CURADAS: Record<string, Curada> = (data as { normas?: Record<string, Curada> }).normas ?? {};
@@ -50,7 +51,8 @@ export function curate(normas: Norma[]): { normas: Norma[]; alias: Map<string, s
       ...(c.numero !== undefined ? { numero: c.numero } : {}),
       ...(c.resumen ? { resumen: c.resumen } : {}),
       ...(c.temas?.length ? { temas: c.temas } : {}),
-      ...(c.situacion ? { situacion: c.situacion } : {})
+      ...(c.situacion ? { situacion: c.situacion } : {}),
+      ...(c.preguntas?.length ? { preguntas: c.preguntas } : {})
     };
     if (m.slug !== n.slug) alias.set(n.slug, m.slug);
     for (const o of others) if (o.slug !== m.slug) alias.set(o.slug, m.slug);
