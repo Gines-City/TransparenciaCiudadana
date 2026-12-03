@@ -22,7 +22,7 @@ import { linkableCaseFiles, linkCaseFiles, renderCaseFilePage } from "./casePage
 import { caseFiles } from "./search";
 import { renderMayorPage, renderTermPage, renderTermsIndex, shownTenures, shownTerms, termOgCard } from "./termPages";
 import { dedupe, loadSessions, reparsePlenos, syncPlenos } from "./plenoSync";
-import { renderPlenoPage, renderSessionPage, sessionHref } from "./plenoPages";
+import { renderMotionsPage, renderPlenoPage, renderSessionPage, sessionHref } from "./plenoPages";
 import { loadTemas, runTemas, TEMAS_MAX_NEURONS } from "./plenoTemas";
 import { compactRuns, countNeurons, etaHours, loadBacklog, loadPauses, loadRuns, logSkipped, nextRun, recordBacklog, RunLog, runsLeftToday, setPause } from "./runs";
 import { renderTemasPage } from "./plenoTemasPage";
@@ -211,7 +211,10 @@ async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): P
   if (!cacheable) return withCaseLinks(await route(request, env, ctx), env, url);
   // The lock version is in the key: after a removal or a restore, pages render afresh.
   const locks = (await loadLockState(env.TRANSPARENCIA_KV)).v;
-  const key = new Request(`${url.origin}${url.pathname}?v=${version}&l=${locks}`, { method: "GET" });
+  // Query strings are left out of the key, except the filters of the motions list (only those
+  // three, so other parameters cannot fill the cache with copies).
+  const filters = url.pathname === "/pleno/mociones" ? ["mandato", "grupo", "resultado"].map((k) => `&${k}=${encodeURIComponent(url.searchParams.get(k) ?? "")}`).join("") : "";
+  const key = new Request(`${url.origin}${url.pathname}?v=${version}&l=${locks}${filters}`, { method: "GET" });
   const hit = await caches.default.match(key);
   if (hit) return hit;
   const response = await withCaseLinks(await route(request, env, ctx), env, url);
@@ -787,6 +790,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (url.pathname === "/api/plenos") return withSecurityHeaders(jsonResponse(sessions), "public, max-age=900, s-maxage=900");
     if (url.pathname === "/pleno") return htmlPage(renderPlenoPage(url.origin, sessions));
     const key = url.pathname.slice("/pleno/".length);
+    if (key === "mociones") return htmlPage(renderMotionsPage(url.origin, sessions, url.searchParams));
     if (key === "temas" || key.startsWith("temas-")) {
       const html = await renderTemasPage(url.origin, sessions, await loadTemas(env.TRANSPARENCIA_KV), key === "temas" ? null : key.slice("temas-".length));
       return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/pleno/temas`), 404);

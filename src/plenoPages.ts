@@ -79,7 +79,9 @@ export function renderPlenoPage(origin: string, sessions: SesionPublicada[]): st
         const own = inTerm.filter(({ p }) => (p.proponente ?? "Sin identificar") === g);
         const ok = own.filter(({ p }) => p.resultado === "aprobado").length;
         const ko = own.filter(({ p }) => p.resultado === "rechazado").length;
-        return `<tr><td>${term}</td><th scope="row">${partyLabel(g)}</th><td>${own.length}</td><td>${ok}</td><td>${ko}</td><td>${pct(ok, ok + ko)}</td></tr>`;
+        // Each count opens the list behind it (/pleno/mociones).
+        const link = (n: number, resultado?: MotionFilter["resultado"]) => (n ? `<a href="${esc(motionsHref({ mandato: term, grupo: g, resultado }))}">${n}</a>` : "0");
+        return `<tr><td>${term}</td><th scope="row">${partyLabel(g)}</th><td>${link(own.length)}</td><td>${link(ok, "aprobado")}</td><td>${link(ko, "rechazado")}</td><td>${pct(ok, ok + ko)}</td></tr>`;
       });
     })
     .join("");
@@ -141,7 +143,7 @@ export function renderPlenoPage(origin: string, sessions: SesionPublicada[]): st
 
       <section class="panel" aria-labelledby="pl-mociones">
         <h2 id="pl-mociones">Mociones por grupo</h2>
-        <p>Propuestas que cada grupo lleva al Pleno y cuántas salen adelante. El grupo de gobierno (${partyLabel(governing)}) tiene mayoría absoluta, así que una moción de la oposición solo prospera si la apoya o se abstiene.</p>
+        <p>Propuestas que cada grupo lleva al Pleno y cuántas salen adelante. El grupo de gobierno (${partyLabel(governing)}) tiene mayoría absoluta, así que una moción de la oposición solo prospera si la apoya o se abstiene. Cada cifra abre su lista; <a href="/pleno/mociones">todas las mociones</a>, con lo que votó cada grupo.</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de mociones por grupo"><table class="budget-table data-table pleno-table">
           <thead><tr><th scope="col">Mandato</th><th scope="col">Grupo</th><th scope="col">Mociones</th><th scope="col">Aprobadas</th><th scope="col">Rechazadas</th><th scope="col">Éxito</th></tr></thead>
           <tbody>${motionRows}</tbody></table></div>
@@ -175,6 +177,74 @@ export function renderPlenoPage(origin: string, sessions: SesionPublicada[]): st
     title: "Pleno",
     description: "Acuerdos del Pleno, votaciones de cada grupo, mociones y ruegos y preguntas de la oposición, leídos de las actas.",
     canonical: `${origin}/pleno`,
+    origin,
+    active: "pleno",
+    body
+  });
+}
+
+// --- /pleno/mociones: every motion, filtered by term, group and result -------------------
+export type MotionFilter = { mandato?: string | null; grupo?: string | null; resultado?: "aprobado" | "rechazado" | null };
+const NO_GROUP = "Sin identificar";
+
+export function motionsHref(f: MotionFilter): string {
+  const q = new URLSearchParams();
+  if (f.mandato) q.set("mandato", f.mandato.replace("–", "-"));
+  if (f.grupo) q.set("grupo", f.grupo);
+  if (f.resultado) q.set("resultado", f.resultado);
+  const s = q.toString();
+  return `/pleno/mociones${s ? `?${s}` : ""}`;
+}
+
+export function renderMotionsPage(origin: string, sessions: SesionPublicada[], params: URLSearchParams): string {
+  const list = [...sessions].sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""));
+  const all = list.flatMap((s) => s.puntos.filter((p) => p.tipo === "mocion").map((p) => ({ s, p, term: termOf(s.fecha), grupo: p.proponente ?? NO_GROUP })));
+  const terms = [...new Set(all.map((m) => m.term))].sort().reverse();
+  // Unknown values are ignored, so a stale or mistyped link still shows a list.
+  const mandato = terms.find((t) => t === params.get("mandato")?.replace("-", "–")) ?? null;
+  const inTerm = all.filter((m) => !mandato || m.term === mandato);
+  const groups = [...new Set(inTerm.map((m) => m.grupo))].sort((a, b) => inTerm.filter((m) => m.grupo === b).length - inTerm.filter((m) => m.grupo === a).length);
+  const grupo = groups.find((g) => g === params.get("grupo")) ?? null;
+  const r = params.get("resultado");
+  const resultado = r === "aprobado" || r === "rechazado" ? r : null;
+  const ofGroup = inTerm.filter((m) => !grupo || m.grupo === grupo);
+  const shown = ofGroup.filter((m) => !resultado || m.p.resultado === resultado);
+  const f: MotionFilter = { mandato, grupo, resultado };
+
+  const pill = (label: string, next: MotionFilter, current: boolean) => `<a href="${esc(motionsHref(next))}"${current ? ' aria-current="page"' : ""}>${label}</a>`;
+  const filters = `
+        <nav class="year-nav" aria-label="Mandato">${pill("Todos los mandatos", { ...f, mandato: null, grupo: null }, !mandato)}${terms.map((t) => pill(t, { ...f, mandato: t, grupo: null }, t === mandato)).join("")}</nav>
+        <nav class="year-nav" aria-label="Grupo">${pill("Todos los grupos", { ...f, grupo: null }, !grupo)}${groups.map((g) => pill(`${esc(g)} (${inTerm.filter((m) => m.grupo === g).length})`, { ...f, grupo: g }, g === grupo)).join("")}</nav>
+        <nav class="year-nav" aria-label="Resultado">${pill(`Todas (${ofGroup.length})`, { ...f, resultado: null }, !resultado)}${pill(`Aprobadas (${ofGroup.filter((m) => m.p.resultado === "aprobado").length})`, { ...f, resultado: "aprobado" }, resultado === "aprobado")}${pill(`Rechazadas (${ofGroup.filter((m) => m.p.resultado === "rechazado").length})`, { ...f, resultado: "rechazado" }, resultado === "rechazado")}</nav>`;
+
+  const rows = shown
+    .map(({ s, p, grupo: g }) => `<tr><td data-sort="${esc(s.fecha ?? "")}"><a href="${sessionHref(s, list)}#${puntoAnchor(p)}">${esc(day(s.fecha))}</a></td><td>${g === NO_GROUP ? g : partyLabel(g)}</td><th scope="row">${esc(p.titulo)}</th><td>${p.resultado ? resultLabel[p.resultado] : "—"}${p.urgenciaRechazada ? " (no se admitió la urgencia)" : ""}${p.unanimidad ? " (unanimidad)" : ""}</td><td>${p.unanimidad ? "Todos" : votesCell(p.aFavor)}</td><td>${votesCell(p.abstencion)}</td><td>${votesCell(p.enContra)}</td></tr>`)
+    .join("");
+  const what = [resultado === "aprobado" ? "aprobadas" : resultado === "rechazado" ? "rechazadas" : "", grupo ? (grupo === NO_GROUP ? "sin grupo identificado" : `de ${grupo}`) : "", mandato ? `en el mandato ${mandato}` : ""].filter(Boolean).join(" ");
+  const title = `Mociones${what ? ` ${what}` : " del Pleno"}`;
+
+  const body = `
+      <section class="intro">
+        <p class="eyebrow"><a href="/pleno">Pleno municipal</a> · mociones</p>
+        <h1>${esc(title)}</h1>
+        <p class="lede">Cada moción que un grupo llevó al Pleno, si salió adelante y qué votó cada grupo. La fecha abre el punto en el acta de su sesión.</p>
+        ${filters}
+      </section>
+
+      <section class="panel" aria-label="Lista de mociones">
+        ${
+          shown.length
+            ? `<div class="table-scroll" tabindex="0" role="region" aria-label="${esc(title)}"><table class="budget-table data-table pleno-table">
+          <thead><tr><th scope="col">Fecha</th><th scope="col">Grupo</th><th scope="col">Moción</th><th scope="col">Resultado</th><th scope="col">A favor</th><th scope="col">Abstención</th><th scope="col">En contra</th></tr></thead>
+          <tbody>${rows}</tbody></table></div>`
+            : "<p>No hay mociones con estos filtros.</p>"
+        }
+        <p class="note"><strong>Lectura automática:</strong> el grupo que propone y los votos salen del texto de cada acta con reglas fijas, sin IA, y pueden contener errores. «Sin identificar»: el acta no dice qué grupo la presentó de forma que se pueda leer.</p>
+      </section>`;
+  return layout({
+    title,
+    description: `${title}: cada moción con su resultado y el voto de cada grupo, leído de las actas.`,
+    canonical: `${origin}${motionsHref(f)}`,
     origin,
     active: "pleno",
     body
