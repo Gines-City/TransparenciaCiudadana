@@ -13,10 +13,13 @@ import { dateFromTitle, isJuntaMinutes, JUNTA_PARSER_VERSION, parseJunta, type S
 // footer status line, and tried after the rest).
 // A new reading that finds no items where the old one found some is a reading problem, not
 // an empty session: the old items stay (with the new version, so it is not tried again).
-function keepItems(old: SesionJunta, fresh: SesionJunta): SesionJunta {
+export function keepItems(old: SesionJunta, fresh: SesionJunta): SesionJunta {
   if (fresh.puntos.length || !old.puntos.length) return fresh;
   console.error(`junta ${old.id}: the new reading has no items; the old ${old.puntos.length} are kept`);
-  return { ...old, version: fresh.version };
+  // Only the items: the attendance and the chair always come from the new reading, so a fix to
+  // them (identity numbers once read into names) cannot be undone by an old copy; and a copy
+  // flagged for showing identity numbers stays flagged.
+  return { ...old, asistentes: fresh.asistentes, presidente: fresh.presidente, dniVisibles: old.dniVisibles || fresh.dniVisibles, version: fresh.version };
 }
 
 export type SesionJuntaPublicada = SesionJunta & { enlace: string; titulo: string; copia?: string; ocr?: boolean; copiaFallos?: number };
