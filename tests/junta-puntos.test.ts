@@ -669,3 +669,9 @@ test("the first clause's amount wins when it names one: a later clause's larger 
   assert.equal(s.puntos[1].importe, 9335.83);
 });
 
+test("an insurance's cover or limit is not an amount of the item: «cobertura … 600.000€ por siniestro», «Límite de indemnización: 10.000.000 €», «cubre un máximo de 1202,24 €»", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n2.- REQUERIMIENTO ADJUDICACIÓN DEL CONTRATO DE BARRA\nLa Junta de Gobierno Local por unanimidad adopta el siguiente acuerdo:\nPRIMERO.- Clasificar las ofertas presentadas por el orden decreciente.\nSEGUNDO.- Requerir al licitador un seguro de responsabilidad civil de Actividades Recreativas con una cobertura igual o superior a 600.000€ por siniestro y año, con un sublímite por victima de 150.000€. Canon ofertado: 3.600,00 euros.\n3.- ADJUDICACIÓN DEL CONTRATO DE SEGUROS\nLa Junta de Gobierno Local por unanimidad adopta el siguiente acuerdo:\nPRIMERO.- Adjudicar el contrato.\nSEGUNDO.- VALOR ESTIMADO : Noventa y seis mil euros ( 96.000,00 € ). Mejoras: 2.- Límite de indemnización: 10.000.000 € (Diez millones de euros).\n4.- AUTORIZACIÓN ACTIVIDAD OCASIONAL\nLa Junta de Gobierno Local por unanimidad adopta el siguiente acuerdo:\nPRIMERO.- Autorizar la actividad ocasional.\nSEGUNDO.- La póliza de seguro cubre un máximo de 1202,24 € para un aforo máximo de 800 personas. Consta el pago de la tasa por ocupación de la vía pública por importe de 1.124,40 euros.\n"
+  );
+  assert.deepEqual(s.puntos.slice(1).map((p) => p.importe), [3600, 96000, 1124.4]);
+});
