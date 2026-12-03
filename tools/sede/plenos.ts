@@ -3,7 +3,7 @@
 //   npm run plenos -- <dir> --detalle <numero> prints one session in full
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { isMinutes, parseSession, type Sesion } from "../../src/pleno";
+import { completeGroups, isMinutes, parseSession, type Sesion } from "../../src/pleno";
 
 const [dir, ...rest] = process.argv.slice(2);
 const docs = readFileSync(join(dir, "textos.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { id: string; titulo: string; enlace: string; texto: string });
@@ -19,7 +19,7 @@ for (const s of sessions) {
   const prev = seen.get(key);
   if (!prev || (/censurad/i.test(prev.titulo) && !/censurad/i.test(s.titulo))) seen.set(key, s);
 }
-const unique = [...seen.values()].sort((a, b) => (a.fecha ?? "").localeCompare(b.fecha ?? ""));
+const unique = completeGroups([...seen.values()]).sort((a, b) => (a.fecha ?? "").localeCompare(b.fecha ?? ""));
 const detail = rest.indexOf("--detalle");
 if (detail >= 0) {
   const s = unique.find((x) => x.numero === rest[detail + 1] || x.fecha === rest[detail + 1]);
