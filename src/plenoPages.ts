@@ -181,6 +181,13 @@ export function renderPlenoPage(origin: string, sessions: SesionPublicada[]): st
   });
 }
 
+// An item with several votes (each minute approved apart): one row per vote, under the item.
+function separateVotes(p: Punto): string {
+  return (p.votaciones ?? [])
+    .map((v, i) => `<tr class="voto-separado"><td></td><th scope="row">Votación ${i + 1}${v.asunto ? `: ${esc(v.asunto)}` : ""}</th><td>${v.resultado ? resultLabel[v.resultado] : "—"}${v.unanimidad ? " (unanimidad)" : ""}</td><td>${v.unanimidad ? "Todos" : votesCell(v.aFavor)}</td><td>${votesCell(v.abstencion)}</td><td>${votesCell(v.enContra)}</td></tr>`)
+    .join("");
+}
+
 function votesCell(list: Voto[]): string {
   return list.length ? list.map((v) => `${partyLabel(v.grupo)} (${v.concejales})`).join(", ") : "—";
 }
@@ -224,7 +231,7 @@ export function renderSessionPage(origin: string, s: SesionPublicada, path: stri
   const spoken = (p: Punto) => (debate.get(puntoLabel(p)) ?? []).filter((t) => t.rol !== "secretaría");
   const rows = s.puntos
     .map(
-      (p) => `<tr id="${puntoAnchor(p)}"><td>${puntoLabel(p)}</td><th scope="row">${esc(p.titulo)}${p.proponente ? ` <span class="ref">${esc(p.proponente)}</span>` : ""}${p.expedientes?.length ? ` <span class="ref">exp. ${p.expedientes.map(esc).join(", ")}</span>` : ""}${sameMatterElsewhere(s, p, all).map((o) => ` <span class="ref">Un punto con el mismo título y número se trató también en el <a href="${sessionHref(o.s, all)}#${puntoAnchor(o.p)}">Pleno del ${esc(day(o.s.fecha))}</a>: compruébalo en las actas</span>`).join("")}${normasCitadas(p.titulo, normas).map((n) => ` <a class="ref" href="/normativa/${esc(n.slug)}">Texto: ${esc(n.titulo.length > 60 ? `${n.titulo.slice(0, n.titulo.lastIndexOf(" ", 58))}…` : n.titulo)}</a>`).join("")}${p.tipo !== "ruegos" && spoken(p).length ? ` <a class="ref" href="#debate-${puntoAnchor(p)}">Debate (${spoken(p).length})</a>` : ""}</th><td>${p.resultado ? resultLabel[p.resultado] : "—"}${p.urgenciaRechazada ? " (no se admitió la urgencia)" : ""}${p.unanimidad ? " (unanimidad)" : ""}</td><td>${p.unanimidad ? "Todos" : votesCell(p.aFavor)}</td><td>${votesCell(p.abstencion)}</td><td>${votesCell(p.enContra)}</td></tr>`
+      (p) => `<tr id="${puntoAnchor(p)}"><td>${puntoLabel(p)}</td><th scope="row">${esc(p.titulo)}${p.proponente ? ` <span class="ref">${esc(p.proponente)}</span>` : ""}${p.expedientes?.length ? ` <span class="ref">exp. ${p.expedientes.map(esc).join(", ")}</span>` : ""}${sameMatterElsewhere(s, p, all).map((o) => ` <span class="ref">Un punto con el mismo título y número se trató también en el <a href="${sessionHref(o.s, all)}#${puntoAnchor(o.p)}">Pleno del ${esc(day(o.s.fecha))}</a>: compruébalo en las actas</span>`).join("")}${normasCitadas(p.titulo, normas).map((n) => ` <a class="ref" href="/normativa/${esc(n.slug)}">Texto: ${esc(n.titulo.length > 60 ? `${n.titulo.slice(0, n.titulo.lastIndexOf(" ", 58))}…` : n.titulo)}</a>`).join("")}${p.tipo !== "ruegos" && spoken(p).length ? ` <a class="ref" href="#debate-${puntoAnchor(p)}">Debate (${spoken(p).length})</a>` : ""}</th><td>${p.resultado ? resultLabel[p.resultado] : "—"}${p.urgenciaRechazada ? " (no se admitió la urgencia)" : ""}${p.unanimidad ? " (unanimidad)" : ""}${p.votaciones ? ` (${p.votaciones.length} votaciones)` : ""}</td><td>${p.unanimidad ? "Todos" : votesCell(p.aFavor)}</td><td>${votesCell(p.abstencion)}</td><td>${votesCell(p.enContra)}</td></tr>${separateVotes(p)}`
     )
     .join("");
   const questions = s.intervenciones

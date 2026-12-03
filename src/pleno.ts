@@ -23,7 +23,21 @@ export type Punto = {
   votosDeducidos?: boolean; // unanimous without seat counts: the groups present, as the attendance lists them
   urgenciaRechazada?: boolean; // brought in by urgency, which the Pleno did not accept: the votes are on the urgency
   expedientes: string[];
+  // One item, several votes on separate matters (two minutes approved apart): each vote. The
+  // item's own unanimity and seats then hold only when every vote agrees.
+  votaciones?: VotacionPunto[];
   sinNumero?: boolean; // the minutes head it without a number: numero is its place in the order
+};
+
+export type VotacionPunto = {
+  asunto: string | null; // "Acta de la sesión ordinaria del 30 de noviembre de 2023"
+  resultado: "aprobado" | "rechazado" | null;
+  unanimidad: boolean;
+  aFavor: Voto[];
+  enContra: Voto[];
+  abstencion: Voto[];
+  presentes?: number;
+  votosDeducidos?: boolean;
 };
 
 export type Intervencion = { concejal: string; grupo: string | null; tipo: "pregunta" | "ruego"; texto: string; reiterada: boolean };
@@ -316,6 +330,8 @@ export type Votacion = {
   declarado: "aprobado" | "rechazado" | null; // what the Presidency declares, when it says
   presentes: number | null; // "con la asistencia de quince miembros de los diecisiete"
   texto: string;
+  antes: string; // the sentences since the previous vote: what is put to the vote
+  despues: string; // the next sentences: what the vote adopts
 };
 
 // The call to vote, in every wording found in the minutes.
@@ -461,6 +477,7 @@ export function voteStatements(body: string): Votacion[] {
       prevAt = i;
       continue;
     }
+    const start = prevAt + 1;
     prevAt = i;
     // What is voted: from the call to the first seat count or attendance. A note before the call
     // ("Declarada la urgencia, …") is not.
@@ -488,7 +505,9 @@ export function voteStatements(body: string): Votacion[] {
       ...lists,
       declarado: REJECTED.test(text) ? "rechazado" : APPROVED.test(text) || words ? "aprobado" : null,
       presentes,
-      texto: text
+      texto: text,
+      antes: all.slice(start, i).join(" "),
+      despues: all.slice(i + 1, i + 3).join(" ")
     });
   }
   return out;
@@ -497,6 +516,24 @@ export function voteStatements(body: string): Votacion[] {
 // The vote that decides an item: its last one on the matter itself, after any vote on the urgency
 // or on amendments. The urgency vote decides only an item about urgency ("Ratificación de la
 // urgencia de la sesión", "Inclusión por la vía de urgencia de asuntos…").
+// What a vote is on, when an item holds several: the minutes it approves. First the minutes put to
+// the Pleno before it ("somete a consideración … el acta de la sesión extraordinaria y urgente
+// celebrada el día 23 de febrero de 2023"), which the agenda title follows; else what the vote
+// adopts ("PRIMERO: Aprobar el borrador del acta de la sesión ordinaria celebrada el día 30 de
+// noviembre de 2023"); else the last minutes named before the vote.
+const MINUTES = /\bactas?\s+de\s+(?:la|las)\s+sesi[óo]n(?:es)?\s+(.{0,60}?)\s*,?\s+celebrada\s+el\s+d[íi]a\s+(\d{1,2})\s+de\s+([a-záéíóú]+)(?:\s+de\s+(\d{4}))?/gi;
+export function matterOf(v: Votacion): string | null {
+  const flat = (t: string) => t.replace(/\s+/g, " ").replace(/\bde\s+l\s+acta/gi, "del acta");
+  const before = flat(`${v.antes} ${v.texto}`);
+  const put = before.search(/somete\s+a\s+(?:la\s+)?consideraci[óo]n(?![\s\S]*somete\s+a\s+(?:la\s+)?consideraci[óo]n)/i);
+  const adopted = flat(v.despues).match(/^.{0,80}?\baprobar\s+(?:el\s+)?(?:borrador\s+)?(?:del?\s+)?(?:las?\s+)?acta.{0,160}/i)?.[0];
+  const named = [...before.matchAll(MINUTES)];
+  const m = (put >= 0 && [...before.slice(put).matchAll(MINUTES)][0]) || (adopted && [...adopted.matchAll(MINUTES)][0]) || named[named.length - 1];
+  if (!m) return null;
+  const kind = m[1].replace(/\bextra\s+ordinaria/gi, "extraordinaria").toLowerCase().trim();
+  return `Acta de la sesión ${kind ? `${kind} ` : ""}del ${Number(m[2])} de ${m[3].toLowerCase()}${m[4] ? ` de ${m[4]}` : ""}`;
+}
+
 export function decidingVote(list: Votacion[], aboutUrgency: boolean): Votacion | null {
   // A vote called or counted first: a mention after it ("…se declara aprobada" in what the item
   // adopts) does not replace it.
@@ -1032,29 +1069,58 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
     // A matter brought in by urgency whose urgency was not accepted is never debated: its result
     // is that vote ("NO siendo considerada por los votos en contra del Grupo PSOE (11)…").
     let urgenciaRechazada = false;
+    const count = (l: Voto[]) => l.reduce((n, v) => n + v.concejales, 0);
     if (!vote) {
       const urgency = [...statements].reverse().find((v) => v.urgencia);
-      const count = (l: Voto[]) => l.reduce((n, v) => n + v.concejales, 0);
       if (urgency && (urgency.declarado === "rechazado" || (!urgency.declarado && count(urgency.enContra) > count(urgency.aFavor)))) {
         vote = { ...urgency, declarado: "rechazado" };
         urgenciaRechazada = true;
       }
     }
-    // One sentence for several votes (two minutes approved apart): the result, without seats.
-    const seats = vote && !vote.varias ? vote : null;
-    const votes = { unanimidad: vote?.unanimidad ?? false, aFavor: seats ? seats.aFavor : [], enContra: seats ? seats.enContra : [], abstencion: seats ? seats.abstencion : [] };
-    // A unanimous vote without seat counts: every councillor listed as present, the mayor in his
-    // group. Marked as deduced, since someone may have left the room.
-    let deducidos = false;
-    if (votes.unanimidad && !votes.aFavor.length) {
-      votes.aFavor = Object.entries(grupos).filter(([, l]) => l.length).map(([g, l]) => ({ grupo: g, concejales: l.length + (presidente && governing === g && !roster.has(nameKey(presidente)) ? 1 : 0) }));
-      deducidos = votes.aFavor.length > 0;
-    }
-    // Only groups that exist: known parties, or a group in this session's attendance list.
+    // A vote's seats, as published: one sentence for several votes ("…respecto del acta de… y el
+    // voto favorable de…") gives the result without seats. A unanimous vote without seat counts:
+    // every councillor listed as present, the mayor in his group, marked as deduced, since someone
+    // may have left the room. Only groups that exist: known parties, or a group in this session's
+    // attendance list.
     const real = (v: Voto) => /^(?:PSOE|PP|Vox|IU|Cs|Podemos|Adelante)$/.test(v.grupo) || v.grupo in grupos;
-    votes.aFavor = mergeVotes(votes.aFavor.filter(real).map((v) => ({ ...v, grupo: asGroup(v.grupo) })));
-    votes.enContra = mergeVotes(votes.enContra.filter(real).map((v) => ({ ...v, grupo: asGroup(v.grupo) })));
-    votes.abstencion = mergeVotes(votes.abstencion.filter(real).map((v) => ({ ...v, grupo: asGroup(v.grupo) })));
+    const clean = (l: Voto[]) => mergeVotes(l.filter(real).map((v) => ({ ...v, grupo: asGroup(v.grupo) })));
+    const seatsOf = (v: Votacion | null) => {
+      const seats = v && !v.varias ? v : null;
+      const out = { unanimidad: v?.unanimidad ?? false, aFavor: clean(seats ? seats.aFavor : []), enContra: clean(seats ? seats.enContra : []), abstencion: clean(seats ? seats.abstencion : []), deducidos: false };
+      if (out.unanimidad && !out.aFavor.length) {
+        out.aFavor = clean(Object.entries(grupos).filter(([, l]) => l.length).map(([g, l]) => ({ grupo: g, concejales: l.length + (presidente && governing === g && !roster.has(nameKey(presidente)) ? 1 : 0) })));
+        out.deducidos = out.aFavor.length > 0;
+      }
+      return out;
+    };
+    // Several votes on separate matters (each minute approved apart, "El Sr. Presidente somete a
+    // consideración … el acta de la sesión ordinaria celebrada el día 30 de noviembre …"): each one.
+    // Only votes called or counted: a secret ballot restated in the agreement ("Designar como Juez
+    // de Paz titular … con doce votos a favor") is one election, already in the item's result.
+    const matters = vote && !urgenciaRechazada ? statements.filter((v) => v.llamada && !v.urgencia && !v.enmienda) : [];
+    const votaciones: VotacionPunto[] =
+      matters.length > 1
+        ? matters.map((v) => {
+            const { deducidos, ...seats } = seatsOf(v);
+            const r = result(tipo, body, v);
+            return { asunto: matterOf(v), resultado: r === "aprobado" || r === "rechazado" ? r : null, ...seats, ...(v.presentes ? { presentes: v.presentes } : {}), ...(deducidos ? { votosDeducidos: true } : {}) };
+          })
+        : [];
+    const { deducidos, ...votes } = seatsOf(vote);
+    let presentes = vote?.presentes ?? undefined;
+    let resultado = result(tipo, body, vote);
+    let deducidosPunto = deducidos;
+    if (votaciones.length) {
+      // The item holds what every vote shares: unanimity, the seats, the result.
+      const same = (k: "aFavor" | "enContra" | "abstencion") => votaciones.every((v) => JSON.stringify(v[k]) === JSON.stringify(votaciones[0][k]));
+      const agree = same("aFavor") && same("enContra") && same("abstencion");
+      votes.unanimidad = votaciones.every((v) => v.unanimidad);
+      if (!agree) votes.aFavor = votes.enContra = votes.abstencion = [];
+      deducidosPunto = agree && votaciones.every((v) => v.votosDeducidos);
+      presentes = votaciones.every((v) => v.presentes === votaciones[0].presentes) ? votaciones[0].presentes : undefined;
+      const results = new Set(votaciones.map((v) => v.resultado));
+      resultado = results.size === 1 ? votaciones[0].resultado : null;
+    }
     const expedientes = [...new Set([...`${item.titulo}\n${body}`.matchAll(EXPEDIENTE)].map((m) => `${Number(m[1])}/${m[2]}`))];
     puntos.push({
       numero: item.numero,
@@ -1063,15 +1129,16 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
       titulo: titulo.slice(0, 300),
       tipo,
       proponente: tipo === "mocion" || /grupo\s+municipal/i.test(item.titulo) ? asGroup(proposer(titulo, body)) : null,
-      resultado: result(tipo, body, vote),
+      resultado,
       unanimidad: votes.unanimidad,
       aFavor: votes.aFavor,
       enContra: votes.enContra,
       abstencion: votes.abstencion,
-      ...(vote?.presentes ? { presentes: vote.presentes } : {}),
-      ...(deducidos ? { votosDeducidos: true } : {}),
+      ...(presentes ? { presentes } : {}),
+      ...(deducidosPunto ? { votosDeducidos: true } : {}),
       ...(urgenciaRechazada ? { urgenciaRechazada: true } : {}),
-      expedientes
+      expedientes,
+      ...(votaciones.length ? { votaciones } : {})
     });
   }
   const listed = Object.values(grupos).reduce((n, l) => n + l.length, 0) + sinGrupo.length + (presidente && !roster.has(nameKey(presidente)) ? 1 : 0);
