@@ -363,6 +363,9 @@ const matchStart = (raw: string): [string, string | undefined, string, "dash" | 
   if (m) return [m[1], m[2], m[3], "dash"];
   const s = line.match(START_SUBDOT);
   if (s && upperShare(s[3]) >= 0.8) return [s[1], s[2], s[3], "dot"];
+  // "10.1. Asunto Urgente . Expediente 3043/2022. MODIFICACIÓN…" (2022).
+  const u = line.match(/^\s*(\d{1,2})\s*\.\s*(\d{1,2})\s*\.\s+((?:asunto urgente|expediente|expte)\b.*)$/i);
+  if (u) return [u[1], u[2], u[3], "dot"];
   const d = line.match(START_DOT);
   return d ? [d[1], undefined, d[2], "dot"] : null;
 };
@@ -399,6 +402,9 @@ function fitsSession(title: string, style: "dash" | "dot", seen: { style: "dash"
   // Nor do they have the Junta's own headings in capitals: "3. DECLARACIÓN DE EFICACIA DE
   // ACTIVIDADES NO SUJETAS A…" between "2.- LICENCIAS DE OBRAS" and "4.- …" (2019–2021).
   if (HEAD_WORDS.test(title.trim()) && upperShare(title) >= 0.8) return true;
+  // Nor the heading that brings in urgent matters, whatever its style: "10. Inclusión por razones
+  // de urgencia…" after "9.- Expediente …" (16-12-2022).
+  if (/^inclusi[oó]n\b.*urgencia/i.test(title.trim())) return true;
   if (seen.length >= 2 && seen.every((x) => x.style !== style)) return false;
   const rest = seen.slice(1); // the first item is often "Aprobación del acta"
   if (rest.length >= 3 && rest.every((x) => x.head) && !HEAD_WORDS.test(title.trim())) return false;
