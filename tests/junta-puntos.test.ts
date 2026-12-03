@@ -110,3 +110,14 @@ test("«1.1 LÍNEA GENERAL…» in a document quoted under «1. Expediente …»
   const s = session("1. Expediente 3313/2026. Aprobación de Memoria y Solicitud PPCOS 2026\nFavorable Tipo de votación: Ordinaria Tipo de mayoría: Unanimidad\nMEMORIA\n1.1. LÍNEA GENERAL DE INVERSIONES EN EL MUNICIPIO\n1. Denominación\n1.2. LÍNEA ESPECÍFICA DE INVERSIONES ACTUACIÓN 1\n");
   assert.deepEqual(s.puntos.map((p) => p.numero), ["1"]);
 });
+
+test("the title ends before «Se justifica la urgencia…» and «Se somete el borrador…»", () => {
+  const s = session(
+    "1.- Ratificación del carácter urgente de la sesión\nSe justifica la urgencia de la sesión debido a la necesidad de adoptar el acuerdo antes de la finalización\ndel plazo, se somete a votación, siendo aprobada por unanimidad.\n2.- Aprobación del acta de la sesión anterior\nSe somete el borrador del acta de la sesión anterior, que es aprobada por unanimidad.\n3.- Expediente 2704/2024. Solicitud subvención convocada por el IAJ para la realización de\nactuaciones en materia de juventud\nSe justifica la urgencia en la necesidad de solicitar en plazo la subvención.\nFavorable Tipo de votación: Unanimidad/Asentimiento\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => p.titulo), [
+    "Ratificación del carácter urgente de la sesión",
+    "Aprobación del acta de la sesión anterior",
+    "Expediente 2704/2024. Solicitud subvención convocada por el IAJ para la realización de actuaciones en materia de juventud"
+  ]);
+});

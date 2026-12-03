@@ -365,7 +365,7 @@ const matchStart = (raw: string): [string, string | undefined, string, "dash" | 
   const d = line.match(START_DOT);
   return d ? [d[1], undefined, d[2], "dot"] : null;
 };
-const TITLE_STOP = /^\s*(?:Abierto el punto|No se present|No se incorpora|Favorable|Desfavorable|Tipo de votaci|El Sr\.|La Sra\.|Visto|Vista|Vistos|De conformidad|Sometido|Se presenta|Se da cuenta|“|"|Por (?:la|el) |Dada cuenta|Considerando|Resultando|Antecedentes|Habi[eé]ndose|Conocid[oa]|PRIMERO)/i;
+const TITLE_STOP = /^\s*(?:Abierto el punto|No se present|No se incorpora|Favorable|Desfavorable|Tipo de votaci|El Sr\.|La Sra\.|Visto|Vista|Vistos|De conformidad|Sometido|Se presenta|Se da cuenta|Se justifica|Se somete|Se propone|“|"|Por (?:la|el) |Dada cuenta|Considerando|Resultando|Antecedentes|Habi[eé]ndose|Conocid[oa]|PRIMERO)/i;
 
 type Raw = { numero: string; titulo: string; body: string[] };
 
