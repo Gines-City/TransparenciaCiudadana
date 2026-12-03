@@ -616,7 +616,9 @@ function proposer(title: string, body: string): string | null {
 function result(kind: Punto["tipo"], body: string, vote: Votacion | null): Punto["resultado"] {
   // "DAR CUENTA Y RATIFICACIÓN DE DECRETO…": a dación with a vote of its own takes its result.
   if (kind === "dacion" && !vote) return "enterado";
-  if (/\bse retira\b|queda retirad|retirad[oa] (?:del orden|la moci)|\bretira (?:este|el) punto|\bretira (?:la|esta) moci[óo]n/i.test(body)) return "retirado";
+  // Withdrawn, or left for a later session by its proponent ("prefiere que el asunto se deje para
+  // el próximo pleno"): not decided in this one.
+  if (/\bse retira\b|queda retirad|retirad[oa] (?:del orden|la moci)|\bretira (?:este|el) punto|\bretira (?:la|esta) moci[óo]n|\bla\s+moci[óo]n\s+la\s+retira\b|\bse\s+deje\s+para\s+el\s+pr[óo]ximo\s+pleno/i.test(body)) return "retirado";
   if (vote?.declarado) return vote.declarado;
   if (vote?.unanimidad) return "aprobado";
   const favor = (vote?.aFavor ?? []).reduce((s, v) => s + v.concejales, 0);
@@ -630,7 +632,7 @@ function result(kind: Punto["tipo"], body: string, vote: Votacion | null): Punto
 // look the same, so the next number only opens an item once the current one has closed (a
 // vote or "se da cuenta"), or when the line reads as a heading.
 const CALL_OR_COUNT = /somet\w*\s+a\s+votaci[óo]n|sometiéndose\s+a\s+votaci[óo]n|con el voto a favor|votos? a favor de|qu[óo]rum de/i;
-const CLOSED = /somet\w*\s+a\s+votaci[óo]n|con el voto a favor|votos? a favor de|con la abstenci[óo]n|con el voto en contra|qu[óo]rum de|por unanimidad|se da cuenta|quedan?\s+enterad|dan? por enterad|darse por enterad|toma(?:n)?\s+(?:conocimiento|raz[óo]n)|se retira|queda(?:n)?\s+(?:aprobad|informad)|no se produce|sin intervenciones|ruegos y preguntas/i;
+const CLOSED = /somet\w*\s+a\s+votaci[óo]n|con el voto a favor|votos? a favor de|con la abstenci[óo]n|con el voto en contra|qu[óo]rum de|por unanimidad|se da cuenta|quedan?\s+enterad|dan? por enterad|darse por enterad|toma(?:n)?\s+(?:conocimiento|raz[óo]n)|se retira|la retira|se\s+deje\s+para\s+el\s+pr[óo]ximo\s+pleno|queda(?:n)?\s+(?:aprobad|informad)|no se produce|sin intervenciones|ruegos y preguntas/i;
 // Words an agenda heading starts with; any line in capitals reads as a heading too.
 const HEADING_WORD = /^(?:grupo\b|expediente\b|expte\.?|moci[óo]n|mociones|propuesta|proposici[óo]n|daci[óo]n|dar cuenta|ruegos|asuntos? urgente|aprobaci[óo]n|inclusi[óo]n por (?:la )?v[íi]a de urgencia|toma de posesi[óo]n|designaci[óo]n|elecci[óo]n|declaraci[óo]n|nombramiento|ratificaci[óo]n|modificaci[óo]n|informe|cuenta general|presupuesto|ordenanza|reconocimiento|sorteo|conocimiento|resoluciones|decretos)/i;
 // Words only an agenda heading starts with, in any case ("Dar cuenta de Decretos", "Moción grupo
