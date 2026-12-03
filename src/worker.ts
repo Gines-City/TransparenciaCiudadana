@@ -628,7 +628,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
         return withSecurityHeaders(new Response("Invalid JSON", { status: 400 }), "no-store");
       }
       if (!patch || typeof patch !== "object" || Array.isArray(patch)) return withSecurityHeaders(new Response("Expected {id: {campo: valor}}", { status: 400 }), "no-store");
-      return withSecurityHeaders(jsonResponse(await mergeContractFields(env.TRANSPARENCIA_KV, patch as Record<string, Record<string, unknown>>)), "no-store");
+      return withSecurityHeaders(jsonResponse(await mergeContractFields(env.TRANSPARENCIA_KV, patch as Record<string, Record<string, unknown>>, { corrections: true })), "no-store");
     }
 
     if (url.pathname === "/admin/contratos/copias") {
@@ -2207,7 +2207,14 @@ const TYPED_FIELDS: Record<string, (v: unknown) => boolean> = {
   cifrasNoCuadran: (v) => v === null || v === true,
   campos: (v) => typeof v === "number" && Number.isInteger(v)
 };
-async function mergeContractFields(kv: KVNamespace, patch: Record<string, Record<string, unknown>>) {
+// Corrections of a published title or amount (a parser fix, read again from the archived copy
+// and reviewed by hand: tools/contratos/README.md). Only POST /admin/contratos/campos applies
+// them; the automatic re-reads never do. The value they replace is kept in `corregido`.
+const CORRECTABLE_FIELDS: Record<string, (v: unknown) => boolean> = {
+  titulo: (v) => typeof v === "string" && v.trim().length > 0 && v.length <= 300,
+  importe: (v) => typeof v === "number" && Number.isFinite(v) && v > 0
+};
+async function mergeContractFields(kv: KVNamespace, patch: Record<string, Record<string, unknown>>, options: { corrections?: boolean } = {}) {
   const contracts = await loadContracts(kv);
   const byId = new Map(contracts.map((c) => [c.id, c]));
   const result = { received: Object.keys(patch).length, updated: 0, unknown: [] as string[], fields: {} as Record<string, number> };
@@ -2243,6 +2250,17 @@ async function mergeContractFields(kv: KVNamespace, patch: Record<string, Record
       c.adjudicatario = awardee;
       result.fields.adjudicatario = (result.fields.adjudicatario ?? 0) + 1;
       changed = true;
+    }
+    if (options.corrections) {
+      for (const [f, ok] of Object.entries(CORRECTABLE_FIELDS)) {
+        if (!(f in fields) || !ok(fields[f]) || c[f] === fields[f]) continue;
+        const before = (c.corregido ?? {}) as Record<string, unknown>;
+        // The first published value is the one kept: a second correction doesn't overwrite it.
+        c.corregido = { ...before, [f]: f in before ? before[f] : (c[f] ?? null), fecha: new Date().toISOString().slice(0, 10) };
+        c[f] = fields[f];
+        result.fields[f] = (result.fields[f] ?? 0) + 1;
+        changed = true;
+      }
     }
     if (changed) result.updated += 1;
   }

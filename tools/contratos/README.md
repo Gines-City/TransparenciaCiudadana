@@ -63,3 +63,12 @@ To fill them in for notices read before they were kept, or after a parser change
 `campos.ts` reads each copy with the Worker's own `extractPdfText` and `parseNotice`. The endpoint
 merges only those five fields, plus the awardee where the stored contract has none; running it
 twice changes nothing.
+
+The same endpoint also corrects a published `titulo` or `importe` (`{id: {titulo, importe}}`),
+which the automatic re-reads never change. Use it after a parser fix: run `campos.ts` with the
+code before and after the fix on the same copies, and send only the ids whose title or amount
+changed between the two runs (so a difference that comes from the text extraction, not the fix,
+is left alone); check each one against its PDF first. The value it replaces is kept in the
+contract's `corregido` (`{titulo?, importe?, fecha}`), and the change goes in /metodo
+(`src/method.ts`). Scans (no text layer) are not read by `campos.ts`: correct them by hand from
+their OCR text.
