@@ -561,3 +561,20 @@ test("PPCOS, «Subevnción» (sic), the provincial calls for local entities and 
   const s = session(titles.map(([t], k) => `${k + 1}.- ${t}\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar.\n`).join(""));
   assert.deepEqual(s.puntos.map((p) => p.categoria), titles.map(([, c]) => c));
 });
+
+test("legalising works, events and small concerts, public space use are licences; allotments, cemetery plots and lending premises are municipal property; works at the cemetery stay contracts", () => {
+  const titles = [
+    ["Expediente 3753/2024. Legalización obras en calle Amigos de Gines nº 16", "licencias"],
+    ["Expediente 3293/2025. CALIFICACIÓN AMBIENTA FAVORABLE ACTIVIDAD: BAR", "licencias"],
+    ["Expediente 1772/2026. OCUPACIÓN ESPACIO PÚBLICO EN EL PARQUE MUNICIPAL DOLORES CAMINO", "licencias"],
+    ["Expediente 798/2026. Autorizaciones Especiales para la Celebración de Espectáculos y Evento. DENEGACIIÓN", "licencias"],
+    ["Expediente 8476/2024. DENEGACIÓN ACTUACIÓN EVENTO PEQUEÑO FORMATO.", "licencias"],
+    ["Expediente 975/2024. AUTORIZACIÓN ACTIVIDAD OCASIONAL ESPECTÁCULO PÚBLICO CIRCO.", "licencias"],
+    ["Expediente 5283/2023. CONCESIÓN DIRECTA APROVECHAMIENTO ESPECIAL DOMINIO PÚBLICO. AMBIGÚ", "licencias"],
+    ["Expediente 5967/2022. APROBACIÓN DEFINITIVA DE SOLICITUDES ADMITIDAS PARA LA AUTORIZACIÓN DE USO Y DISFRUTE DE HUERTOS", "patrimonio"],
+    ["Expediente 5725/2022. Regularizaciones de Cementerio", "patrimonio"],
+    ["Expediente 2695/2025. Aprobación de la actuación proyectada en el Cementerio Municipal San José", "contratacion"]
+  ];
+  const s = session(titles.map(([t], k) => `${k + 1}.- ${t}\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar.\n`).join(""));
+  assert.deepEqual(s.puntos.map((p) => p.categoria), titles.map(([, c]) => c));
+});
