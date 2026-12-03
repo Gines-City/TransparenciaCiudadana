@@ -154,6 +154,9 @@ type Env = {
   AI_BOOST_NEURONS?: string;
   // Telegram daily digest (src/telegram.ts); the channel is in the instance config.
   TELEGRAM_BOT_TOKEN?: string;
+  // Read-only GitHub token for the health check of the workflows (workflowProblems): without it,
+  // GitHub's API allows 60 requests an hour per IP, shared with everything else on Cloudflare's.
+  GITHUB_TOKEN?: string;
   // Secret for the natural persons' codes (src/people.ts).
   PSEUDONYM_KEY?: string;
   // Token of the OCR workflow (.github/workflows/ocr-junta.yml): only /admin/junta/*.
@@ -1873,8 +1876,10 @@ const CONTRACTS_CRON = "0 5 * * MON";
 // Health check (src/health.ts): daily, after the 06:00 run. Alerts go to the operator's
 // Telegram chat (linked from /admin) and e-mail.
 
-async function workflowProblems(now: number): Promise<Problem[]> {
+async function workflowProblems(now: number, token?: string): Promise<Problem[]> {
   const repo = REPO_URL.replace("https://github.com/", "");
+  const headers: Record<string, string> = { "user-agent": USER_AGENT, accept: "application/vnd.github+json", ...(token ? { authorization: `Bearer ${token}` } : {}) };
+  const api = (path: string) => fetch(`https://api.github.com/repos/${repo}/actions/workflows/${path}`, { headers, signal: AbortSignal.timeout(15000) });
   const expected: [string, string, number][] = [
     ["licitaciones.yml", "Licitaciones (GitHub)", 2],
     ["ocr-junta.yml", "OCR de la Junta (GitHub)", 2],
@@ -1886,11 +1891,25 @@ async function workflowProblems(now: number): Promise<Problem[]> {
   const out: Problem[] = [];
   for (const [file, label, maxDays] of expected) {
     try {
-      const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${file}/runs?per_page=1&exclude_pull_requests=true`, { headers: { "user-agent": USER_AGENT, accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(15000) });
+      const r = await api(`${file}/runs?per_page=1&exclude_pull_requests=true`);
       if (r.status === 404) continue; // not created yet
+      // A refused request says nothing about the workflow. Without a token that is GitHub's limit
+      // for anonymous requests (shared with others on the same IP): not reported. With one, the
+      // token itself is wrong or expired, and that is reported once.
+      if (!r.ok) {
+        if (token) return [{ fuente: "GitHub", detalle: `no se pudo consultar el estado de los flujos (${r.status}): revisa GITHUB_TOKEN` }];
+        return out;
+      }
       const data = (await r.json()) as { workflow_runs?: { conclusion: string | null; status: string; created_at: string; html_url: string }[] };
       const run = data.workflow_runs?.[0];
-      if (!run) { out.push({ fuente: label, detalle: "nunca se ha ejecutado" }); continue; }
+      if (!run) {
+        // A workflow added recently may not have reached its first scheduled run yet.
+        const w = await api(file);
+        const created = w.ok ? Date.parse(((await w.json()) as { created_at?: string }).created_at ?? "") : NaN;
+        if (Number.isFinite(created) && (now - created) / 86400000 <= maxDays) continue;
+        out.push({ fuente: label, detalle: "nunca se ha ejecutado" });
+        continue;
+      }
       const days = (now - Date.parse(run.created_at)) / 86400000;
       if (days > maxDays) out.push({ fuente: label, detalle: `no se ejecuta desde hace ${Math.round(days)} días (¿desactivado por GitHub?)` });
       else if (run.status === "completed" && run.conclusion !== "success" && run.conclusion !== "skipped") out.push({ fuente: label, detalle: `la última ejecución terminó en «${run.conclusion}»: ${run.html_url}` });
@@ -1911,7 +1930,7 @@ async function healthProblems(env: Env): Promise<Problem[]> {
   ]);
   const max = (dates: (string | null | undefined)[]) => dates.filter((d): d is string => Boolean(d)).sort().pop() ?? null;
   const budget = /neuron budget|presupuesto diario/i;
-  const extra: Problem[] = [...(await workflowProblems(now))];
+  const extra: Problem[] = [...(await workflowProblems(now, env.GITHUB_TOKEN))];
   const pending = ((nuevos as { pendientes?: unknown[] } | null)?.pendientes ?? []).length;
   if (pending) extra.push({ fuente: "Contratos mayores", detalle: `${pending} ${pending === 1 ? "contrato nuevo publicado" : "contratos nuevos publicados"} en la sede, pendientes de leer (están en /empresas)` });
   return checkHealth({

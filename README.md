@@ -102,6 +102,7 @@ Gestiona (`<ayuntamiento>.sedelectronica.es`).
     npx wrangler kv namespace create TRANSPARENCIA_KV     # put the id in wrangler.toml
     npx wrangler r2 bucket create <your-archive-bucket>   # and its name in wrangler.toml
     npx wrangler secret put ADMIN_TOKEN                   # protects the /admin/* endpoints
+    npx wrangler secret put GITHUB_TOKEN                  # optional: read-only, for the workflows' health check
 
 Then describe the town. Everything specific to one town lives in `instancias/<slug>/`:
 
@@ -444,7 +445,9 @@ every month (GitHub disables them after 60 days without activity).
 
 Health (src/health.ts): after the 06:00 run the Worker checks that every job ran recently and
 without errors, that each source still produces new items, and that every GitHub workflow's
-last run succeeded. Problems go to the operator's Telegram chat (linked once with the button
+last run succeeded (with GITHUB_TOKEN, a fine-grained token with read-only access to Actions on
+this repository; without it GitHub often refuses the anonymous requests, and the workflows are
+then not checked). Problems go to the operator's Telegram chat (linked once with the button
 on /admin, a one-time `t.me/<bot>?start=adm_…` link) and to NOTIFY_EMAIL: when the list
 changes, every three days while it lasts, and once when it clears. `/admin/salud` shows the
 check now (`?enviar=1` also sends it). Still manual: reading new major contracts (they are
