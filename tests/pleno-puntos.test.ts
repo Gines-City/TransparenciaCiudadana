@@ -317,3 +317,12 @@ test("27-03-2023: the session page shows each separate vote under the item", () 
   assert.match(cells, /Votación 1: Acta de la sesión ordinaria del 31 de enero de 2023<\/th><td>Aprobado<\/td><td>PSOE \(12\), [^<]*<\/td><td>—<\/td><td>[^<]*Adelante \(1\)<\/td>/);
   assert.match(html, /Votación 2: Acta de la sesión extraordinaria y urgente del 23 de febrero de 2023<\/th><td>Aprobado \(unanimidad\)<\/td><td>Todos<\/td>/);
 });
+
+test("20-09-2021, item 2: a 438-character agenda title is kept whole", () => {
+  const title =
+    "APROBACIÓN INICIAL DE LAS BASES REGULADORAS PARA LA CONVOCATORIA DE AYUDAS DEL AYUNTAMIENTO DE GINES, DESTINADAS A PERSONAS TRABAJADORAS POR CUENTA PROPIA O AUTÓNOMAS PARA EL MANTENIMIENTO DE LA ACTIVIDAD ECONÓMICA EN EL MARCO DEL PLAN DE REACTIVACIÓN ECONÓMICA Y SOCIAL (PLAN CONTIGO) FINANCIADO 100% POR LA DIPUTACIÓN DE SEVILLA, PROGRAMA DE EMPLEO Y APOYO EMPRESARIAL. LÍNEA 7 “AYUDAS A AUTÓNOMOS/AS PARA MANTENIMIENTO DE LA ACTIVIDAD.";
+  const lines = title.match(/.{1,95}(?:\s|$)/g)!.map((l) => l.trim());
+  const text = `ORDEN DEL DÍA\n1.- Aprobación del acta de la sesión anterior.\nSe aprueba por unanimidad.\n2.- ${lines.join("\n")}\nSe somete a votación la propuesta, aprobándose por unanimidad.\n`;
+  const p = byLabel(parseSession(text, "x", "ACTA PLENO").puntos, "2");
+  assert.equal(p.titulo, title);
+});
