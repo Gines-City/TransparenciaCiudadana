@@ -14,8 +14,7 @@ import type { MinorContract } from "./fiestas";
 import { esc } from "./pages";
 
 export const VAT = 1.21;
-// Written out: 15000 * 1.21 is not exactly 18150 in floating point, and an amount equal to the
-// line must compare as equal.
+// Written out, so that an amount equal to the line compares as equal whatever the arithmetic.
 export const LIMIT_SERVICES = 18150; // 15.000 € + 21 %
 export const LIMIT_WORKS = 48400; // 40.000 € + 21 %
 export const NEAR = 0.9; // "close to the limit": the last 10 %
