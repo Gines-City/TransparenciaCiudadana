@@ -651,3 +651,21 @@ test("2020: «La Junta de Gobierno, por unanimidad, adoptó el siguiente acuerdo
     [null, null, "Desestimar las alegaciones."]
   ]);
 });
+
+test("31/07/2020, 6.1: the amount is in the third clause («Tercero. Aprobar el gasto siguiente… VALOR ESTIMADO… 1.028.925,63 €») and the suppliers in the background; the agreement shown is still the first clause", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n2.- APROBACIÓN E INICIO DE EXPEDIENTE DE CONTRATACIÓN DEL SUMINISTRO DE ELECTRICIDAD\nNúmero de expediente: 2671/2020\nTipo de Contrato: Contrato basado en el Acuerdo Marco para la contratación del suministro de\nelectricidad de la Central de Contratación de la FEMP.\nDicho Acuerdo marco se adjudicó para los Lotes 1, 2, 3, 4, 5, 6 y 7 a IBERDROLA CLIENTES,\nS.A.U, ENDESA ENERGÍA, S.A.U. y GAS NATURAL COMERCIALIZADORA, S.A. con\nfecha de 21 de mayo de 2019.\nLa Junta de Gobierno Local, por unanimidad, adopta los siguientes acuerdos:\nPrimero . Aprobar el presente expediente de contratación de Contrato Basado en el\nAcuerdo Marco para la contratación del suministro de electricidad en alta y baja tensión de la\nCentral de Contratación de la FEMP.\nSegundo. Aprobar que la tramitación la adjudicación y ejecución del contrato basado se\nregirán por los Pliegos que rigen el Acuerdo Marco.\nTercero. Aprobar el gasto siguiente con cargo a las partidas presupuestarias 165 22100\ny 933 22100 del presupuesto municipal vigente:\n- PRESUPUESTO ANUAL DE LICITACIÓN (SIN IVA): 342.975,21 EUROS\n- IMPORTE DEL IVA ANUAL: 72.024,79 €\n- PRESUPUESTO BASE DE LICITACIÓN: 415.000 €\n- VALOR ESTIMADO DE LICITACIÓN (INCLUYENDO PRÓRROGAS) (SIN IVA):\n1.028.925,63 €\nCuarto .- Aprobar el documento de invitación para la contratación.\n"
+  );
+  const p = s.puntos[1];
+  assert.equal(p.importe, 1028925.63);
+  assert.deepEqual(p.empresas, ["IBERDROLA CLIENTES, S.A.U", "ENDESA ENERGÍA, S.A.U.", "GAS NATURAL COMERCIALIZADORA, S.A."]);
+  assert.match(p.acuerdo!, /^Aprobar el presente expediente de contratación .* FEMP\.$/);
+});
+
+test("the first clause's amount wins when it names one: a later clause's larger figure, or a second agreement in the same item, does not replace it", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n2.- APROBAR CERTIFICACIONES OBRA PARQUE\nLa Junta de Gobierno Local por unanimidad adopta el siguiente acuerdo:\nPRIMERO .- Aprobar la certificación n.º 5 de ADECUACIÓN DEL ESPACIO PÚBLICO, ejecutada por la\nempresa FPB 2015 SLU por importe de 9.335,83 €.\nSEGUNDO .- Dar cuenta de las certificaciones anteriores, por importes de 21.870,27€, 33.924,48 € y 45.686,51 €, que ya han sido abonadas.\n"
+  );
+  assert.equal(s.puntos[1].importe, 9335.83);
+});
+
