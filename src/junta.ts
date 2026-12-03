@@ -369,7 +369,7 @@ const TITLE_STOP = /^\s*(?:Abierto el punto|No se present|No se incorpora|Favora
 
 type Raw = { numero: string; titulo: string; body: string[] };
 
-const HEAD_WORDS = /^(?:expediente|expte|aprobaci[oó]n|ratificaci[oó]n|daci[oó]n|dar cuenta|inclusi[oó]n|lectura|asuntos|ruegos|propuesta|moci[oó]n|toma de conocimiento|licencias?|declaraci[oó]n de eficacia|autorizaci[oó]n de gastos|contrataci[oó]n|subvenci[oó]n|convenio|programa|solicitud|adjudicaci[oó]n|bases)\b/i;
+const HEAD_WORDS = /^(?:expediente|expte|aprobaci[oó]n|ratificaci[oó]n|ratificar|daci[oó]n|dar cuenta|inclusi[oó]n|lectura|asuntos|ruegos|propuesta|moci[oó]n|toma de conocimiento|licencias?|declaraci[oó]n de eficacia|autorizaci[oó]n de gastos|contrataci[oó]n|subvenci[oó]n|convenio|programa|solicitud|adjudicaci[oó]n|bases)\b/i;
 const upperShare = (s: string) => {
   const letters = s.slice(0, 80).match(/\p{L}/gu) ?? [];
   return letters.length ? letters.filter((c) => c === c.toUpperCase() && c !== c.toLowerCase()).length / letters.length : 0;
