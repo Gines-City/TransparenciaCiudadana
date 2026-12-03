@@ -281,3 +281,30 @@ test("10-07-2020: «3. DECLARACIÓN DE EFICACIA…» with a plain dot, among «N
   assert.deepEqual(s.puntos.map((p) => p.numero), ["1", "2", "3", "4", "4.1", "5", "5.1"]);
   assert.equal(s.puntos[2].titulo, "DECLARACIÓN DE EFICACIA DE ACTIVIDADES NO SUJETAS A CALIFICACIÓN AMBIENTAL");
 });
+
+test("17-09-2021: «1.- Sometido el borrador del acta…, se aprueba…» (no title) is item 1, and the items after it are read", () => {
+  const s = session(
+    "1.- Sometido el borrador del acta de la sesión celebrada el 10 de septiembre de 2021, se aprueba\npor unanimidad de los señores miembros asistentes.\n2.- LICENCIAS DE OBRAS\nNo se presentaron ninguna.\n3.- DECLARACIÓN DE EFICACIA DE ACTIVIDADES SUJETAS A CALIFICACIÓN.\nNo se presentaron ninguna.\n4.- AUTORIZACIÓN DE GASTOS Y APROBACIÓN DE FACTURAS..\n4.1.- APROBACIÓN PAGO FACTURA CENTRO ESPECIAL DE EMPLEO GINES\nLa Junta de Gobierno Local acuerda por unanimidad aprobar la factura.\n5.- ASUNTOS VARIOS.\nNo se presentaron.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => p.numero), ["1", "2", "3", "4", "4.1", "5"]);
+  assert.deepEqual([s.puntos[0].categoria, s.puntos[0].resultado, s.puntos[0].votacion], ["tramite", "favorable", "Unanimidad"]);
+});
+
+test("09-09-2022: the one-word heading «3.- URGENCIA.» is item 3, over 3.1", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSometido el borrador, se aprueba por unanimidad.\n2.- Expediente 4317/2022. Solicitud de Licencia de Obras Mayor\nPRIMERO. Conceder licencia urbanística.\n3.- URGENCIA.\nAbierto el punto SEXTO para la inclusión de asuntos que por razones de urgencia no hubieran\nsido comprendidos en el orden del día, toma la palabra para introducir los siguientes asuntos:\n3.1.- DESISTIMIENTO DEL PROCEDIMIENTO DE ADJUDICACIÓN DEL\nCONTRATO DE OBRA\nLa Junta de Gobierno Local acuerda por unanimidad desistir del procedimiento.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.titulo]), [
+    ["1", "Aprobación del acta de la sesión anterior"],
+    ["2", "Expediente 4317/2022. Solicitud de Licencia de Obras Mayor"],
+    ["3", "URGENCIA."],
+    ["3.1", "DESISTIMIENTO DEL PROCEDIMIENTO DE ADJUDICACIÓN DEL CONTRATO DE OBRA"]
+  ]);
+});
+
+test("30-12-2020: «7.- INCLUSIÓN POR ORDEN DE URGENCIA…» after «5.- ASUNTOS VARIOS» (no 6) is item 7", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n2.- LICENCIAS DE OBRAS\nNo se presentaron.\n3.- DECLARACIÓN DE EFICACIA DE ACTIVIDADES SUJETAS A CALIFICACIÓN\nNo se presentaron.\n4.- AUTORIZACIÓN DE GASTOS Y APROBACIÓN DE FACTURAS.\nNo se presentaron.\n5.- ASUNTOS VARIOS\nNo se presentaron.\n7.- INCLUSIÓN POR ORDEN DE URGENCIA DE ALGÚN PUNTO NO INCLUIDO EN\nEL ORDEN DEL DÍA\n7.1.- LICENCIA DE OBRASS. EXPTE. 5733/2020.\nLa Junta de Gobierno Local acuerda por unanimidad conceder la licencia.\n7. 2.- APROBACIÓN DE EMERGENCIA SOCIAL MUNICIPAL\nLa Junta de Gobierno Local acuerda por unanimidad conceder la ayuda.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => p.numero), ["1", "2", "3", "4", "5", "7", "7.1", "7.2"]);
+});
