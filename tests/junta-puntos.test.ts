@@ -93,3 +93,20 @@ test("21-02-2020: «1,- APROBACIÓN DEL ACTA…» with a comma is item 1, and th
   assert.equal(s.puntos[0].titulo, "APROBACIÓN DEL ACTA DE LA SESIÓN ANTERIOR");
   assert.equal(s.puntos[0].categoria, "tramite");
 });
+
+test("21-02-2020: «5.1. AYUDAS…» (dot, no dash) is sub-item 5.1, before «5.2.-» and «5.3.-»", () => {
+  const s = session(FEB2020);
+  const subs = s.puntos.filter((p) => p.numero.startsWith("5."));
+  assert.deepEqual(subs.map((p) => [p.numero, p.titulo, p.categoria, p.resultado, p.importe]), [
+    ["5.1", "AYUDAS ECONÓMICAS DE EMERGENCIA SOCIAL PARA EL ALQUILER DE VIVIENDA HABITUAL", "ayudas", "favorable", 250],
+    ["5.2", "APROBACIÓN DE BASES DEL CONCURSO DE RELATO “LA MAGIA DE LAS PALABRAS”.", "premios", "favorable", 150],
+    ["5.3", "APROBACIÓN DE DIETAS DE LOS MIEMBROS DEL JURADO DEL DESFILE DE DISFRACES Y CARRUAJES DEL CARNAVAL 2020.", "premios", "favorable", 128.49]
+  ]);
+  // The heading itself agrees nothing: its sub-items do.
+  assert.equal(s.puntos.find((p) => p.numero === "5")?.resultado, null);
+});
+
+test("«1.1 LÍNEA GENERAL…» in a document quoted under «1. Expediente …» is not a sub-item", () => {
+  const s = session("1. Expediente 3313/2026. Aprobación de Memoria y Solicitud PPCOS 2026\nFavorable Tipo de votación: Ordinaria Tipo de mayoría: Unanimidad\nMEMORIA\n1.1. LÍNEA GENERAL DE INVERSIONES EN EL MUNICIPIO\n1. Denominación\n1.2. LÍNEA ESPECÍFICA DE INVERSIONES ACTUACIÓN 1\n");
+  assert.deepEqual(s.puntos.map((p) => p.numero), ["1"]);
+});

@@ -350,6 +350,9 @@ function titleCase(name: string): string {
 const START = /^\s*(\d{1,2})\s*[º°]?\s*(?:\.\s*(\d{1,2}))?\s*[.,]?\s*[-–]+\s*(\S.*)$/;
 // Since ~2024 items are "1. Expediente …" or even "5.Expediente …": a plain dot, then a heading.
 const START_DOT = /^\s*(\d{1,2})\s*\.\s*((?:expediente|expte|aprobaci[oó]n|ratificaci[oó]n|daci[oó]n|dar cuenta|inclusi[oó]n|lectura|asuntos|ruegos|propuesta|moci[oó]n|toma de conocimiento)\b.*|[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ,.()"“”-]{11,}.*)$/i;
+// "5.1. AYUDAS ECONÓMICAS DE EMERGENCIA…" (2020): a sub-item with a dot and no dash, in capitals,
+// so the numbered clauses of quoted bases ("5.1. Objeto…") are not taken for one.
+const START_SUBDOT = /^\s*(\d{1,2})\s*\.\s*(\d{1,2})\s*\.\s+([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ,.()"“”-]{11,}.*)$/;
 // The fourth value says how the number was written: "dash" ("10.- …") or "dot" ("10. …").
 const matchStart = (raw: string): [string, string | undefined, string, "dash" | "dot"] | null => {
   // "**11.- Expediente 7536/2025. … 2025.**Por el Sr. Alcalde…": the minutes' own bold marks;
@@ -357,6 +360,8 @@ const matchStart = (raw: string): [string, string | undefined, string, "dash" | 
   const line = raw.replace(/^(\s*)(?:\*{1,2}|[´`'‘’])(?=\s*\d)/, "$1");
   const m = line.match(START);
   if (m) return [m[1], m[2], m[3], "dash"];
+  const s = line.match(START_SUBDOT);
+  if (s && upperShare(s[3]) >= 0.8) return [s[1], s[2], s[3], "dot"];
   const d = line.match(START_DOT);
   return d ? [d[1], undefined, d[2], "dot"] : null;
 };
@@ -405,6 +410,9 @@ function splitItems(all: string[]): Raw[] {
       const b = m[1] ? Number(m[1]) : null;
       if (b === null && a === top + 1 && headingLike(m[2]) && fitsSession(m[2], m[3], seen)) accept = true;
       // Sub-items: the next one, or the first of a later item (whose own heading has no number).
+      // "5.1. AYUDAS…" (dot, no dash) only under an item that was opened and is a heading of its
+      // own, not "Expediente …": a document quoted in one has "1.1 LÍNEA GENERAL…" sections.
+      else if (b !== null && m[3] === "dot") accept = a === top && b === sub + 1 && !!current && !/^(?:expediente|expte)\b/i.test(current.titulo);
       else if (b !== null && ((a === top && b === sub + 1) || (a > top && a <= top + 6 && b === 1))) accept = true;
       // A heading that skips numbers is still an item when it reads like one.
       else if (b === null && a > top + 1 && a <= top + 3 && /^(?:expediente|expte)\b/i.test(m[2]) && fitsSession(m[2], m[3], seen)) accept = true;
