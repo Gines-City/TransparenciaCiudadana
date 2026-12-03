@@ -349,3 +349,10 @@ test("14-02-2019: «5º.-AUTORIZACIÓN DE GASTOS…» right after «3º.-» (the
   assert.deepEqual(s.puntos.map((p) => p.numero), ["1", "2", "3", "3.1", "5", "5.1"]);
   assert.equal(s.puntos[4].titulo, "AUTORIZACIÓN DE GASTOS Y APROBACIÓN DE FACTURAS.");
 });
+
+test("19-08-2022: an application form's «4. AUTORIZACIÓN PADRÓN…» inside 3.1 is not item 4: 3.2 and 3.3 follow", () => {
+  const s = session(
+    "1. Ratificación del carácter telemático de la sesión\nSe aprueba por unanimidad de los miembros presentes.\n2. Aprobación del acta de la sesión anterior\nSometido el borrador, se aprueba por unanimidad.\n3.-INCLUSIÓN POR RAZONES DE URGENCIA DE ASUNTOS NO INCLUIDOS EN EL\nORDEN DEL DÍA.\n3.1-APROBACIÓN INSTRUCCIONES PROGRAMA DE EMERGENCIA SOCIAL\n(P.A.E.S) INCLUIDO EN EL PLAN PROVINCIAL DE REACTIVACIÓN ECONÓMICA Y\nSOCIAL 2022- PLAN ACTÚA\nANEXO I. SOLICITUD\n3. DATOS ECONÓMICOS DE LA UNIDAD FAMILIAR\nNOMBRE Y APELLIDOS\n4. AUTORIZACIÓN PADRÓN MUNICIPAL Y OTROS DOCUMENTOS OBRANTES\n SI  NO AUTORIZO a este Ayuntamiento a verificar las circunstancias.\n5. DATOS BANCARIOS\nENTIDAD BANCARIA: ____________________________________\n6. DECLARACIÓN, LUGAR, FECHA Y FIRMA\nLa Junta de Gobierno Local acuerda por unanimidad aprobar las instrucciones.\n3.2- REQUERIMIENTO PREVIO ADJUDICACIÓN CONTRATO DE OBRA DE\nADECUACIÓN DEL ESPACIO PÚBLICO\nLa Junta de Gobierno Local acuerda por unanimidad requerir la documentación.\n3.3- REQUERIMIENTO PREVIO ADJUDICACIÓN CONTRATO DE SUMINISTRO DE\nUNA PLATAFORMA\nLa Junta de Gobierno Local acuerda por unanimidad requerir la documentación.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => p.numero), ["1", "2", "3", "3.1", "3.2", "3.3"]);
+});
