@@ -696,7 +696,7 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
       // "por unanimidad", "por la unanimidad de sus miembros", and the typo "por unaminidad".
       votacion: vote?.votacion ?? (/\bpor (?:la )?una(?:nimi|mini)dad\b/i.test(ownText) ? "Unanimidad" : null),
       ...(vote?.votos ? { votos: vote.votos } : {}),
-      importe: sensitive ? aidTotal(body) : detalles?.length ? detalles.reduce((s, d) => s + (d.importe ?? 0), 0) || null : sums.length ? Math.max(...sums) : null,
+      importe: sensitive ? aidTotal(body) : detalles?.length ? Math.round(detalles.reduce((s, d) => s + (d.importe ?? 0), 0) * 100) / 100 || null : sums.length ? Math.max(...sums) : null,
       empresas: sensitive ? [] : companies(`${raw.titulo} ${agreed ?? flatBody.slice(0, 6000)}`),
       senales: categoria === "tramite" ? [] : signals(raw.titulo, agreed ?? ""),
       acuerdo: sensitive || !agreed ? null : redact(clean(agreed), keep, hide).slice(0, 480),
