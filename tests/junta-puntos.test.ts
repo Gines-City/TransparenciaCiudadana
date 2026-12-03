@@ -452,3 +452,10 @@ test("15-12-2020: «L a urgencia para la tramitación de este punto…» (split 
   assert.doesNotMatch(a.texto ?? "", /urgencia/);
   assert.deepEqual([b.numero, b.resultado, b.votacion], ["2.2", "favorable", "Unanimidad"]);
 });
+
+test("a law cited in the text («…por el que se aprueba el Reglamento…», «aprobado por el Real Decreto…») is not the board's decision", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n2.- ACTIVIDAD DE TALLER DE CARROCERÍA EN LA CALLE TECNOLOGÍA.\nDe conformidad con el Real Decreto 2568/1986, de 28 de noviembre, por el que se aprueba el Reglamento de Organización,\nFuncionamiento y Régimen Jurídico de las Entidades Locales, y el Reglamento de Bienes, aprobado por el Decreto 18/2006,\nla Alcaldía pone en conocimiento de la Junta de Gobierno Local la declaración responsable presentada.\nLa Junta de Gobierno Local queda enterada.\n"
+  );
+  assert.equal(s.puntos[1].resultado, null);
+});
