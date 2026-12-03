@@ -393,6 +393,9 @@ function fitsSession(title: string, style: "dash" | "dot", seen: { style: "dash"
   // "Expediente 1234/2025. …" is always an item: the council mixes "N." and "N.-" in one
   // session, but quoted sections never start like that.
   if (/^(?:expediente|expte)\b/i.test(title.trim())) return true;
+  // Nor do they have the Junta's own headings in capitals: "3. DECLARACIÓN DE EFICACIA DE
+  // ACTIVIDADES NO SUJETAS A…" between "2.- LICENCIAS DE OBRAS" and "4.- …" (2019–2021).
+  if (HEAD_WORDS.test(title.trim()) && upperShare(title) >= 0.8) return true;
   if (seen.length >= 2 && seen.every((x) => x.style !== style)) return false;
   const rest = seen.slice(1); // the first item is often "Aprobación del acta"
   if (rest.length >= 3 && rest.every((x) => x.head) && !HEAD_WORDS.test(title.trim())) return false;

@@ -273,3 +273,11 @@ test("2020–2022: an urgent matter's announcement before «7.2.-» is 7.2's, no
     ["7.2", null, null, ["3954/2020"]]
   ]);
 });
+
+test("10-07-2020: «3. DECLARACIÓN DE EFICACIA…» with a plain dot, among «N.-» items, is item 3", () => {
+  const s = session(
+    "1.- APROBACIÓN DEL ACTA DE LA SESIÓN ANTERIOR\nSometido el borrador del acta, se aprueba por unanimidad.\n2.- LICENCIAS DE OBRAS\nNo se presentaron ninguna.\n3. DECLARACIÓN DE EFICACIA DE ACTIVIDADES NO SUJETAS A\nCALIFICACIÓN AMBIENTAL\nNo se presentaron ninguna.\n4. DECLARACIÓN DE EFICACIA DE ACTIVIDADES SUJETAS A CALIFICACIÓN\n4.1.- CAMBIO DE TITULARIDAD EN LA ACTIVIDAD DE TINTORERÍA\nVisto el informe, la Junta de Gobierno Local acuerda por unanimidad declarar la eficacia.\n5.- AUTORIZACIÓN DE GASTOS Y APROBACIÓN DE FACTURAS\n5.1.- FESTIVAL INTERNACIONAL DE CORTOMETRAJES GINES EN CORTO\nLa Junta de Gobierno Local acuerda por unanimidad aprobar el gasto.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => p.numero), ["1", "2", "3", "4", "4.1", "5", "5.1"]);
+  assert.equal(s.puntos[2].titulo, "DECLARACIÓN DE EFICACIA DE ACTIVIDADES NO SUJETAS A CALIFICACIÓN AMBIENTAL");
+});
