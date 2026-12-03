@@ -71,3 +71,14 @@ test("a number the minutes skip stays skipped («4.-» then «6 -»)", () => {
   const s = session(`${numbered(1, 4)}${urgent(6, "736/2024", "REQUERIMIENTO PREVIO ADJUDICACIÓN CONTRATO")}`);
   assert.deepEqual(s.puntos.map((x) => x.numero), ["1", "2", "3", "4", "6"]);
 });
+
+test("27-01-2023: «´1.- Ratificación del carácter telemático…» with a stray accent is item 1", () => {
+  const s = session(
+    "´1.- Ratificación del carácter telemático de la sesión.\nVisto el Capítulo V del Reglamento Orgánico del Ayuntamiento de Gines.\nA la vista de lo anterior, se somete a votación la ratificación del carácter telemático de la\nsesión en los términos expuestos, se aprueba por unanimidad de los miembros presentes.\n2.- Aprobación del acta de la sesión anterior\nNo se incorpora acta.\n3.- Expediente 5556/2022. Licencia de Obras Mayor construcción garaje aparcamiento\nFavorable Tipo de votación: Unanimidad\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.titulo, p.categoria]), [
+    ["1", "Ratificación del carácter telemático de la sesión.", "tramite"],
+    ["2", "Aprobación del acta de la sesión anterior", "tramite"],
+    ["3", "Expediente 5556/2022. Licencia de Obras Mayor construcción garaje aparcamiento", "licencias"]
+  ]);
+});
