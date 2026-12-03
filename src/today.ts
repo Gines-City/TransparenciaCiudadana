@@ -22,6 +22,7 @@ const DAY_MS = 86_400_000;
 const groups = (list: Voto[]) => list.map((v) => v.grupo).join(", ");
 function voteLine(p: Punto): string {
   if (p.unanimidad) return "por unanimidad";
+  if (p.votaciones && !p.aFavor.length) return `en ${p.votaciones.length} votaciones por separado`;
   const parts = [p.aFavor.length && `a favor ${groups(p.aFavor)}`, p.enContra.length && `en contra ${groups(p.enContra)}`, p.abstencion.length && `abstención ${groups(p.abstencion)}`].filter(Boolean);
   return parts.join("; ");
 }

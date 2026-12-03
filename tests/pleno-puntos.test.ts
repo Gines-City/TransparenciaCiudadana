@@ -8,6 +8,8 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parseSession, puntoLabel, respaceTitle, splitItems, type Punto, type Voto } from "../src/pleno";
+import { renderSessionPage } from "../src/plenoPages";
+import type { SesionPublicada } from "../src/plenoSync";
 
 const sections = new Map<string, string>();
 for (const part of readFileSync("tests/fixtures/pleno-puntos.txt", "utf8").split(/^### /m).slice(1)) {
@@ -276,4 +278,42 @@ test("2023: numbers with spaced digits ('1 2 .-') head items; questions listed u
     ["Grupo IU|pregunta|reiterada", "Grupo IU|pregunta", "Grupo IU|ruego", "Grupo IU|ruego", "Grupo Vox|pregunta", "Grupo Vox|pregunta", "Grupo Vox|pregunta", "Grupo Vox|ruego"]
   );
   assert.ok(s.intervenciones[1].texto.includes("del parque “Manolo Pérez” y el coste"), "a question goes on after the page footer");
+});
+
+test("27-03-2023, item 1: two minutes voted apart keep each vote; the item claims only what both share", () => {
+  const p = byLabel(session("5859c8fe").puntos, "1");
+  assert.equal(p.tipo, "acta");
+  assert.equal(p.resultado, "aprobado");
+  // Adelante voted against the first minutes and for the second: no unanimity, no single seat count.
+  assert.equal(p.unanimidad, false);
+  assert.deepEqual([p.aFavor, p.enContra, p.abstencion], [[], [], []]);
+  assert.equal(p.presentes, 17);
+  const [a, b] = p.votaciones!;
+  assert.equal(p.votaciones!.length, 2);
+  assert.equal(a.asunto, "Acta de la sesión ordinaria del 31 de enero de 2023");
+  assert.equal(a.resultado, "aprobado");
+  assert.equal(a.unanimidad, false);
+  assert.deepEqual(seats(a.aFavor), { PSOE: 12, PP: 3, Cs: 1 });
+  assert.deepEqual(seats(a.enContra), { Adelante: 1 });
+  // The agreement says "ordinaria"; the minutes put to the vote and the agenda say "extraordinaria y urgente".
+  assert.equal(b.asunto, "Acta de la sesión extraordinaria y urgente del 23 de febrero de 2023");
+  assert.equal(b.unanimidad, true);
+  assert.deepEqual(seats(b.aFavor), { PSOE: 12, PP: 3, Cs: 1, Adelante: 1 });
+  // The next item is not part of it.
+  assert.equal(byLabel(session("5859c8fe").puntos, "2").votaciones, undefined);
+});
+
+test("one vote per item: no votaciones list", () => {
+  for (const p of session("2adba205").puntos.filter((x) => x.tipo !== "acta")) assert.equal(p.votaciones, undefined, puntoLabel(p));
+});
+
+test("27-03-2023: the session page shows each separate vote under the item", () => {
+  const s = { ...session("5859c8fe"), fecha: "2023-03-27", enlace: "https://example.org/acta", titulo: "ACTA PLENO" } as unknown as SesionPublicada;
+  const html = renderSessionPage("https://example.org", s, "/pleno/2023-03-27");
+  assert.match(html, /\(2 votaciones\)/);
+  const row = html.match(/<tr class="voto-separado">.*?<\/tr>/g)!;
+  assert.equal(row.length, 2);
+  const cells = row[0].replace(/<span[^>]*>|<\/span>|<img[^>]*>/g, "");
+  assert.match(cells, /Votación 1: Acta de la sesión ordinaria del 31 de enero de 2023<\/th><td>Aprobado<\/td><td>PSOE \(12\), [^<]*<\/td><td>—<\/td><td>[^<]*Adelante \(1\)<\/td>/);
+  assert.match(html, /Votación 2: Acta de la sesión extraordinaria y urgente del 23 de febrero de 2023<\/th><td>Aprobado \(unanimidad\)<\/td><td>Todos<\/td>/);
 });
