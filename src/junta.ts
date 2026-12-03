@@ -13,7 +13,7 @@
 // members of the Junta), identity numbers, e-mails, phones, and any name given in `hide`
 // (natural persons who won contracts); emergency social aid keeps only its category and amounts.
 
-export const JUNTA_PARSER_VERSION = 5;
+export const JUNTA_PARSER_VERSION = 6;
 
 export type Categoria =
   | "subvenciones"
@@ -61,7 +61,8 @@ export type PuntoJunta = {
   expedientes: string[];
   categoria: Categoria;
   resultado: "favorable" | "desfavorable" | "retirado" | null;
-  votacion: string | null; // "Unanimidad", "Mayoría"…
+  votacion: string | null; // "Unanimidad", "Mayoría absoluta", "Mayoría simple"
+  votos?: { aFavor: number; enContra: number; abstenciones: number; ausentes: number }; // "A favor: 5, En contra: 0, …"
   importe: number | null; // the largest amount in the resolution (or the works budget, for licences)
   empresas: string[];
   senales: Senal[];
@@ -237,6 +238,27 @@ function aidTotal(body: string): number | null {
   const perLine = body.split("\n").map((l) => amounts(l)).filter((a) => a.length).map((a) => a[a.length - 1]);
   const list = named.length ? named : perLine;
   return list.length ? Math.round(list.reduce((s, x) => s + x, 0) * 100) / 100 : null;
+}
+
+// The vote of an item, from the e-office block after its title. Three layouts:
+//   "Favorable Tipo de votación: Unanimidad" (or "Unanimidad/Asentimiento");
+//   "Favorable Tipo de votación: Ordinaria Tipo de mayoría: Unanimidad" (since 2026): "Ordinaria"
+//   is how the vote was taken, the majority is the outcome ("Absoluta", "Simple");
+//   the same with its columns apart: "Tipo de votación: / Favorable Tipo de mayoría: Unanimidad /
+//   Ordinaria / A favor: 5, En contra: 0, Abstenciones: 0, Ausentes: 0".
+const MAJORITY: Record<string, string> = { unanimidad: "Unanimidad", asentimiento: "Unanimidad", absoluta: "Mayoría absoluta", simple: "Mayoría simple", cualificada: "Mayoría cualificada" };
+export function voteOf(flatBody: string): { resultado: "favorable" | "desfavorable" | null; votacion: string | null; votos?: PuntoJunta["votos"] } | null {
+  const at = flatBody.search(/Tipo de votaci[oó]n/i);
+  if (at < 0) return null;
+  const block = flatBody.slice(Math.max(0, at - 16), at + 220);
+  const outcome = block.match(/\b(Favorable|Desfavorable)\b/);
+  const majority = block.match(/Tipo de mayor[íi]a:?\s*(Unanimidad|Absoluta|Simple|Cualificada)/i)?.[1] ?? block.match(/Tipo de votaci[oó]n:?\s*(Unanimidad|Asentimiento)/i)?.[1];
+  const counts = block.match(/A favor:?\s*(\d+),?\s*En contra:?\s*(\d+),?\s*Abstenciones:?\s*(\d+)(?:,?\s*Ausentes:?\s*(\d+))?/i);
+  return {
+    resultado: outcome ? (outcome[1] === "Favorable" ? "favorable" : "desfavorable") : null,
+    votacion: majority ? MAJORITY[majority.toLowerCase()] : null,
+    ...(counts ? { votos: { aFavor: Number(counts[1]), enContra: Number(counts[2]), abstenciones: Number(counts[3]), ausentes: Number(counts[4] ?? 0) } } : {})
+  };
 }
 
 // The agreement: from "PRIMERO" (or "acuerda:") up to "SEGUNDO", as one paragraph.
@@ -448,9 +470,9 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
     const categoria = own === "otros" && parent && parent !== "tramite" && parent !== "otros" ? parent : own;
     if (!raw.numero.includes(".")) headings.set(raw.numero, own);
     const agreed = agreement(body) ?? invoices(body);
-    const vote = flatBody.match(/\b(Favorable|Desfavorable)\s+Tipo de votaci[oó]n:\s*([A-Za-záéíóúÁÉÍÓÚ]+)/);
+    const vote = voteOf(flatBody);
     const withdrawn = /\b(?:queda sobre la mesa|se retira (?:del orden del d[ií]a|el punto)|retirad[oa] del orden)/i.test(flatBody);
-    const resultado = vote ? (vote[1] === "Favorable" ? "favorable" : "desfavorable") : withdrawn ? "retirado" : /\b(?:se aprueba|aprobad[oa]|acuerda|adopta(?:n)? el siguiente acuerdo)\b/i.test(flatBody) ? "favorable" : null;
+    const resultado = vote?.resultado ? vote.resultado : withdrawn ? "retirado" : /\b(?:se aprueba|aprobad[oa]|acuerda|adopta(?:n)? el siguiente acuerdo)\b/i.test(flatBody) ? "favorable" : null;
     const scope = agreed ?? flatBody;
     const sums = amounts(scope);
     const detalles = categoria === "licencias" ? licenceList(body, keep, hide) : undefined;
@@ -461,7 +483,8 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
       expedientes: caseFiles(`${raw.titulo} ${flatBody.slice(0, 4000)}`).slice(0, 6),
       categoria,
       resultado,
-      votacion: vote?.[2] ?? (/por unanimidad/i.test(flatBody) ? "Unanimidad" : null),
+      votacion: vote?.votacion ?? (/por unanimidad/i.test(flatBody) ? "Unanimidad" : null),
+      ...(vote?.votos ? { votos: vote.votos } : {}),
       importe: sensitive ? aidTotal(body) : detalles?.length ? detalles.reduce((s, d) => s + (d.importe ?? 0), 0) || null : sums.length ? Math.max(...sums) : null,
       empresas: sensitive ? [] : companies(`${raw.titulo} ${agreed ?? flatBody.slice(0, 6000)}`),
       senales: categoria === "tramite" ? [] : signals(raw.titulo, agreed ?? ""),
