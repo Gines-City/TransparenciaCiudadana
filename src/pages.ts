@@ -115,26 +115,36 @@ export function layout(options: LayoutOptions): string {
     ...(I.actasPleno ? [["pleno", "/pleno", "Pleno"]] : []),
     ["presupuesto", "/presupuesto", "Dinero"]
   ];
-  const more = [
-    ...(I.actasJunta ? [["junta", "/junta-de-gobierno", "Junta de Gobierno"]] : []),
-    ["publicaciones", "/publicaciones", "Publicaciones"],
-    ...(I.normativa?.length ? [["normativa", "/normativa", "Normativa"]] : []),
-    ["plazos", "/plazos", "Plazos abiertos"],
-    ["empresas", "/empresas", "Empresas"],
-    ...(I.contratosMenores ? [["contratos", "/contratos", "Contratos"]] : []),
-    ["procedimientos", "/procedimientos", "Procedimientos"],
-    ["fiestas", "/fiestas", "Fiestas"],
-    ["transparencia", "/transparencia", "Transparencia"],
-    ...(I.bdns ? [["subvenciones", "/subvenciones", "Subvenciones"]] : []),
-    ["deuda", "/deuda-y-pagos", "Deuda y pagos"],
-    ["sociedades", "/sociedades-municipales", "Sociedades municipales"],
-    ...(I.prensa ? [["prensa", "/prensa", "Periódico municipal"]] : []),
-    ["cifras", "/cifras", "Cifras"],
-    ["feeds", "/feeds", "Canales RSS"],
-    ["datos", "/datos", "Datos abiertos"],
-    ["metodo", "/metodo", "Método"],
-    ["quienes", "/quienes-somos", "Quiénes somos"]
+  // Grouped so the long list reads as four short ones (and fits a phone screen in two columns).
+  const moreGroups: [string, string[][]][] = [
+    ["Decisiones", [
+      ...(I.actasJunta ? [["junta", "/junta-de-gobierno", "Junta de Gobierno"]] : []),
+      ["publicaciones", "/publicaciones", "Publicaciones"],
+      ...(I.normativa?.length ? [["normativa", "/normativa", "Normativa"]] : []),
+      ["plazos", "/plazos", "Plazos abiertos"],
+      ["procedimientos", "/procedimientos", "Procedimientos"]
+    ]],
+    ["Dinero y empresas", [
+      ["empresas", "/empresas", "Empresas"],
+      ...(I.contratosMenores ? [["contratos", "/contratos", "Contratos"]] : []),
+      ...(I.bdns ? [["subvenciones", "/subvenciones", "Subvenciones"]] : []),
+      ["deuda", "/deuda-y-pagos", "Deuda y pagos"],
+      ["sociedades", "/sociedades-municipales", "Sociedades municipales"]
+    ]],
+    ["El pueblo", [
+      ["fiestas", "/fiestas", "Fiestas"],
+      ...(I.prensa ? [["prensa", "/prensa", "Periódico municipal"]] : []),
+      ["cifras", "/cifras", "Cifras"],
+      ["transparencia", "/transparencia", "Transparencia"]
+    ]],
+    ["Esta web", [
+      ["feeds", "/feeds", "Canales RSS"],
+      ["datos", "/datos", "Datos abiertos"],
+      ["metodo", "/metodo", "Método"],
+      ["quienes", "/quienes-somos", "Quiénes somos"]
+    ]]
   ];
+  const more = moreGroups.flatMap(([, items]) => items);
   const inMore = more.some(([key]) => key === active);
   const sectionItem = [...main, ...more].find(([key]) => key === active);
   const organization = { "@type": "Organization", "@id": `${origin}/#organizacion`, name: SITE_NAME, url: `${origin}/`, logo: `${origin}/logo.png`, ...(I.telegram ? { sameAs: [`https://t.me/${I.telegram}`, "https://github.com/plaguna/TransparenciaCiudadana"] } : {}) };
@@ -163,7 +173,11 @@ export function layout(options: LayoutOptions): string {
       : []),
     ...(options.noindex ? [] : [breadcrumbs(body, title, canonical, origin, sectionItem && sectionItem[1] !== "/" ? { href: sectionItem[1], label: sectionItem[2] } : null)].filter(Boolean))
   ];
-  const nav = `${main.map(link).join("")}<details class="nav-more"><summary${inMore ? ' class="is-active"' : ""}>Más</summary><ul>${more.map((item) => `<li>${link(item)}</li>`).join("")}<li class="theme-item"><button class="theme-toggle theme-toggle-menu" type="button">Modo oscuro</button></li></ul></details>`;
+  const groupsHtml = moreGroups
+    .filter(([, items]) => items.length)
+    .map(([heading, items]) => `<div class="nav-group"><p class="nav-group-title">${heading}</p><ul>${items.map((item) => `<li>${link(item)}</li>`).join("")}</ul></div>`)
+    .join("");
+  const nav = `${main.map(link).join("")}<details class="nav-more"><summary${inMore ? ' class="is-active"' : ""}>Más</summary><div class="nav-panel">${groupsHtml}<div class="theme-item"><button class="theme-toggle theme-toggle-menu" type="button">Modo oscuro</button></div></div></details>`;
 
   return newTabLinks(`<!doctype html>
 <html lang="es">
