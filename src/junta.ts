@@ -680,6 +680,10 @@ function grantStage(title: string, agreed: string | null): PuntoJunta["fase"] {
   return undefined;
 }
 
+// A law cited in the text is not the board's decision: "Real Decreto 2568/1986, …, por el que se
+// aprueba el Reglamento de Organización…", "…Entidades Locales, aprobado por el Real Decreto…".
+const CITED = /\bpor (?:el|la|los|las) que se aprueban?\b|\baprobad[oa]s? (?:por|mediante) (?:el |la )?(?:Real Decreto|Decreto|Ley|Orden)\b/gi;
+
 export function parseJunta(text: string, id: string, title = "", hide: string[] = []): SesionJunta {
   const all = lines(text);
   const legible = readable(text);
@@ -708,7 +712,7 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
     // lo cual, aceptada la urgencia, …]" is the vote on the urgency; what may follow it ("…se da
     // cuenta directamente de la propuesta, …, siendo aceptada por unanimidad.") is the matter's.
     const ownText = flatBody.replace(/sometiéndose a votación y siendo aceptad[oa] por (?:la )?unanimidad de los presentes(?: en la sesión)?/gi, "");
-    const resultado = vote?.resultado ? vote.resultado : withdrawn ? "retirado" : /\b(?:se aprueb ?an?|aprobad[oa]s?|acuerda|adopta(?:n)? (?:por (?:la )?unanimidad(?: de sus miembros)?,? )?(?:el|del|los) siguientes? acuerdos?|es aceptad[oa]|siendo aceptad[oa])\b/i.test(ownText) ? "favorable" : null;
+    const resultado = vote?.resultado ? vote.resultado : withdrawn ? "retirado" : /\b(?:se aprueb ?an?|aprobad[oa]s?|acuerda|adopta(?:n)? (?:por (?:la )?unanimidad(?: de sus miembros)?,? )?(?:el|del|los) siguientes? acuerdos?|es aceptad[oa]|siendo aceptad[oa])\b/i.test(ownText.replace(CITED, " ")) ? "favorable" : null;
     const scope = agreed ?? flatBody;
     const sums = amounts(scope);
     const detalles = categoria === "licencias" ? licenceList(body, keep, hide) : undefined;
