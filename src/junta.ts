@@ -205,7 +205,7 @@ function categoryOf(title: string, body: string): Categoria {
   const t = fold(title);
   const b = fold(body.slice(0, 1500));
   const either = (re: RegExp) => re.test(t) || (/^(expediente \d+\/\d+\.?\s*)?$/.test(t) && re.test(b));
-  if (/acta de la sesion anterior|aprobacion del acta|aprobacion de (las )?actas|asuntos varios|no se presentaron|inclusion por razones de urgencia|caracter (urgente|telematico)|ratificacion de la urgencia|inclusion por (la )?via de urgencia|inclusion por orden de urgencia|asuntos de urgencia/.test(t)) return "tramite";
+  if (/acta de la sesion anterior|aprobacion del acta|^sometidos? (a votacion )?(el|los) borrador|aprobacion de (las )?actas|asuntos varios|no se presentaron|inclusion por razones de urgencia|caracter (urgente|telematico)|ratificacion de la urgencia|inclusion por (la )?via de urgencia|inclusion por orden de urgencia|asuntos de urgencia/.test(t)) return "tramite";
   if (either(/emergencia social|prestaciones economicas|solicitud de prestacion|ayuda servicios sociales|ayudas? (economicas? )?(de )?emergencia|ayudas? economicas?|p\.?a\.?e\.?s|suministros (minimos )?vitales|ayuda(s)? (al|para el) alquiler|exclusion social.*ayuda|ayuda de alimentos/)) return "ayudas";
   if (either(/subvencion|subvenciones|programa .*diputacion|plan .*(provincial|contigo|actua)|fondos? (europeos|next)|feder\b|edusi|concertacion/)) return "subvenciones";
   if (either(/enajenacion|concesion (de terreno|uso)|parcela|finca|permuta|cesion (gratuita|de uso)|arrendamiento|alquiler de (nave|local|inmueble)|reversion|inventario|concesion (demanial|administrativa|del uso)|uso privativo|adquisicion de (inmueble|terreno|vivienda)|patrimonio/)) return "patrimonio";
@@ -369,7 +369,7 @@ const TITLE_STOP = /^\s*(?:Abierto el punto|No se present|No se incorpora|Favora
 
 type Raw = { numero: string; titulo: string; body: string[] };
 
-const HEAD_WORDS = /^(?:expediente|expte|aprobaci[oó]n|ratificaci[oó]n|ratificar|daci[oó]n|dar cuenta|inclusi[oó]n|lectura|asuntos|ruegos|propuesta|moci[oó]n|toma de conocimiento|licencias?|declaraci[oó]n de eficacia|autorizaci[oó]n de gastos|contrataci[oó]n|subvenci[oó]n|convenio|programa|solicitud|adjudicaci[oó]n|bases)\b/i;
+const HEAD_WORDS = /^(?:expediente|expte|aprobaci[oó]n|ratificaci[oó]n|ratificar|daci[oó]n|dar cuenta|inclusi[oó]n|lectura|asuntos|ruegos|propuesta|moci[oó]n|toma de conocimiento|licencias?|declaraci[oó]n de eficacia|autorizaci[oó]n de gastos|contrataci[oó]n|subvenci[oó]n|convenio|programa|solicitud|adjudicaci[oó]n|bases|urgencias?|sometid[oa]s? (?:a votaci[oó]n )?(?:el|los) borrador(?:es)?)\b/i;
 const upperShare = (s: string) => {
   const letters = s.slice(0, 80).match(/\p{L}/gu) ?? [];
   return letters.length ? letters.filter((c) => c === c.toUpperCase() && c !== c.toLowerCase()).length / letters.length : 0;
@@ -380,7 +380,9 @@ function headingLike(title: string): boolean {
   // "3.- Contratación artística para “Una Pará en Gines 2025”……………..20.022,11 €": a line of a
   // budget, with dot leaders.
   if (/(?:\.{4,}|…{2,})/.test(t)) return false;
-  if (/:\s*[«"“]/.test(t) || /^[\p{L} .]{5,60}:$/u.test(t) || /^datos personales/i.test(t) || t.split(/\s+/).length < 2) return false;
+  if (/:\s*[«"“]/.test(t) || /^[\p{L} .]{5,60}:$/u.test(t) || /^datos personales/i.test(t)) return false;
+  // One word only when it is a heading of its own: "3.- URGENCIA." (09-09-2022).
+  if (t.split(/\s+/).length < 2) return /^urgencias?\.?$/i.test(t);
   return HEAD_WORDS.test(t) || upperShare(t) >= 0.6;
 }
 
@@ -512,7 +514,9 @@ function splitItems(all: string[]): Raw[] {
       else if (b !== null && m[3] === "dot") accept = a === top && b === sub + 1 && !!current && !/^(?:expediente|expte)\b/i.test(current.titulo);
       else if (b !== null && ((a === top && b === sub + 1) || (a > top && a <= top + 6 && b === 1))) accept = true;
       // A heading that skips numbers is still an item when it reads like one.
-      else if (b === null && a > top + 1 && a <= top + 3 && /^(?:expediente|expte)\b/i.test(m[2]) && fitsSession(m[2], m[3], seen)) accept = true;
+      // So is the heading that brings in urgent matters ("5.- ASUNTOS VARIOS" then "7.- INCLUSIÓN POR
+      // ORDEN DE URGENCIA…": 30-12-2020).
+      else if (b === null && a > top + 1 && a <= top + 3 && (/^(?:expediente|expte)\b/i.test(m[2]) || /^inclusi[oó]n\b.*urgencia/i.test(m[2])) && fitsSession(m[2], m[3], seen)) accept = true;
       // A number missing its first digit ("6.- Expediente 7944/2026" between 15 and 17): the next item.
       // Only "N.-": a summary at the end of some minutes lists the agreements again as "1. Expediente …".
       else if (b === null && m[3] === "dash" && a >= 2 && a < top && String(top + 1).length > m[0].length && String(top + 1).endsWith(m[0]) && /^(?:expediente|expte)\b/i.test(m[2]) && fitsSession(m[2], m[3], seen)) {
@@ -621,7 +625,9 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
   // [name]") is of the kind of its heading ("2 LICENCIAS DE OBRAS").
   const headings = new Map<string, Categoria>();
   for (const raw of splitItems(all)) {
-    const body = raw.body.join("\n");
+    // "1.- Sometido el borrador del acta de la sesión celebrada el …, se aprueba por unanimidad…":
+    // an item with no title of its own, whose first line is its whole text.
+    const body = (/^sometid[oa]s?\b/i.test(raw.titulo) ? [raw.titulo, ...raw.body] : raw.body).join("\n");
     const flatBody = body.replace(/\s+/g, " ");
     const own = categoryOf(raw.titulo, body);
     const parent = raw.numero.includes(".") ? headings.get(raw.numero.split(".")[0]) : undefined;
