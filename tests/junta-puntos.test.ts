@@ -391,3 +391,22 @@ test("«Ratificación del catácter telemático», «…carácter telepático»,
   );
   assert.deepEqual(s.puntos.map((p) => p.categoria), ["tramite", "tramite", "tramite", "convenios"]);
 });
+
+test("13-01-2024: the index of an instruction read in an item («1.-CONTENIDO… 2.- FORMA… 5.- TRAMITACIÓN…») and its sections are not items", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSometido el borrador, se aprueba por unanimidad.\n2.- Dación de cuenta de la Instrucción de Secretaría sobre presentación de expedientes.\nPor la Sra. Secretaria se da cuenta de la Instrucción, el tenor literal siguiente:\nCon tal objeto se dicta la presente Instrucción en la que se abordan los aspectos que se reseñan en el\nsiguiente:\nINDICE\n1.-CONTENIDO MÍNIMO DEL EXPEDIENTE ADMINISTRATIVO .\n2.- FORMA DE REMISIÓN ELECTRÓNICA.(GESTIONA)\n3.-.EMISIÓN DE INFORMES PRECEPTIVOS POR LA SECRETARÍA GENERAL .\n4.-PLAZOS MÁXIMOS PARA LA REMISIÓN DE EXPEDIENTES.\n5.- TRAMITACIÓN DE ASUNTOS FUERA DEL ORDEN DEL DÍA.\n1.-CONTENIDO MÍNIMO DEL EXPEDIENTE ADMINISTRATIVO .\nSe entiende por expediente administrativo el conjunto ordenado de documentos.\n2.- FORMA DE REMISIÓN ELECTRÓNICA.(GESTIONA)\nLos expedientes se remitirán por Gestiona.\n3.-.EMISIÓN DE INFORMES PRECEPTIVOS POR LA SECRETARÍA GENERAL\nLos informes se emitirán en diez días.\n4.-PLAZOS MÁXIMOS PARA LA REMISIÓN DE EXPEDIENTES\nCinco días antes de la sesión.\n5.- TRAMITACIÓN DE ASUNTOS FUERA DEL ORDEN DEL DÍA.\nSolo por urgencia motivada.\nLos miembros de la Junta de Gobierno Local toman conocimiento de la citada instrucción.\n3.- Expediente 100/2024. Aprobación de facturas.\nSe aprueba por unanimidad.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.titulo.slice(0, 20)]), [
+    ["1", "Aprobación del acta "],
+    ["2", "Dación de cuenta de "],
+    ["3", "Expediente 100/2024."]
+  ]);
+});
+
+test("17-11-2023: a plan's table of contents («3.- FINALIDAD 9», «4. OBJETIVOS 9») is not an item", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n2.- Expediente 4020/2023. Aprobación del PLAN PARA LA MEJORA DE LA CONTRATACIÓN\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar el documento denominado PLAN PARA LA MEJORA DE LA CONTRATACIÓN, que dice:\n1.- INTRODUCCIÓN: LA CONTRATACIÓN PÚBLICA. 3\n2.- GINES, SU AYUNTAMIENTO Y LA CONTRATACIÓN 5\n3.- FINALIDAD 9\n4. OBJETIVOS 9\n5. MEDIDAS 9\n6.- INDICADORES 18\n1.- INTRODUCCIÓN: LA CONTRATACIÓN PÚBLICA .\nLa contratación pública es un instrumento.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => p.numero), ["1", "2"]);
+});
+
