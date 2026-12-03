@@ -516,3 +516,10 @@ test("13-10-2023: the Mayor's motion on paper after the last urgent matter («To
     ["2.2", "Asignación de nombres a las calles en el sitio “El Cortijuelo”", "favorable", "Unanimidad", "Aprobar inicialmente la propuesta de designación de la Calle Hermanos Vega Olivares."]
   ]);
 });
+
+test("an aid named in the proposal and again in the agreement («por un importe total de 235,20 €») counts once; an aid denied has no amount", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n2.- Expediente 7245/2023. Prestaciones Económicas de Servicios Sociales\nFavorable Tipo de votación: Unanimidad/Asentimiento\nSe realiza Propuesta de Gasto a Dª. I T N en concepto de Ayuda para desplazamiento por un importe total de 235,20 €.\nPRIMERO.- Aprobar la Ayuda Económica de Emergencia Social Municipal a Dª I T N por un importe total de\n235,20 €.\nSEGUNDO.-Dar traslado de este acuerdo a Intervención.\n3.- Expediente 6496/2024. Prestaciones Económicas de Servicios Sociales\nFavorable Tipo de votación: Unanimidad/Asentimiento\nVista la solicitud de ayuda de D. R , por un importe de 187,77 €.\nPRIMERO .- DENEGAR la Ayuda Económica de Emergencia Social Municipal solicitada por D. R por superar los ingresos\nde la unidad familiar el límite (1,5 veces el IPREM en el momento de solicitud): 1.519,68 € \".\nSEGUNDO .-Dar traslado para su conocimiento y efectos a la persona interesada.\n"
+  );
+  assert.deepEqual(s.puntos.slice(1).map((p) => [p.categoria, p.importe]), [["ayudas", 235.2], ["ayudas", null]]);
+});
