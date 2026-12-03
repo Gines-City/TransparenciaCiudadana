@@ -236,6 +236,10 @@ function isScan(pages: string[], buffer: ArrayBuffer): boolean {
 // still being read; an announcement or a cover page is not one.
 const isRegulation = (n: Norma, t: NormaTexto) => n.articulos > 0 || t.titulo !== null || n.lectura.ocr;
 
+// A regulation that holds the document `id` as one of its publications (joined by save()).
+const joinedTo = (n: Norma, id: string) => n.copia === `normativa/${id}.pdf` || (n.publicaciones ?? []).some((p) => p.enlace.includes(id));
+export const isJoined = (normas: Iterable<Norma>, id: string) => [...normas].some((n) => n.id !== id && joinedTo(n, id));
+
 export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, options: { forceList?: boolean } = {}) {
   const startedAt = new Date().toISOString();
   const sections = I.normativa ?? [];
@@ -299,10 +303,12 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
       state.listadoEn = startedAt;
     }
 
-    // 2. New documents: archive, read, parse (scans wait for OCR).
+    // 2. New documents: archive, read, parse (scans wait for OCR). A document joined to another
+    // publication of the same regulation (save()) is not in the index under its own id, but it is
+    // not new: read again, a scan would go back to the OCR queue every run, page by page.
     for (const listed of state.listado ?? []) {
       if (added >= NEW_PER_RUN || !timeLeft()) break;
-      if (byId.has(listed.id) || state.ocr[listed.id] || (state.fallos[listed.id] ?? 0) >= 3) continue;
+      if (byId.has(listed.id) || isJoined(byId.values(), listed.id) || state.ocr[listed.id] || (state.fallos[listed.id] ?? 0) >= 3) continue;
       const details = await deps.fetchDocumentDetails(listed.link);
       const download = details.pdfUrl ? await deps.downloadDocument(details.pdfUrl, listed.link, details.cookie) : null;
       if (!download?.ok || !download.isPdf || !download.buffer) {
@@ -363,7 +369,7 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
       // its own: it is found through its archived copy, and rebuilt as itself so save() joins it
       // again (its text replaces the other's only if more complete).
       const own = byId.get(id);
-      const joined = own ? undefined : [...byId.values()].find((n) => n.copia === `normativa/${id}.pdf` || (n.publicaciones ?? []).some((p) => p.enlace.includes(id)));
+      const joined = own ? undefined : [...byId.values()].find((n) => joinedTo(n, id));
       const norma = own ?? joined;
       const listedOwn = (state.listado ?? []).find((l) => l.id === id);
       const buffer = await deps.readArchive(own?.copia ?? `normativa/${id}.pdf`);
