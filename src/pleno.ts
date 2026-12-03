@@ -22,13 +22,14 @@ export type Punto = {
   presentes?: number; // councillors present at the vote, when the minutes say
   votosDeducidos?: boolean; // unanimous without seat counts: the groups present, as the attendance lists them
   expedientes: string[];
+  sinNumero?: boolean; // the minutes head it without a number: numero is its place in the order
 };
 
 export type Intervencion = { concejal: string; grupo: string | null; tipo: "pregunta" | "ruego"; texto: string; reiterada: boolean };
 
 // Bump when the parser changes what it extracts: the weekly sync re-parses older sessions from
 // their archived copy (src/plenoSync.ts).
-export const PARSER_VERSION = 10;
+export const PARSER_VERSION = 11;
 
 export type Sesion = {
   id: string; // e-office document id
@@ -493,20 +494,62 @@ function itemKind(title: string): Punto["tipo"] {
   return "otro";
 }
 
+// Titles whose letters the PDF spaced apart ("MOCIÓN C O N J U N T A D E L O S G R U P O S P S O E"):
+// each run of single characters is joined again and cut into the words of a heading (the fewest
+// that cover it); a run the lexicon cannot cut whole is left as the PDF has it.
+const LEXICON = new Set(["CONJUNTA", "CONJUNTO", "DE", "DEL", "LOS", "LAS", "LA", "EL", "Y", "E", "EN", "A", "AL", "GRUPO", "GRUPOS", "MUNICIPAL", "MUNICIPALES", "PSOE", "PP", "VOX", "IU", "ADELANTE", "GINES", "PODEMOS", "IZQUIERDA", "UNIDA", "ANDALUCÍA", "POPULAR", "CIUDADANOS", "SOCIALISTA", "PARTIDO", "MOCIÓN", "MANIFIESTO", "DECLARACIÓN", "INSTITUCIONAL"]);
+function cutWords(letters: string): string[] | null {
+  const best: (string[] | null)[] = [[]];
+  for (let i = 1; i <= letters.length; i += 1) {
+    best[i] = null;
+    for (let j = Math.max(0, i - 13); j < i; j += 1) {
+      const word = letters.slice(j, i).toUpperCase();
+      const prev = best[j];
+      if (prev && LEXICON.has(word) && (!best[i] || prev.length + 1 < best[i]!.length)) best[i] = [...prev, letters.slice(j, i)];
+    }
+  }
+  return best[letters.length];
+}
+export function respaceTitle(title: string): string {
+  return title.replace(/(?<!\S)(?:\S ){3,}\S(?!\S)/g, (run) => {
+    const out: string[] = [];
+    for (const piece of run.replace(/ /g, "").split(/([^\p{L}]+)/u)) {
+      if (!piece) continue;
+      if (!/\p{L}/u.test(piece)) { out.push(piece); continue; }
+      const words = cutWords(piece);
+      if (!words) return run;
+      out.push(words.join(" "));
+    }
+    // Punctuation sticks to the word before it; an opening quote to the word after it.
+    return out.join(" ").replace(/\s+([,.:;”»)])/g, "$1").replace(/([,.:;])(?=[“«(])/g, "$1 ");
+  }).replace(/([“«(])\s+/g, "$1");
+}
+
 function proposer(title: string, body: string): string | null {
   const t = title.replace(/\s+/g, " ");
   // "GRUPO POPULAR. MOCIÓN …", "GRUPO MUNICIPAL VOX: …"
   const lead = t.match(/^GRUPO\s+(?:MUNICIPAL\s+)?(?:DEL?\s+)?(?:PARTIDO\s+)?([^.:“"(]{2,50}?)\s*[.:“"(]/i);
   if (lead && !/conjunta/i.test(lead[1])) return groupName(lead[1]);
-  if (/moci[óo]n\s+conjunta|grupos\s+municipales/i.test(t)) return "Varios grupos";
+  if (/moci[óo]n\s+conjunta|conjunt[oa]\s+de\s+(?:los\s+|todos\s+los\s+)?grupos|grupos\s+municipales/i.test(t)) return "Varios grupos";
   // A known group named anywhere in the title: "MOCIÓN 2. GRUPO POPULAR.", "Moción grupo VOX - …".
   const any = t.match(/grupo\s+(?:municipal\s+)?(?:del?\s+)?(?:partido\s+)?(popular|socialista|psoe|pp|vox|izquierda unida|iu|ciudadanos|cs|podemos|adelante)\b/i);
   if (any) return groupName(any[1]);
   // "MOCIÓN DEL GRUPO VOX: …", "MOCIÓN IZQUIERDA UNIDA: …", "Moción que presenta el grupo …"
+  // "MOCIÓN PATRICA. PSOE": the group after the title.
+  const tail = t.match(/[.\-–]\s*(PSOE|PP|VOX|IU|Ciudadanos|Cs|Adelante Gines)\.?$/i);
+  if (tail) return groupName(tail[1]);
   const m = `${t} ${body.slice(0, 600)}`.match(/(?:moci[óo]n|propuesta)\s+(?:que\s+presenta\s+)?(?:el\s+)?(?:del?\s+)?(?:grupo\s+(?:municipal\s+)?(?:del?\s+)?)?((?:partido\s+)?[A-ZÁÉÍÓÚÑ][^,.(:“"]{1,50}?)\s*(?:[:,.(“"]|\s+(?:sobre|para|relativa|en relaci[óo]n|de apoyo|por|relativo|instando|a favor|contra)\b)/i);
-  if (!m) return null;
-  const g = groupName(m[1]);
-  return /^(?:PSOE|PP|Vox|IU|Cs|Podemos|Adelante)$/.test(g) || /grupo/i.test(m[0]) ? g : null;
+  const g = m ? groupName(m[1]) : null;
+  if (g && (KNOWN.test(g) || /grupo/i.test(m![0]))) return g;
+  // A title without its group: the text says who brings it ("la portavoz del Grupo Izquierda
+  // Unida Gines … lee y expone esta moción", "el Grupo Municipal de Izquierda Unida … propone al
+  // Pleno"). Only a known group, and only in the sentence that presents the motion.
+  const by = body.replace(/(?<![\p{L}])(Dª|Dña|D|Sra?)\./gu, "$1").match(new RegExp(`portavoz\\s+del\\s+(?:grupo\\s+(?:municipal\\s+)?(?:de\\s+|del\\s+)?)(${PARTY})[^.]{0,160}?\\b(?:lee|expone|presenta|defiende)\\b[^.]{0,40}?\\bmoci[óo]n|\\bgrupo\\s+(?:municipal\\s+)?(?:de\\s+|del\\s+)?(${PARTY})[^.]{0,80}?\\b(?:propone\\s+al\\s+pleno|eleva\\s+a(?:l)?\\s+pleno|presenta\\s+(?:la\\s+siguiente|esta)\\s+moci[óo]n)`, "i"));
+  if (by) {
+    const found = groupName(by[1] ?? by[2]);
+    if (KNOWN.test(found)) return found;
+  }
+  return null;
 }
 
 function result(kind: Punto["tipo"], body: string, vote: Votacion | null): Punto["resultado"] {
@@ -535,13 +578,27 @@ export const QUESTIONS = /^(?:[A-Z]\)\s*)?(?:\d{1,2}\s*[.ºª°]*\s*[-–.]\s*)?
 // Header and footer of every page, which can fall in the middle of a title.
 const PAGE_FURNITURE = /^(?:Ayuntamiento de [\p{L} ]+|.*\bTfno\.?.*|P[áa]gina \d+ de \d+|SECRETAR[ÍI]A)$/u;
 const FILE_LEAD = /^(?:expediente|expte\.?)\s*(?:n\.?\s*[º°o]\.?)?\s*:?\s*\d{1,6}\s*\/\s*20\d{2}\.?\s*/i;
+// The lettered parts of an ordinary session. Some minutes number the items inside them
+// ("4.- Dar cuenta de Decretos"); others head them without a number: the first line of the
+// control part ("Dar cuenta de Decretos de Alcaldía.") and each motion by its title in capitals.
+const PART = /^[A-F]\)\s*(PARTE\s+RESOLUTIVA|ACTIVIDAD\s+DE\s+CONTROL|MOCIONES)\.?$/i;
+const UNNUMBERED_MOTION = /^MOCI[ÓO]N\s+[^a-záéíóúñ]{15,}$/;
 
 function splitByHeadings(lines: string[]) {
-  const items: { numero: number; titulo: string; body: string[] }[] = [];
+  const items: { numero: number; titulo: string; body: string[]; lead?: string[]; sinNumero?: boolean }[] = [];
   const used = new Set<number>();
   let expect = 1;
   let previous = "";
   let plain = 0; // items headed "N." rather than "N.-" or "Nº"
+  // Inside a lettered part: which one, whether its first line is still to come, and the lines
+  // that introduce it ("El Sr. Alcalde … dar cuenta de las Mociones políticas siguientes:"),
+  // which belong to its first item, not to the last item of the part before.
+  let part: { name: string; fresh: boolean; held: string[]; holding: boolean } | null = null;
+  const open = (item: (typeof items)[number]) => {
+    if (part?.held.length) item.lead = part.held;
+    if (part) { part.held = []; part.holding = false; }
+    items.push(item);
+  };
   for (const raw of lines) {
     const line = raw.trim();
     if (PAGE_FURNITURE.test(line)) continue;
@@ -553,11 +610,32 @@ function splitByHeadings(lines: string[]) {
     }
     // Some minutes head the questions without a number ("C) RUEGOS Y PREGUNTAS").
     if (last && QUESTIONS.test(line) && !NUMBERED.test(line)) {
-      items.push({ numero: expect, titulo: "Ruegos y preguntas", body: [] });
+      open({ numero: expect, titulo: "Ruegos y preguntas", body: [], sinNumero: true });
       used.add(expect);
       expect += 1;
       continue;
     }
+    const partHead = line.match(PART);
+    if (partHead) {
+      // Lines held for a part that opened no item stay with the item they followed.
+      if (part?.held.length && last) last.body.push(...part.held);
+      part = last && !/resolutiva/i.test(partHead[1]) ? { name: partHead[1].toLowerCase(), fresh: true, held: [], holding: true } : null;
+      previous = line;
+      continue;
+    }
+    if (part && line && !NUMBERED.test(line) && last && CLOSED.test(last.body.join(" "))) {
+      const control = part.fresh && /actividad/.test(part.name) && line.length <= 110 && /^(?:dar cuenta|daci[óo]n)/i.test(line);
+      const motion = /mociones/.test(part.name) && UNNUMBERED_MOTION.test(line);
+      if (control || motion) {
+        open({ numero: expect, titulo: line.replace(/[.:]$/, ""), body: [], sinNumero: true });
+        used.add(expect);
+        expect += 1;
+        part.fresh = false;
+        previous = line;
+        continue;
+      }
+    }
+    if (part && line) part.fresh = false;
     const before = previous;
     if (line) previous = line;
     const m = line.match(NUMBERED);
@@ -584,7 +662,7 @@ function splitByHeadings(lines: string[]) {
         // Not the next clause of a numbered list in the current item ("3º- Excluir…", "4º- Clasificar…").
         !(current?.body ?? []).some((b) => b.match(NUMBERED)?.[1] === String(n - 1));
       if (n === expect && !listed && (!current || HEADING.test(title) || (closed && plainHeading && /^[A-ZÁÉÍÓÚÑ]/.test(title) && title === title.toUpperCase()) || sentenceHeading || (marked && upper && (/[ºª°]/.test(m[2]) || /\bgrupos?\b|moci[óo]n|\b(?:PSOE|PP|VOX|IU)\b/i.test(title))))) {
-        items.push({ numero: n, titulo: title, body: [] });
+        open({ numero: n, titulo: title, body: [] });
         used.add(n);
         if (!marked) plain += 1;
         expect = n + 1;
@@ -602,7 +680,7 @@ function splitByHeadings(lines: string[]) {
       const deferred = !used.has(n) && n < expect && /[ºª°]/.test(m[2]);
       if (closed && strong && marked && (near || repeated || deferred) && !(current && /ruegos\s+y\s+preguntas/i.test(current.titulo))) {
         const numero = repeated ? expect : n;
-        items.push({ numero, titulo: title, body: [] });
+        open({ numero, titulo: title, body: [] });
         used.add(numero);
         expect = Math.max(expect, numero + 1);
         continue;
@@ -624,9 +702,11 @@ function splitByHeadings(lines: string[]) {
       current.titulo = `${current.titulo} ${line}`;
       continue;
     }
-    current.body.push(line);
+    if (part?.holding) part.held.push(line);
+    else current.body.push(line);
   }
-  return items;
+  if (part?.held.length) items[items.length - 1]?.body.push(...part.held);
+  return items.map(({ lead, ...item }) => (lead ? { ...item, body: [...lead, ...item.body] } : item));
 }
 
 // Some minutes list the agenda first ("1.- …" to "N.- …" on consecutive lines) and number the
@@ -652,7 +732,7 @@ function agendaList(lines: string[]): { numero: number; titulo: string; at: numb
   return best;
 }
 
-type Item = { numero: number; apartado?: number; titulo: string; body: string[] };
+type Item = { numero: number; apartado?: number; titulo: string; body: string[]; sinNumero?: boolean };
 
 // Whether the line after a title is still the title, wrapped:
 // - the title stops after "DE", "DEL", "Y"… (whatever the case);
@@ -834,7 +914,13 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
     (presidente ? roster.get(nameKey(presidente))?.group : undefined) ??
     Object.entries(grupos).sort((a, b) => b[1].length - a[1].length)[0]?.[0] ??
     null;
-  const start = lines.findIndex((l) => /PARTE RESOLUTIVA|ORDEN DEL D[ÍI]A/i.test(l) && (!/remitido|incluidos/i.test(l) || /deliberaci[óo]n/i.test(l)));
+  // The agenda starts at its heading ("ORDEN DEL DÍA", "A) PARTE RESOLUTIVA") on a line of its own;
+  // "para tratar los asuntos integrados en el Orden del Día" in the opening sentence comes before
+  // the excused absences, whose list ("1. D. …:") is not item 1.
+  // Neither that heading nor "… a la deliberación sobre los asuntos incluidos en el Orden del Día."
+  // always comes first (item 1 may precede "A) PARTE RESOLUTIVA"): the first of the two.
+  const heading = lines.findIndex((l) => /^\s*(?:[A-Z]\)\s*)?(?:PARTE RESOLUTIVA|ORDEN DEL D[ÍI]A)\s*[:.]?\s*$/i.test(l) || (/ORDEN DEL D[ÍI]A/i.test(l) && /deliberaci[óo]n/i.test(l)));
+  const start = heading >= 0 ? heading : lines.findIndex((l) => /PARTE RESOLUTIVA|ORDEN DEL D[ÍI]A/i.test(l) && (!/remitido|incluidos/i.test(l) || /deliberaci[óo]n/i.test(l)));
   const items = splitItems(lines.slice(Math.max(0, start)));
   const puntos: Punto[] = [];
   // Questions: from the last line that is just the "Ruegos y preguntas" heading to the end.
@@ -845,7 +931,7 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
     const body = item.body.join("\n");
     const tipo = itemKind(item.titulo);
     if (tipo === "ruegos") {
-      puntos.push({ numero: item.numero, titulo: item.titulo, tipo, proponente: null, resultado: null, unanimidad: false, aFavor: [], enContra: [], abstencion: [], expedientes: [] });
+      puntos.push({ numero: item.numero, ...(item.sinNumero ? { sinNumero: true } : {}), titulo: item.titulo, tipo, proponente: null, resultado: null, unanimidad: false, aFavor: [], enContra: [], abstencion: [], expedientes: [] });
       continue;
     }
     const vote = decidingVote(voteStatements(body), tipo === "urgencia" || /urgen/i.test(item.titulo));
@@ -868,9 +954,10 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
     puntos.push({
       numero: item.numero,
       ...(item.apartado ? { apartado: item.apartado } : {}),
-      titulo: item.titulo.replace(/\s+/g, " ").slice(0, 300),
+      ...(item.sinNumero ? { sinNumero: true } : {}),
+      titulo: respaceTitle(item.titulo.replace(/\s+/g, " ")).slice(0, 300),
       tipo,
-      proponente: tipo === "mocion" || /grupo\s+municipal/i.test(item.titulo) ? asGroup(proposer(item.titulo, body)) : null,
+      proponente: tipo === "mocion" || /grupo\s+municipal/i.test(item.titulo) ? asGroup(proposer(respaceTitle(item.titulo), body)) : null,
       resultado: result(tipo, body, vote),
       unanimidad: votes.unanimidad,
       aFavor: votes.aFavor,
