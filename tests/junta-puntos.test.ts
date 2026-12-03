@@ -483,3 +483,11 @@ test("the agreement starts at «PRIMERO . -» or «Primero.» (2019, 2023), not 
   );
   assert.deepEqual(s.puntos.slice(1).map((p) => p.acuerdo), ["Adjudicar el contrato a la mercantil LIMPIEZAS GINES, S.L.", "Aprobar el expediente de contratación."]);
 });
+
+test("16-12-2022: «10. Inclusión por razones de urgencia…» (a dot among «N.-») and «10.1. Asunto Urgente . Expediente…» are items", () => {
+  const s = session(
+    `${numberedUpTo(9)}10. Inclusión por razones de urgencia de asuntos no incluidos en el orden del día\n10.1. Asunto Urgente . Expediente 3043/2022. MODIFICACIÓN DEL CONTRATO DE\nSERVICIO DE AYUDA A DOMICILIO\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar el expediente 3043/2022.\n10.2.- Asunto urgente: APROBACIÓN DEL EXPEDIENTE DEL CONTRATO DE SERVICIO DE\nELABORACIÓN DE COMIDAS\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar el expediente de contratación.\n`
+  );
+  assert.deepEqual(s.puntos.map((p) => p.numero).slice(-4), ["9", "10", "10.1", "10.2"]);
+  assert.equal(s.puntos.find((p) => p.numero === "10.1")?.titulo, "Asunto Urgente. Expediente 3043/2022. MODIFICACIÓN DEL CONTRATO DE SERVICIO DE AYUDA A DOMICILIO");
+});
