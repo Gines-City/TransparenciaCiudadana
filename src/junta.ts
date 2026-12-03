@@ -289,7 +289,7 @@ function agreement(body: string): string | null {
   // "PRIMERO.-", "PRIMERO . -", "PRIMERO:" and "Primero." (2019).
   const first = flat.match(/\b(?:PRIMERO|Primero)\s*(?:[.:\-–)]\s*)+(.+?)(?=\s+(?:SEGUNDO|Segundo)\s*[.:\-–)]|\s+Vista la propuesta|\s+Y no habiendo|$)/);
   if (first) return first[1];
-  const agreed = flat.match(/(?:acuerda|adopta(?:n)? (?:por (?:la )?unanimidad(?: de sus miembros)?,? )?(?:el|del|los) siguientes? acuerdos?|se acuerda|acord[oó])\s*:?\s*(.{20,})/i);
+  const agreed = flat.match(/(?:acuerda|adopta(?:n)? (?:por (?:la )?unanimidad(?: de sus miembros)?,? )?(?:el|del|los) siguientes? acuerdos?|adopt[oó],? (?:por (?:la )?unanimidad,? )?(?:el|los) siguientes? acuerdos?|se acuerda|acord[oó])\s*:?\s*(.{20,})/i);
   return agreed ? agreed[1] : null;
 }
 
@@ -780,7 +780,7 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
     // lo cual, aceptada la urgencia, …]" is the vote on the urgency; what may follow it ("…se da
     // cuenta directamente de la propuesta, …, siendo aceptada por unanimidad.") is the matter's.
     const ownText = flatBody.replace(/sometiéndose a votación y siendo aceptad[oa] por (?:la )?unanimidad de los presentes(?: en la sesión)?/gi, "");
-    const resultado = vote?.resultado ? vote.resultado : withdrawn ? "retirado" : /\b(?:se aprueb ?a[ns]?|aprobad[oa]s?|aprob[aá]ndose (?:amb[oa]s |tod[oa]s )?por (?:la )?unanimidad|acuerda|adopta(?:n)? (?:por (?:la )?unanimidad(?: de sus miembros)?,? )?(?:el|del|los) siguientes? acuerdos?|es aceptad[oa]|siendo aceptad[oa])\b/i.test(ownText.replace(CITED, " ")) ? "favorable" : null;
+    const resultado = vote?.resultado ? vote.resultado : withdrawn ? "retirado" : /\b(?:se aprueb ?a[ns]?|aprobad[oa]s?|por (?:la )?unanimidad,? adopt[oó],? (?:el|los)|adopt[oó],? por (?:la )?unanimidad|aprob[aá]ndose (?:amb[oa]s |tod[oa]s )?por (?:la )?unanimidad|acuerda|adopta(?:n)? (?:por (?:la )?unanimidad(?: de sus miembros)?,? )?(?:el|del|los) siguientes? acuerdos?|es aceptad[oa]|siendo aceptad[oa])\b/i.test(ownText.replace(CITED, " ")) ? "favorable" : null;
     const scope = agreed ?? flatBody;
     const sums = amounts(scope);
     const detalles = categoria === "licencias" ? licenceList(body, keep, hide) : undefined;

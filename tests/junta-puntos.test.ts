@@ -640,3 +640,14 @@ test("the minutes' approval: «Se aprueba por unanimidad…», «S ometido…»,
     ["LICENCIAS DE OBRAS", null]
   ]);
 });
+
+test("2020: «La Junta de Gobierno, por unanimidad, adoptó el siguiente acuerdo» and «…adoptó, por unanimidad, el siguiente acuerdo: - Aprobación…» are agreements adopted; an earlier session's agreement is not", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n2.- APROBACIÓN AYUDA EMERGENCIA MUNICIPAL POR COVID.\nInforme Social de la Trabajadora Social de los Servicios Sociales Comunitarios.\nLa Junta de Gobierno, por unanimidad, adoptó el siguiente acuerdo:\nPRIMERO .- Aprobar la Ayuda Económica de Emergencia Social del Covid-19.\n3.- BASES DEL MERCADILLO DE SEGUNDA MANO\nVista la propuesta de la Concejala-Delegada, la Junta de\nGobierno Local adoptó, por unanimidad, el siguiente acuerdo:\n- Aprobación de las Bases para el Mercadillo de Segunda Mano que se celebrará el próximo 8 de Noviembre de 2020.\n4.- EXTINCIÓN DE LICENCIAS DE ECOHUERTOS.\nLa Junta de Gobierno Local, en sesión celebrada el día 14 de febrero de 2020, adoptó el siguiente acuerdo: iniciar expediente.\nLa Alcaldía propone la adopción del siguiente acuerdo: PRIMERO.- Desestimar las alegaciones.\n"
+  );
+  assert.deepEqual(s.puntos.slice(1).map((p) => [p.resultado, p.votacion, p.acuerdo?.slice(0, 40) ?? null]), [
+    ["favorable", "Unanimidad", null],
+    ["favorable", "Unanimidad", "- Aprobación de las Bases para el Mercad"],
+    [null, null, "Desestimar las alegaciones."]
+  ]);
+});
