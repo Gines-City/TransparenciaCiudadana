@@ -171,3 +171,20 @@ test("4071/2021 (decree): 'Contrato Menor con Ambulancias Pajares' keeps its wor
   assert.equal(decree("de servicios ambulancia Cabalgata de Reyes 2023"), "Servicios ambulancia Cabalgata de Reyes 2023");
   assert.equal(decree("de Contrato Menor de servicios ambulancia para XV Mercado Medieval"), "Servicios ambulancia para XV Mercado Medieval");
 });
+
+// --- Limits --------------------------------------------------------------------------------
+
+test("the limit is 'inferior a': a value equal to it is not a minor contract in any reading", () => {
+  const base = parseNotice(fixture("contrato-anuncio-399-19"), URL_OF("7f1e5abd-c0c5-4204-b763-1d4c21ff65d9"))!;
+  const at = (importe: number, extra: Partial<typeof base> = {}) => limitFlag({ ...base, importe, ...extra });
+  // Services (the notice's own type), amount of unknown VAT.
+  assert.match(at(18150, { tipoContrato: "Servicios" }), /is-over/);
+  assert.match(at(18149.99, { tipoContrato: "Servicios" }), /is-near/);
+  assert.match(at(48400, { tipoContrato: "Obras" }), /is-over/);
+  assert.match(at(48399.99, { tipoContrato: "Obras" }), /is-near/);
+  // A decree gives the price without VAT: exactly 15.000 € is over; 14.999,99 € is near.
+  const decree = { tipoContrato: "Servicios", plantilla: "decreto", ivaIncluido: true, importeConIva: 18150, importeSinIva: 15000 } as const;
+  assert.match(at(18150, decree), /is-over/);
+  assert.match(at(18150, decree), /igual al límite/);
+  assert.match(at(18149.99, { ...decree, importeConIva: 18149.99, importeSinIva: 14999.99 }), /is-near/);
+});

@@ -4,7 +4,9 @@
 // amount is compared with the limit plus VAT (18.150 € and 48.400 €), the reading most
 // favourable to the council: above that line it is over in any reading; between the limit and
 // that line, it depends on the VAT, which the notice doesn't state. Where the document gives the
-// price without VAT (the decrees), that price is compared with the limit itself. Used by
+// price without VAT (the decrees), that price is compared with the limit itself. The law asks
+// for a value "inferior a" the limit: exactly 15.000 € without VAT (18.150 € with it) is not a
+// minor contract in any reading. Used by
 // /empresas/senales and by every list of contract amounts (the warning sign).
 
 import { tipoInferido, vatOf } from "./contractChecks";
@@ -12,8 +14,10 @@ import type { MinorContract } from "./fiestas";
 import { esc } from "./pages";
 
 export const VAT = 1.21;
-export const LIMIT_SERVICES = 15000 * VAT; // 18.150 €
-export const LIMIT_WORKS = 40000 * VAT; // 48.400 €
+// Written out: 15000 * 1.21 is not exactly 18150 in floating point, and an amount equal to the
+// line must compare as equal.
+export const LIMIT_SERVICES = 18150; // 15.000 € + 21 %
+export const LIMIT_WORKS = 48400; // 40.000 € + 21 %
 export const NEAR = 0.9; // "close to the limit": the last 10 %
 
 const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
@@ -35,22 +39,24 @@ export function limitFlag(c: MinorContract): string {
   // The document gives the price without VAT: compare it with the limit itself.
   if (vat.importeSinIva !== null && works !== null) return flagWithoutVat(vat.importeSinIva, works);
   const amount = c.importe;
-  const limits = `Los límites de un contrato menor son 15.000 € en servicios y suministros y 40.000 € en obras, sin IVA (Ley 9/2017, art. 118); con un IVA del 21 %, ${eur(LIMIT_SERVICES)} y ${eur(LIMIT_WORKS)}. El anuncio no dice si su importe incluye el IVA: se compara con la cifra con IVA, la lectura más favorable. Por encima, el contrato se licita.`;
+  const limits = `Un contrato menor debe tener un valor inferior a 15.000 € en servicios y suministros y a 40.000 € en obras, sin IVA (Ley 9/2017, art. 118); con un IVA del 21 %, ${eur(LIMIT_SERVICES)} y ${eur(LIMIT_WORKS)}. El anuncio no dice si su importe incluye el IVA: se compara con la cifra con IVA, la lectura más favorable. Por encima, el contrato se licita.`;
   let level: "near" | "over" | null = null;
   let text = "";
-  if (amount > LIMIT_WORKS) {
+  if (amount >= LIMIT_WORKS) {
     level = "over";
     text = `Por encima del límite de cualquier contrato menor. ${limits}`;
-  } else if (works === null && amount > LIMIT_SERVICES) {
+  } else if (works === null && amount >= LIMIT_SERVICES) {
     // Between the two limits with an unknown type: fine for works, over for anything else.
     level = "near";
     text = `El anuncio no dice si es una obra: si lo es, está dentro de su límite (${Math.round((amount / LIMIT_WORKS) * 100)} % de ${eur(LIMIT_WORKS)}); si es un servicio o un suministro, lo supera. ${limits}`;
   } else {
     const limit = works ? LIMIT_WORKS : LIMIT_SERVICES;
     const kind = works ? "obras" : "servicios y suministros";
-    if (amount > limit) {
+    if (amount >= limit) {
+      // Equal to the line: with VAT included the price is exactly the limit, which is not
+      // "inferior" to it; without VAT it is over. Over in any reading.
       level = "over";
-      text = `Por encima del límite de un contrato menor de ${kind}. ${limits}`;
+      text = `${amount === limit ? `Igual al límite con IVA: aun incluyendo el IVA, su precio sin IVA sería ${eur(limit / VAT)}, que no es inferior al límite de un contrato menor de ${kind}` : `Por encima del límite de un contrato menor de ${kind}`}. ${limits}`;
     } else if (amount > limit / VAT) {
       level = "near";
       text = `Si el importe incluye el IVA, está dentro del límite de un contrato menor de ${kind} (${Math.round((amount / limit) * 100)} % de ${eur(limit)}); si no lo incluye, lo pasa. ${limits}`;
@@ -65,8 +71,8 @@ export function limitFlag(c: MinorContract): string {
 function flagWithoutVat(price: number, works: boolean): string {
   const limit = works ? 40000 : 15000;
   const kind = works ? "obras" : "servicios y suministros";
-  const law = "Los límites de un contrato menor son 15.000 € en servicios y suministros y 40.000 € en obras, sin IVA (Ley 9/2017, art. 118). Por encima, el contrato se licita.";
-  if (price > limit) return badge("over", `Precio sin IVA por encima del límite de un contrato menor de ${kind}. ${law}`);
+  const law = "Un contrato menor debe tener un valor inferior a 15.000 € en servicios y suministros y a 40.000 € en obras, sin IVA (Ley 9/2017, art. 118). Por encima, el contrato se licita.";
+  if (price >= limit) return badge("over", `Precio sin IVA ${price === limit ? "igual al" : "por encima del"} límite de un contrato menor de ${kind}. ${law}`);
   if (price >= NEAR * limit) return badge("near", `Cerca del límite de un contrato menor de ${kind}: precio sin IVA, ${Math.round((price / limit) * 100)} % de ${eur(limit)}. Estar cerca es legal; dividir un contrato para no pasarlo, no. ${law}`);
   return "";
 }
