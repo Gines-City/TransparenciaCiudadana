@@ -27,6 +27,7 @@ import { loadTemas, runTemas, TEMAS_MAX_NEURONS } from "./plenoTemas";
 import { compactRuns, countNeurons, etaHours, loadBacklog, loadPauses, loadRuns, logSkipped, nextRun, recordBacklog, RunLog, runsLeftToday, setPause } from "./runs";
 import { renderTemasPage } from "./plenoTemasPage";
 import { puntoAnchor } from "./pleno";
+import { contactNotice, loadMessages, type Mensaje, parseContact, renderAboutPage, renderContactPage, saveMessages } from "./about";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
 import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
@@ -34,7 +35,7 @@ import { fillFromTitle, listCategory, loadContracts, parseNotice, Session, syncC
 import { renderContractsPage } from "./contractsPage";
 import { contractFacets } from "./contractFacets";
 import { renderFiestasPage, type MinorContract } from "./fiestas";
-import { runTelegram, testTelegram } from "./telegram";
+import { runTelegram, testTelegram, WHATSAPP_KEY } from "./telegram";
 import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
 import { buildIndex, search, type Kind } from "./search";
 import { renderSearchPage } from "./searchPage";
@@ -194,7 +195,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|sitemaps\/[a-z]+\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|contratos|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|subvenciones|deuda-y-pagos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|sitemaps\/[a-z]+\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|contratos|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|quienes-somos|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|subvenciones|deuda-y-pagos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -783,6 +784,30 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   }
 
   if (url.pathname === "/metodo") return htmlPage(renderMethodPage(url.origin, await promptVersion()));
+  if (url.pathname === "/quienes-somos") return htmlPage(renderAboutPage(url.origin));
+  if (url.pathname === "/contacto") {
+    if (request.method === "POST") return handleContact(request, env, url);
+    const pagina = url.searchParams.get("pagina") ?? "";
+    return withSecurityHeaders(
+      new Response(renderContactPage(url.origin, { pagina: pagina.startsWith(url.origin) ? pagina : "" }), { headers: { "content-type": "text/html; charset=utf-8" } }),
+      "no-store"
+    );
+  }
+  // GET /admin/mensajes: contact messages; POST /admin/mensajes/borrar {id}. GET /admin/whatsapp:
+  // the last daily digest as plain text, ready to paste into the WhatsApp channel.
+  if (url.pathname === "/admin/mensajes" || url.pathname === "/admin/mensajes/borrar" || url.pathname === "/admin/whatsapp") {
+    if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+    if (url.pathname === "/admin/whatsapp") {
+      const last = JSON.parse((await env.TRANSPARENCIA_KV.get(WHATSAPP_KEY)) ?? "null") as { fecha: string; partes: string[] } | null;
+      return withSecurityHeaders(new Response(last ? last.partes.join("\n\n— — —\n\n") : "Todavía no hay resumen.", { headers: { "content-type": "text/plain; charset=utf-8" } }), "no-store");
+    }
+    const list = await loadMessages(env.TRANSPARENCIA_KV);
+    if (url.pathname === "/admin/mensajes") return withSecurityHeaders(jsonResponse({ mensajes: list }), "no-store");
+    if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+    const { id } = (await request.json().catch(() => ({}))) as { id?: string };
+    await saveMessages(env.TRANSPARENCIA_KV, list.filter((m) => m.id !== id));
+    return withSecurityHeaders(jsonResponse({ ok: true, quedan: list.filter((m) => m.id !== id).length }), "no-store");
+  }
 
   // Pleno minutes: /pleno, /pleno/<date>[-<acta number>], /api/plenos.
   if (I.actasPleno && (url.pathname === "/pleno" || url.pathname.startsWith("/pleno/") || url.pathname === "/api/plenos")) {
@@ -3030,7 +3055,8 @@ function withSecurityHeaders(response: Response, cacheControl?: string): Respons
   headers.set("permissions-policy", "geolocation=(), microphone=(), camera=()");
   headers.set(
     "content-security-policy",
-    "default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'self'"
+    // Cloudflare Web Analytics (I.analitica): its beacon script and where it reports.
+    `default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'${I.analitica ? " https://static.cloudflareinsights.com" : ""}; connect-src 'self'${I.analitica ? " https://cloudflareinsights.com" : ""}`
   );
   if (cacheControl) {
     headers.set("cache-control", cacheControl);
@@ -3355,6 +3381,27 @@ async function lockedArchiveResponse(env: Env, url: URL): Promise<Response | nul
   return withSecurityHeaders(response, "no-store");
 }
 
+async function handleContact(request: Request, env: Env, url: URL): Promise<Response> {
+  const page = (html: string, status: number) =>
+    withSecurityHeaders(new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } }), "no-store");
+  const parsed = parseContact(await request.formData().catch(() => null));
+  const thanks = "Mensaje recibido. Gracias.";
+  if ("spam" in parsed) return page(renderContactPage(url.origin, { mensaje: thanks }), 200);
+  if ("error" in parsed) return page(renderContactPage(url.origin, { error: parsed.error }), 400);
+  if (!(await allowRequest(env.TRANSPARENCIA_KV, request.headers.get("cf-connecting-ip") ?? "unknown", "Contacto"))) {
+    return page(renderContactPage(url.origin, { error: "Has enviado varios mensajes hoy. Inténtalo mañana." }), 429);
+  }
+  const m: Mensaje = { id: crypto.randomUUID(), fecha: new Date().toISOString(), ...parsed.mensaje };
+  await saveMessages(env.TRANSPARENCIA_KV, [m, ...(await loadMessages(env.TRANSPARENCIA_KV))]);
+  const notice = contactNotice(url.origin, m);
+  await sendOperatorEmail(env, notice.subject, notice.text, m.contacto || undefined);
+  const chat = await env.TRANSPARENCIA_KV.get("telegramAdmin");
+  if (chat && env.TELEGRAM_BOT_TOKEN) {
+    try { await tgApi(env, "sendMessage", { chat_id: Number(chat), text: `${notice.subject}\n\n${m.mensaje.slice(0, 3000)}${m.contacto ? `\n\nResponder a: ${m.contacto}` : ""}`, link_preview_options: { is_disabled: true } }); } catch (e) { console.error("contact telegram", e); }
+  }
+  return page(renderContactPage(url.origin, { mensaje: m.contacto ? `${thanks} Te responderemos por correo.` : thanks }), 200);
+}
+
 async function handleRemovalRequest(request: Request, env: Env, url: URL): Promise<Response> {
   const page = (html: string, status: number) =>
     withSecurityHeaders(new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } }), "no-store");
@@ -3477,6 +3524,7 @@ async function sitemaps(env: Env): Promise<Record<string, SitemapUrl[]>> {
     section("/cifras", news, "weekly", 0.5),
     section("/datos", null, "monthly", 0.4),
     section("/metodo", null, "monthly", 0.4),
+    section("/quienes-somos", null, "yearly", 0.3),
     section("/feeds", null, "monthly", 0.3),
     ...siteYears(budget).map((y) => section(`/${y}`, null, "monthly", 0.6)),
     ...(shownTerms(budget).length ? [section("/mandatos", null, "monthly", 0.5)] : []),

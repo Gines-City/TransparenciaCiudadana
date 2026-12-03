@@ -108,6 +108,59 @@ export function digestMessages(origin: string, date: string, queued: QueuedItem[
   return messages;
 }
 
+// The same digest for WhatsApp, which has no API to post: plain text with WhatsApp's *bold*
+// and bare links, kept at GET /admin/whatsapp and sent to the operator's Telegram chat to paste.
+export const WHATSAPP_KEY = "whatsappResumen";
+const MAX_WHATSAPP = 3500;
+
+export function whatsappDigest(origin: string, date: string, queued: QueuedItem[], closing: { item: FeedItem; fin: string }[]): string[] {
+  const [y, m, d] = date.split("-");
+  const plain = (s: string) => s.replace(/[*_~`]/g, "");
+  const blocks: string[] = [`*Hoy en ${I.municipio}* · ${d}/${m}/${y}`];
+  if (closing.length) {
+    blocks.push(`*⏰ Plazos que terminan pronto*\n${closing.map(({ item, fin }) => `• ${plain(clip(item.title, 160))}, hasta el ${fin.slice(8, 10)}/${fin.slice(5, 7)}\n${item.url}`).join("\n")}`);
+  }
+  for (const s of SECTIONS) {
+    const items = queued.filter((i) => i.source === s.source);
+    if (!items.length) continue;
+    const groups = new Map<string, QueuedItem[]>();
+    for (const item of items) groups.set(item.title, [...(groups.get(item.title) ?? []), item]);
+    const rows = [...groups.values()].map((g) => {
+      const item = g[0];
+      const text = item.summary.replace(/\s+/g, " ").trim();
+      const useful = g.length === 1 && text && item.source !== "bop" && !/^Resumen no disponible/i.test(text);
+      const summary = !useful ? "" : item.source === "contrato" ? clip(text, 220) : firstSentence(text);
+      return `• ${plain(clip(item.title, 160))}${g.length > 1 ? ` (${g.length} anuncios)` : ""}${summary ? `. ${plain(summary)}` : ""}\n${item.url}`;
+    });
+    blocks.push(`*${s.title}* (${items.length})\n${rows.join("\n")}`);
+  }
+  blocks.push(`Más en ${origin.replace(/^https?:\/\//, "")} · Iniciativa ciudadana, no es una web oficial.`);
+  const parts: string[] = [];
+  let current = "";
+  for (const piece of blocks.flatMap((b) => (b.length <= MAX_WHATSAPP ? [b] : b.split("\n")))) {
+    if (current && current.length + 2 + piece.length > MAX_WHATSAPP) {
+      parts.push(current);
+      current = piece;
+    } else current = current ? `${current}\n\n${piece}` : piece;
+  }
+  if (current) parts.push(current);
+  return parts;
+}
+
+// Keeps the WhatsApp version and, if the instance has a WhatsApp group and the operator linked their
+// Telegram chat, sends it there as plain text to copy. Never fails the Telegram run.
+async function keepWhatsapp(env: TelegramEnv, parts: string[], date: string): Promise<void> {
+  try {
+    await env.TRANSPARENCIA_KV.put(WHATSAPP_KEY, JSON.stringify({ fecha: date, partes: parts }));
+    const chat = I.whatsapp ? await env.TRANSPARENCIA_KV.get("telegramAdmin") : null;
+    if (!chat) return;
+    await api(env, "sendMessage", { chat_id: Number(chat), text: "📲 Resumen para WhatsApp: copia el mensaje siguiente y pégalo en el grupo.", link_preview_options: { is_disabled: true } });
+    for (const text of parts) await api(env, "sendMessage", { chat_id: Number(chat), text, link_preview_options: { is_disabled: true } });
+  } catch (error) {
+    console.error("whatsapp digest", error);
+  }
+}
+
 function closingSoon(items: FeedItem[], today: string, reminded: Set<string>): { item: FeedItem; fin: string }[] {
   const limit = new Date(`${today}T00:00:00Z`);
   limit.setUTCDate(limit.getUTCDate() + REMINDER_DAYS);
@@ -152,6 +205,7 @@ export async function runTelegram(env: TelegramEnv, origin: string, items: FeedI
         for (const text of digestMessages(origin, today, queue, closing)) {
           await api(env, "sendMessage", { chat_id: chat, text, parse_mode: "HTML", link_preview_options: { is_disabled: true } });
         }
+        await keepWhatsapp(env, whatsappDigest(origin, today, queue, closing), today);
         for (const c of closing) reminded.add(c.item.id);
         result = { estado: "enviado", canal: chat, publicaciones: queue.length, plazos: closing.length };
         queue.length = 0;

@@ -124,12 +124,23 @@ function normasBlock(normas: Norma[]): string {
     </section>`;
 }
 
+// Where to get the daily digest: the channels this instance has, then the feeds.
+function subscribeLine(): string {
+  const channels = [
+    I.telegram ? `<a href="https://t.me/${esc(I.telegram)}" rel="noopener">Telegram</a>` : "",
+    I.whatsapp ? `<a href="${esc(I.whatsapp)}" rel="noopener">WhatsApp</a>` : ""
+  ].filter(Boolean);
+  if (!channels.length) return "";
+  return `<p class="subscribe"><strong>Recíbelo cada mañana</strong> en ${channels.join(" o ")}: un resumen al día con lo nuevo y los plazos que terminan. También por <a href="/feeds">RSS</a>.</p>`;
+}
+
 export function renderToday(origin: string, entries: BoardEntry[], bop: BopNotice[], sessions: SesionPublicada[], contracts: MinorContract[], normas: Norma[] = []): string {
   const body = `
       <section class="intro">
         <p class="eyebrow">${esc(longDay.format(new Date()).replace(/^./, (c) => c.toUpperCase()))}</p>
         <h1>Hoy en el ${esc(I.ayuntamiento)}</h1>
         <p class="lede">Lo que el Ayuntamiento acaba de publicar, explicado en lenguaje claro, los plazos en los que todavía puedes participar y lo que se decide en el Pleno. Con una copia de cada documento, aunque se retire del tablón.</p>
+        ${subscribeLine()}
       </section>
 
       ${civicBlock(entries)}

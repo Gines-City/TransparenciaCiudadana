@@ -52,12 +52,12 @@ export const CATEGORIAS: Record<Categoria, { nombre: string; info: string }> = {
 export type Senal = "modificacion" | "extrajudicial" | "convalidacion" | "omision" | "reparo" | "prorroga";
 
 export const SENALES: Record<Senal, { nombre: string; info: string }> = {
-  modificacion: { nombre: "Modificación de contrato", info: "Un contrato ya adjudicado cambia (normalmente sube de precio) sin nueva licitación. Es legal en ciertos casos, pero es la vía habitual para encarecer un contrato." },
-  extrajudicial: { nombre: "Reconocimiento extrajudicial de crédito", info: "Se pagan gastos hechos sin crédito o sin el procedimiento debido. Es la forma de pagar facturas que no deberían haberse generado así." },
+  modificacion: { nombre: "Modificación de contrato", info: "Un contrato ya adjudicado cambia (normalmente sube de precio) sin nueva licitación. Es legal en los casos que prevé la ley de contratos; conviene ver el motivo y el importe." },
+  extrajudicial: { nombre: "Reconocimiento extrajudicial de crédito", info: "Se reconocen y pagan gastos hechos sin crédito o sin el procedimiento ordinario, a menudo de años anteriores. Es el trámite legal para pagar a quien ya prestó el servicio." },
   convalidacion: { nombre: "Convalidación", info: "Se da por buena una actuación hecha sin seguir el procedimiento (sin acuerdo previo, fuera de plazo o sin el órgano competente)." },
   omision: { nombre: "Omisión de fiscalización", info: "Un gasto se hizo sin el control previo obligatorio de Intervención." },
   reparo: { nombre: "Reparo de Intervención", info: "Intervención se opuso al gasto o al procedimiento y el órgano decidió seguir adelante." },
-  prorroga: { nombre: "Prórroga", info: "Un contrato se alarga más allá de su plazo inicial. Es normal si el contrato lo prevé; repetida, evita nuevas licitaciones." }
+  prorroga: { nombre: "Prórroga", info: "Un contrato se alarga más allá de su plazo inicial. Es normal si el contrato lo prevé; varias seguidas retrasan una nueva licitación." }
 };
 
 export type PuntoJunta = {

@@ -130,10 +130,11 @@ export async function saveRequests(kv: KVNamespace, list: Solicitud[]): Promise<
 }
 
 // At most a few requests per client and day; the client is a hash of its IP, never stored as is.
-export async function allowRequest(kv: KVNamespace, ip: string): Promise<boolean> {
+// `kind` keeps separate counts per form (removal requests, contact messages).
+export async function allowRequest(kv: KVNamespace, ip: string, kind = "Retirada"): Promise<boolean> {
   const day = new Date().toISOString().slice(0, 10);
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${day}:${ip}`));
-  const key = `rlRetirada:${day}:${[...new Uint8Array(digest)].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+  const key = `rl${kind}:${day}:${[...new Uint8Array(digest)].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("")}`;
   const count = Number((await kv.get(key)) ?? 0);
   if (count >= REQUESTS_PER_DAY_PER_CLIENT) return false;
   await kv.put(key, String(count + 1), { expirationTtl: 2 * 86400 });

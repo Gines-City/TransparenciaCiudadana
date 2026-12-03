@@ -3476,3 +3476,19 @@ td:has(> .limit-flag) {
 /* Junta session: a heading over its sub-items, and a standing item with nothing brought to it */
 .junta-heading td { background: var(--accent-soft); }
 .junta-empty td { color: var(--muted); }
+
+/* Daily digest channels (home) and share links (document pages) */
+
+.subscribe {
+  margin: 14px 0 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-small);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.share {
+  margin: 12px 0 0;
+  font-size: 0.95rem;
+  color: var(--muted);
+}

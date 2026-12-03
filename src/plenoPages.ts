@@ -151,7 +151,7 @@ export function renderPlenoPage(origin: string, sessions: SesionPublicada[]): st
 
       <section class="panel" aria-labelledby="pl-preguntas">
         <h2 id="pl-preguntas">Ruegos y preguntas de la oposición</h2>
-        <p>Lo que cada grupo pregunta o pide al gobierno municipal en el último punto de cada pleno ordinario. «Reiteradas» son las que el acta recoge como repetidas de otra sesión: una pista de preguntas sin responder.</p>
+        <p>Lo que cada grupo pregunta o pide al gobierno municipal en el último punto de cada pleno ordinario. «Reiteradas» son las que el acta recoge como repetidas de otra sesión.</p>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Tabla de ruegos y preguntas"><table class="budget-table data-table pleno-table">
           <thead><tr><th scope="col">Mandato</th><th scope="col">Grupo</th><th scope="col">Preguntas</th><th scope="col">Ruegos</th><th scope="col">Reiteradas</th><th scope="col">Plenos ordinarios</th></tr></thead>
           <tbody>${qRows}</tbody></table></div>

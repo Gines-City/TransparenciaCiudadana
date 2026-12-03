@@ -134,7 +134,7 @@ export function renderJuntaIndex(origin: string, sessions: SesionJuntaPublicada[
 
       <section class="panel" aria-labelledby="jg-senales">
         <h2 id="jg-senales">Señales</h2>
-        <p>Acuerdos que merecen una segunda mirada. Ninguno es una irregularidad por sí mismo; son los puntos donde suelen esconderse los sobrecostes y los atajos de procedimiento.</p>
+        <p>Acuerdos que merecen una segunda mirada. Ninguno es una irregularidad por sí mismo: son trámites legales que cambian un contrato o un gasto ya hecho, o en los que Intervención puso objeciones, y conviene leerlos con su expediente.</p>
         <dl class="method-list">${(Object.keys(SENALES) as Senal[]).filter((k) => counts[k]).map((k) => `<div><dt>${esc(SENALES[k].nombre)} · ${fmt(counts[k])}</dt><dd>${esc(SENALES[k].info)}</dd></div>`).join("")}</dl>
         ${flaggedRows ? `<div class="table-scroll" tabindex="0" role="region" aria-label="Acuerdos con señales"><table class="budget-table data-table">
           <thead><tr><th scope="col">Sesión</th><th scope="col">Señal</th><th scope="col">Acuerdo</th><th scope="col">Cifra mayor</th></tr></thead>

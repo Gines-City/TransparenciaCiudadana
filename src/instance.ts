@@ -54,6 +54,14 @@ export type Instancia = {
   // Public Telegram channel (@handle without the @) for the daily digest (src/telegram.ts); the
   // bot token is the TELEGRAM_BOT_TOKEN secret. Omit it for no channel.
   telegram?: string;
+  // Public WhatsApp group or channel (its invite link). WhatsApp has no API to post to either,
+  // so the operator pastes the daily digest by hand: the Telegram run keeps it ready
+  // (GET /admin/whatsapp) and sends it to the operator's linked Telegram chat. Omit for none.
+  whatsapp?: string;
+  // Cloudflare Web Analytics site token (public: it is in every page). No cookies, no personal data.
+  analitica?: string;
+  // Who runs this instance, shown on /quienes-somos.
+  responsable?: string;
   // Sections of the e-office transparency portal with regulations (src/normativa.ts): name, path
   // of labels (matched by prefix) and whether they hold drafts still in progress.
   normativa?: { nombre: string; ruta: string[]; estado?: "Publicada" | "En tramitación" }[];

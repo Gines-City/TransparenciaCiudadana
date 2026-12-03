@@ -31,7 +31,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "contratos" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo";
+  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "contratos" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo" | "quienes";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
@@ -132,7 +132,8 @@ export function layout(options: LayoutOptions): string {
     ["cifras", "/cifras", "Cifras"],
     ["feeds", "/feeds", "Canales RSS"],
     ["datos", "/datos", "Datos abiertos"],
-    ["metodo", "/metodo", "Método"]
+    ["metodo", "/metodo", "Método"],
+    ["quienes", "/quienes-somos", "Quiénes somos"]
   ];
   const inMore = more.some(([key]) => key === active);
   const sectionItem = [...main, ...more].find(([key]) => key === active);
@@ -232,6 +233,8 @@ ${body}
         </div>
         <ul class="footer-links">
           ${I.telegram ? `<li><a href="https://t.me/${I.telegram}" rel="noopener">Canal de Telegram @${I.telegram}</a></li>` : ""}
+          ${I.whatsapp ? `<li><a href="${esc(I.whatsapp)}" rel="noopener">Grupo de WhatsApp</a></li>` : ""}
+          <li><a href="/quienes-somos">Quiénes somos</a> · <a href="/contacto">Contacto</a></li>
           <li><a href="/feeds">Canales RSS por tema</a></li>
           <li><a href="${REPO_URL}" rel="noopener">Código fuente (${LICENSE_NAME})</a> · ${
             COMMIT ? `versión <a href="${REPO_URL}/tree/${COMMIT}" rel="noopener"><code>${COMMIT.slice(0, 7)}</code></a>` : "versión de desarrollo"
@@ -246,9 +249,16 @@ ${body}
     </footer>
     <a class="to-top" href="#arriba" aria-label="Volver arriba"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 14l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     <script src="/ui.js?v=${ASSET_VERSION}" type="module"></script>
+    ${I.analitica ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${esc(I.analitica)}"}'></script>` : ""}
     ${(options.scripts ?? []).map((src) => `<script src="${src}?v=${ASSET_VERSION}" type="module"></script>`).join("")}
   </body>
 </html>`, origin);
+}
+
+// "Compartir": WhatsApp and Telegram share links for a page, no scripts or trackers.
+export function shareLinks(url: string, title: string): string {
+  const text = encodeURIComponent(`${title} ${url}`);
+  return `<p class="share">Compartir: <a href="https://wa.me/?text=${text}" rel="noopener">WhatsApp</a> · <a href="https://t.me/share/url?url=${encodeURIComponent(url)}&amp;text=${encodeURIComponent(title)}" rel="noopener">Telegram</a></p>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -658,6 +668,7 @@ export function renderEntryPage(
             <a class="button" href="${esc(entry.link)}" target="_blank" rel="noopener noreferrer">Documento oficial</a>
             ${copy ? `<a class="button secondary" href="${esc(copy)}" target="_blank" rel="noopener">Copia archivada</a>` : ""}
           </div>
+          ${shareLinks(`${origin}/p/${encodeURIComponent(entry.id)}`, title)}
           ${copy ? "" : entry.archivo?.estado === "no disponible" ? `<p class="note">El Ayuntamiento retiró este documento de su sede antes de que pudiéramos guardar una copia.</p>` : ""}
         </header>
         ${
@@ -775,6 +786,7 @@ export function renderBopPage(origin: string, notice: BopNotice | null, procedur
             <a class="button" href="${esc(notice.url)}" target="_blank" rel="noopener noreferrer">Ver en el BOP</a>
             ${copy ? `<a class="button secondary" href="${esc(copy)}" target="_blank" rel="noopener">Copia archivada</a>` : ""}
           </div>
+          ${shareLinks(`${origin}/bop/${notice.cve}`, notice.titulo)}
         </header>
         ${normasPanel(normasCitadas(notice.titulo, normas))}
         ${procedurePanels(related, "bop", notice.cve)}
