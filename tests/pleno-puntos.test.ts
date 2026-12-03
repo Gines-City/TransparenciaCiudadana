@@ -352,3 +352,22 @@ test("a listed agenda is dropped only when 1 comes again with nothing listed hav
   assert.deepEqual(puntos.map(puntoLabel), ["1"]);
   assert.match(puntos[0].titulo, /^APROBACIÓN DEFINITIVA/);
 });
+
+test("31-03-2022, 9.2/9.3: a motion headed without its number after the item before closed is the next sub-item, with its votes", () => {
+  const { puntos } = parseSession(`ORDEN DEL DÍA\n${before(9)}\n9.- INCLUSIÓN POR RAZONES DE URGENCIA DE PUNTOS NO INCLUIDOS EN EL\nORDEN DEL DÍA.\n9.1.- MANIFIESTO CONJUNTO DE LOS GRUPOS.\nSe aprueba por unanimidad.\n${text("6245d96a")}`, "6245d96a", "ACTA PLENO");
+  assert.deepEqual(puntos.filter((p) => p.numero === 9).map(puntoLabel), ["9", "9.1", "9.2", "9.3"]);
+  // The report: taken as read, without the motion's vote.
+  const report = byLabel(puntos, "9.2");
+  assert.equal(report.tipo, "dacion");
+  assert.equal(report.resultado, "enterado");
+  assert.equal(report.unanimidad, false);
+  assert.deepEqual(report.aFavor, []);
+  // The motion: its title from the numbered heading, without the opening quote; its group, urgency and vote.
+  const motion = byLabel(puntos, "9.3");
+  assert.equal(motion.titulo, "MOCIÓN RELATIVA AL PROCESO DE DESCONOLONIZACIÓN DEL SÁHARA OCCIDENTAL Y DE APOYO AL PUEBLO SAHARAUI");
+  assert.equal(motion.tipo, "mocion");
+  assert.equal(motion.proponente, "Adelante");
+  assert.equal(motion.resultado, "aprobado");
+  assert.equal(motion.unanimidad, true);
+  assert.deepEqual(seats(motion.aFavor), { PSOE: 12, PP: 3, Cs: 1, Adelante: 1 });
+});

@@ -629,6 +629,7 @@ function result(kind: Punto["tipo"], body: string, vote: Votacion | null): Punto
 // Agenda items: "1.-Title" lines numbered 1, 2, 3… in order. A motion's own numbered points
 // look the same, so the next number only opens an item once the current one has closed (a
 // vote or "se da cuenta"), or when the line reads as a heading.
+const CALL_OR_COUNT = /somet\w*\s+a\s+votaci[óo]n|sometiéndose\s+a\s+votaci[óo]n|con el voto a favor|votos? a favor de|qu[óo]rum de/i;
 const CLOSED = /somet\w*\s+a\s+votaci[óo]n|con el voto a favor|votos? a favor de|con la abstenci[óo]n|con el voto en contra|qu[óo]rum de|por unanimidad|se da cuenta|quedan?\s+enterad|dan? por enterad|darse por enterad|toma(?:n)?\s+(?:conocimiento|raz[óo]n)|se retira|queda(?:n)?\s+(?:aprobad|informad)|no se produce|sin intervenciones|ruegos y preguntas/i;
 // Words an agenda heading starts with; any line in capitals reads as a heading too.
 const HEADING_WORD = /^(?:grupo\b|expediente\b|expte\.?|moci[óo]n|mociones|propuesta|proposici[óo]n|daci[óo]n|dar cuenta|ruegos|asuntos? urgente|aprobaci[óo]n|inclusi[óo]n por (?:la )?v[íi]a de urgencia|toma de posesi[óo]n|designaci[óo]n|elecci[óo]n|declaraci[óo]n|nombramiento|ratificaci[óo]n|modificaci[óo]n|informe|cuenta general|presupuesto|ordenanza|reconocimiento|sorteo|conocimiento|resoluciones|decretos)/i;
@@ -878,19 +879,29 @@ function splitUrgent(items: Item[]): Item[] {
   return items.flatMap((item) => {
     if (!/urgen(?!cias? social)/i.test(item.titulo)) return [item];
     const out: Item[] = [{ ...item, body: [] }];
+    let titling = false; // right after a sub-item's heading: its title may wrap to the next line
     for (const line of item.body) {
       const sub = line.match(/^(\d{1,2})\s*\.\s*(\d)\s*\.?\s*(?:[-–.]\s*)*(\S.{2,})$/);
       const title = sub ? sub[3].trim() : "";
       const current = out[out.length - 1];
       if (sub && Number(sub[1]) === item.numero && Number(sub[2]) === (current.apartado ?? 0) + 1 && (HEADING_WORD.test(title) || FILE_LEAD.test(title) || title.slice(0, 30) === title.slice(0, 30).toUpperCase())) {
-        out.push({ numero: item.numero, apartado: Number(sub[2]), titulo: title, body: [] });
+        // A motion whose heading the minutes wrote without its number after the item before had
+        // closed ("…se dan por enterados. / MOCIÓN DEL GRUPO A D E L A N T E … / [urgency, debate,
+        // vote]"), numbering only the text it adopts ("9.3.- “MOCIÓN RELATIVA AL …"): the lines from
+        // that heading are this item's.
+        const motion = /^[“"«]?\s*MOCI[ÓO]N\b/i.test(title)
+          ? current.body.findIndex((b, k) => k > 0 && /^MOCI[ÓO]N\s+(?:DEL?\s+)?(?:GRUPO|CONJUNTA)\b/.test(respaceTitle(b.trim())) && CLOSED.test(current.body.slice(0, k).join(" ")) && CALL_OR_COUNT.test(current.body.slice(k).join(" ")))
+          : -1;
+        out.push({ numero: item.numero, apartado: Number(sub[2]), titulo: title.replace(/^[“"«]\s*/, ""), body: motion > 0 ? current.body.splice(motion) : [] });
+        titling = true;
         continue;
       }
       // A title wrapped over two lines goes on in the next one.
-      if (current.apartado && !current.body.length && !/^\d/.test(line.trim()) && !PAGE_FURNITURE.test(line.trim()) && continuesTitle(current.titulo, line.trim())) {
+      if (current.apartado && titling && !/^\d/.test(line.trim()) && !PAGE_FURNITURE.test(line.trim()) && continuesTitle(current.titulo, line.trim())) {
         current.titulo = `${current.titulo} ${line.trim()}`;
         continue;
       }
+      if (line.trim() && !PAGE_FURNITURE.test(line.trim())) titling = false;
       current.body.push(line);
     }
     return out;
