@@ -665,9 +665,11 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
   // [name]") is of the kind of its heading ("2 LICENCIAS DE OBRAS").
   const headings = new Map<string, Categoria>();
   for (const raw of splitItems(all)) {
-    // "1.- Sometido el borrador del acta de la sesión celebrada el …, se aprueba por unanimidad…":
-    // an item with no title of its own, whose first line is its whole text.
-    const body = (/^sometid[oa]s?\b/i.test(raw.titulo) ? [raw.titulo, ...raw.body] : raw.body).join("\n");
+    // An item with no title of its own, whose first lines are its text: "1.- Sometido el borrador
+    // del acta de la sesión celebrada el …, se aprueba por unanimidad…", "2.1.- De conformidad con
+    // los informes del Sr. Arquitecto Municipal…, se acuerda aprobar por unanimidad las siguientes
+    // licencias de obras:" (2019–2020).
+    const body = (/^(?:sometid[oa]s?|de conformidad con)\b/i.test(raw.titulo) ? [raw.titulo, ...raw.body] : raw.body).join("\n");
     const flatBody = body.replace(/\s+/g, " ");
     const own = categoryOf(raw.titulo, body);
     const parent = raw.numero.includes(".") ? headings.get(raw.numero.split(".")[0]) : undefined;
