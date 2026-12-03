@@ -182,7 +182,7 @@ export const TEMAS_MAX_NEURONS = 450;
 export async function runTemas(
   kv: KVNamespace,
   sessions: SesionPublicada[],
-  deps: { ai: Ai; budgetAllows: (need: number) => Promise<boolean>; record: (usage: Usage | undefined) => Promise<void> }
+  deps: { ai: Ai; budgetAllows: (need: number) => Promise<boolean>; record: (usage: Usage | undefined) => Promise<void>; calls?: number }
 ) {
   const stored = await loadTemas(kv);
   const all = await unidades([...sessions].sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? "")));
@@ -198,7 +198,7 @@ export async function runTemas(
   const [itemBatches, turnBatches] = [split("item", ITEM_BATCH), split("turn", TURN_BATCH)];
   const batches = Array.from({ length: Math.max(itemBatches.length, turnBatches.length) }, (_, i) => [itemBatches[i], turnBatches[i]]).flat().filter((b): b is Unidad[] => Boolean(b));
   let done = 0;
-  for (const batch of batches.slice(0, CALLS_PER_RUN)) {
+  for (const batch of batches.slice(0, deps.calls ?? CALLS_PER_RUN)) {
     if (!(await deps.budgetAllows(TEMAS_MAX_NEURONS))) break;
     try {
       const r = await classify(deps.ai, batch);

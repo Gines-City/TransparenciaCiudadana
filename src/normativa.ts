@@ -76,6 +76,8 @@ export type NormativaDeps = {
   aiBudgetAllows: (need: number) => Promise<boolean>;
   recordAiUsage: (usage: { prompt_tokens?: number; completion_tokens?: number; neurons?: number } | undefined, kind: "ocr" | "text") => Promise<void>;
   respaceModel: string;
+  // Scanned pages read per run (default OCR_PAGES_PER_RUN).
+  ocrPagesPerRun?: number;
 };
 
 export async function loadNormativa(kv: KVNamespace): Promise<Norma[]> {
@@ -256,6 +258,7 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
   let lastError: string | null = null;
   const t0 = Date.now();
   const timeLeft = () => Date.now() - t0 < RUN_BUDGET_MS;
+  const ocrPerRun = deps.ocrPagesPerRun ?? OCR_PAGES_PER_RUN;
   const pubOf = (n: Norma): Publicacion => ({ titulo: n.tituloSede, enlace: n.enlace, fuente: n.seccion, boletin: n.boletin, estado: n.estado });
   // Another publication of a regulation already here joins it; its text replaces the current
   // one only if it is more complete (an amendment has fewer articles than the full text).
@@ -355,7 +358,7 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
     const ocrQueue = Object.entries(state.ocr).sort(([, a], [, b]) => Number(b.textos.length >= b.total) - Number(a.textos.length >= a.total));
     for (const [id, progress] of ocrQueue) {
       if (!timeLeft()) break;
-      if (progress.textos.length < progress.total && ocrPages >= OCR_PAGES_PER_RUN) continue;
+      if (progress.textos.length < progress.total && ocrPages >= ocrPerRun) continue;
       // A document joined to another publication of the same regulation is no longer listed on
       // its own: it is found through its archived copy, and rebuilt as itself so save() joins it
       // again (its text replaces the other's only if more complete).
@@ -376,7 +379,7 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
           tituloSede = undefined;
         }
       }
-      while (progress.textos.length < progress.total && ocrPages < OCR_PAGES_PER_RUN) {
+      while (progress.textos.length < progress.total && ocrPages < ocrPerRun) {
         if (!(await deps.aiBudgetAllows(FULL_PAGE_MAX_NEURONS))) break;
         const [page] = scanPages(buffer, 1, progress.textos.length);
         if (!page) break;

@@ -28,10 +28,10 @@ type Deps = {
 
 const isStale = (s: SesionPublicada) => Boolean(s.copia) && (s.version ?? 1) < PARSER_VERSION;
 
-async function reparseStale(sessions: SesionPublicada[], deps: Pick<Deps, "extractPdfText" | "readArchive">): Promise<number> {
+async function reparseStale(sessions: SesionPublicada[], deps: Pick<Deps, "extractPdfText" | "readArchive">, perRun = REPARSE_PER_RUN): Promise<number> {
   if (!deps.readArchive) return 0;
   let reparsed = 0;
-  for (const s of sessions.filter(isStale).slice(0, REPARSE_PER_RUN)) {
+  for (const s of sessions.filter(isStale).slice(0, perRun)) {
     const buffer = await deps.readArchive(s.copia!);
     const text = buffer ? await deps.extractPdfText(buffer, { pages: 400, chars: 2_000_000 }) : "";
     // A copy that cannot be read keeps its data, and does not hold up the others.
@@ -47,11 +47,11 @@ async function reparseStale(sessions: SesionPublicada[], deps: Pick<Deps, "extra
 // Hourly between the weekly runs: after a parser change, the stored sessions are parsed again
 // from their archived copy, a few at a time, without visiting the e-office. Nothing to do once
 // they are all current.
-export async function reparsePlenos(kv: KVNamespace, deps: Pick<Deps, "extractPdfText" | "readArchive">) {
+export async function reparsePlenos(kv: KVNamespace, deps: Pick<Deps, "extractPdfText" | "readArchive">, perRun?: number) {
   const sessions = await loadSessions(kv);
   const pending = sessions.filter(isStale).length;
   if (!pending) return { reparsed: 0, pending: 0 };
-  const reparsed = await reparseStale(sessions, deps);
+  const reparsed = await reparseStale(sessions, deps, perRun);
   await kv.put("plenos", JSON.stringify(dedupe(sessions)));
   const left = sessions.filter(isStale).length;
   // For the admin page: how many are still to be read again.

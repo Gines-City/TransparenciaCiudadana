@@ -148,6 +148,10 @@ type Env = {
   SITE_URL?: string;
   // Daily Workers AI limit for this instance (see aiBudgetAllows).
   AI_DAILY_NEURONS?: string;
+  // A catch-up day (UTC date, YYYY-MM-DD): on that day only, the daily limit is AI_BOOST_NEURONS and
+  // the backlogs that use AI take more per run (aiBoostToday). Any other day, nothing changes.
+  AI_BOOST_DAY?: string;
+  AI_BOOST_NEURONS?: string;
   // Telegram daily digest (src/telegram.ts); the channel is in the instance config.
   TELEGRAM_BOT_TOKEN?: string;
   // Secret for the natural persons' codes (src/people.ts).
@@ -907,11 +911,11 @@ export default {
     }
     if (event.cron === PLENOS_REPARSE_CRON) {
       if (I.prensa && env.ARCHIVE) await run("periódico", () => runPrensa(env));
-      if (I.actasPleno && env.ARCHIVE) await run("pleno: releer actas", () => reparsePlenos(env.TRANSPARENCIA_KV, { extractPdfText, readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null }));
+      if (I.actasPleno && env.ARCHIVE) await run("pleno: releer actas", () => reparsePlenos(env.TRANSPARENCIA_KV, { extractPdfText, readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null }, aiBoostToday(env) ? BOOST_PLENO_REPARSE : undefined));
       // Topics of what is said in the Pleno (src/plenoTemas.ts); keeps a reserve for the board summaries.
       if (I.actasPleno)
         await run("pleno: temas", async () =>
-          runTemas(env.TRANSPARENCIA_KV, dedupe(await loadSessions(env.TRANSPARENCIA_KV)), { ai: env.AI, budgetAllows: (need) => aiBudgetAllows(env, need + AI_RESERVE_FOR_SUMMARIES), record: (usage) => recordAiUsage(env, usage, undefined, TEMAS_MAX_NEURONS) })
+          runTemas(env.TRANSPARENCIA_KV, dedupe(await loadSessions(env.TRANSPARENCIA_KV)), { ai: env.AI, budgetAllows: (need) => aiBudgetAllows(env, need + AI_RESERVE_FOR_SUMMARIES), record: (usage) => recordAiUsage(env, usage, undefined, TEMAS_MAX_NEURONS), calls: aiBoostToday(env) ? BOOST_TEMAS_CALLS : undefined })
         );
       return;
     }
@@ -929,7 +933,7 @@ export default {
     // The board run and the contract copies (the daily run also retries ids that failed 3 times).
     await Promise.all([
       run("copias de contratos", () => archiveMissingContracts(env, { retryFailed: event.cron === FULL_RUN_CRON }).then(async (r) => (event.cron === FULL_RUN_CRON && I.contratosMenores ? (await retryUnparsedContracts(env), r) : r))),
-      withNotifications("tablón", () => runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON }))
+      withNotifications("tablón", () => runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON, redoSummaries: aiBoostToday(env) }))
     ]);
     // After the copies: it reads them, and writes the contracts list (not at the same time).
     if (I.contratosMenores) await run("contratos: releer IVA y CIF", () => rereadPendingContracts(env));
@@ -940,7 +944,7 @@ export default {
   }
 };
 
-async function runMonitor(env: Env, options: { retrySummaries: boolean } = { retrySummaries: true }): Promise<StatusInfo> {
+async function runMonitor(env: Env, options: { retrySummaries: boolean; redoSummaries?: boolean } = { retrySummaries: true }): Promise<StatusInfo> {
   const startedAt = new Date().toISOString();
   let budget = DOCUMENTS_PER_RUN;
   let existing: BoardEntry[] = [];
@@ -1068,9 +1072,9 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean } = { ret
     }
 
     // Older entries are redone from the archived copy: this needs no portal request,
-    // so it doesn't use the subrequest budget. AI only on the daily run.
+    // so it doesn't use the subrequest budget. AI only on the daily run (every run on a catch-up day).
     const toRedo = existing.filter((entry) => !touched.has(entry.id) && entry.archivo?.estado === "guardado");
-    const withAi = options.retrySummaries ? toRedo.filter(needsRedo).slice(0, REDO_PER_RUN) : [];
+    const withAi = options.retrySummaries || options.redoSummaries ? toRedo.filter(needsRedo).slice(0, REDO_PER_RUN) : [];
     const textOnly = toRedo.filter((entry) => (!entry.resoluciones || !entry.privacidad) && !withAi.includes(entry)).slice(0, TEXT_SCAN_PER_RUN);
     // Once the AI fails (e.g. the daily budget is used up), the rest only get the cheap text scan.
     let aiAvailable = true;
@@ -1813,6 +1817,11 @@ async function summarizeText(env: Env, text: string, title: string): Promise<Ext
 // Per instance (var AI_DAILY_NEURONS): instances on one account share the 10,000 free neurons a day,
 // so their limits must add up to less than that.
 const AI_DAILY_NEURONS_DEFAULT = 8000;
+// On a catch-up day (aiBoostToday), per run: Pleno minutes re-read (no AI, but they feed the
+// topics), Pleno topic calls and scanned normativa pages. Within the CPU of one run.
+const BOOST_PLENO_REPARSE = 8;
+const BOOST_TEMAS_CALLS = 25;
+const BOOST_NORMATIVA_OCR_PAGES = 10;
 // Background jobs (Pleno topics) stop while less than this is left of the day's allowance.
 const AI_RESERVE_FOR_SUMMARIES = 3000;
 // @cf/meta/llama-3.3-70b-instruct-fp8-fast: neurons per token, from its published price.
@@ -1831,8 +1840,17 @@ async function aiNeuronsToday(env: Env): Promise<number> {
   return Number((await env.TRANSPARENCIA_KV.get(aiUsageKey())) ?? 0) || 0;
 }
 
+// The catch-up day (vars AI_BOOST_DAY and AI_BOOST_NEURONS): it ends by itself at 00:00 UTC.
+function aiBoostToday(env: Env): boolean {
+  return Boolean(env.AI_BOOST_DAY) && env.AI_BOOST_DAY === new Date().toISOString().slice(0, 10) && Number(env.AI_BOOST_NEURONS) > 0;
+}
+
+function aiDailyLimit(env: Env): number {
+  return aiBoostToday(env) ? Number(env.AI_BOOST_NEURONS) : Number(env.AI_DAILY_NEURONS ?? AI_DAILY_NEURONS_DEFAULT);
+}
+
 async function aiBudgetAllows(env: Env, need = MAX_NEURONS_PER_CALL): Promise<boolean> {
-  return (await aiNeuronsToday(env)) + need <= Number(env.AI_DAILY_NEURONS ?? AI_DAILY_NEURONS_DEFAULT);
+  return (await aiNeuronsToday(env)) + need <= aiDailyLimit(env);
 }
 
 async function recordAiUsage(env: Env, usage: AiUsage | undefined, rates = { input: NEURONS_PER_INPUT_TOKEN, output: NEURONS_PER_OUTPUT_TOKEN }, worstCase = MAX_NEURONS_PER_CALL): Promise<void> {
@@ -2366,7 +2384,7 @@ async function runsState(env: Env) {
   const weekAgo = new Date(now.getTime() - 7 * 86400_000).toISOString();
   const [runs, pauses] = await Promise.all([loadRuns(env.TRANSPARENCIA_KV, SCHEDULE().map((j) => j.cron)), loadPauses(env.TRANSPARENCIA_KV, now)]);
   const neuronsToday = await aiNeuronsToday(env);
-  const limit = Number(env.AI_DAILY_NEURONS ?? AI_DAILY_NEURONS_DEFAULT);
+  const limit = aiDailyLimit(env);
   const week = runs.filter((e) => e.inicio >= weekAgo && e.ms !== null);
   // Per job: its runs this week, mean neurons per run, and what it used today.
   const tasks = [...new Set(runs.map((e) => `${e.cron}|${e.tarea}`))].map((k) => {
@@ -2485,7 +2503,7 @@ async function adminState(env: Env) {
     codigo: sourceInfo(),
     tareas: await runsState(env),
     pendiente: await backlogState(env),
-    ia: { neuronasHoy: neurons, limiteDiario: Number(env.AI_DAILY_NEURONS ?? AI_DAILY_NEURONS_DEFAULT), gratisDiario: 10000 },
+    ia: { neuronasHoy: neurons, limiteDiario: aiDailyLimit(env), gratisDiario: 10000 },
     tablon: status,
     bop: {
       ...bopStatus,
@@ -2690,7 +2708,8 @@ function runNormativa(env: Env, options: { forceList?: boolean } = {}) {
     ai: env.AI,
     aiBudgetAllows: (need) => aiBudgetAllows(env, need),
     recordAiUsage: (usage, kind) => (kind === "ocr" ? recordAiUsage(env, usage, OCR_NEURONS, 1400) : recordAiUsage(env, usage)),
-    respaceModel: SUMMARY_MODEL
+    respaceModel: SUMMARY_MODEL,
+    ocrPagesPerRun: aiBoostToday(env) ? BOOST_NORMATIVA_OCR_PAGES : undefined
   }, options);
 }
 
