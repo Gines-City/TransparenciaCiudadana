@@ -252,3 +252,24 @@ test("«Lo que es aceptado por la unanimidad…» and «por unaminidad» (sic): 
     ["3", "favorable", "Unanimidad"]
   ]);
 });
+
+// 2020–2022: each urgent matter is announced before its number, and the announcement used to
+// end the previous item.
+const URGENT_2020 =
+  "7.- INCLUSIÓN POR ORDEN DE URGENCIA DE ALGUN PUNTO NO INCLUIDO EN\nEL ORDEN DEL DIA\nAbierto el punto SÉPTIMO para la inclusión de asuntos que por razones de urgencia no hubieran\nsido comprendidos en el orden del día, de conformidad con el art. 113 ROF, el Presidente en uso\nde las atribuciones contenidas en el art. 82.3 ROF, toma la palabra para introducir los siguientes\nasuntos:\n" +
+  "LICENCIA DE OBRAS EXPEDIENTE 3119/2021\nPor la Alcaldía se somete directamente a la consideración de la Junta de Gobierno el asunto,\njustificando la urgencia del mismo por la necesidad de concluir la tramitación del expediente.\nPuesta de manifiesto por la Secretaría la obligación de proceder a la votación de la urgencia en\nprimer lugar, se plantea la especial y previa declaración de urgencia del asunto, sometiéndose a votación y siendo aceptada\npor unanimidad de los presentes en la sesión, tras lo cual, aceptada la urgencia, por el Sr. Alcalde\nse da cuenta directamente de la propuesta, en los términos contenidos en el expediente, del que se\nda conocimiento, siendo aceptada por unanimidad:\n" +
+  "7.1.- LICENCIA DE OBRAS EXPEDIENTE 3119/2021.\nPRIMERO .- Conceder licencia urbanística para Vivienda unifamiliar aislada.\nSEGUNDO.- Dar traslado de este acuerdo al interesado.\n" +
+  "- APROBACIÓN DEL EXPEDIENTE DEL CONTRATO DE OBRA DE CONSTRUCCIÓN\nDE NUEVO GRADERÍO, Expte. 3954/2020 .\nLa urgencia para la tramitación de este punto en el orden del día de la Junta de Gobierno\nLocal, se basa en la necesidad de iniciar la tramitación de la contratación.\nVisto lo anterior, se plantea la\nespecial y previa declaración de urgencia del asunto, sometiéndose a votación y siendo aceptada\npor unanimidad de los presentes en la sesión.\n" +
+  "7.2.- APROBACIÓN DEL EXPEDIENTE DEL CONTRATO DE OBRA DE\nCONSTRUCCIÓN DE NUEVO GRADERÍO\nPRIMERO.- Aprobar el expediente de contratación.\n";
+
+test("2020–2022: an urgent matter's announcement before «7.2.-» is 7.2's, not 7.1's", () => {
+  const s = session(`${numberedUpTo(6)}${URGENT_2020}`);
+  const seven = s.puntos.filter((p) => p.numero.startsWith("7"));
+  assert.deepEqual(seven.map((p) => [p.numero, p.resultado, p.votacion, p.expedientes]), [
+    // The heading votes nothing: "siendo aceptada…" in it was the first matter's.
+    ["7", null, null, []],
+    ["7.1", "favorable", "Unanimidad", ["3119/2021"]],
+    // Only the urgency was put to the vote: the minutes say nothing of the matter's vote.
+    ["7.2", null, null, ["3954/2020"]]
+  ]);
+});

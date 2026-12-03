@@ -446,6 +446,40 @@ function unnumberedTitle(all: string[], vote: number, from: number): { at: numbe
   return (headingLike(t) || urgente !== null) && !TITLE_STOP.test(t) ? { at: k + 1, title: t, numero, urgente } : null;
 }
 
+// In 2020–2024 minutes an urgent matter is announced before its number: its title in capitals,
+// why it is urgent ("Por el Sr. Alcalde se somete directamente…", "La urgencia de la tramitación
+// de este punto…"), the vote on the urgency, and "…se da cuenta directamente de la propuesta,
+// …, siendo aceptada por unanimidad:"; only then "7.2.- LICENCIA DE OBRAS…". That announcement
+// closes the previous item's text, but it is the next item's. Taken off `body` and returned. (In
+// the e-office layout the same words come after the item's own vote block, inside it.)
+const PREAMBLE = /^\s*Por (?:la Alcald[ií]a|el Sr\.? (?:Alcalde|Concejal)|el Presidente|la Presidencia)\b.{0,30}se somete directamente|^\s*La urgencia (?:de|para) (?:la tramitaci[oó]n de )?este (?:punto|asunto)/i;
+function urgencyPreamble(body: string[]): string[] {
+  const end = body.length;
+  if (!end) return [];
+  // It ends the item, with the matter put to the board, and no proposal after it.
+  const last = clean(body.slice(Math.max(0, end - 4)).join(" "));
+  if (!/(?:directamente de la propuesta(?: siguiente)?|aceptad[oa] por (?:la )?unanimidad)[^.:]{0,160}[.:]?$/i.test(last)) return [];
+  let at = -1;
+  for (let k = end - 1; k >= Math.max(0, end - 40); k -= 1) {
+    const l = body[k].trim();
+    if (VOTE_LINE.test(l) || /^PRIMERO\b|^Vista la propuesta|siendo aprobad/i.test(l) || matchStart(l)) return [];
+    if (PREAMBLE.test(l)) {
+      at = k;
+      break;
+    }
+  }
+  if (at < 0) return [];
+  const tail = clean(body.slice(at).join(" "));
+  if (!/urgencia/i.test(tail)) return [];
+  // The matter's title written above it ("- APROBACIÓN INSTRUCCIONES PROGRAMA…", "EXPTE. 3805/2021.").
+  for (let n = 0; n < 4 && at > 0; n += 1) {
+    const l = body[at - 1].trim();
+    if (!l || /:$/.test(l) || (upperShare(l.replace(/^-\s*/, "")) < 0.6 && !/^EXPTE\b/i.test(l))) break;
+    at -= 1;
+  }
+  return body.splice(at);
+}
+
 function splitItems(all: string[]): Raw[] {
   const items: Raw[] = [];
   let top = 0;
@@ -506,7 +540,8 @@ function splitItems(all: string[]): Raw[] {
         titleLines.push(cut(all[j].trim()));
         j += 1;
       }
-      current = { numero: m[1] ? `${m[0]}.${m[1]}` : m[0], titulo: clean(titleLines.join(" ")), body: after ? [after] : [] };
+      const announced: string[] = current ? urgencyPreamble(current.body) : [];
+      current = { numero: m[1] ? `${m[0]}.${m[1]}` : m[0], titulo: clean(titleLines.join(" ")), body: [...announced, ...(after ? [after] : [])] };
       items.push(current);
       bodyFrom = j;
       voted = false;
@@ -592,7 +627,11 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
     const agreed = agreement(body) ?? invoices(body);
     const vote = voteOf(flatBody);
     const withdrawn = /\b(?:queda sobre la mesa|se retira (?:del orden del d[ií]a|el punto)|retirad[oa] del orden)/i.test(flatBody);
-    const resultado = vote?.resultado ? vote.resultado : withdrawn ? "retirado" : /\b(?:se aprueba|aprobad[oa]|acuerda|adopta(?:n)? el siguiente acuerdo|es aceptad[oa])\b/i.test(flatBody) ? "favorable" : null;
+    // "…sometiéndose a votación y siendo aceptada por unanimidad de los presentes en la sesión[, tras
+    // lo cual, aceptada la urgencia, …]" is the vote on the urgency; what may follow it ("…se da
+    // cuenta directamente de la propuesta, …, siendo aceptada por unanimidad.") is the matter's.
+    const ownText = flatBody.replace(/sometiéndose a votación y siendo aceptad[oa] por (?:la )?unanimidad de los presentes(?: en la sesión)?/gi, "");
+    const resultado = vote?.resultado ? vote.resultado : withdrawn ? "retirado" : /\b(?:se aprueba|aprobad[oa]|acuerda|adopta(?:n)? el siguiente acuerdo|es aceptad[oa]|siendo aceptad[oa])\b/i.test(ownText) ? "favorable" : null;
     const scope = agreed ?? flatBody;
     const sums = amounts(scope);
     const detalles = categoria === "licencias" ? licenceList(body, keep, hide) : undefined;
@@ -604,7 +643,7 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
       categoria,
       resultado,
       // "por unanimidad", "por la unanimidad de sus miembros", and the typo "por unaminidad".
-      votacion: vote?.votacion ?? (/\bpor (?:la )?una(?:nimi|mini)dad\b/i.test(flatBody) ? "Unanimidad" : null),
+      votacion: vote?.votacion ?? (/\bpor (?:la )?una(?:nimi|mini)dad\b/i.test(ownText) ? "Unanimidad" : null),
       ...(vote?.votos ? { votos: vote.votos } : {}),
       importe: sensitive ? aidTotal(body) : detalles?.length ? detalles.reduce((s, d) => s + (d.importe ?? 0), 0) || null : sums.length ? Math.max(...sums) : null,
       empresas: sensitive ? [] : companies(`${raw.titulo} ${agreed ?? flatBody.slice(0, 6000)}`),
