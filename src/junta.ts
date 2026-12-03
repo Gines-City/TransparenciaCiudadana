@@ -377,6 +377,9 @@ const upperShare = (s: string) => {
 // A top-level item reads as a heading; numbered conditions, form rows and absence reasons do not.
 function headingLike(title: string): boolean {
   const t = title.trim();
+  // "3.- Contratación artística para “Una Pará en Gines 2025”……………..20.022,11 €": a line of a
+  // budget, with dot leaders.
+  if (/(?:\.{4,}|…{2,})/.test(t)) return false;
   if (/:\s*[«"“]/.test(t) || /^[\p{L} .]{5,60}:$/u.test(t) || /^datos personales/i.test(t) || t.split(/\s+/).length < 2) return false;
   return HEAD_WORDS.test(t) || upperShare(t) >= 0.6;
 }
