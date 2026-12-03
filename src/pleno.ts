@@ -428,7 +428,8 @@ function presentesOf(text: string): number | null {
 
 export function voteStatements(body: string): Votacion[] {
   const out: Votacion[] = [];
-  for (const text of sentences(voteText(body))) {
+  const all = sentences(voteText(body));
+  for (const [i, text] of all.entries()) {
     if (!/votaci|\bvot[oa]|qu[óo]rum|unanimidad/i.test(text)) continue;
     const call = text.match(CALL);
     const { varias, sinCifra, ...lists } = listsOf(text);
@@ -459,8 +460,12 @@ export function voteStatements(body: string): Votacion[] {
       llamada: Boolean(call) || counted,
       // Older minutes take the urgency and the matter in one vote: "…declarándola la Presidencia
       // aceptada, adoptándose el siguiente acuerdo:".
+      // "…procede someter previamente al Pleno la ratificación de su urgencia. [Justification.]
+      // Esta es sometida a votación…": the pronoun stands for the urgency named just before.
       urgencia:
-        (/urgencia|inclusi[óo]n\s+(?:en|del?)\s+(?:el\s+)?orden\s+del\s+d[íi]a/i.test(head) || /aprecia\w*\s+la\s+urgencia/i.test(text)) &&
+        (/urgencia|inclusi[óo]n\s+(?:en|del?)\s+(?:el\s+)?orden\s+del\s+d[íi]a/i.test(head) ||
+          /aprecia\w*\s+la\s+urgencia/i.test(text) ||
+          (/^(?:[ÉE]sta|La\s+misma|Dicha\s+urgencia)\s+(?:es\s+)?sometid/i.test(text) && /urgencia/i.test(all.slice(Math.max(0, i - 2), i).join(" ")))) &&
         !/adopt[áa]ndose\s+(?:el\s+)?siguiente\s+acuerdo/i.test(text),
       enmienda: /enmienda/i.test(head),
       varias,
