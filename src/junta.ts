@@ -392,7 +392,7 @@ const matchStart = (raw: string): [string, string | undefined, string, "dash" | 
   const d = line.match(START_DOT);
   return d ? [d[1], undefined, d[2], "dot"] : null;
 };
-const TITLE_STOP = /^\s*(?:Abierto el punto|No se present|No se incorpora|Favorable|Desfavorable|Tipo de votaci|El Sr\.|La Sra\.|Visto|Vista|Vistos|De conformidad|Sometido|Se presenta|Se da cuenta|Se justifica|Se somete|Se propone|“|"|Por (?:la|el) |Dada cuenta|Considerando|Resultando|Antecedentes|Habi[eé]ndose|Conocid[oa]|PRIMERO)/i;
+const TITLE_STOP = /^\s*(?:Abierto el punto|No se present|No se incorpora|Favorable|Desfavorable|Tipo de votaci|El Sr\.|La Sra\.|Visto|Vista|Vistos|De conformidad|Sometid[oa]s?|Se presenta|Se da cuenta|Se justifica|Se somete|Se propone|“|"|Por (?:la|el) |Dada cuenta|Considerando|Resultando|Antecedentes|Habi[eé]ndose|Conocid[oa]|PRIMERO)/i;
 
 type Raw = { numero: string; titulo: string; body: string[] };
 
@@ -780,7 +780,7 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
     // lo cual, aceptada la urgencia, …]" is the vote on the urgency; what may follow it ("…se da
     // cuenta directamente de la propuesta, …, siendo aceptada por unanimidad.") is the matter's.
     const ownText = flatBody.replace(/sometiéndose a votación y siendo aceptad[oa] por (?:la )?unanimidad de los presentes(?: en la sesión)?/gi, "");
-    const resultado = vote?.resultado ? vote.resultado : withdrawn ? "retirado" : /\b(?:se aprueb ?an?|aprobad[oa]s?|acuerda|adopta(?:n)? (?:por (?:la )?unanimidad(?: de sus miembros)?,? )?(?:el|del|los) siguientes? acuerdos?|es aceptad[oa]|siendo aceptad[oa])\b/i.test(ownText.replace(CITED, " ")) ? "favorable" : null;
+    const resultado = vote?.resultado ? vote.resultado : withdrawn ? "retirado" : /\b(?:se aprueb ?a[ns]?|aprobad[oa]s?|acuerda|adopta(?:n)? (?:por (?:la )?unanimidad(?: de sus miembros)?,? )?(?:el|del|los) siguientes? acuerdos?|es aceptad[oa]|siendo aceptad[oa])\b/i.test(ownText.replace(CITED, " ")) ? "favorable" : null;
     const scope = agreed ?? flatBody;
     const sums = amounts(scope);
     const detalles = categoria === "licencias" ? licenceList(body, keep, hide) : undefined;
