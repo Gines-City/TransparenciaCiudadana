@@ -429,6 +429,7 @@ function presentesOf(text: string): number | null {
 export function voteStatements(body: string): Votacion[] {
   const out: Votacion[] = [];
   const all = sentences(voteText(body));
+  let prevAt = -1;
   for (const [i, text] of all.entries()) {
     if (!/votaci|\bvot[oa]|qu[óo]rum|unanimidad/i.test(text)) continue;
     const call = text.match(CALL);
@@ -450,6 +451,17 @@ export function voteStatements(body: string): Votacion[] {
       (unanimous && (Boolean(call) || DECLARED.test(text))) ||
       words;
     if (!isVote) continue;
+    // "…aprobándose por UNANIMIDAD de los asistentes. Voto a favor de … PSOE (13) …": the seats of
+    // the unanimous vote just declared, in the next sentence, not a second vote.
+    const prev = out[out.length - 1];
+    if (!call && counted && prev && prevAt === i - 1 && prev.unanimidad && !prev.aFavor.length && !lists.enContra.length && !lists.abstencion.length) {
+      prev.aFavor = lists.aFavor;
+      prev.presentes ??= presentes;
+      prev.texto = `${prev.texto} ${text}`;
+      prevAt = i;
+      continue;
+    }
+    prevAt = i;
     // What is voted: from the call to the first seat count or attendance. A note before the call
     // ("Declarada la urgencia, …") is not.
     const from = call ? call.index! : 0;

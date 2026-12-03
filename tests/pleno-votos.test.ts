@@ -250,3 +250,12 @@ test("a whole session: votes per item, unanimity without seats filled in with th
   assert.equal(p3.resultado, "rechazado");
   assert.deepEqual(seats(p3.enContra), { PSOE: 13, IU: 1 });
 });
+
+test("2024-11-08, item 6: the seats in the sentence after «por UNANIMIDAD» are that vote's, not a second one", () => {
+  const list = voteStatements(body("ed8b3821 6"));
+  assert.equal(list.length, 1);
+  const v = decidingVote(list, false)!;
+  assert.equal(v.unanimidad, true);
+  assert.equal(v.declarado, "aprobado");
+  assert.deepEqual(seats(v.aFavor), { PSOE: 13, IU: 1, PP: 1, Vox: 1 });
+});
