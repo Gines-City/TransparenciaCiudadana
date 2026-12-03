@@ -476,3 +476,10 @@ test("«A) … 1.- Expediente X» then «B) … 1.- Expediente X» (the agenda r
   const s = session("1.- Expediente 6505/2023. APROBACIÓN MEMORIA DESCRIPTIVA\nB) ACUERDOS A ADOPTAR\n1.- Expediente 6505/2023. APROBACIÓN MEMORIA DESCRIPTIVA\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar la memoria.\n");
   assert.deepEqual(s.puntos.map((p) => p.numero), ["1"]);
 });
+
+test("the agreement starts at «PRIMERO . -» or «Primero.» (2019, 2023), not at a «se acordó…» before it", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n2.- ADJUDICACIÓN DEL CONTRATO DE SERVICIO DE LIMPIEZA.\nLa Junta de Gobierno Local adopta por unanimidad el siguiente acuerdo:\nPRIMERO . - Adjudicar el contrato a la mercantil LIMPIEZAS GINES, S.L.\nSEGUNDO . - Notificar.\n3.- APROBACIÓN DEL EXPEDIENTE DE CONTRATACIÓN.\nVisto que en 2019 se acordó delegar esta competencia en la Junta de Gobierno Local, adopta por unanimidad de sus miembros el siguiente acuerdo :\nPrimero. Aprobar el expediente de contratación.\nSegundo. Publicar en el perfil del contratante.\n"
+  );
+  assert.deepEqual(s.puntos.slice(1).map((p) => p.acuerdo), ["Adjudicar el contrato a la mercantil LIMPIEZAS GINES, S.L.", "Aprobar el expediente de contratación."]);
+});
