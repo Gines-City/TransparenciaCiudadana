@@ -437,3 +437,8 @@ test("2019: «la Junta de Gobierno Local adopta por unanimidad [de sus miembros]
     ["favorable", "Unanimidad"]
   ]);
 });
+
+test("«Sometida la urgencia a votación, se aprueb a por unanimidad» (a word split in the PDF) is a favourable result", () => {
+  const s = session("1.- RATIFICACIÓN DE LA URGENCIA.\nLa urgencia viene determinada por la necesidad de acelerar la tramitación.\nSometida la urgencia a votación, se aprueb a por unanimidad de los señores miembros asistentas.\n2.- Expediente 100/2021. Solicitud de subvención.\nSe aprueba por unanimidad.\n");
+  assert.deepEqual(s.puntos[0].resultado, "favorable");
+});
