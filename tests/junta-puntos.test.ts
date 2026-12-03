@@ -420,3 +420,10 @@ test("06-03-2025: the sections of a report quoted from «“ 1.- ANTECEDENTES» 
     ["3", "Expediente 9865/2024. RE"]
   ]);
 });
+
+test("«Sometidos los borradores de las actas…, se aprueban por unanimidad» (plural) is a favourable result", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSometidos los borradores de las actas de las sesiones de la Junta de Gobierno Local de fechas 22 y 26 de octubre de 2026, se aprueban por unanimidad de los miembros presentes.\n2.- Expediente 100/2026. Aprobación de facturas.\nQuedan aprobadas por unanimidad las facturas.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.resultado, p.votacion]), [["favorable", "Unanimidad"], ["favorable", "Unanimidad"]]);
+});
