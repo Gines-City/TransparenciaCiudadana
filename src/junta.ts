@@ -351,9 +351,10 @@ function titleCase(name: string): string {
 const START = /^\s*(\d{1,2})\s*[º°]?\s*(?:\.\s*(\d{1,2}))?\s*[.,]?\s*[-–]+\s*(\S.*)$/;
 // Since ~2024 items are "1. Expediente …" or even "5.Expediente …": a plain dot, then a heading.
 const START_DOT = /^\s*(\d{1,2})\s*\.\s*((?:expediente|expte|aprobaci[oó]n|ratificaci[oó]n|daci[oó]n|dar cuenta|inclusi[oó]n|lectura|asuntos|ruegos|propuesta|moci[oó]n|toma de conocimiento)\b.*|[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ,.()"“”-]{11,}.*)$/i;
-// "5.1. AYUDAS ECONÓMICAS DE EMERGENCIA…" (2020): a sub-item with a dot and no dash, in capitals,
+// "5.1. AYUDAS ECONÓMICAS DE EMERGENCIA…" (2020), "5.1 AYUDAS…" (2019), "12.1 ACEPTACIÓN…" (2022):
+// a sub-item with no dash, in capitals,
 // so the numbered clauses of quoted bases ("5.1. Objeto…") are not taken for one.
-const START_SUBDOT = /^\s*(\d{1,2})\s*\.\s*(\d{1,2})\s*\.\s+([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ,.()"“”-]{11,}.*)$/;
+const START_SUBDOT = /^\s*(\d{1,2})\s*\.\s*(\d{1,2})\s*\.?\s+([A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ,.()"“”-]{11,}.*)$/;
 // The fourth value says how the number was written: "dash" ("10.- …") or "dot" ("10. …").
 const matchStart = (raw: string): [string, string | undefined, string, "dash" | "dot"] | null => {
   // "**11.- Expediente 7536/2025. … 2025.**Por el Sr. Alcalde…": the minutes' own bold marks;
