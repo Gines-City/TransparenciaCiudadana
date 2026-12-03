@@ -141,6 +141,12 @@ const EUROS = /(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?\s*(?:\.-\s*)?(?:€|euro
 function amounts(text: string): number[] {
   const out: number[] = [];
   for (const m of text.matchAll(EUROS)) {
+    // An insurance's cover or limit is no cost: "capital asegurado … 601.000 euros", "máximo de
+    // indemnización por riesgo de 1.202.024 €", "cubre un máximo de 1202,24 €", "cobertura … 600.000€
+    // por siniestro".
+    const before = text.slice(Math.max(0, m.index! - 90), m.index);
+    const after = text.slice(m.index! + m[0].length, m.index! + m[0].length + 30);
+    if (/(?:cobertura|capital asegurado|indemnizaci[oó]n|subl[ií]mite|cubre un m[aá]ximo)\b[^€]*$/i.test(before) || /^\s*(?:por siniestro|por v[ií]ctima)/i.test(after)) continue;
     const value = Number(m[1].replace(/\./g, "")) + (m[2] ? Number(m[2].padEnd(2, "0")) / 100 : 0);
     if (value > 0 && value < 1e9) out.push(value);
   }
