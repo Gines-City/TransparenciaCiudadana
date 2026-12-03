@@ -526,8 +526,9 @@ function splitItems(all: string[]): Raw[] {
       else if (b !== null && ((a === top && b === sub + 1) || (a > top && a <= top + 6 && b === 1))) accept = true;
       // A heading that skips numbers is still an item when it reads like one.
       // So is the heading that brings in urgent matters ("5.- ASUNTOS VARIOS" then "7.- INCLUSIÓN POR
-      // ORDEN DE URGENCIA…": 30-12-2020).
-      else if (b === null && a > top + 1 && a <= top + 3 && (/^(?:expediente|expte)\b/i.test(m[2]) || /^inclusi[oó]n\b.*urgencia/i.test(m[2])) && fitsSession(m[2], m[3], seen)) accept = true;
+      // ORDEN DE URGENCIA…": 30-12-2020), and a standing heading in capitals ("3º.- DECLARACIÓN DE
+      // EFICACIA…" then "5º.-AUTORIZACIÓN DE GASTOS…": 14-02-2019).
+      else if (b === null && a > top + 1 && a <= top + 3 && (/^(?:expediente|expte)\b/i.test(m[2]) || /^inclusi[oó]n\b.*urgencia/i.test(m[2]) || (HEAD_WORDS.test(m[2]) && upperShare(m[2]) >= 0.8)) && fitsSession(m[2], m[3], seen)) accept = true;
       // A number missing its first digit ("6.- Expediente 7944/2026" between 15 and 17): the next item.
       // Only "N.-": a summary at the end of some minutes lists the agreements again as "1. Expediente …".
       else if (b === null && m[3] === "dash" && a >= 2 && a < top && String(top + 1).length > m[0].length && String(top + 1).endsWith(m[0]) && /^(?:expediente|expte)\b/i.test(m[2]) && fitsSession(m[2], m[3], seen)) {
