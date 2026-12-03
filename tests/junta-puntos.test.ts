@@ -627,3 +627,16 @@ test("«Sometida el borrador…» / «Sometidas las actas…» start the item's 
     ["Aprobación del acta de la sesión anterior", "favorable", "Unanimidad"]
   ]);
 });
+
+test("the minutes' approval: «Se aprueba por unanimidad…», «S ometido…», «El acta de la sesión…» are its text; «aprobándose ambas por unanimidad» is favourable, «aprobándose la siguiente liquidación» is not", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad de los miembros asistentes el acta de la sesión celebrada el día 20 de\ndiciembre de 2024.\n2.- Aprobación del acta de la sesión anterior\nS ometido el borrador de la sesión celebrada el día 20 de enero de 2023, se aprueba por\nunanimidad de los miembros asistentes.\n3.- Aprobación del acta de la sesión anterior\nEl acta de la sesión celebrada el día 15 de octubre de 2024, se aprueba por unanimidad de los señores\nmiembros asistentes en lo que respecta a los asuntos resolutorios.\n4.- Aprobación del acta de la sesión anterior\nSe someten los borradores de las actas de 16 y 30 de agosto de 2024, aprobándose ambas por unanimidad de los señores miembros asistentes.\n5.- LICENCIAS DE OBRAS\nEsta Alcaldía propone a la Junta de Gobierno Local la adopción del siguiente acuerdo:\nPRIMERO .- Conceder licencia urbanística. Las obras presentan un presupuesto de 243.185,20 euros, aprobándose la siguiente liquidación provisional.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.titulo, p.resultado]), [
+    ["Aprobación del acta de la sesión anterior", "favorable"],
+    ["Aprobación del acta de la sesión anterior", "favorable"],
+    ["Aprobación del acta de la sesión anterior", "favorable"],
+    ["Aprobación del acta de la sesión anterior", "favorable"],
+    ["LICENCIAS DE OBRAS", null]
+  ]);
+});
