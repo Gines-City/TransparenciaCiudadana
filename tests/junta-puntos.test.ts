@@ -131,3 +131,12 @@ test("19-12-2023: «1.- Ratificar el carácter urgente de la sesión» (a verb, 
     ["2", "Expediente 7083/2023. Solicitud Subvención Programa para el impulso a la Transformación Digital de Municipio y Entidades Locales Autónomas de la provincia de Sevilla.", "subvenciones", "favorable"]
   ]);
 });
+
+test("the «ÍNDICE DE ANEXOS» at the end adds no items, and its documents are not the last item's text", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nFavorable Tipo de votación: Unanimidad/Asentimiento\nSe aprueba.\n2.- Expediente 3480/2026. Aprobación de las Bases de la “IX NOCHE DEL DEPORTE 2026”\nFavorable Tipo de votación: Unanimidad/Asentimiento\nEl Sr. Secretario da cuenta de la siguiente propuesta:\nPRIMERO. Aprobar las bases.\nÍNDICE DE ANEXOS ACTA JGL/2026/30\nA) APROBACIÓN ACTA SESION ANTERIOR\nB) ACUERDOS A ADOPTAR\n1. Expediente 3480/2026. Aprobación de las Bases de la “IX NOCHE DEL DEPORTE 2026”\n- Anexo 1. Declaración responsable\n3. Expediente 9999/2026. APROBACIÓN DE OTRA COSA DISTINTA\nAnexo 1\nQue la asociación CLUB DEPORTIVO es una entidad privada sin ánimo de lucro.\nPresupuesto total 3.306 €\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => p.numero), ["1", "2"]);
+  assert.equal(s.puntos[1].acuerdo, "Aprobar las bases.");
+  assert.equal(s.puntos[1].importe, null);
+});

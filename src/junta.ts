@@ -402,7 +402,11 @@ function splitItems(all: string[]): Raw[] {
   let sub = 0;
   let current: Raw | null = null;
   const seen: { style: "dash" | "dot"; head: boolean }[] = [];
-  for (let i = 0; i < all.length; i += 1) {
+  // Since 2024 the minutes end with an "ÍNDICE DE ANEXOS" that lists the items again ("1. Expediente
+  // 4047/2026. …") followed by the annexed documents: no items there, and no item's text.
+  const annexes = all.findIndex((l) => /^\s*[ÍI]NDICE DE ANEXOS\b/i.test(l));
+  const end = annexes < 0 ? all.length : annexes;
+  for (let i = 0; i < end; i += 1) {
     const m = matchStart(all[i]);
     let accept = false;
     if (m) {
@@ -441,7 +445,7 @@ function splitItems(all: string[]): Raw[] {
       const titleLines = [cut(m[2])];
       let j = i + 1;
       const upper = upperShare(m[2]) >= 0.7;
-      while (!after && j < all.length && titleLines.length < 4 && all[j].trim() && !TITLE_STOP.test(all[j]) && !matchStart(all[j]) && !/[.:]$/.test(titleLines[titleLines.length - 1].trim()) && !(upper && upperShare(all[j]) < 0.5)) {
+      while (!after && j < end && titleLines.length < 4 && all[j].trim() && !TITLE_STOP.test(all[j]) && !matchStart(all[j]) && !/[.:]$/.test(titleLines[titleLines.length - 1].trim()) && !(upper && upperShare(all[j]) < 0.5)) {
         titleLines.push(cut(all[j].trim()));
         j += 1;
       }
