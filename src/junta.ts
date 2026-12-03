@@ -351,14 +351,15 @@ const START = /^\s*(\d{1,2})\s*[º°]?\s*(?:\.\s*(\d{1,2}))?\s*\.?\s*[-–]+\s*(
 const START_DOT = /^\s*(\d{1,2})\s*\.\s*((?:expediente|expte|aprobaci[oó]n|ratificaci[oó]n|daci[oó]n|dar cuenta|inclusi[oó]n|lectura|asuntos|ruegos|propuesta|moci[oó]n|toma de conocimiento)\b.*|[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ,.()"“”-]{11,}.*)$/i;
 // The fourth value says how the number was written: "dash" ("10.- …") or "dot" ("10. …").
 const matchStart = (raw: string): [string, string | undefined, string, "dash" | "dot"] | null => {
-  // "**11.- Expediente 7536/2025. … 2025.**Por el Sr. Alcalde…": the minutes' own bold marks.
-  const line = raw.replace(/^(\s*)\*{1,2}(?=\s*\d)/, "$1");
+  // "**11.- Expediente 7536/2025. … 2025.**Por el Sr. Alcalde…": the minutes' own bold marks;
+  // "´1.- Ratificación…": a stray accent typed before the number.
+  const line = raw.replace(/^(\s*)(?:\*{1,2}|[´`'‘’])(?=\s*\d)/, "$1");
   const m = line.match(START);
   if (m) return [m[1], m[2], m[3], "dash"];
   const d = line.match(START_DOT);
   return d ? [d[1], undefined, d[2], "dot"] : null;
 };
-const TITLE_STOP = /^\s*(?:Abierto el punto|No se present|Favorable|Desfavorable|Tipo de votaci|El Sr\.|La Sra\.|Visto|Vista|Vistos|De conformidad|Sometido|Se presenta|Se da cuenta|“|"|Por (?:la|el) |Dada cuenta|Considerando|Resultando|Antecedentes|Habi[eé]ndose|Conocid[oa]|PRIMERO)/i;
+const TITLE_STOP = /^\s*(?:Abierto el punto|No se present|No se incorpora|Favorable|Desfavorable|Tipo de votaci|El Sr\.|La Sra\.|Visto|Vista|Vistos|De conformidad|Sometido|Se presenta|Se da cuenta|“|"|Por (?:la|el) |Dada cuenta|Considerando|Resultando|Antecedentes|Habi[eé]ndose|Conocid[oa]|PRIMERO)/i;
 
 type Raw = { numero: string; titulo: string; body: string[] };
 
