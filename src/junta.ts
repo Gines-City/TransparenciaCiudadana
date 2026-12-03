@@ -512,13 +512,23 @@ function splitItems(all: string[]): Raw[] {
   // 4047/2026. …") followed by the annexed documents: no items there, and no item's text.
   const annexes = all.findIndex((l) => /^\s*[ÍI]NDICE DE ANEXOS\b/i.test(l));
   const end = annexes < 0 ? all.length : annexes;
+  // Where each sub-item number ("3.2") is written, to tell whether the open item goes on.
+  const subAt = new Map<string, number[]>();
+  for (let i = 0; i < end; i += 1) {
+    const m = matchStart(all[i]);
+    if (m?.[1]) subAt.set(`${Number(m[0])}.${Number(m[1])}`, [...(subAt.get(`${Number(m[0])}.${Number(m[1])}`) ?? []), i]);
+  }
+  // A heading while the minutes still have the open item's next sub-item to come belongs to a
+  // document quoted in it: an aid application form's "4. AUTORIZACIÓN PADRÓN MUNICIPAL…" and "5.
+  // DATOS BANCARIOS" inside 3.1, before "3.2- REQUERIMIENTO PREVIO…" (19-08-2022).
+  const stillOpen = (i: number) => sub > 0 && (subAt.get(`${top}.${sub + 1}`) ?? []).some((k) => k > i);
   for (let i = 0; i < end; i += 1) {
     const m = matchStart(all[i]);
     let accept = false;
     if (m) {
       let a = Number(m[0]);
       const b = m[1] ? Number(m[1]) : null;
-      if (b === null && a === top + 1 && headingLike(m[2]) && fitsSession(m[2], m[3], seen)) accept = true;
+      if (b === null && a === top + 1 && headingLike(m[2]) && fitsSession(m[2], m[3], seen) && !stillOpen(i)) accept = true;
       // Sub-items: the next one, or the first of a later item (whose own heading has no number).
       // "5.1. AYUDAS…" (dot, no dash) only under an item that was opened and is a heading of its
       // own, not "Expediente …": a document quoted in one has "1.1 LÍNEA GENERAL…" sections.
