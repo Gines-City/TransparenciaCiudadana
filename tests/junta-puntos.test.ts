@@ -523,3 +523,10 @@ test("an aid named in the proposal and again in the agreement («por un importe 
   );
   assert.deepEqual(s.puntos.slice(1).map((p) => [p.categoria, p.importe]), [["ayudas", 235.2], ["ayudas", null]]);
 });
+
+test("«URGENCIA.», «INCLUSIÓN POR RAZÓN DE URGENCIA…» and «CONSIDERACIÓN POR RAZÓN DE URGENCIA…» are procedural; «Aprobación del acta de designación del coordinador de seguridad y salud» is a contract's", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n2.- Expediente 1735/2022. APROBACIÓN DEL ACTA DE DESIGNACIÓN DEL COORDINADOR DE SEGURIDAD Y SALUD DE LAS OBRAS DEL PLAN PROVINCIAL\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar el acta.\n3.- CONSIDERACIÓN POR RAZÓN DE URGENCIA DE ALGÚN ASUNTO NO COMPRENDIDO EN EL ORDEN DEL DÍA.\nNo hay.\n4.- URGENCIA.\nSe declara la urgencia por unanimidad.\n5.- INCLUSIÓN POR RAZÓN DE URGENCIA DE ALGÚN PUNTO NO INCLUIDO EN EL ORDEN DEL DÍA\nNo hay.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => p.categoria), ["tramite", "contratacion", "tramite", "tramite", "tramite"]);
+});

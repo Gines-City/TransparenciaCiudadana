@@ -205,7 +205,10 @@ function categoryOf(title: string, body: string): Categoria {
   const t = fold(title);
   const b = fold(body.slice(0, 1500));
   const either = (re: RegExp) => re.test(t) || (/^(expediente \d+\/\d+\.?\s*)?$/.test(t) && re.test(b));
-  if (/acta de la sesion anterior|aprobacion del acta|^sometidos? (a votacion )?(el|los) borrador|aprobacion de (las )?actas|asuntos varios|no se presentaron|inclusion por razones de urgencia|caracter (urgente|telematico)|ratificacion (del?|el) ca\w{2,5}ter |ratificar el caracter|ratificacion de la urgencia|inclusion por (la )?via de urgencia|inclusion por orden de urgencia|asuntos de urgencia/.test(t)) return "tramite";
+  if (/acta de la sesion anterior|aprobacion del acta(?! de (?:designacion|replanteo|recepcion|comprobacion|inicio|precios|la mesa))|^sometidos? (a votacion )?(el|los) borrador|aprobacion de (las )?actas|asuntos varios|no se presentaron|inclusion por razones de urgencia|caracter (urgente|telematico)|ratificacion (del?|el) ca\w{2,5}ter |ratificar el caracter|ratificacion de la urgencia|(?:inclusion|consideracion) por (?:la )?(?:via|razon|razones|orden) de urgencia|asuntos de urgencia|^urgencias?\.?$/.test(t)) return "tramite";
+  // The works' health and safety coordinator ("APROBACIÓN DEL ACTA DE DESIGNACIÓN DEL COORDINADOR DE
+  // SEGURIDAD Y SALUD … PLAN PROVINCIAL…"): part of running a works contract, whoever funds it.
+  if (/designacion del coordinador|coordinador de seguridad y salud/.test(t)) return "contratacion";
   if (either(/emergencia social|prestaciones economicas|solicitud de prestacion|ayuda servicios sociales|ayudas? (economicas? )?(de )?emergencia|ayudas? economicas?|p\.?a\.?e\.?s|suministros (minimos )?vitales|ayuda(s)? (al|para el) alquiler|exclusion social.*ayuda|ayuda de alimentos/)) return "ayudas";
   if (either(/subvencion|subvenciones|programa .*diputacion|plan .*(provincial|contigo|actua)|fondos? (europeos|next)|feder\b|edusi|concertacion/)) return "subvenciones";
   if (either(/enajenacion|concesion (de terreno|uso)|parcela|finca|permuta|cesion (gratuita|de uso)|arrendamiento|alquiler de (nave|local|inmueble)|reversion|inventario|concesion (demanial|administrativa|del uso)|uso privativo|adquisicion de (inmueble|terreno|vivienda)|patrimonio/)) return "patrimonio";
