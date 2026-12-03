@@ -616,3 +616,14 @@ test("events the council organises are «Fiestas y eventos»; their public price
   const s = session(titles.map(([t], k) => `${k + 1}.- ${t}\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar.\n`).join(""));
   assert.deepEqual(s.puntos.map((p) => p.categoria), titles.map(([, c]) => c));
 });
+
+test("«Sometida el borrador…» / «Sometidas las actas…» start the item's text, not its title; «se apruebas» (sic) is favourable", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSometida el borrador del acta de la sesión del día 28 de agosto de 2020, se aprueba por\nunanimidad de los señores miembros asistentes.\n2.- Aprobación del acta de la sesión anterior\nSometidas las actas de las sesiones de los días 1 y 3, se aprueban por unanimidad.\n3.- Aprobación del acta de la sesión anterior\nSometido el borrador del acta de la sesión celebrada el día 6 de octubre de 2020, se apruebas por unanimidad de los sres. asistentes.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.titulo, p.resultado, p.votacion]), [
+    ["Aprobación del acta de la sesión anterior", "favorable", "Unanimidad"],
+    ["Aprobación del acta de la sesión anterior", "favorable", "Unanimidad"],
+    ["Aprobación del acta de la sesión anterior", "favorable", "Unanimidad"]
+  ]);
+});
