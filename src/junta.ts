@@ -551,7 +551,20 @@ function splitItems(all: string[]): Raw[] {
     if (report && /”\s*\.?\s*$/.test(all[i])) report = false;
     const m = indexLine.has(i) || indexed.has(key(matchStart(all[i])?.[2] ?? "")) || (inReport && !/^\s*(?:\d{1,2}\s*[.-]+\s*)?(?:expediente|expte)\b/i.test(all[i])) ? null : matchStart(all[i]);
     let accept = false;
-    if (m) {
+    // "C.1.- Expediente 7245/2023. …" (13-01-2024): the urgent matters numbered by their section's
+    // letter; and "D) DAR CONOCIMIENTO ASUNTOS SECRETARIA" then "1.- Instrucción de Secretaria…": a
+    // section that starts its numbers again. Both are the session's next items.
+    const lettered = all[i].match(/^\s*[A-H]\s*\.\s*\d{1,2}\s*\.?\s*[-–]+\s*((?:expediente|expte)\b.*)$/i);
+    const restart = !lettered && m && !m[1] && m[0] === "1" && top >= 1 && i > 0 && /^\s*[A-H]\)\s/.test(all[i - 1]) && m[2].trim().split(/\s+/).length >= 2 && !TITLE_STOP.test(m[2]) && !items.some((x) => fold(x.titulo).slice(0, 30) === fold(clean(m[2])).slice(0, 30)) ? m : null;
+    if (lettered || restart) {
+      accept = true;
+      top += 1;
+      sub = 0;
+      urgencies = false;
+      seen.push({ style: "dash", head: true });
+    }
+    const mm: ReturnType<typeof matchStart> = lettered ? [String(top), undefined, lettered[1], "dash"] : restart ? [String(top), undefined, restart[2], restart[3]] : m;
+    if (!accept && m) {
       let a = Number(m[0]);
       const b = m[1] ? Number(m[1]) : null;
       if (b === null && a === top + 1 && headingLike(m[2]) && fitsSession(m[2], m[3], seen) && !stillOpen(i)) accept = true;
@@ -578,7 +591,8 @@ function splitItems(all: string[]): Raw[] {
         if (b === null) { top = a; sub = 0; } else { top = a; sub = b; }
       }
     }
-    if (accept && m) {
+    if (accept && mm) {
+      const m = mm;
       // The title ends at a closing bold mark ("… Halloween / Solidario 2025.**Por el Sr. Alcalde…"):
       // what follows it on that line is the item's text.
       let after = "";
