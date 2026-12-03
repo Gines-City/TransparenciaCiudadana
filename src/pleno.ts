@@ -477,6 +477,9 @@ export function voteStatements(body: string): Votacion[] {
       urgencia:
         (/urgencia|inclusi[óo]n\s+(?:en|del?)\s+(?:el\s+)?orden\s+del\s+d[íi]a/i.test(head) ||
           /aprecia\w*\s+la\s+urgencia/i.test(text) ||
+          // "…plantea la urgencia del asunto, … se somete a votación la ratificación del presente
+          // asunto, … se ratifica la inclusión en el debate y votación del presente punto".
+          /ratificaci[óo]n\s+del\s+(?:presente\s+)?asunto|ratifica\s+la\s+inclusi[óo]n/i.test(text) ||
           (/^(?:[ÉE]sta|La\s+misma|Dicha\s+urgencia)\s+(?:es\s+)?sometid/i.test(text) && /urgencia/i.test(all.slice(Math.max(0, i - 2), i).join(" ")))) &&
         !/adopt[áa]ndose\s+(?:el\s+)?siguiente\s+acuerdo/i.test(text),
       enmienda: /enmienda/i.test(head),

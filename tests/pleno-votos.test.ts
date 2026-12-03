@@ -259,3 +259,12 @@ test("2024-11-08, item 6: the seats in the sentence after «por UNANIMIDAD» are
   assert.equal(v.declarado, "aprobado");
   assert.deepEqual(seats(v.aFavor), { PSOE: 13, IU: 1, PP: 1, Vox: 1 });
 });
+
+test("2024-03-27, item 3: «se somete a votación la ratificación del presente asunto» is the urgency vote", () => {
+  const list = voteStatements(body("3f2038be 3"));
+  assert.deepEqual(list.map((v) => v.urgencia), [true, false]);
+  assert.deepEqual(seats(list[0].abstencion), { IU: 1 });
+  const v = decidingVote(list, false)!;
+  assert.deepEqual(seats(v.aFavor), { PSOE: 13 });
+  assert.deepEqual(seats(v.abstencion), { IU: 1, PP: 2, Vox: 1 });
+});
