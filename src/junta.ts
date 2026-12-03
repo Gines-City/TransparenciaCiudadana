@@ -413,10 +413,13 @@ const VOTE_LINE = /^\s*(?:(?:Favorable|Desfavorable)\s+)?Tipo de votaci[oó]n\b/
 // sus miembros presentes."), a section ("B) ACUERDOS A ADOPTAR") or a blank line. `from` is the
 // first line of the current item's text: a title can't reach back over it, as the lines above are
 // that item's own title.
-function unnumberedTitle(all: string[], vote: number, from: number): { at: number; title: string; numero: number | null; urgente: number | null } | null {
+function unnumberedTitle(all: string[], vote: number, from: number): { at: number; title: string; numero: number | null; urgente: number | null; marked: boolean } | null {
   const title: string[] = [];
   let numero: number | null = null;
   let urgente: number | null = null;
+  // Whether the title is plainly a new item's: it follows a section ("B) ACUERDOS A ADOPTAR") or
+  // starts "Expediente 4047/2026.", "Asunto Urgente 3:" or with a number.
+  let marked = false;
   let k = vote - 1;
   for (; k >= from; k -= 1) {
     const l = all[k].trim();
@@ -424,7 +427,11 @@ function unnumberedTitle(all: string[], vote: number, from: number): { at: numbe
       if (title.length) break;
       continue;
     }
-    if (/^[A-H]\)\s/.test(l) || VOTE_LINE.test(l)) break;
+    if (/^[A-H]\)\s/.test(l)) {
+      marked = true;
+      break;
+    }
+    if (VOTE_LINE.test(l)) break;
     if (title.length && /[.:;”"»]$/.test(l)) break;
     if (title.length === 4) return null;
     // A number the minutes got wrong ("2.-" twice, "4. . Expediente"): the title starts there.
@@ -432,6 +439,7 @@ function unnumberedTitle(all: string[], vote: number, from: number): { at: numbe
     // "Asunto Urgente 3: RESOLUCIÓN CONTRATO…" (2022).
     const urgent = l.match(/^Asunto Urgente\s+(\d{1,2})\s*[:.-]\s*(\S.*)$/i);
     if (numbered || urgent) {
+      marked = true;
       if (numbered) numero = Number(numbered[1]);
       if (urgent) urgente = Number(urgent[1]);
       title.unshift((numbered ?? urgent)![2]);
@@ -441,6 +449,7 @@ function unnumberedTitle(all: string[], vote: number, from: number): { at: numbe
     title.unshift(l);
     // "Expediente 4261/2023. …" starts a title, whatever the line above ends with.
     if (/^(?:expediente|expte\.?)\s*\d/i.test(l)) {
+      marked = true;
       k -= 1;
       break;
     }
@@ -448,7 +457,7 @@ function unnumberedTitle(all: string[], vote: number, from: number): { at: numbe
   // It must have ended at something that ends a text, not run out at `from`.
   if (!title.length || k < from) return null;
   const t = clean(title.join(" "));
-  return (headingLike(t) || urgente !== null) && !TITLE_STOP.test(t) ? { at: k + 1, title: t, numero, urgente } : null;
+  return (headingLike(t) || urgente !== null) && !TITLE_STOP.test(t) ? { at: k + 1, title: t, numero, urgente, marked } : null;
 }
 
 // In 2020–2024 minutes an urgent matter is announced before its number: its title in capitals,
@@ -484,6 +493,8 @@ function urgencyPreamble(body: string[]): string[] {
   }
   return body.splice(at);
 }
+
+const STANDING = /^\s*(?:Aprobaci[oó]n del acta de la sesi[oó]n anterior|LICENCIAS DE OBRAS?|DECLARACI[OÓ]N DE EFICACIA DE ACTIVIDADES (?:NO )?SUJETAS A CALIFICACI[OÓ]N(?: AMBIENTAL)?|AUTORIZACI[OÓ]N DE GASTOS Y APROBACI[OÓ]N DE FACTURAS|ASUNTOS VARIOS)\.?\s*$/i;
 
 function splitItems(all: string[]): Raw[] {
   const items: Raw[] = [];
@@ -555,12 +566,30 @@ function splitItems(all: string[]): Raw[] {
       i = j - 1;
       continue;
     }
+    // 2019: some minutes write the standing headings with no number ("LICENCIAS DE OBRAS", then
+    // "5.1.-AYUDAS…" under "AUTORIZACIÓN DE GASTOS Y APROBACIÓN DE FACTURAS"). Only until the
+    // session numbers an item of its own, so that these words inside an item are not items.
+    if (!seen.length && STANDING.test(all[i])) {
+      top += 1;
+      sub = 0;
+      current = { numero: String(top), titulo: clean(all[i]), body: [] };
+      items.push(current);
+      bodyFrom = i + 1;
+      voted = false;
+      urgencies = false;
+      continue;
+    }
     // A second vote block in one item is the vote of an item without a number.
     if (VOTE_LINE.test(all[i])) {
       // The heading that brings in urgent matters may have no vote of its own: its first vote can
       // already be the first matter's.
       const opening: boolean = urgencies && !!current && !current.numero.includes(".");
-      const found: ReturnType<typeof unnumberedTitle> = !current || voted || opening ? unnumberedTitle(all, i, bodyFrom) : null;
+      // An item without a vote block (the minutes' approval, in 2026) is followed by one that is
+      // plainly new: after a section, or "Expediente …".
+      const candidate: ReturnType<typeof unnumberedTitle> = unnumberedTitle(all, i, bodyFrom);
+      // Not when it repeats the open item's own title above its vote (10-10-2025, item 11).
+      const same = (a: string, b: string) => fold(a).replace(/[^a-z0-9]/g, "").slice(0, 40) === fold(b).replace(/[^a-z0-9]/g, "").slice(0, 40);
+      const found: ReturnType<typeof unnumberedTitle> = candidate && (!current || voted || opening || (candidate.marked && !same(candidate.title, current.titulo))) ? candidate : null;
       if (found) {
         if (current) current.body.splice(current.body.length - (i - found.at));
         let numero: string;

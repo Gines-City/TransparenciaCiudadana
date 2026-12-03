@@ -308,3 +308,36 @@ test("30-12-2020: «7.- INCLUSIÓN POR ORDEN DE URGENCIA…» after «5.- ASUNTO
   );
   assert.deepEqual(s.puntos.map((p) => p.numero), ["1", "2", "3", "4", "5", "7", "7.1", "7.2"]);
 });
+
+test("29-11-2019: standing headings without numbers are items 1–6, over «5.1.-»", () => {
+  const s = session(
+    "A) PARTE RESOLUTIVA\nAprobación del acta de la sesión anterior\nSometido el borrador del acta de la sesión de fecha 22 de noviembre de 2019, se aprueba por\nunanimidad de los señores miembros asistentes.\nLICENCIAS DE OBRAS\nNo se presentaron ninguna\nDECLARACIÓN DE EFICACIA DE ACTIVIDADES NO SUJETAS A CALIFICACIÓN\nNo se presentaron ninguna\nDECLARACIÓN DE EFICACIA DE ACTIVIDADES SUJETAS A CALIFICACIÓN\nNo se presentaron ninguna\nAUTORIZACIÓN DE GASTOS Y APROBACIÓN DE FACTURAS\n5.1.-AYUDAS ECONÓMICAS DE EMERGENCIA SOCIAL PARA SUMINISTROS\nBÁSICOS DE LA VIVIENDA HABITUAL.\nLa Junta de Gobierno Local acuerda por unanimidad conceder las ayudas.\nASUNTOS VARIOS\nNo se presentaron.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.titulo]), [
+    ["1", "Aprobación del acta de la sesión anterior"],
+    ["2", "LICENCIAS DE OBRAS"],
+    ["3", "DECLARACIÓN DE EFICACIA DE ACTIVIDADES NO SUJETAS A CALIFICACIÓN"],
+    ["4", "DECLARACIÓN DE EFICACIA DE ACTIVIDADES SUJETAS A CALIFICACIÓN"],
+    ["5", "AUTORIZACIÓN DE GASTOS Y APROBACIÓN DE FACTURAS"],
+    ["5.1", "AYUDAS ECONÓMICAS DE EMERGENCIA SOCIAL PARA SUMINISTROS BÁSICOS DE LA VIVIENDA HABITUAL."],
+    ["6", "ASUNTOS VARIOS"]
+  ]);
+  assert.equal(s.puntos[0].resultado, "favorable");
+});
+
+test("30-04-2026: the minutes' approval (no vote block) is item 1, and the next item is still read from its vote", () => {
+  const s = session(
+    "A) APROBACIÓN ACTA SESION ANTERIOR\nAprobación del acta de la sesión anterior\nSometido a votación el borrador del acta de la Junta de Gobierno Local de fecha 23 de abril de 2026,\nse aprueba por unanimidad de los miembros presentes.\nB) ACUERDOS A ADOPTAR\nExpediente 4047/2026. Aprobación de bases y solicitud de subvención del servicio de cultura\npara el fomento de recursos culturales.\nFavorable Tipo de votación: Unanimidad/Asentimiento\nPRIMERO. Aprobar las bases.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.titulo.slice(0, 41).trim()]), [
+    ["1", "Aprobación del acta de la sesión anterior"],
+    ["2", "Expediente 4047/2026. Aprobación de bases"]
+  ]);
+});
+
+test("10-10-2025: an urgent item that repeats its title above its vote block stays one item", () => {
+  const s = session(
+    `${numberedUpTo(10)}**11.- Expediente 7536/2025. Aprobación de las Bases del Concurso de Fachadas Halloween\nSolidario 2025.**Por el Sr. Alcalde se somete directamente a la consideración de la Junta de\nGobierno el asunto, justificando la urgencia, siendo aceptada por unanimidad de los\npresentes en la sesión, tras lo cual, aceptada la urgencia, por el Sr. Alcalde se da cuenta directamente\nde la propuesta siguiente:\nExpediente 7536/2025. Aprobación de las Bases del Concurso de Fachadas Halloween Solidario\n2025. |\nFavorable Tipo de votación: Unanimidad/Asentimiento|\nPRIMERO. Aprobar las bases.\n`
+  );
+  assert.deepEqual(s.puntos.slice(10).map((p) => [p.numero, p.resultado]), [["11", "favorable"]]);
+});
