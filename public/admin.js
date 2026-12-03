@@ -357,17 +357,6 @@ const ACTIONS = {
   tgConfigurar: { label: "Configurar presentación", req: ["POST", "/admin/telegram/configurar"] },
   correo: { label: "Correo de prueba", req: ["POST", "/admin/correo-prueba"] }
 };
-// What runs each cron's work now (the cron strings of wrangler.toml / src/worker.ts SCHEDULE).
-const CRON_ACTIONS = {
-  "0 6 * * *": ["tablon", "subvenciones", "salud"],
-  "7 * * * *": ["tablon"],
-  "15 * * * *": ["bop"],
-  "25 * * * *": ["prensa", "plenoReleer"],
-  "40 * * * *": ["normativa"],
-  "50 * * * *": ["junta"],
-  "0 5 * * MON": ["contratos", "mayores"],
-  "45 5 * * MON": ["pleno", "anexos"]
-};
 // The job that works each backlog down (keys from pendingWork in src/worker.ts).
 const BACKLOG_ACTIONS = {
   "tablon-resumir": "tablon",
@@ -647,8 +636,8 @@ function upcomingList(t, n) {
   for (const j of list) {
     const li = el("li", j.pausa ? "is-paused" : "");
     li.append(el("span", "up-time", time(j.proxima)), el("span", "up-what", el("strong", "", CRON_LABEL(j)), el("small", "muted", j.pausa ? `‖ en pausa${j.pausa.hasta ? ` hasta ${when(j.pausa.hasta)}` : ""}` : rel(j.proxima))));
-    const acts = CRON_ACTIONS[j.cron];
-    if (acts) {
+    const acts = cronActions(j);
+    if (acts.length) {
       const busy = acts.some((k) => running.has(k));
       li.append(button(busy ? "…" : "Ahora", () => runCron(j.cron), { secondary: true, disabled: busy, title: "Ejecutar ahora sin esperar" }));
     }
@@ -656,8 +645,11 @@ function upcomingList(t, n) {
   }
   return ul;
 }
+// The buttons that do a cron's work now, as the server lists them (SCHEDULE in src/worker.ts).
+const cronActions = (j) => (j.acciones ?? []).filter((k) => ACTIONS[k]);
 async function runCron(cron) {
-  for (const key of CRON_ACTIONS[cron] ?? []) await runAction(key, { reload: false });
+  const j = S.tareas.programa.find((x) => x.cron === cron);
+  for (const key of j ? cronActions(j) : []) await runAction(key, { reload: false });
   await load();
 }
 
@@ -775,8 +767,8 @@ function tabTareas(s) {
         );
       // Control.
       const ctl = el("div", "job-ctl");
-      const acts = CRON_ACTIONS[j.cron];
-      if (acts) {
+      const acts = cronActions(j);
+      if (acts.length) {
         const busy = acts.some((k) => running.has(k));
         ctl.append(button(busy ? "En marcha…" : "Ejecutar ahora", () => runCron(j.cron), { disabled: busy, title: acts.map((k) => ACTIONS[k].label).join(" + ") }));
       }
@@ -930,7 +922,7 @@ function tabIa(s) {
     tb.append(el("tr", "", el("td", "", w.tarea), el("td", "num", fmt(w.neuronas7d)), barCell, el("td", "num", fmt(w.neuronasPorEjecucion)), el("td", "num", fmt(w.neuronasHoy))));
   }
   table.append(tb);
-  return [today, chart, section("Por tarea", jobs.length ? el("div", "table-scroll", table) : el("p", "muted", "Ninguna tarea ha usado IA esta semana."), el("p", "muted adm-help", `${ia.usdPorMil} $ por 1.000 neuronas pasadas las ${fmt(ia.gratis)} gratis de cada día.`))];
+  return [today, chart, section("Por tarea", jobs.length ? el("div", "table-scroll", table) : el("p", "muted", "Ninguna tarea ha usado IA esta semana."), el("p", "muted adm-help", `${ia.usdPorMil.toLocaleString("es-ES")} $ por 1.000 neuronas pasadas las ${fmt(ia.gratis)} gratis de cada día.`))];
 }
 
 // --- Tab: Avisos ----------------------------------------------------------------------------

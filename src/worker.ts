@@ -2348,15 +2348,16 @@ async function retryUnparsedContracts(env: Env, limit = 20) {
 const BOARD_CRON = "7 * * * *";
 const AI_USD_PER_1000_NEURONS = 0.011;
 // A function: some of the cron constants are declared further down.
-const SCHEDULE = (): { cron: string; tareas: string }[] => [
-  { cron: FULL_RUN_CRON, tareas: "Tablón completo (resúmenes con IA y sus reintentos), copias de contratos y reintento de los no leídos, relectura de IVA y CIF de los contratos (30 por hora hasta acabar), subvenciones de la BDNS, revisión de salud y avisos" },
-  { cron: BOARD_CRON, tareas: "Tablón (anuncios nuevos, resumidos con IA), copias de contratos y relectura de IVA y CIF (30 por hora hasta acabar); avisos de lo nuevo" },
-  { cron: BOP_CRON, tareas: "BOP: anuncios nuevos y archivo hacia atrás; avisos" },
-  { cron: PLENOS_REPARSE_CRON, tareas: "Periódico municipal, relectura de actas del Pleno con el lector nuevo y temas del Pleno con IA" },
-  { cron: NORMATIVA_CRON, tareas: "Normativa: textos nuevos y OCR de las escaneadas con IA" },
-  { cron: JUNTA_CRON, tareas: "Junta de Gobierno: actas nuevas" },
-  { cron: CONTRACTS_CRON, tareas: "Contratos menores (lista y lectura) y detección de contratos mayores; avisos" },
-  { cron: PLENOS_CRON, tareas: "Pleno: actas nuevas y sus anexos; avisos" }
+// acciones: the /admin buttons (public/admin.js ACTIONS) that do the same work now.
+const SCHEDULE = (): { cron: string; tareas: string; acciones: string[] }[] => [
+  { cron: FULL_RUN_CRON, tareas: "Tablón completo (resúmenes con IA y sus reintentos), copias de contratos y reintento de los no leídos, relectura de IVA y CIF de los contratos (30 por hora hasta acabar), subvenciones de la BDNS, revisión de salud y avisos", acciones: ["tablon", "subvenciones", "salud"] },
+  { cron: BOARD_CRON, tareas: "Tablón (anuncios nuevos, resumidos con IA), copias de contratos y relectura de IVA y CIF (30 por hora hasta acabar); avisos de lo nuevo", acciones: ["tablon"] },
+  { cron: BOP_CRON, tareas: "BOP: anuncios nuevos y archivo hacia atrás; avisos", acciones: ["bop"] },
+  { cron: PLENOS_REPARSE_CRON, tareas: "Periódico municipal, relectura de actas del Pleno con el lector nuevo y temas del Pleno con IA", acciones: ["prensa", "plenoReleer"] },
+  { cron: NORMATIVA_CRON, tareas: "Normativa: textos nuevos y OCR de las escaneadas con IA", acciones: ["normativa"] },
+  { cron: JUNTA_CRON, tareas: "Junta de Gobierno: actas nuevas", acciones: ["junta"] },
+  { cron: CONTRACTS_CRON, tareas: "Contratos menores (lista y lectura) y detección de contratos mayores; avisos", acciones: ["contratos", "mayores"] },
+  { cron: PLENOS_CRON, tareas: "Pleno: actas nuevas y sus anexos; avisos", acciones: ["pleno", "anexos"] }
 ];
 
 async function runsState(env: Env) {
@@ -2391,6 +2392,7 @@ async function runsState(env: Env) {
     return {
       cron: j.cron,
       tareas: j.tareas,
+      acciones: j.acciones,
       proxima: nextRun(j.cron, now)?.toISOString() ?? null,
       pausa: pauses[j.cron] ?? null,
       quedanHoy,
