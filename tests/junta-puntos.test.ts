@@ -459,3 +459,20 @@ test("a law cited in the text («…por el que se aprueba el Reglamento…», «
   );
   assert.equal(s.puntos[1].resultado, null);
 });
+
+test("13-01-2024: «C.1.- Expediente…», «C.2.- Expediente…» and «D) …» «1.- Instrucción…» are the session's next items", () => {
+  const s = session(
+    "1. Aprobación de las actas de las sesiones de 21 y 28 de Diciembre de 2023.\nSometidos los borradores de las actas, se aprueban por unanimidad.\nB) ACUERDOS A ADOPTAR\nNo hay asuntos\nC) ASUNTOS URGENTES\nDe conformidad con el art. 113 ROF, el Presidente toma la palabra para introducir los siguientes asuntos:\nC.1.- Expediente 7245/2023. Prestaciones Económicas de Servicios Sociales\nFavorable Tipo de votación: Unanimidad/Asentimiento\nPRIMERO.- Aprobar la Ayuda Económica de Emergencia Social Municipal.\nVista la propuesta, se somete a votación, siendo aprobada por unanimidad de sus miembros presentes.\nC.2.- Expediente 7322/2023. Prestaciones Económicas de Servicios Sociales\nFavorable Tipo de votación: Unanimidad/Asentimiento\nPRIMERO.- Aprobar la Ayuda Económica de Emergencia Social Municipal.\nD) DAR CONOCIMIENTO ASUNTOS SECRETARIA\n1.- Instrucción de Secretaria: Confección, contenido, tramitación y presentación de expedientes\nadministrativos que deban someterse a Pleno y Junta de Gobierno Local.\nPor la Sra. Secretaria se da cuenta de la Instrucción de Secretaría.\nLos miembros de la Junta de Gobierno Local toman conocimiento de la citada instrucción.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.titulo.slice(0, 29), p.resultado]), [
+    ["1", "Aprobación de las actas de la", "favorable"],
+    ["2", "Expediente 7245/2023. Prestac", "favorable"],
+    ["3", "Expediente 7322/2023. Prestac", "favorable"],
+    ["4", "Instrucción de Secretaria: Co", null]
+  ]);
+});
+
+test("«A) … 1.- Expediente X» then «B) … 1.- Expediente X» (the agenda repeated) stays one item", () => {
+  const s = session("1.- Expediente 6505/2023. APROBACIÓN MEMORIA DESCRIPTIVA\nB) ACUERDOS A ADOPTAR\n1.- Expediente 6505/2023. APROBACIÓN MEMORIA DESCRIPTIVA\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar la memoria.\n");
+  assert.deepEqual(s.puntos.map((p) => p.numero), ["1"]);
+});
