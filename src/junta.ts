@@ -542,8 +542,14 @@ function splitItems(all: string[]): Raw[] {
   // Then the document's sections repeat those entries: not items either.
   const key = (t: string) => fold(t).replace(/[^a-z]/g, "").slice(0, 30);
   const indexed = new Set([...indexLine].map((k) => key(matchStart(all[k])![2])));
+  // A report quoted from its first numbered section ("“ 1.- ANTECEDENTES Y OBJETO") runs to its
+  // closing ”: its sections ("3.- DOCUMENTACIÓN APORTADA") are not items (06-03-2025).
+  let report = false;
   for (let i = 0; i < end; i += 1) {
-    const m = indexLine.has(i) || indexed.has(key(matchStart(all[i])?.[2] ?? "")) ? null : matchStart(all[i]);
+    if (/^\s*“\s*\d{1,2}\s*[.-]/.test(all[i])) report = true;
+    const inReport = report;
+    if (report && /”\s*\.?\s*$/.test(all[i])) report = false;
+    const m = indexLine.has(i) || indexed.has(key(matchStart(all[i])?.[2] ?? "")) || (inReport && !/^\s*(?:\d{1,2}\s*[.-]+\s*)?(?:expediente|expte)\b/i.test(all[i])) ? null : matchStart(all[i]);
     let accept = false;
     if (m) {
       let a = Number(m[0]);

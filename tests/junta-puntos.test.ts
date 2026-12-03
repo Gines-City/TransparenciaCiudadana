@@ -410,3 +410,13 @@ test("17-11-2023: a plan's table of contents («3.- FINALIDAD 9», «4. OBJETIVO
   assert.deepEqual(s.puntos.map((p) => p.numero), ["1", "2"]);
 });
 
+test("06-03-2025: the sections of a report quoted from «“ 1.- ANTECEDENTES» to its closing ” are not items; «3.- Expediente…» after it is", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n2.- Expediente 6179/2024. CALIFICACIÓN AMBIENTAL DESFAVORABLE DE LA\nAMPLIACIÓN DE LA ACTIVIDAD\nFavorable Tipo de votación: Unanimidad\nVisto el informe del técnico:\n“ 1.- ANTECEDENTES Y OBJETO\nSe solicita calificación ambiental.\n2. NORMATIVA DE APLICACIÓN.\nLey 7/2007.\n3.- DOCUMENTACIÓN APORTADA\nProyecto técnico.\n4. SUFICIENCIA DE LA DOCUMENTACIÓN.\n5.- ANÁLISIS DE LA DOCUMENTACIÓN PRESENTADA.\nNo se justifica.\n6.- CONCLUSIÓN\nSe informa DESFAVORABLE hasta la subsanación de las deficiencias detectadas.”\nPRIMERO. Calificar desfavorablemente la actividad.\n3.- Expediente 9865/2024. REQUERIMIENTO PREVIO ADJUDICACIÓN DEL CONTRATO\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Requerir la documentación.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.titulo.slice(0, 24)]), [
+    ["1", "Aprobación del acta de l"],
+    ["2", "Expediente 6179/2024. CA"],
+    ["3", "Expediente 9865/2024. RE"]
+  ]);
+});
