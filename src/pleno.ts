@@ -687,7 +687,15 @@ function splitByHeadings(lines: string[]) {
       last.body.push(line);
       continue;
     }
-    // Some minutes head the questions without a number ("C) RUEGOS Y PREGUNTAS").
+    // Some minutes head the questions without a number ("C) RUEGOS Y PREGUNTAS"), or with one out
+    // of step ("12. RUEGOS Y PREGUNTAS." after item 9 and its 9.1–9.4): the last item either way.
+    const qNum = QUESTIONS.test(line) ? line.match(NUMBERED) : null;
+    if (last && qNum && Number(qNum[1]) > expect && last.body.some((b) => b.trim())) {
+      open({ numero: Number(qNum[1]), titulo: "Ruegos y preguntas", body: [] });
+      used.add(Number(qNum[1]));
+      expect = Number(qNum[1]) + 1;
+      continue;
+    }
     if (last && QUESTIONS.test(line) && !NUMBERED.test(line)) {
       open({ numero: expect, titulo: "Ruegos y preguntas", body: [], sinNumero: true });
       used.add(expect);
