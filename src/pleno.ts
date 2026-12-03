@@ -21,6 +21,7 @@ export type Punto = {
   abstencion: Voto[];
   presentes?: number; // councillors present at the vote, when the minutes say
   votosDeducidos?: boolean; // unanimous without seat counts: the groups present, as the attendance lists them
+  urgenciaRechazada?: boolean; // brought in by urgency, which the Pleno did not accept: the votes are on the urgency
   expedientes: string[];
   sinNumero?: boolean; // the minutes head it without a number: numero is its place in the order
 };
@@ -322,7 +323,7 @@ const CALL = /s\s?omet\w*\s+(?:\S+\s+){0,14}?a\s+(?:su\s+)?votaci[óo]n|turno\s+
 const QUORUM = /qu[óo]rum/i;
 const UNANIMITY = /\bu\s?nanimidad\b/i;
 const DECLARED = /declar[áa]\w*|\bquedan?\s+aprobad|aprecia\w*\s+la\s+urgencia|ratificad|aceptad|\bes\s+(?:aprobad|rechazad|desestimad)|aprob[áa]ndose|desestim[áa]ndose|rechaz[áa]ndose/i;
-const REJECTED = /\bno\s+(?:(?:es|queda|resulta|ha\s+sido)\s+)?aprobad|\bno\s+se\s+aprecia|\bno\s+se\s+aprueba|\bno\s+prospera|\brechazad|\bdesestimad|rechaz[áa]ndose|desestim[áa]ndose/i;
+const REJECTED = /\bno\s+(?:(?:es|queda|resulta|ha\s+sido)\s+)?aprobad|\bno\s+se\s+aprecia|\bno\s+siendo\s+(?:considerad|apreciad|aprobad)|\bno\s+se\s+aprueba|\bno\s+prospera|\brechazad|\bdesestimad|rechaz[áa]ndose|desestim[áa]ndose/i;
 const APPROVED = /aprobad|aprob[áa]ndose|se\s+aprueba|aceptad|ratificad|aprecia\w*\s+la\s+urgencia/i;
 // Votes counted in words, without groups (elections of the Juez de Paz): "por mayoría absoluta …,
 // con doce votos a favor y tres abstenciones".
@@ -489,7 +490,7 @@ function itemKind(title: string): Punto["tipo"] {
   // "Aprobación del acta…", "APROBACIÓN, SI PROCEDE, DEL BORRADOR DEL ACTA…", "Aprobación borrador del acta…".
   if (/^aprobaci[óo]n,?\s+(?:si procede,?\s+)?(?:(?:del?|los?|las?)\s+)*(?:borrador(?:es)?\s+)?(?:(?:del?|los?|las?)\s+)*actas?\b/i.test(title)) return "acta";
   if (/moci[óo]n|proposici[óo]n\s+(?:del?\s+)?grupo|grupo\b.{0,30}proposici[óo]n/i.test(title)) return "mocion";
-  if (/dar cuenta|daci[óo]n de cuenta|toma de conocimiento|informe trimestral|resoluciones de (?:la )?alcald/i.test(title)) return "dacion";
+  if (/dar cuenta|dar conocimiento|daci[óo]n de cuenta|toma de conocimiento|informe trimestral|resoluciones de (?:la )?alcald/i.test(title)) return "dacion";
   if (/asuntos? urgentes?|urgencia(?!s? social)/i.test(title)) return "urgencia";
   if (/propuesta|aprobaci[óo]n|modificaci[óo]n|declaraci[óo]n|nombramiento|designaci[óo]n|ratificaci|elecci[óo]n/i.test(title)) return "propuesta";
   return "otro";
@@ -556,14 +557,15 @@ function proposer(title: string, body: string): string | null {
 }
 
 function result(kind: Punto["tipo"], body: string, vote: Votacion | null): Punto["resultado"] {
-  if (kind === "dacion") return "enterado";
-  if (/\bse retira\b|queda retirad|retirad[oa] (?:del orden|la moci)/i.test(body)) return "retirado";
+  // "DAR CUENTA Y RATIFICACIÓN DE DECRETO…": a dación with a vote of its own takes its result.
+  if (kind === "dacion" && !vote) return "enterado";
+  if (/\bse retira\b|queda retirad|retirad[oa] (?:del orden|la moci)|\bretira (?:este|el) punto|\bretira (?:la|esta) moci[óo]n/i.test(body)) return "retirado";
   if (vote?.declarado) return vote.declarado;
   if (vote?.unanimidad) return "aprobado";
   const favor = (vote?.aFavor ?? []).reduce((s, v) => s + v.concejales, 0);
   const contra = (vote?.enContra ?? []).reduce((s, v) => s + v.concejales, 0);
   if (favor || contra) return favor > contra ? "aprobado" : "rechazado";
-  if (/se dan? por enterad|quedan?\s+enterad|toma(?:n)?\s+conocimiento/i.test(body)) return "enterado";
+  if (kind === "dacion" || /se dan? por enterad|quedan?\s+enterad|toma(?:n)?\s+conocimiento/i.test(body)) return "enterado";
   return null;
 }
 
@@ -885,7 +887,33 @@ function parseQuestions(body: string, roster: Map<string, { name: string; group:
       reiterada: /\breitera|\breincide|\bvuelve a preguntar|\bde nuevo\b|\binsiste\b/i.test(s)
     });
   }
-  return out;
+  return out.length ? out : questionsByGroup(body, governing);
+}
+
+// Minutes that list the questions under each group's name, with no speaker ("GRUPO VOX" /
+// "1ª Pregunta: …" / "Ruego 1º.- …"): each one is the group's, as the minutes put it.
+function questionsByGroup(body: string, governing: string | null): Intervencion[] {
+  const out: Intervencion[] = [];
+  let grupo: string | null = null;
+  for (const raw of body.split("\n")) {
+    const line = raw.trim();
+    if (!line || PAGE_FURNITURE.test(line)) continue;
+    const heading = line.match(/^GRUPO\s+(?:MUNICIPAL\s+)?([A-ZÁÉÍÓÚÑ ]{2,40}?)\s*:?$/);
+    if (heading) {
+      const g = groupName(heading[1]);
+      grupo = KNOWN.test(g) && g !== governing ? g : null;
+      continue;
+    }
+    if (!grupo) continue;
+    const entry = line.match(/^(?:\d{1,2}\s*[ªº°]?\s*)?(Pregunta|Ruego)\b\s*(?:\d{1,2}\s*[ºª°]?)?\s*[.:\-–]+\s*(.*)$/i);
+    if (entry) {
+      out.push({ concejal: `Grupo ${grupo}`, grupo, tipo: /^ruego/i.test(entry[1]) ? "ruego" : "pregunta", texto: entry[2], reiterada: false });
+      continue;
+    }
+    const last = out[out.length - 1];
+    if (last && last.grupo === grupo && last.texto.length < 240) last.texto = `${last.texto} ${line}`;
+  }
+  return out.map((q) => ({ ...q, texto: q.texto.slice(0, 240), reiterada: /\breitera|\breincide|\bvuelve a preguntar|\bde nuevo\b|\binsiste\b/i.test(q.texto) }));
 }
 
 const EXPEDIENTE = /\b(?:expediente|expte\.?)\s*(?:n\.?\s*[º°o]\.?)?\s*:?\s*(\d{1,6})\s*\/\s*(20\d{2})\b/gi;
@@ -979,10 +1007,22 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
       puntos.push({ numero: item.numero, ...(item.sinNumero ? { sinNumero: true } : {}), titulo: item.titulo, tipo, proponente: null, resultado: null, unanimidad: false, aFavor: [], enContra: [], abstencion: [], expedientes: [] });
       continue;
     }
-    const vote = decidingVote(voteStatements(body), tipo === "urgencia" || /urgen/i.test(item.titulo));
+    const statements = voteStatements(body);
+    let vote = decidingVote(statements, tipo === "urgencia" || /urgen/i.test(item.titulo));
+    // A matter brought in by urgency whose urgency was not accepted is never debated: its result
+    // is that vote ("NO siendo considerada por los votos en contra del Grupo PSOE (11)…").
+    let urgenciaRechazada = false;
+    if (!vote) {
+      const urgency = [...statements].reverse().find((v) => v.urgencia);
+      const count = (l: Voto[]) => l.reduce((n, v) => n + v.concejales, 0);
+      if (urgency && (urgency.declarado === "rechazado" || (!urgency.declarado && count(urgency.enContra) > count(urgency.aFavor)))) {
+        vote = { ...urgency, declarado: "rechazado" };
+        urgenciaRechazada = true;
+      }
+    }
     // One sentence for several votes (two minutes approved apart): the result, without seats.
-    const seats = vote && !vote.varias;
-    const votes = { unanimidad: vote?.unanimidad ?? false, aFavor: seats ? vote.aFavor : [], enContra: seats ? vote.enContra : [], abstencion: seats ? vote.abstencion : [] };
+    const seats = vote && !vote.varias ? vote : null;
+    const votes = { unanimidad: vote?.unanimidad ?? false, aFavor: seats ? seats.aFavor : [], enContra: seats ? seats.enContra : [], abstencion: seats ? seats.abstencion : [] };
     // A unanimous vote without seat counts: every councillor listed as present, the mayor in his
     // group. Marked as deduced, since someone may have left the room.
     let deducidos = false;
@@ -1010,6 +1050,7 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
       abstencion: votes.abstencion,
       ...(vote?.presentes ? { presentes: vote.presentes } : {}),
       ...(deducidos ? { votosDeducidos: true } : {}),
+      ...(urgenciaRechazada ? { urgenciaRechazada: true } : {}),
       expedientes
     });
   }

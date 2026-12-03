@@ -176,3 +176,104 @@ test("the approval of minutes is an 'acta' item however the title words it", () 
   const { puntos } = parseSession(`ORDEN DEL DÍA\n1.- APROBACIÓN INICIAL, SI PROCEDE, DEL PRESUPUESTO GENERAL DEL EJERCICIO DE 2019.\nSe aprueba por unanimidad.`, "x", "ACTA PLENO");
   assert.equal(puntos[0].tipo, "propuesta");
 });
+
+test("2020: bases pasted after the vote number their sections and documents; only the next agenda heading opens an item", () => {
+  const { puntos } = parseSession(`ORDEN DEL DÍA\n${before(4)}\n${text("ebeef02c")}`, "ebeef02c", "ACTA PLENO");
+  assert.deepEqual(
+    puntos.slice(3).map((p) => `${puntoLabel(p)} ${p.titulo.slice(0, 40)}`),
+    ["4 DAR CUENTA Y RATIFICACIÓN DE DECRETO DE ", "5 DAR CUENTA Y RATIFICACIÓN DE DECRETO DE ", "6 APROBACIÓN, SI PROCEDE, DEL RECONOCIMIEN"],
+    "no item from '5.- PERSONAS BENEFICIARIAS', '7.- PROCEDIMIENTO' or '6.- Informe de Vida Laboral'"
+  );
+});
+
+test("2020: a dación that is also ratified by vote takes the vote's result", () => {
+  const { puntos } = parseSession(`ORDEN DEL DÍA\n${before(4)}\n${text("ebeef02c")}`, "ebeef02c", "ACTA PLENO");
+  const p = byLabel(puntos, "4");
+  assert.equal(p.tipo, "dacion");
+  assert.equal(p.resultado, "aprobado");
+  assert.deepEqual(seats(p.aFavor), { PSOE: 11, PP: 3, Adelante: 1 });
+  assert.deepEqual(seats(p.abstencion), { Cs: 1 });
+  // A dación without a vote is still "enterado".
+  const d = parseSession(`ORDEN DEL DÍA\n1.- DAR CUENTA DE DECRETOS DE ALCALDÍA.\nLos Sres. Concejales se dan por enterados.`, "x", "ACTA PLENO").puntos[0];
+  assert.equal(d.resultado, "enterado");
+});
+
+test("2020: a skipped number heads an item when worded as one, even if the adopted regulation has a '4.'", () => {
+  const { puntos } = parseSession(`ORDEN DEL DÍA\n${before(3)}\n${text("e750ff83")}`, "e750ff83", "ACTA PLENO");
+  assert.deepEqual(puntos.slice(2).map(puntoLabel), ["3", "5"]);
+  assert.equal(byLabel(puntos, "5").tipo, "mocion");
+  assert.equal(byLabel(puntos, "5").proponente, "Cs");
+});
+
+test("26-06-2023: headings in sentence case after an item read without a vote and after lists of members", () => {
+  const { puntos } = parseSession(`ORDEN DEL DÍA\n${text("d10d2021")}`, "d10d2021", "ACTA PLENO");
+  assert.deepEqual(
+    puntos.map((p) => `${puntoLabel(p)} ${p.titulo.slice(0, 40)}`),
+    [
+      "1 Aprobación del acta de la sesión de fech",
+      "2 Composición de los Grupos Políticos y su",
+      "3 Periodicidad de sesiones del Ayuntamient",
+      "4 Creación y composición de las Comisiones",
+      "5 Nombramiento de representantes de la Cor",
+      "6 Régimen de Retribuciones y asignaciones ",
+      "7 Delegación de competencias en la Junta d",
+      "8 DAR CONOCIMIENTO DECRETOS DE ALCALDÍA EN"
+    ]
+  );
+  // The groups' composition is read out, not voted.
+  assert.equal(puntos[1].resultado, null);
+  assert.deepEqual(puntos[1].aFavor, []);
+  const p7 = byLabel(puntos, "7");
+  assert.deepEqual(seats(p7.aFavor), { PSOE: 13, PP: 2 });
+  assert.deepEqual(seats(p7.abstencion), { Vox: 1 });
+  assert.equal(byLabel(puntos, "8").tipo, "dacion");
+  assert.equal(byLabel(puntos, "8").resultado, "enterado");
+});
+
+test("2020: a motion withdrawn by the mayor; an urgent motion whose urgency was not accepted", () => {
+  const { puntos } = parseSession(`ORDEN DEL DÍA\n${before(11)}\n${text("ebeef02c-fin")}`, "ebeef02c", "ACTA PLENO");
+  const withdrawn = byLabel(puntos, "12");
+  assert.equal(withdrawn.resultado, "retirado", "El Sr. Alcalde retira este punto del orden del día.");
+  assert.equal(withdrawn.proponente, "PSOE");
+  const joint = byLabel(puntos, "13.1");
+  assert.equal(joint.proponente, "Varios grupos");
+  assert.equal(joint.resultado, "aprobado");
+  assert.equal(joint.urgenciaRechazada, undefined);
+  assert.deepEqual(seats(joint.aFavor), { PSOE: 11, Adelante: 1 });
+  const refused = byLabel(puntos, "13.2");
+  assert.equal(refused.resultado, "rechazado");
+  assert.equal(refused.urgenciaRechazada, true);
+  assert.deepEqual(seats(refused.enContra), { PSOE: 11 });
+  assert.deepEqual(seats(refused.aFavor), { PP: 3, Adelante: 1 });
+  assert.deepEqual(seats(refused.abstencion), { Cs: 1 });
+  const third = byLabel(puntos, "13.3");
+  assert.ok(third.titulo.startsWith("MOCIÓN CONJUNTA URGENTE"), "MOCI ÓN, cut by the PDF, is joined");
+  assert.equal(third.tipo, "mocion");
+});
+
+test("2022: '10º:- APROBACIÓN…' written with a colon is item 10, not part of the dación before it", () => {
+  const { puntos } = parseSession(`ORDEN DEL DÍA\n${before(9)}\n${text("d32d9e94")}`, "d32d9e94", "ACTA PLENO");
+  assert.deepEqual(puntos.slice(8).map(puntoLabel), ["9", "10", "11"]);
+  const [dacion, budget] = puntos.slice(8);
+  assert.equal(dacion.resultado, "enterado");
+  assert.deepEqual(dacion.aFavor, []);
+  assert.equal(budget.titulo, "APROBACIÓN, SI PROCEDE, DEL PRESUPUESTO GENERAL DE 2022.");
+  assert.deepEqual(seats(budget.aFavor), { PSOE: 12 });
+  assert.deepEqual(seats(budget.enContra), { Cs: 1, PP: 3, Adelante: 1 });
+});
+
+test("2023: numbers with spaced digits ('1 2 .-') head items; questions listed under each group's name", () => {
+  const s = parseSession(`ORDEN DEL DÍA\n${before(12)}\n${text("8707d20e")}`, "8707d20e", "ACTA PLENO");
+  assert.deepEqual(s.puntos.slice(10).map(puntoLabel), ["11", "12", "13"]);
+  const motion = byLabel(s.puntos, "12");
+  assert.equal(motion.titulo, "Moción Política Grupo PP Contra la tramitación de una ley de amnistía");
+  assert.equal(motion.resultado, "rechazado");
+  assert.deepEqual(seats(motion.aFavor), { PP: 2, Vox: 1 });
+  assert.deepEqual(seats(motion.enContra), { PSOE: 13, IU: 1 });
+  assert.equal(byLabel(s.puntos, "13").tipo, "ruegos", "RUEGOS PREGUNTAS, without the 'y'");
+  assert.deepEqual(
+    s.intervenciones.map((q) => `${q.concejal}|${q.tipo}${q.reiterada ? "|reiterada" : ""}`),
+    ["Grupo IU|pregunta|reiterada", "Grupo IU|pregunta", "Grupo IU|ruego", "Grupo IU|ruego", "Grupo Vox|pregunta", "Grupo Vox|pregunta", "Grupo Vox|pregunta", "Grupo Vox|ruego"]
+  );
+  assert.ok(s.intervenciones[1].texto.includes("del parque “Manolo Pérez” y el coste"), "a question goes on after the page footer");
+});
