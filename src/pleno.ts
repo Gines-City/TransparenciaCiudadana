@@ -486,7 +486,8 @@ export function decidingVote(list: Votacion[], aboutUrgency: boolean): Votacion 
 
 function itemKind(title: string): Punto["tipo"] {
   if (/ruegos\s+y\s+preguntas/i.test(title)) return "ruegos";
-  if (/^aprobaci[óo]n,?\s+(?:si procede,?\s+)?(?:del?\s+)?(?:los?\s+)?(?:borrador(?:es)?\s+de\s+)?(?:las?\s+)?actas?/i.test(title)) return "acta";
+  // "Aprobación del acta…", "APROBACIÓN, SI PROCEDE, DEL BORRADOR DEL ACTA…", "Aprobación borrador del acta…".
+  if (/^aprobaci[óo]n,?\s+(?:si procede,?\s+)?(?:(?:del?|los?|las?)\s+)*(?:borrador(?:es)?\s+)?(?:(?:del?|los?|las?)\s+)*actas?\b/i.test(title)) return "acta";
   if (/moci[óo]n|proposici[óo]n\s+(?:del?\s+)?grupo|grupo\b.{0,30}proposici[óo]n/i.test(title)) return "mocion";
   if (/dar cuenta|daci[óo]n de cuenta|toma de conocimiento|informe trimestral|resoluciones de (?:la )?alcald/i.test(title)) return "dacion";
   if (/asuntos? urgentes?|urgencia(?!s? social)/i.test(title)) return "urgencia";
@@ -636,6 +637,16 @@ function splitByHeadings(lines: string[]) {
       }
     }
     if (part && line) part.fresh = false;
+    // A matter brought in by urgency between two items, headed without a number ("PUNTO URGENTE:
+    // NUEVOS MIEMBROS …" between "7º" and "9º"): the next item, once the current one has closed.
+    const urgent = line.match(/^(?:PUNTO|ASUNTO)\s+(?:URGENTE|DE\s+URGENCIA)\s*[:.\-–]+\s*(\S.{2,})$/i);
+    if (urgent && last && CLOSED.test(last.body.join(" "))) {
+      open({ numero: expect, titulo: urgent[1].trim(), body: [], sinNumero: true });
+      used.add(expect);
+      expect += 1;
+      previous = line;
+      continue;
+    }
     const before = previous;
     if (line) previous = line;
     const m = line.match(NUMBERED);

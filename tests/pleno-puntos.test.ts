@@ -145,3 +145,34 @@ test("respaceTitle: only runs the lexicon cuts whole; punctuation and quotes in 
   assert.equal(respaceTitle("APROBACIÓN DE LA CUENTA GENERAL Y E L"), "APROBACIÓN DE LA CUENTA GENERAL Y E L");
   assert.equal(respaceTitle("Moción del grupo PP sobre la A-49"), "Moción del grupo PP sobre la A-49");
 });
+
+test("2019: a 'PUNTO URGENTE:' heading between 7º and 9º is item 8, with its own vote; 7º keeps its own", () => {
+  const { puntos } = parseSession(`ORDEN DEL DÍA\n${before(7)}\n${text("3fca6b32")}`, "3fca6b32", "ACTA PLENO");
+  assert.deepEqual(puntos.slice(6).map(puntoLabel), ["7", "8", "9"]);
+  const [budget, urgent, motion] = puntos.slice(6);
+  assert.equal(budget.unanimidad, false, "the budget was voted against by the opposition");
+  assert.deepEqual(seats(budget.aFavor), { PSOE: 9 });
+  assert.deepEqual(seats(budget.enContra), { PP: 3, Adelante: 1, Cs: 1 });
+  assert.equal(urgent.titulo, "NUEVOS MIEMBROS DE REPRESENTANTES EN MANCOMUNIDAD DE DESARROLLO Y FOMENTO DEL ALJARAFE Y MANCOMUNIDAD DE RESIDUOS URBANOS DEL GUADALQUIVIR.");
+  assert.equal(urgent.sinNumero, true);
+  assert.equal(urgent.unanimidad, true);
+  assert.equal(urgent.resultado, "aprobado");
+  assert.deepEqual(seats(urgent.aFavor), { PSOE: 9, PP: 3, Cs: 1, Adelante: 1 });
+  assert.equal(motion.numero, 9);
+  assert.equal(motion.sinNumero, undefined);
+});
+
+test("the approval of minutes is an 'acta' item however the title words it", () => {
+  for (const title of [
+    "APROBACIÓN, SI PROCEDE, DEL BORRADOR DEL ACTA DE LA SESIÓN CELEBRADA EL DÍA 15 DE JULIO DE 2019.",
+    "Aprobación borrador del acta de la sesión celebrada el día 31-07-24",
+    "Aprobación borrador del acta de la sesión anterior",
+    "Aprobación de las actas de las sesiones ordinaria de 30 de noviembre y extraordinaria y urgente de 26 de diciembre de 2023.",
+    "Aprobación del acta de la sesión ordinaria de 30 de mayo de 2025."
+  ]) {
+    const { puntos } = parseSession(`ORDEN DEL DÍA\n1.- ${title}\nSe aprueba por unanimidad.`, "x", "ACTA PLENO");
+    assert.equal(puntos[0]?.tipo, "acta", title);
+  }
+  const { puntos } = parseSession(`ORDEN DEL DÍA\n1.- APROBACIÓN INICIAL, SI PROCEDE, DEL PRESUPUESTO GENERAL DEL EJERCICIO DE 2019.\nSe aprueba por unanimidad.`, "x", "ACTA PLENO");
+  assert.equal(puntos[0].tipo, "propuesta");
+});
