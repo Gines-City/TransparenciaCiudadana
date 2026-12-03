@@ -336,16 +336,61 @@ function header(text: string, title: string) {
 // The attendance table: "Nombre y Apellidos Asiste" then "[DNI] Name SÍ|NO" lines; absences may
 // come with a reason ("1. Name: «VACACIONES»").
 function attendance(all: string[]): SesionJunta["asistentes"] {
-  const start = all.findIndex((l) => /^\s*(?:DNI\s+)?Nombre y Apellidos\s+Asiste/i.test(l));
-  if (start < 0) return [];
+  // "DNI Nombre y Apellidos Asiste", "Nº de identificación Nombre y Apellidos Asiste" (2024) and
+  // "Nombre y Apellidos Tipo de miembro Asiste" (2024–2026), whose rows end "Miembro con derecho a
+  // voto SÍ".
+  const start = all.findIndex((l) => /^\s*(?:DNI\s+|N[ºo°] de identificaci[oó]n\s+)?Nombre y Apellidos\s+(?:Tipo de miembro\s+)?Asiste/i.test(l));
+  if (start < 0) return nameList(all) ?? prose(all);
   const out: SesionJunta["asistentes"] = [];
-  for (const l of all.slice(start + 1, start + 25)) {
-    const m = l.trim().match(/^(?:[0-9XYZ]\d{7}[A-Z]\s+)?(.+?)\s+(S[ÍI]|NO)$/);
-    if (!m) {
+  // An "Observaciones" column may follow: "MANUEL CAMINO GARRIDO … NO Vacaciones".
+  const notes = /Observaciones/i.test(all[start]);
+  // When the table's cells wrap, a name comes in pieces around its "SÍ": "María de las Mercedes
+  // Camino Miembro con derecho a" / "SÍ" / "Villadiego voto" (2026). `pending` is a name still
+  // waiting for its answer; `wrapped` the row just completed by an answer on a line of its own.
+  let pending = "";
+  let wrapped: SesionJunta["asistentes"][number] | null = null;
+  for (const raw of all.slice(start + 1, start + 40)) {
+    // The page's letterhead can fall inside the table.
+    if (/^\s*(?:Ayuntamiento de Gines|Calle Conde de Ofalia|Plaza de España, 1)/i.test(raw)) continue;
+    if (/^\s*(?:Asiste como|Una vez verificada|[A-H]\)\s|\d{1,2}\s*[.-])/i.test(raw)) {
       if (out.length) break;
       continue;
     }
-    out.push({ nombre: titleCase(m[1]), asiste: /^S/i.test(m[2]) });
+    // The identity number column: a whole DNI, or the four digits the e-office shows (2024–2026).
+    const l = raw
+      .trim()
+      .replace(/^(?:[0-9XYZ]\d{7}[A-Z]|[*\d]{1,8}[A-Za-z]?)\s+/, "")
+      .replace(/\bMiembro (?:con|sin)(?: derecho(?: a(?: voto)?)?)?(?=\s|$)/gi, " ")
+      .replace(/(?:^|\s)(?:derecho a voto|a voto|voto)$|^(?:derecho a voto|derecho a|voto)(?=\s|$)/i, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!l) continue;
+    const m = l.match(notes ? /^(.*?)\s*\b(S[ÍI]|NO)(?:\s+(\S.{0,60}))?$/ : /^(.*?)\s*\b(S[ÍI]|NO)$/);
+    if (m && (m[1] || pending)) {
+      // "RAMÓN PERALÍAS GARCÍA (Sale a las 11:02) SÍ": a note on the name.
+      const named = `${pending} ${m[1]}`.match(/^(.*?)\s*(?:\(([^)]*)\))?$/)!;
+      const motivo = m[3] ?? named[2];
+      const row: SesionJunta["asistentes"][number] = { nombre: titleCase(named[1]), asiste: /^S/i.test(m[2]), ...(motivo ? { motivo: motivo.trim().toLowerCase() } : {}) };
+      out.push(row);
+      // "RAMÓN CARLOS Miembro con SÍ" / (page break) / "PERALÍAS GARCÍA derecho a voto": a member
+      // type cell cut short means the name cell wrapped too.
+      wrapped = m[1] && !/\bMiembro (?:con|sin)\b(?! derecho a voto)/i.test(raw) ? null : row;
+      pending = "";
+      continue;
+    }
+    if (m) break;
+    // A piece of a name: the end of the one just answered, or the start of the next.
+    if (wrapped && !pending && l.split(" ").length <= 2) {
+      wrapped.nombre = titleCase(`${wrapped.nombre} ${l}`);
+      wrapped = null;
+      continue;
+    }
+    wrapped = null;
+    if (!/^[\p{L} .ªº'-]+$/u.test(l) || l.split(" ").length > 6) {
+      if (out.length) break;
+      continue;
+    }
+    pending = pending ? `${pending} ${l}` : l;
   }
   const reasons = all.slice(start, start + 60).join("\n");
   for (const m of reasons.matchAll(/^\s*\d+\.\s*(.+?):\s*[«"“](.+?)[»"”]/gm)) {
@@ -353,6 +398,46 @@ function attendance(all: string[]): SesionJunta["asistentes"] {
     if (who) who.motivo = m[2].trim().toLowerCase();
   }
   return out;
+}
+
+// "ASISTENCIA A LA SESIÓN" / "Nombre y Apellidos" and then just the names of those present (2021–
+// 2023), maybe followed by "NO ASISTEN:" ("Pablo Luis Rodríguez Sánchez, Vacaciones.") or
+// "Excusas de asistencia presentadas:" ("1. David Ostos Ruiz: «baja»").
+function nameList(all: string[]): SesionJunta["asistentes"] | null {
+  const start = all.slice(0, 60).findIndex((l) => /^\s*ASISTENCIA A LA SESI[ÓO]N\b|^\s*Asisten los siguientes Concejal/i.test(l));
+  if (start < 0) return null;
+  const out: SesionJunta["asistentes"] = [];
+  let absent = false;
+  for (const raw of all.slice(start + 1, start + 30)) {
+    const l = raw.trim();
+    if (/^(?:Nombre y Apellidos|SRES\. CONCEJALES.*)$/i.test(l) || !l) continue;
+    if (/^(?:NO ASISTEN|Excusas de asistencia)/i.test(l)) {
+      absent = true;
+      continue;
+    }
+    if (/^\s*(?:Ayuntamiento de Gines|Calle Conde de Ofalia|Plaza de España, 1)/i.test(l)) continue;
+    if (/^(?:Asiste como|Una vez verificada)/i.test(l)) break;
+    const m = absent
+      ? l.match(/^(?:\d+\.\s*)?([\p{L} .ª'-]+?)\s*(?:[,:]\s*[«"“]?\s*([^»"”]+?)\s*[»"”]?)?\.?$/u)
+      : l.match(/^([\p{L} .ª'-]+)$/u);
+    if (!m || m[1].split(/\s+/).length < 2 || m[1].split(/\s+/).length > 7) break;
+    out.push({ nombre: titleCase(m[1]), asiste: !absent, ...(absent && m[2] ? { motivo: m[2].trim().toLowerCase() } : {}) });
+  }
+  return out.length ? out : null;
+}
+
+// 2019: "Presidiendo la sesión el Sr. Alcalde, D. Romualdo Garrido Sánchez, … se reúnen en la Casa
+// Consistorial los Sres. Ttes. de Alcalde, D. A, Dª B, … y Dª C, para celebrar sesión …". Only the
+// members: the Secretary and the Comptroller who also attend are staff.
+function prose(all: string[]): SesionJunta["asistentes"] {
+  const head = all.slice(0, 30).join(" ").replace(/\s+/g, " ");
+  const chair = head.match(/Presidiendo la sesi[óo]n el Sr\.? Alcalde,? D\.?ª?\s+([^,]+),/i)?.[1];
+  const rest = head.match(/se re[úu]nen\b.*?\bTtes?\. de Alcalde,?\s+(.+?),? para celebrar/i)?.[1];
+  if (!chair && !rest) return [];
+  const names = [chair, ...(rest ?? "").split(/,\s*|\s+y\s+(?=(?:D\.|Dª|Doña|Don)\s)/)]
+    .map((n) => n?.replace(/^(?:D\.ª|Dª|D\.|Doña|Don)\s*/, "").trim())
+    .filter((n): n is string => !!n && /^[\p{L} .'-]+$/u.test(n) && n.split(" ").length >= 2);
+  return names.map((n) => ({ nombre: titleCase(n), asiste: true }));
 }
 
 const SMALL = new Set(["de", "del", "la", "las", "los", "y"]);
