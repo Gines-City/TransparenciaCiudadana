@@ -102,6 +102,19 @@ def read_day(day):
     return day, docs, notices
 
 
+def pending_days(hasta, today, max_days):
+    """Weekdays after the last day read, up to yesterday. Today's BORME may not be out yet (it
+    appears in the morning), and a day without a summary reads as a day without BORME: were
+    today read too early, it would be marked as read and its entries never looked at again."""
+    day = date.fromisoformat(hasta) + timedelta(days=1) if hasta else FIRST_DAY
+    days = []
+    while day < today and len(days) < max_days:
+        if day.weekday() < 5:
+            days.append(day)
+        day += timedelta(days=1)
+    return days
+
+
 def main():
     companies = json.load(open(SOCIEDADES))["sociedades"]
     state = json.load(open(OUT)) if os.path.exists(OUT) else {}
@@ -112,7 +125,7 @@ def main():
         rec["_terms"] = [t for t in (fold(x) for x in c["busqueda"] + [c["nombre"]]) if len(t) >= 6 and not re.fullmatch(r"[a-z]\d{8}", t)]
     seen = {(a["id"], a["numero"]) for r in known.values() for a in r["actos"]}
     day = date.fromisoformat(state["hasta"]) + timedelta(days=1) if state.get("hasta") else FIRST_DAY
-    last = date.today()
+    last = date.today() - timedelta(days=1)
 
     def save(upto):
         out = {
@@ -133,11 +146,7 @@ def main():
 
     # Weekdays still to read, fetched a few at a time (the BOE is slow to answer, not busy);
     # matched in date order, so a register sheet learnt from one entry finds the later ones.
-    days = []
-    while day <= last and len(days) < MAX_DAYS:
-        if day.weekday() < 5:
-            days.append(day)
-        day += timedelta(days=1)
+    days = pending_days(state.get("hasta"), date.today(), MAX_DAYS)
     with ThreadPoolExecutor(WORKERS) as pool:
         for start in range(0, len(days), 100):
             chunk = days[start : start + 100]
