@@ -30,8 +30,11 @@ test("1. 2018–2020 notice: one IMPORTE, VAT not stated → ivaIncluido unknown
   assert.equal(c.ivaIncluido, undefined);
   const v = vatOf(c);
   assert.deepEqual(v, { ivaIncluido: null, importeSinIva: null, importeConIva: null, importeOrigen: "anuncio: «IMPORTE», sin decir si incluye el IVA" });
-  // 18.150 € = 15.000 € + 21 %: inside the limit if VAT is included, over it if not.
-  assert.match(limitFlag(c), /Si el importe incluye el IVA, está dentro del límite/);
+  // 18.150 € = 15.000 € + 21 %. With VAT included its price is exactly 15.000 €, which is not
+  // "inferior" to the services limit (Ley 9/2017, art. 118): over it in any reading of the VAT
+  // (revised in the second review of December 2026; it was shown as within the limit if VAT was
+  // included). The notice doesn't give its type, so it is only fine if it were works.
+  assert.match(limitFlag(c), /si es un servicio o un suministro, lo supera/);
 });
 
 test("1. works notice 92/2020 (48.395 €): within the works limit only if VAT is included", () => {
