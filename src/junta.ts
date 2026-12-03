@@ -240,6 +240,16 @@ function aidTotal(body: string): number | null {
   return list.length ? Math.round(list.reduce((s, x) => s + x, 0) * 100) / 100 : null;
 }
 
+// What an aid item grants. The proposal and the agreement both say "por un importe total de
+// 235,20 €": when the agreement names its amounts, only those count, or they count twice. An aid
+// denied ("PRIMERO.- DENEGAR la Ayuda…") grants nothing: its amounts are what was asked for and the
+// income limits.
+function aidAmount(body: string, agreed: string | null): number | null {
+  if (agreed && /^\s*denegar\b/i.test(agreed)) return null;
+  const named = agreed && /importe (?:total )?de\s+[\d.]+(?:,\d{1,2})?\s*(?:\.-\s*)?(?:€|euros?)/i.test(agreed);
+  return aidTotal(named ? agreed : body);
+}
+
 // The vote of an item, from the e-office block after its title. Three layouts:
 //   "Favorable Tipo de votación: Unanimidad" (or "Unanimidad/Asentimiento");
 //   "Favorable Tipo de votación: Ordinaria Tipo de mayoría: Unanimidad" (since 2026): "Ordinaria"
@@ -772,7 +782,7 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
       // "por unanimidad", "por la unanimidad de sus miembros", and the typo "por unaminidad".
       votacion: vote?.votacion ?? (/\bpor (?:la )?una(?:nimi|mini)dad\b/i.test(ownText) ? "Unanimidad" : null),
       ...(vote?.votos ? { votos: vote.votos } : {}),
-      importe: sensitive ? aidTotal(body) : detalles?.length ? Math.round(detalles.reduce((s, d) => s + (d.importe ?? 0), 0) * 100) / 100 || null : sums.length ? Math.max(...sums) : null,
+      importe: sensitive ? aidAmount(body, agreed) : detalles?.length ? Math.round(detalles.reduce((s, d) => s + (d.importe ?? 0), 0) * 100) / 100 || null : sums.length ? Math.max(...sums) : null,
       empresas: sensitive ? [] : companies(`${raw.titulo} ${agreed ?? flatBody.slice(0, 6000)}`),
       senales: categoria === "tramite" ? [] : signals(raw.titulo, agreed ?? ""),
       acuerdo: sensitive || !agreed ? null : redact(clean(agreed), keep, hide).slice(0, 480),
