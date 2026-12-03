@@ -578,3 +578,13 @@ test("legalising works, events and small concerts, public space use are licences
   const s = session(titles.map(([t], k) => `${k + 1}.- ${t}\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar.\n`).join(""));
   assert.deepEqual(s.puntos.map((p) => p.categoria), titles.map(([, c]) => c));
 });
+
+test("«Imposición y Ordenación de Tributos» is taxes; «APROBACIÓN INICIAL CONTRATO OBRA…» and the home-help service's price per hour are contracts", () => {
+  const titles = [
+    ["Expediente 4327/2024. Imposición y Ordenación de Tributos", "tributos"],
+    ["Expediente 3307/2025. APROBACIÓN INICIAL CONTRATO OBRA REURBANIZACIÓN VIALES", "contratacion"],
+    ["Expediente 4329/2023. MODIFICACIÓN PRECIO HORA SERVICIO AYUDA A DOMICILIO.", "contratacion"]
+  ];
+  const s = session(titles.map(([t], k) => `${k + 1}.- ${t}\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar.\n`).join(""));
+  assert.deepEqual(s.puntos.map((p) => p.categoria), titles.map(([, c]) => c));
+});
