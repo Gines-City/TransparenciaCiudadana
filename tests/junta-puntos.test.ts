@@ -601,3 +601,18 @@ test("planning (estudios de detalle, sistema de compensación, expropiación, th
   assert.deepEqual(s.puntos.map((p) => p.categoria), titles.map(([, c]) => c));
   assert.equal(CATEGORIAS.urbanismo.nombre, "Urbanismo");
 });
+
+test("events the council organises are «Fiestas y eventos»; their public prices, agreements and private permits keep their category; «FIESTAS LOCALES» (public holidays) is not an event", () => {
+  const titles = [
+    ["Expediente 4376/2026. Aprobación “VIII OPEN TENIS GINES”", "eventos"],
+    ["Expediente 4298/2024. NOCHE DEL DEPORTE.", "eventos"],
+    ["Expediente 3103/2024. Fiestas (Planificación, Organización o Celebración)", "eventos"],
+    ["Expediente 1879/2023. Aprobar el proyecto \"XXII Festival Flamenco “Nuestras Raíces Flamencas”.", "eventos"],
+    ["Expediente 6355/2025. Aprobación el establecimiento de precios públicos para el evento", "tributos"],
+    ["Expediente 7039/2024. Aprobación convenio de colaboración organización evento ENCUENTRO", "convenios"],
+    ["Expediente 1833/2025. Autorización celebración de la III Edición del Festival de Música", "licencias"],
+    ["Expediente 3424/2023. FIESTAS LOCALES 2024.", "otros"]
+  ];
+  const s = session(titles.map(([t], k) => `${k + 1}.- ${t}\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar.\n`).join(""));
+  assert.deepEqual(s.puntos.map((p) => p.categoria), titles.map(([, c]) => c));
+});
