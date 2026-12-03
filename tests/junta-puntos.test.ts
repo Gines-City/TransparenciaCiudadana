@@ -82,3 +82,14 @@ test("27-01-2023: «´1.- Ratificación del carácter telemático…» with a st
     ["3", "Expediente 5556/2022. Licencia de Obras Mayor construcción garaje aparcamiento", "licencias"]
   ]);
 });
+
+// 21-02-2020 (JGL/2020/7), as typed: a comma after the first number, then plain "N." headings.
+const FEB2020 =
+  "1,- APROBACIÓN DEL ACTA DE LA SESIÓN ANTERIOR\nSe aprueba por unanimidad el acta de la sesión anterior.\n2. LICENCIAS DE OBRAS\nNo se presentaron.\n3. DECLARACIÓN DE EFICACIA DE ACTIVIDADES NO SUJETAS A CALIFICACIÓN AMBIENTAL\nNo se presentaron.\n4. DECLARACIÓN DE EFICACIA DE ACTIVIDADES SUJETAS A CALIFICACIÓN AMBIENTAL\nNo se presentaron.\n5. AUTORIZACIÓN DE GASTOS Y APROBACIÓN DE FACTURAS\nAyuntamiento de Gines\n\n5.1. AYUDAS ECONÓMICAS DE EMERGENCIA SOCIAL PARA EL\nALQUILER DE VIVIENDA HABITUAL\nSe presenta a la Junta de Gobierno Local, informe de la trabajadora social.\nPERCEPTORES CONCEPTO IMPORTE SOL. SUBV.\nZ,K, ALQUILER DE LA 250,00 € 250,00 €\nVisto el informe, la Junta de Gobierno Local acuerda por unanimidad de sus\nmiembros conceder las ayudas referidas.\n5.2.- APROBACIÓN DE BASES DEL CONCURSO DE RELATO “LA MAGIA\nDE LAS PALABRAS”.\nVistas las Bases presentadas por la Delegación de Cultura, la Junta de Gobierno Local\nacuerda, por unanimidad, aprobar las citadas Bases, por importe de 150,00 €.\n5.3.- APROBACIÓN DE DIETAS DE LOS MIEMBROS DEL JURADO DEL\nDESFILE DE DISFRACES Y CARRUAJES DEL CARNAVAL 2020.\nla Junta de Gobierno Local acuerda, por unanimidad, aprobar el citado gasto, por importe de 128,49 €.\n6. ASUNTOS VARIOS\nNo se presentaron ninguno.\n";
+
+test("21-02-2020: «1,- APROBACIÓN DEL ACTA…» with a comma is item 1, and the session has its items", () => {
+  const s = session(FEB2020);
+  assert.deepEqual(s.puntos.map((p) => p.numero).filter((n) => !n.includes(".")), ["1", "2", "3", "4", "5", "6"]);
+  assert.equal(s.puntos[0].titulo, "APROBACIÓN DEL ACTA DE LA SESIÓN ANTERIOR");
+  assert.equal(s.puntos[0].categoria, "tramite");
+});
