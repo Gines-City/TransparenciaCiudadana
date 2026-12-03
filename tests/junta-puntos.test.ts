@@ -442,3 +442,13 @@ test("«Sometida la urgencia a votación, se aprueb a por unanimidad» (a word s
   const s = session("1.- RATIFICACIÓN DE LA URGENCIA.\nLa urgencia viene determinada por la necesidad de acelerar la tramitación.\nSometida la urgencia a votación, se aprueb a por unanimidad de los señores miembros asistentas.\n2.- Expediente 100/2021. Solicitud de subvención.\nSe aprueba por unanimidad.\n");
   assert.deepEqual(s.puntos[0].resultado, "favorable");
 });
+
+test("15-12-2020: «L a urgencia para la tramitación de este punto…» (split in the PDF) is the next item's preamble, not the open item's result", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n2.- INCLUSIÓN POR RAZONES DE URGENCIA DE ASUNTOS NO COMPRENDIDOS EN EL ORDEN DEL DÍA.\n2.1.- LICENCIA DE OBRAS. EXPTE. 4817/2020.\nDe conformidad con los informes, esta Alcaldía propone a la Junta de Gobierno Local la\nadopción del siguiente acuerdo:\nPRIMERO .- Conceder licencia urbanística.\nSEGUNDO. - Dar traslado de este acuerdo al interesado.\nAPROBACIÓN DE LAS INSTRUCCIONES DE USO DE LAS INSTALACIONES DEPORTIVAS.\nL a urgencia para la tramitación de este punto en el orden del día de la Junta de Gobierno Local,\nla justifica el Sr. Concejal-Delegado de Deportes.\nVisto lo anterior, se plantea la especial y previa declaración de urgencia del asunto, sometiéndose a votación y siendo aceptada\npor unanimidad de los presentes en la sesión, tras lo cual, aceptada la urgencia, por el Sr.\nConcejal se da cuenta directamente de la propuesta formulada desde su Concejalía, en los\ntérminos contenidos en el expediente, del que se da conocimiento, siendo aceptada por\nunanimidad:\n2.2.- APROBACIÓN DE LAS INSTRUCCIONES DE USO DE LAS INSTALACIONES DEPORTIVAS.\nPROPUESTA. PRIMERO. Aprobación de Instrucciones.\n"
+  );
+  const [a, b] = s.puntos.slice(2);
+  assert.deepEqual([a.numero, a.resultado, a.votacion], ["2.1", null, null]);
+  assert.doesNotMatch(a.texto ?? "", /urgencia/);
+  assert.deepEqual([b.numero, b.resultado, b.votacion], ["2.2", "favorable", "Unanimidad"]);
+});

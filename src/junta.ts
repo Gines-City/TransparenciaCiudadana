@@ -466,7 +466,7 @@ function unnumberedTitle(all: string[], vote: number, from: number): { at: numbe
 // …, siendo aceptada por unanimidad:"; only then "7.2.- LICENCIA DE OBRAS…". That announcement
 // closes the previous item's text, but it is the next item's. Taken off `body` and returned. (In
 // the e-office layout the same words come after the item's own vote block, inside it.)
-const PREAMBLE = /^\s*Por (?:la Alcald[ií]a|el Sr\.? (?:Alcalde|Concejal)|el Presidente|la Presidencia)\b.{0,30}se somete directamente|^\s*La urgencia (?:de|para) (?:la tramitaci[oó]n de )?este (?:punto|asunto)/i;
+const PREAMBLE = /^\s*Por (?:la Alcald[ií]a|el Sr\.? (?:Alcalde|Concejal)|el Presidente|la Presidencia)\b.{0,30}se somete directamente|^\s*L ?a urgencia (?:de|para) (?:la tramitaci[oó]n de )?este (?:punto|asunto)/i;
 function urgencyPreamble(body: string[]): string[] {
   const end = body.length;
   if (!end) return [];
