@@ -350,7 +350,9 @@ const START = /^\s*(\d{1,2})\s*[º°]?\s*(?:\.\s*(\d{1,2}))?\s*\.?\s*[-–]+\s*(
 // Since ~2024 items are "1. Expediente …" or even "5.Expediente …": a plain dot, then a heading.
 const START_DOT = /^\s*(\d{1,2})\s*\.\s*((?:expediente|expte|aprobaci[oó]n|ratificaci[oó]n|daci[oó]n|dar cuenta|inclusi[oó]n|lectura|asuntos|ruegos|propuesta|moci[oó]n|toma de conocimiento)\b.*|[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ,.()"“”-]{11,}.*)$/i;
 // The fourth value says how the number was written: "dash" ("10.- …") or "dot" ("10. …").
-const matchStart = (line: string): [string, string | undefined, string, "dash" | "dot"] | null => {
+const matchStart = (raw: string): [string, string | undefined, string, "dash" | "dot"] | null => {
+  // "**11.- Expediente 7536/2025. … 2025.**Por el Sr. Alcalde…": the minutes' own bold marks.
+  const line = raw.replace(/^(\s*)\*{1,2}(?=\s*\d)/, "$1");
   const m = line.match(START);
   if (m) return [m[1], m[2], m[3], "dash"];
   const d = line.match(START_DOT);
@@ -410,14 +412,23 @@ function splitItems(all: string[]): Raw[] {
       }
     }
     if (accept && m) {
-      const titleLines = [m[2]];
+      // The title ends at a closing bold mark ("… Halloween / Solidario 2025.**Por el Sr. Alcalde…"):
+      // what follows it on that line is the item's text.
+      let after = "";
+      const cut = (line: string) => {
+        const k = line.indexOf("**");
+        if (k < 0) return line;
+        after = line.slice(k).replace(/^\*+/, "").trim();
+        return line.slice(0, k);
+      };
+      const titleLines = [cut(m[2])];
       let j = i + 1;
       const upper = upperShare(m[2]) >= 0.7;
-      while (j < all.length && titleLines.length < 4 && all[j].trim() && !TITLE_STOP.test(all[j]) && !matchStart(all[j]) && !/[.:]$/.test(titleLines[titleLines.length - 1].trim()) && !(upper && upperShare(all[j]) < 0.5)) {
-        titleLines.push(all[j].trim());
+      while (!after && j < all.length && titleLines.length < 4 && all[j].trim() && !TITLE_STOP.test(all[j]) && !matchStart(all[j]) && !/[.:]$/.test(titleLines[titleLines.length - 1].trim()) && !(upper && upperShare(all[j]) < 0.5)) {
+        titleLines.push(cut(all[j].trim()));
         j += 1;
       }
-      current = { numero: m[1] ? `${m[0]}.${m[1]}` : m[0], titulo: clean(titleLines.join(" ")), body: [] };
+      current = { numero: m[1] ? `${m[0]}.${m[1]}` : m[0], titulo: clean(titleLines.join(" ")), body: after ? [after] : [] };
       items.push(current);
       i = j - 1;
       continue;
