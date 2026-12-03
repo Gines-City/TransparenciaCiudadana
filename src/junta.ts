@@ -522,8 +522,28 @@ function splitItems(all: string[]): Raw[] {
   // document quoted in it: an aid application form's "4. AUTORIZACIÓN PADRÓN MUNICIPAL…" and "5.
   // DATOS BANCARIOS" inside 3.1, before "3.2- REQUERIMIENTO PREVIO…" (19-08-2022).
   const stillOpen = (i: number) => sub > 0 && (subAt.get(`${top}.${sub + 1}`) ?? []).some((k) => k > i);
+  // A document quoted in an item can have an index: "1.-CONTENIDO MÍNIMO…", "2.- FORMA DE
+  // REMISIÓN…", "3.-…" on consecutive lines, with no text between (13-01-2024), or a table of
+  // contents "3.- FINALIDAD 9" (with page numbers). The minutes' own items always have text.
+  const indexLine = new Set<number>();
+  for (let i = 0; i + 2 < end; i += 1) {
+    const run = [i];
+    while (run.length < 40 && run[run.length - 1] + 1 < end) {
+      const a = matchStart(all[run[run.length - 1]]);
+      const b = matchStart(all[run[run.length - 1] + 1]);
+      if (!a || !b || a[1] || b[1] || Number(b[0]) !== Number(a[0]) + 1) break;
+      run.push(run[run.length - 1] + 1);
+    }
+    if (run.length >= 3) {
+      run.forEach((k) => indexLine.add(k));
+      i = run[run.length - 1];
+    }
+  }
+  // Then the document's sections repeat those entries: not items either.
+  const key = (t: string) => fold(t).replace(/[^a-z]/g, "").slice(0, 30);
+  const indexed = new Set([...indexLine].map((k) => key(matchStart(all[k])![2])));
   for (let i = 0; i < end; i += 1) {
-    const m = matchStart(all[i]);
+    const m = indexLine.has(i) || indexed.has(key(matchStart(all[i])?.[2] ?? "")) ? null : matchStart(all[i]);
     let accept = false;
     if (m) {
       let a = Number(m[0]);
