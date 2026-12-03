@@ -375,6 +375,17 @@ test("31-03-2022, 9.2/9.3: a motion headed without its number after the item bef
 const urgentBefore = (n: number, subs: number) =>
   `ORDEN DEL DÍA\n${before(n)}\n${n}.- INCLUSIÓN POR RAZONES DE URGENCIA DE ASUNTOS NO COMPRENDIDOS EN EL ORDEN DEL DÍA.\n${Array.from({ length: subs }, (_, k) => `${n}.${k + 1}.- EXPEDIENTE ${k + 1}/2021. ASUNTO URGENTE.\nSe aprueba por unanimidad.`).join("\n")}`;
 
+test("30-07-2021, 9.4: «La Moción la retira el portavoz…» is withdrawn; «12. RUEGOS Y PREGUNTAS.» out of step is still the questions", () => {
+  const { puntos } = parseSession(`${urgentBefore(9, 3)}\n${text("e602e402")}`, "e602e402", "ACTA PLENO");
+  assert.deepEqual(puntos.slice(-2).map(puntoLabel), ["9.4", "12"]);
+  const motion = byLabel(puntos, "9.4");
+  assert.equal(motion.resultado, "retirado");
+  assert.equal(motion.proponente, "Cs");
+  const q = byLabel(puntos, "12");
+  assert.equal(q.tipo, "ruegos");
+  assert.equal(q.sinNumero, undefined);
+});
+
 test("26-11-2020, 13.4: the proponent prefers to leave the motion for the next Pleno: withdrawn from this one", () => {
   const body = "13.4.- MOCIÓN GRUPO PP PRESENCIA DE LOS GRUPOS POLÍTICOS DE LA\nOPOSICIÓN EN LOS MEDIOS DE COMUNICACIÓN MUNICIPALES.\nPropuesta la inclusión de la moción por el Grupo PP, el Sr. Alcalde da la palabra al\nproponente, D. Domingo Camino Vega, para que justifique la urgencia de la moción.\nAnte esta circunstancia, el proponente manifiesta que prefiere que el asunto se deje para\nel próximo pleno.\n14.- RUEGOS Y PREGUNTAS.\n";
   const { puntos } = parseSession(`${urgentBefore(13, 3)}\n${body}`, "e750ff83", "ACTA PLENO");
@@ -382,4 +393,9 @@ test("26-11-2020, 13.4: the proponent prefers to leave the motion for the next P
   assert.equal(motion.resultado, "retirado");
   assert.equal(motion.proponente, "PP");
   assert.equal(byLabel(puntos, "14").tipo, "ruegos");
+});
+
+test("a listed agenda ending in «12.- Ruegos y preguntas» does not open the questions before the items", () => {
+  const text = "ORDEN DEL DÍA\n1.- Aprobación del acta anterior.\n2.- Expediente 2/2021. Ordenanza.\n12.- Ruegos y preguntas.\n1.- Aprobación del acta anterior.\nSe aprueba por unanimidad.\n2.- Expediente 2/2021. Ordenanza.\nSe aprueba por unanimidad.\n3.- Ruegos y preguntas.\nNo se formulan.\n";
+  assert.deepEqual(parseSession(text, "x", "ACTA PLENO").puntos.map(puntoLabel), ["1", "2", "3"]);
 });
