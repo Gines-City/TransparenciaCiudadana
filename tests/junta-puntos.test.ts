@@ -341,3 +341,11 @@ test("10-10-2025: an urgent item that repeats its title above its vote block sta
   );
   assert.deepEqual(s.puntos.slice(10).map((p) => [p.numero, p.resultado]), [["11", "favorable"]]);
 });
+
+test("14-02-2019: «5º.-AUTORIZACIÓN DE GASTOS…» right after «3º.-» (the minutes skip 4) is item 5", () => {
+  const s = session(
+    "1º.- LECTURA Y APROBACIÓN, SI PROCEDE, DEL ACTA DE\nLA SESIÓN ANTERIOR.\nSe aprueba por unanimidad.\n2º.- LICENCIAS DE OBRAS.\nNo se presentaron.\n3º.- DECLARACIÓN DE EFICACIA DE ACTIVIDADES NO SUJETAS A\nCALIFICACIÓN AMBIENTAL.\n3.1.- PARA OFICINA EN EL POLÍGONO INDUSTRIAL SERVIALSA\nla Junta de Gobierno Local, por unanimidad de sus miembros acuerda:\nPRIMERO.- Declarar la eficacia.\n5º.-AUTORIZACIÓN DE GASTOS Y APROBACIÓN DE\nFACTURAS.\n5.1.- AYUDAS ECONÓMICAS DE EMERGENCIA SOCIAL\nLa Junta de Gobierno Local acuerda por unanimidad conceder las ayudas.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => p.numero), ["1", "2", "3", "3.1", "5", "5.1"]);
+  assert.equal(s.puntos[4].titulo, "AUTORIZACIÓN DE GASTOS Y APROBACIÓN DE FACTURAS.");
+});
