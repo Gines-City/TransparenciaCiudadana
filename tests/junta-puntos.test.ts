@@ -384,3 +384,10 @@ test("23-09-2022: «…por unanimidad de sus miembros adopta del siguiente acuer
     ["favorable", "Unanimidad", "Aprobar la Memoria Justificativa."]
   ]);
 });
+
+test("«Ratificación del catácter telemático», «…carácter telepático», «…telemátivo» (sic) are procedural", () => {
+  const s = session(
+    "1.- Ratificación del catácter telemático de la sesión.\nVisto el Capítulo V del Reglamento Orgánico.\n2.- Ratificación del carácter telepático de la sesión.\nVisto el Capítulo V del Reglamento Orgánico.\n3.- Ratificación del carácter telemátivo de la sesión\nVisto el Capítulo V del Reglamento Orgánico.\n4.- Expediente 4470/2026. Ratificación del “CONVENIO DE COLABORACIÓN ENTRE LA UNIVERSIDAD Y EL AYUNTAMIENTO”\nPRIMERO. Ratificar el convenio.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => p.categoria), ["tramite", "tramite", "tramite", "convenios"]);
+});
