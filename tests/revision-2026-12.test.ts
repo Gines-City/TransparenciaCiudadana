@@ -12,6 +12,7 @@ import { vatOf } from "../src/contractChecks";
 import { amount, clean, parseNotice, withoutTaxId } from "../src/contracts";
 import { limitFlag } from "../src/limits";
 import { publicContracts } from "../src/people";
+import { awardsOf } from "../src/subvenciones";
 import { unitPrices, type Licitacion } from "../src/tenders";
 
 // Run from the repository root (npm test bundles this file into .replicar/).
@@ -187,4 +188,18 @@ test("the limit is 'inferior a': a value equal to it is not a minor contract in 
   assert.match(at(18150, decree), /is-over/);
   assert.match(at(18150, decree), /igual al límite/);
   assert.match(at(18149.99, { ...decree, importeConIva: 18149.99, importeSinIva: 14999.99 }), /is-near/);
+});
+
+// --- Grants --------------------------------------------------------------------------------
+
+test("a call whose awards the BDNS withdrew (after four years) keeps the awards read before", () => {
+  const prev = { numero: "123456", fecha: "2021-03-01", titulo: "Ayudas", presupuesto: 30000, tipo: null, concesiones: 12, importeConcedido: 28750.5 };
+  // Nothing withdrawn: what the BDNS shows now.
+  assert.deepEqual(awardsOf(prev, 13, 29950.5, "2026-12-03"), { concesiones: 13, importeConcedido: 29950.5 });
+  assert.deepEqual(awardsOf(undefined, 2, 1000.004, "2026-12-03"), { concesiones: 2, importeConcedido: 1000 });
+  // All or some withdrawn: the call is not shown as "ninguna", and the date it happened is kept.
+  assert.deepEqual(awardsOf(prev, 0, 0, "2026-12-03"), { concesiones: 12, importeConcedido: 28750.5, concesionesRetiradasEn: "2026-12-03" });
+  const later = awardsOf({ ...prev, concesionesRetiradasEn: "2025-04-01" }, 5, 9000, "2026-12-03");
+  assert.equal(later.concesionesRetiradasEn, "2025-04-01");
+  assert.equal(later.concesiones, 12);
 });

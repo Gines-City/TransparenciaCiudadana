@@ -27,7 +27,22 @@ export type Convocatoria = {
   // Awards the council has reported for this call (count and total), at the last check.
   concesiones: number;
   importeConcedido: number;
+  // When the BDNS first showed fewer awards than were read before (it withdraws each one four
+  // years after it was granted): the figures above are the ones read before.
+  concesionesRetiradasEn?: string;
 };
+
+// Awards of a call: what the BDNS shows now, unless it shows fewer than were read before. The
+// BDNS withdraws each award four years after it was granted, and a call whose awards are gone
+// must not read as one the council never reported (Ley 38/2003, art. 20). Like the grants the
+// council receives, what was read is kept.
+export function awardsOf(prev: Convocatoria | undefined, count: number, total: number, now: string): Pick<Convocatoria, "concesiones" | "importeConcedido" | "concesionesRetiradasEn"> {
+  const importeConcedido = Math.round(total * 100) / 100;
+  if (prev && count < prev.concesiones) {
+    return { concesiones: prev.concesiones, importeConcedido: prev.importeConcedido, concesionesRetiradasEn: prev.concesionesRetiradasEn ?? now };
+  }
+  return { concesiones: count, importeConcedido };
+}
 
 export type Recibida = {
   id: number;
@@ -106,8 +121,7 @@ export async function syncSubvenciones(kv: KVNamespace, userAgent: string) {
         titulo: c.descripcion.replace(/\s+/g, " ").trim(),
         presupuesto,
         tipo,
-        concesiones: awards.length,
-        importeConcedido: Math.round(awards.reduce((n, a) => n + (a.importe ?? 0), 0) * 100) / 100
+        ...awardsOf(prev, awards.length, awards.reduce((n, a) => n + (a.importe ?? 0), 0), now)
       });
     }
     // A call that left the BDNS is kept as it was last seen.
@@ -236,7 +250,7 @@ export function renderSubvencionesPage(origin: string, state: SubvencionesState)
           <td data-sort="${esc(c.fecha)}">${dmy(c.fecha)}</td>
           <td class="text"><a href="${BDNS_WEB}/convocatorias/${esc(c.numero)}" rel="noopener" title="${esc(c.titulo)}">${esc(short(c.titulo))}</a></td>
           <td data-sort="${c.presupuesto ?? 0}">${c.presupuesto ? eur(c.presupuesto) : "—"}</td>
-          <td data-sort="${c.concesiones}">${c.concesiones ? `${fmt(c.concesiones)} · ${eur(c.importeConcedido)}` : '<span class="limit-text">ninguna</span>'}</td>
+          <td data-sort="${c.concesiones}">${c.concesiones ? `${fmt(c.concesiones)} · ${eur(c.importeConcedido)}${c.concesionesRetiradasEn ? ' <span class="muted" title="La BDNS solo muestra cada concesión durante cuatro años; este sitio conserva lo que leyó">· ya no están en la BDNS</span>' : ""}` : '<span class="limit-text">ninguna</span>'}</td>
         </tr>`
     )
     .join("");
