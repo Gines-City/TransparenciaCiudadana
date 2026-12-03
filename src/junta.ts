@@ -1,3 +1,4 @@
+import { hoursInWords } from "./pleno";
 // Minutes of the Junta de Gobierno Local (the mayor and the deputy mayors), the body that takes
 // most day-to-day decisions: grants applied for and accepted, contract awards, extensions and
 // modifications, land sales, contest rules and prizes, building and activity licences (until
@@ -326,11 +327,14 @@ function header(text: string, title: string) {
   const kind = head.match(/Tipo Convocatoria:?\s*([^\n]+)/i)?.[1] ?? head.match(/SESI[ÓO]N\s+(ORDINARIA|EXTRAORDINARIA(?:\s+Y\s+URGENTE)?|URGENTE)/i)?.[1] ?? "";
   const tipo = /urgente/i.test(kind) ? "urgente" : /extra\s?ordinaria/i.test(kind) ? "extraordinaria" : /ordinaria/i.test(kind) ? "ordinaria" : null;
   const numero = head.match(/\b(JGL\/\d{4}\/\d{1,3})\b/)?.[1] ?? title.match(/\b(20\d{2}-\d{4})\b/)?.[1] ?? null;
-  const hours = head.match(/Desde las\s+(\d{1,2}[:.]\d{2})\s+hasta las\s+(\d{1,2}[:.]\d{2})/i);
+  // "Desde las 11:40 hasta 11:59 horas", "Desde las 14,16 horas hasta las 15,05 horas", "Desde las
+  // 14. 15 hasta las 14.3 8 horas" (the text layer's spacing), "Desde las 13:41hasta las 14:16".
+  const hm = head.match(/Desde las\s+(\d{1,2})\s*[:.,]\s*(\d)\s*(\d)\s*(?:horas?\s*)?hasta\s+(?:las\s+)?(\d{1,2})\s*[:.,]\s*(\d)\s*(\d)\b/i);
+  const horario = hm ? { inicio: `${hm[1]}:${hm[2]}${hm[3]}`, fin: `${hm[4]}:${hm[5]}${hm[6]}` } : hoursInWords(text);
   // In OCR'd minutes "Presidida por" can be followed by the next label ("Secretario").
   const chair = head.match(/Presidida por:?[ \t]*([^\n]+)/i)?.[1]?.trim();
   const presidente = (chair && !/^(?:Secretari[oa]|Tipo|Fecha|Duraci|Lugar|DNI|Asiste)/i.test(chair) ? chair : null) ?? head.match(/Presidiendo la sesi[óo]n el Sr\.? Alcalde,?\s*D\.?\s*([^,\n]+)/i)?.[1]?.trim() ?? null;
-  return { fecha, tipo: tipo as SesionJunta["tipo"], numero, horario: hours ? { inicio: hours[1].replace(".", ":"), fin: hours[2].replace(".", ":") } : null, presidente };
+  return { fecha, tipo: tipo as SesionJunta["tipo"], numero, horario, presidente };
 }
 
 // The attendance table: "Nombre y Apellidos Asiste" then "[DNI] Name SÍ|NO" lines; absences may
