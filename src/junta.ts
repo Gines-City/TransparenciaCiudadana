@@ -399,11 +399,64 @@ function fitsSession(title: string, style: "dash" | "dot", seen: { style: "dash"
   return true;
 }
 
+// The e-office vote block that follows an item's title: "Favorable Tipo de votación: Unanimidad…",
+// or "Tipo de votación:" alone when its columns come apart.
+const VOTE_LINE = /^\s*(?:(?:Favorable|Desfavorable)\s+)?Tipo de votaci[oó]n\b/i;
+
+// An item the minutes do not number (2022–2026, often the urgent ones): its title is the lines
+// just before its vote block, back to the end of the previous item ("…aprobada por unanimidad de
+// sus miembros presentes."), a section ("B) ACUERDOS A ADOPTAR") or a blank line. `from` is the
+// first line of the current item's text: a title can't reach back over it, as the lines above are
+// that item's own title.
+function unnumberedTitle(all: string[], vote: number, from: number): { at: number; title: string; numero: number | null; urgente: number | null } | null {
+  const title: string[] = [];
+  let numero: number | null = null;
+  let urgente: number | null = null;
+  let k = vote - 1;
+  for (; k >= from; k -= 1) {
+    const l = all[k].trim();
+    if (!l) {
+      if (title.length) break;
+      continue;
+    }
+    if (/^[A-H]\)\s/.test(l) || VOTE_LINE.test(l)) break;
+    if (title.length && /[.:;”"»]$/.test(l)) break;
+    if (title.length === 4) return null;
+    // A number the minutes got wrong ("2.-" twice, "4. . Expediente"): the title starts there.
+    const numbered = l.match(/^(\d{1,2})\s*[º°]?\s*(?:[.,]\s*){1,2}[-–]*\s*(\S.*)$/);
+    // "Asunto Urgente 3: RESOLUCIÓN CONTRATO…" (2022).
+    const urgent = l.match(/^Asunto Urgente\s+(\d{1,2})\s*[:.-]\s*(\S.*)$/i);
+    if (numbered || urgent) {
+      if (numbered) numero = Number(numbered[1]);
+      if (urgent) urgente = Number(urgent[1]);
+      title.unshift((numbered ?? urgent)![2]);
+      k -= 1;
+      break;
+    }
+    title.unshift(l);
+    // "Expediente 4261/2023. …" starts a title, whatever the line above ends with.
+    if (/^(?:expediente|expte\.?)\s*\d/i.test(l)) {
+      k -= 1;
+      break;
+    }
+  }
+  // It must have ended at something that ends a text, not run out at `from`.
+  if (!title.length || k < from) return null;
+  const t = clean(title.join(" "));
+  return (headingLike(t) || urgente !== null) && !TITLE_STOP.test(t) ? { at: k + 1, title: t, numero, urgente } : null;
+}
+
 function splitItems(all: string[]): Raw[] {
   const items: Raw[] = [];
   let top = 0;
   let sub = 0;
   let current: Raw | null = null;
+  // Where the current item's text starts, and whether its vote block has been read.
+  let bodyFrom = 0;
+  let voted = false;
+  // The open item brings in urgent matters ("3.- Inclusión por la vía de urgencia…"): those
+  // without a number are its sub-items, as in the minutes that number them ("13.7").
+  let urgencies = false;
   const seen: { style: "dash" | "dot"; head: boolean }[] = [];
   // Since 2024 the minutes end with an "ÍNDICE DE ANEXOS" that lists the items again ("1. Expediente
   // 4047/2026. …") followed by the annexed documents: no items there, and no item's text.
@@ -430,6 +483,7 @@ function splitItems(all: string[]): Raw[] {
         a = top + 1;
         m[0] = String(a);
       }
+      if (accept && b === null) urgencies = /inclusi[oó]n .*urgencia|asuntos (?:de )?urgen|fuera del orden del d[ií]a/i.test(m[2]);
       if (accept && b === null) seen.push({ style: m[3], head: /^(?:expediente|expte)\b/i.test(m[2].trim()) || HEAD_WORDS.test(m[2].trim()) });
       if (accept) {
         if (b === null) { top = a; sub = 0; } else { top = a; sub = b; }
@@ -454,8 +508,39 @@ function splitItems(all: string[]): Raw[] {
       }
       current = { numero: m[1] ? `${m[0]}.${m[1]}` : m[0], titulo: clean(titleLines.join(" ")), body: after ? [after] : [] };
       items.push(current);
+      bodyFrom = j;
+      voted = false;
       i = j - 1;
       continue;
+    }
+    // A second vote block in one item is the vote of an item without a number.
+    if (VOTE_LINE.test(all[i])) {
+      // The heading that brings in urgent matters may have no vote of its own: its first vote can
+      // already be the first matter's.
+      const opening: boolean = urgencies && !!current && !current.numero.includes(".");
+      const found: ReturnType<typeof unnumberedTitle> = !current || voted || opening ? unnumberedTitle(all, i, bodyFrom) : null;
+      if (found) {
+        if (current) current.body.splice(current.body.length - (i - found.at));
+        let numero: string;
+        if (urgencies && found.numero === null) {
+          sub = found.urgente ?? sub + 1;
+          numero = `${top}.${sub}`;
+        } else {
+          // Numbered as the minutes number it, even twice ("2.-", "2.-", "3.-": 0f1495de), so the
+          // items after it keep their numbers; with no number, the next one.
+          const n: number = found.numero ?? top + 1;
+          if (n === top + 1) {
+            top = n;
+            sub = 0;
+            urgencies = /inclusi[oó]n .*urgencia|asuntos (?:de )?urgen|fuera del orden del d[ií]a/i.test(found.title);
+          }
+          numero = String(n);
+        }
+        current = { numero, titulo: found.title, body: [] };
+        items.push(current);
+        bodyFrom = i;
+      }
+      voted = true;
     }
     if (current) current.body.push(all[i]);
   }

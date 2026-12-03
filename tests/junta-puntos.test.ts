@@ -6,6 +6,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { parseJunta, voteOf } from "../src/junta";
+import { renderJuntaSession } from "../src/juntaPages";
 
 const session = (body: string) => parseJunta(`ACTA\nExpediente nº Órgano Colegiado\nJGL/2026/50 La Junta de Gobierno Local\nTipo Convocatoria: Ordinaria\nFecha: 26 de noviembre de 2026\nA) PARTE RESOLUTIVA\n${body}`, "x", "ACTA JUNTA DE GOBIERNO LOCAL 26-11-2026");
 
@@ -54,6 +55,7 @@ test("10-10-2025: «**11.- Expediente 7536/2025. … 2025.**Por el Sr. Alcalde�
   assert.deepEqual(s.puntos.map((x) => x.numero).slice(-3), ["10", "11", "12"]);
 });
 
+const numberedUpTo = (n: number) => Array.from({ length: n }, (_, k) => `${k + 1}.- Expediente ${k + 1}/2023. Aprobación ayuda económica.\nFavorable Tipo de votación: Unanimidad\n`).join("");
 const numbered = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, k) => urgent(from + k, `${from + k}/2026`, "Aprobación ayuda económica.")).join("");
 
 test("24-09-2026: «6.- Expediente 7944/2026» between items 15 and 17 is item 16", () => {
@@ -150,5 +152,92 @@ test("31-10-2024: budget lines «3.-Concierto……………20.022,11 €» in a
     ["2", "Expediente 8318/2024"],
     ["3", "Expediente 7513/2024"],
     ["4", "Expediente 8205/2024"]
+  ]);
+});
+
+// 20-04-2026 (JGL/2026/19): no item has a number; each is a title, then its vote block.
+test("20-04-2026: items without numbers are read from their vote blocks", () => {
+  const s = session(
+    "Una vez verificada por el Secretario la válida constitución del órgano, el Presidente abre sesión,\nprocediendo a la deliberación sobre los asuntos incluidos en el Orden del Día.\nA) APROBACIÓN ACTA SESION ANTERIOR\nNo hay asuntos\nB) ACUERDOS A ADOPTAR\nRatificación del carácter urgente de la sesión\nFavorable Tipo de votación: Unanimidad/Asentimiento\nResolución:\nSe justifica la urgencia de la presente sesión en la circunstancia de que la documentación necesaria\nhace imprescindible la adopción inmediata del acuerdo para no\ncausar perjuicio a los intereses municipales.\nRatificación del carácter telemátivo de la sesión\nFavorable Tipo de votación: Unanimidad/Asentimiento\nResolución:\nLa presente sesión se celebra mediante medios electrónicos y telemáticos.\nExpediente 3313/2026. Aprobación de Memoria y Solicitud PPCOS 2026\nFavorable Tipo de votación: Unanimidad/Asentimiento\nHechos y fundamentos de derecho:\nResolución:\nPRIMERO. Solicitar subvención para el Programa de Cooperación Municipal del Plan Provincial de\nCooperación en Obras y Servicios 2026 (PPOS), por importe total de 249.222,11 €.\nSEGUNDO. Aprobar la relación de actuaciones incluidas en la Memoria adjunta.\nDocumentos anexos:\nAnexo 1. MEMORIA DESCRIPTIVA Programa de Cooperación Municipal 2026\nC) ASUNTOS URGENTES\nNo hay asuntos\nÍNDICE DE ANEXOS ACTA JGL/2026/19\nB) ACUERDOS A ADOPTAR\n1. Expediente 3313/2026. Aprobación de Memoria y Solicitud PPCOS 2026\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.titulo, p.resultado, p.votacion]), [
+    ["1", "Ratificación del carácter urgente de la sesión", "favorable", "Unanimidad"],
+    ["2", "Ratificación del carácter telemátivo de la sesión", "favorable", "Unanimidad"],
+    ["3", "Expediente 3313/2026. Aprobación de Memoria y Solicitud PPCOS 2026", "favorable", "Unanimidad"]
+  ]);
+  assert.equal(s.puntos[2].importe, 249222.11);
+});
+
+test("30-04-2026: a two-line title without a number ends at the previous item's last sentence", () => {
+  const s = session(
+    "B) ACUERDOS A ADOPTAR\nExpediente 4047/2026. Aprobación de bases y solicitud de subvención del servicio de cultura\npara el fomento de recursos culturales.\nFavorable Tipo de votación: Unanimidad/Asentimiento\nPRIMERO. Aprobar las bases.\nVista la propuesta por la Junta de Gobierno Local, se somete a votación, siendo aprobada por\nunanimidad de sus miembros presentes.\nExpediente 3630/2026. Concesión de licencia de uso especial para la realización de la actividad\n“II Aniversario Motoclub” y para un servicio de ambigú en el Parque Municipal Concejala\nDolores Camino\nAyuntamiento de Gines\n\nFavorable Tipo de votación: Unanimidad/Asentimiento\nPRIMERO. Conceder la licencia.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.titulo]), [
+    ["1", "Expediente 4047/2026. Aprobación de bases y solicitud de subvención del servicio de cultura para el fomento de recursos culturales."],
+    ["2", "Expediente 3630/2026. Concesión de licencia de uso especial para la realización de la actividad “II Aniversario Motoclub” y para un servicio de ambigú en el Parque Municipal Concejala Dolores Camino"]
+  ]);
+  assert.equal(s.puntos[0].acuerdo, "Aprobar las bases.");
+});
+
+test("27-02-2026: an urgent matter without a number after «4.-» is item 5", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nFavorable Tipo de votación: Unanimidad\n2.- Expediente 6197/2023. APROBACIÓN PRÓRROGA CONTRATO DE SERVICIO\nFavorable Tipo de votación: Unanimidad\n3.- Expediente 455/2026. Licencia urbanística para legalización y ampliación\nFavorable Tipo de votación: Unanimidad\n4.- Expediente 3174/2021. Autorización cesión del contrato de concesión de servicio\nFavorable Tipo de votación: Unanimidad\nVista la propuesta por la Junta de Gobierno Local, se somete a votación, siendo aprobada por\nunanimidad de sus miembros presentes.\nC) ASUNTOS URGENTES\nExpediente 10254/2025. APROBACIÓN CONTRATO DE SUMINISTRO DE MATERIAL DE\nPINTURA PARA EL AYUNTAMIENTO DE GINES\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Adjudicar el contrato.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => p.numero), ["1", "2", "3", "4", "5"]);
+  assert.equal(s.puntos[4].titulo, "Expediente 10254/2025. APROBACIÓN CONTRATO DE SUMINISTRO DE MATERIAL DE PINTURA PARA EL AYUNTAMIENTO DE GINES");
+  assert.equal(s.puntos[4].categoria, "contratacion");
+});
+
+test("18-11-2022: «Asunto Urgente 3: …» under «Inclusión por razones de urgencia…» is sub-item 3.3 (7.3 in those minutes)", () => {
+  const s = session(
+    "Aprobación del acta de la sesión anterior\nFavorable Tipo de votación: Unanimidad/Asentimiento\nSometido el borrador, se aprueba por unanimidad de los miembros asistentes.\nExpediente 6479/2022. Solicitud de Prestación de Servicios Sociales\nFavorable Tipo de votación: Unanimidad/Asentimiento\nLa junta de Gobierno Local por unanimidad de sus miembros aprueba la referida propuesta.\nInclusión por razones de urgencia de asuntos no comprendidos en el orden del día\nFavorable Tipo de votación: Unanimidad/Asentimiento\nEl Presidente introduce los siguientes asuntos para su consideración por la\nJunta de Gobierno:\nAsunto Urgente 1: Aprobación la certificación n.º 5 y 6 de “PAVIMENTACIÓN DE ACERADOS, REORDENACIÓN DE\nLA ZONA PARA APARCAMIENTOS E ILUMINACIÓN DE LA AVDA DE EUROPA EN GINES” , ejecutada por la\nempresa PENINSULAR DE OBRA CIVIL Y EDIFICACIÓN S.L, así como las facturas correspondientes\nFavorable Tipo de votación: Unanimidad/Asentimiento\nPor el Sr. Alcalde se somete directamente a la consideración de la Junta de Gobierno el asunto.\nAsunto Urgente 3: RESOLUCIÓN CONTRATO DE OBRA DE ADECUACIÓN DEL ESPACIO PÚBLICO UBICADO\nEN LA CALLE HAZA DE LIENDO, EN GINES (SEVILLA), EXPTE. 3568/2022.\nFavorable Tipo de votación: Unanimidad/Asentimiento\nPRIMERO. Resolver el contrato.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.titulo.slice(0, 40)]), [
+    ["1", "Aprobación del acta de la sesión anterio"],
+    ["2", "Expediente 6479/2022. Solicitud de Prest"],
+    ["3", "Inclusión por razones de urgencia de asu"],
+    ["3.1", "Aprobación la certificación n.º 5 y 6 de"],
+    ["3.3", "RESOLUCIÓN CONTRATO DE OBRA DE ADECUACIÓ"]
+  ]);
+  assert.deepEqual(s.puntos[4].expedientes, ["3568/2022"]);
+});
+
+test("21-04-2023: matters without numbers under «3.- Inclusión por la vía de urgencia…» are 3.1, 3.2", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSometido el borrador del acta, se aprueba por unanimidad.\n2.- Expediente 1/2023. Licencia de obras\nFavorable Tipo de votación: Unanimidad/Asentimiento\n3.- Inclusión por la vía de urgencia de asuntos no incluidos en el orden del día.\nAbierto el punto TERCERO del orden del día, de conformidad con el art. 113 ROF, el\nPresidente en uso de las atribuciones contenidas en el art. 82.3 ROF, toma la palabra para\nintroducir los siguientes asuntos\nExpediente 4261/2023. Inicio expediente contratación redacción PGOM.\nFavorable Tipo de votación: Unanimidad/Asentimiento\nVista la propuesta por la Junta de Gobierno Local, se somete a votación, siendo aprobada\npor unanimidad de sus miembros presentes.\nExpediente 5817/2022. Inicio expediente expropiación forzosa c/ Fray Ramón.\nFavorable Tipo de votación: Unanimidad/Asentimiento\nPRIMERO. Iniciar el expediente.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.titulo]), [
+    ["1", "Aprobación del acta de la sesión anterior"],
+    ["2", "Expediente 1/2023. Licencia de obras"],
+    ["3", "Inclusión por la vía de urgencia de asuntos no incluidos en el orden del día."],
+    ["3.1", "Expediente 4261/2023. Inicio expediente contratación redacción PGOM."],
+    ["3.2", "Expediente 5817/2022. Inicio expediente expropiación forzosa c/ Fray Ramón."]
+  ]);
+});
+
+test("a number the minutes repeat («2.-», «2.-», «3.-») is kept on both items, and each has its own anchor", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nFavorable Tipo de votación: Unanimidad\n2.- Expediente 584/2026. Ayuda Servicios Sociales.\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Conceder la ayuda.\nVista la propuesta, se somete a votación, siendo aprobada por unanimidad de sus miembros presentes.\n2.- Expediente 220/2026. Ayuda Servicios Sociales\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Conceder la ayuda.\nVista la propuesta, se somete a votación, siendo aprobada por unanimidad de sus miembros presentes.\n3.- Expediente 8888/2025. Aprobación del Plan de Seguridad y Salud del PROYECTO\nFavorable Tipo de votación: Unanimidad\n4. . Expediente 3784/2024. PRÓRROGA CONTRATO DE SERVICIO DE ASISTENCIA\nFavorable Tipo de votación: Unanimidad\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.expedientes[0] ?? null]), [
+    ["1", null],
+    ["2", "584/2026"],
+    ["2", "220/2026"],
+    ["3", "8888/2025"],
+    ["4", "3784/2024"]
+  ]);
+  const html = renderJuntaSession("https://example.org", { ...s, enlace: "", titulo: "" }, () => null);
+  assert.match(html, /id="p-2"/);
+  assert.match(html, /id="p-2-2"/);
+});
+
+test("a numbered title that a page break cuts in two is not two items", () => {
+  const s = session(
+    "10.- Inclusión por razones de urgencia de asuntos no comprendidos en el orden del día\n10.1.- Expediente 4878/2023. Prestaciones Económicas de Servicios Sociales\nFavorable Tipo de votación: Unanimidad\nVista la propuesta, se somete a votación, siendo aprobada por unanimidad de sus miembros presentes.\n10.2.- Expediente 3567/2022. Aprobar certificaciones obra de ADECUACIÓN DEL ESPACIO\nAyuntamiento de Gines\n\nPÚBLICO “PARQUE GUILLERMO ANTÚNEZ”, EN GINES (SEVILLA)\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar las certificaciones.\n".replace(/^/, numberedUpTo(9))
+  );
+  assert.deepEqual(s.puntos.slice(9).map((p) => [p.numero, p.resultado]), [
+    ["10", null],
+    ["10.1", "favorable"],
+    ["10.2", "favorable"]
   ]);
 });

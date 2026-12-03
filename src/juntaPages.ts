@@ -92,7 +92,7 @@ export function renderJuntaIndex(origin: string, sessions: SesionJuntaPublicada[
     .join("");
   const flaggedRows = st.flagged
     .slice(0, 60)
-    .map(({ s, p }) => `<tr><td><a href="${sessionPath(s)}#p-${esc(p.numero)}">${shortDay(s.fecha)}</a></td><td>${p.senales.map((x) => esc(SENALES[x].nombre)).join(", ")}</td><td>${esc(truncate(p.titulo, 150))}${p.expedientes.length ? ` <span class="ref">exp. ${p.expedientes.map(esc).join(", ")}</span>` : ""}</td><td>${eur(p.importe)}</td></tr>`)
+    .map(({ s, p }) => `<tr><td><a href="${sessionPath(s)}#${anchor(s, p)}">${shortDay(s.fecha)}</a></td><td>${p.senales.map((x) => esc(SENALES[x].nombre)).join(", ")}</td><td>${esc(truncate(p.titulo, 150))}${p.expedientes.length ? ` <span class="ref">exp. ${p.expedientes.map(esc).join(", ")}</span>` : ""}</td><td>${eur(p.importe)}</td></tr>`)
     .join("");
   const counts = Object.fromEntries((Object.keys(SENALES) as Senal[]).map((k) => [k, st.flagged.filter((f) => f.p.senales.includes(k)).length]));
   const body = `
@@ -161,7 +161,7 @@ export function renderJuntaYear(origin: string, sessions: SesionJuntaPublicada[]
     .flatMap((s) =>
       s.puntos
         .filter(isAgreement)
-        .map((p) => `<tr><td><a href="${sessionPath(s)}#p-${esc(p.numero)}">${shortDay(s.fecha)}</a></td><td>${esc(CATEGORIAS[p.categoria].nombre)}</td><td>${itemCell(p, known)}</td><td>${eur(p.importe)}</td></tr>`)
+        .map((p) => `<tr><td><a href="${sessionPath(s)}#${anchor(s, p)}">${shortDay(s.fecha)}</a></td><td>${esc(CATEGORIAS[p.categoria].nombre)}</td><td>${itemCell(p, known)}</td><td>${eur(p.importe)}</td></tr>`)
     )
     .join("");
   const scans = list.filter((s) => s.escaneada);
@@ -200,16 +200,24 @@ function juntaDescription(s: SesionJuntaPublicada): string {
   return `Junta de Gobierno Local del ${I.ayuntamiento} del ${day(s.fecha)}: ${items.length} ${items.length === 1 ? "acuerdo" : "acuerdos"}${kinds ? `, entre ellos ${kinds}` : ""}.`;
 }
 
+// An item's anchor in its session page. The minutes can number two items alike ("2.-", "2.-",
+// "3.-"): the second one is "p-2-2".
+function anchor(s: { puntos: { numero: string }[] }, p: { numero: string }): string {
+  const same = s.puntos.filter((x) => x.numero === p.numero);
+  const k = same.indexOf(p);
+  return `p-${esc(p.numero)}${k > 0 ? `-${k + 1}` : ""}`;
+}
+
 export function renderJuntaSession(origin: string, s: SesionJuntaPublicada, known: (name: string) => string | null): string {
   const rows = s.puntos
     .map((p) =>
       // A heading over its sub-items: a row that names the group. An empty standing item: its
       // title and "nothing was brought".
       p.encabezado
-        ? `<tr id="p-${esc(p.numero)}" class="junta-heading"><td>${esc(p.numero)}</td><td colspan="4"><strong>${esc(p.titulo)}</strong></td></tr>`
+        ? `<tr id="${anchor(s, p)}" class="junta-heading"><td>${esc(p.numero)}</td><td colspan="4"><strong>${esc(p.titulo)}</strong></td></tr>`
         : p.vacio
-          ? `<tr id="p-${esc(p.numero)}" class="junta-empty"><td>${esc(p.numero)}</td><td colspan="4">${esc(p.titulo)} <span class="muted">· no se presentó ningún asunto</span></td></tr>`
-          : `<tr id="p-${esc(p.numero)}"><td>${esc(p.numero)}</td><td>${itemCell(p, known)}</td><td>${esc(CATEGORIAS[p.categoria].nombre)}</td><td>${p.resultado ? RESULT[p.resultado] : "—"}${p.votacion ? `<br /><span class="muted">${esc(p.votacion.toLowerCase())}</span>` : ""}</td><td>${eur(p.importe)}</td></tr>`)
+          ? `<tr id="${anchor(s, p)}" class="junta-empty"><td>${esc(p.numero)}</td><td colspan="4">${esc(p.titulo)} <span class="muted">· no se presentó ningún asunto</span></td></tr>`
+          : `<tr id="${anchor(s, p)}"><td>${esc(p.numero)}</td><td>${itemCell(p, known)}</td><td>${esc(CATEGORIAS[p.categoria].nombre)}</td><td>${p.resultado ? RESULT[p.resultado] : "—"}${p.votacion ? `<br /><span class="muted">${esc(p.votacion.toLowerCase())}</span>` : ""}</td><td>${eur(p.importe)}</td></tr>`)
     .join("");
   const copy = copyPath(s);
   const present = s.asistentes.filter((a) => a.asiste).map((a) => a.nombre);
