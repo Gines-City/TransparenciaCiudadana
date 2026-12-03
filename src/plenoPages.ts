@@ -220,7 +220,8 @@ export function renderMotionsPage(origin: string, sessions: SesionPublicada[], p
   const rows = shown
     .map(({ s, p, grupo: g }) => `<tr><td data-sort="${esc(s.fecha ?? "")}"><a href="${sessionHref(s, list)}#${puntoAnchor(p)}">${esc(day(s.fecha))}</a></td><td>${g === NO_GROUP ? g : partyLabel(g)}</td><th scope="row">${esc(p.titulo)}</th><td>${p.resultado ? resultLabel[p.resultado] : "—"}${p.urgenciaRechazada ? " (no se admitió la urgencia)" : ""}${p.unanimidad ? " (unanimidad)" : ""}</td><td>${p.unanimidad ? "Todos" : votesCell(p.aFavor)}</td><td>${votesCell(p.abstencion)}</td><td>${votesCell(p.enContra)}</td></tr>`)
     .join("");
-  const what = [resultado === "aprobado" ? "aprobadas" : resultado === "rechazado" ? "rechazadas" : "", grupo ? (grupo === NO_GROUP ? "sin grupo identificado" : `de ${grupo}`) : "", mandato ? `en el mandato ${mandato}` : ""].filter(Boolean).join(" ");
+  // "Mociones de Vox rechazadas en el mandato 2023–2027": group, result, term.
+  const what = [grupo ? (grupo === NO_GROUP ? "sin grupo identificado" : `de ${grupo}`) : "", resultado === "aprobado" ? "aprobadas" : resultado === "rechazado" ? "rechazadas" : "", mandato ? `en el mandato ${mandato}` : ""].filter(Boolean).join(" ");
   const title = `Mociones${what ? ` ${what}` : " del Pleno"}`;
 
   const body = `
