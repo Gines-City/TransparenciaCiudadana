@@ -12,6 +12,7 @@ import { vatOf } from "../src/contractChecks";
 import { debtGap } from "../src/annexes";
 import { amount, clean, fillFromTitle, parseNotice, withoutTaxId } from "../src/contracts";
 import { limitFlag } from "../src/limits";
+import { plainOcrText } from "../src/ocr";
 import { publicContracts } from "../src/people";
 import { awardsOf } from "../src/subvenciones";
 import { unitPrices, type Licitacion } from "../src/tenders";
@@ -233,4 +234,15 @@ test("855e69a4: a scanned 2019 decree read by OCR, its file and year from the e-
   // What the notice gives is kept.
   const dated = fillFromTitle({ ...c, expediente: "10/2020", año: "2020" }, "… EXPTE. 2053-2019");
   assert.deepEqual([dated.expediente, dated.año], ["10/2020", "2020"]);
+});
+
+test("855e69a4: the OCR's Markdown (bold, headings, fence) is dropped before parsing", () => {
+  const md = "```markdown\n# DECRETO\n" + fixture("contrato-855e69a4-ocr")
+    .replace("Ambulancias Pajares para eventos deportivos", "**Ambulancias Pajares para eventos deportivos**")
+    .replace('"Ambulancias Pajares" con', '**"Ambulancias Pajares"** con')
+    .replace("precio de 742,5 €", "precio de **742,5 €**") + "\n```";
+  const c = parseNotice(plainOcrText(md), URL_OF("855e69a4-77c0-4ff4-8b80-1b7cbae45b56"))!;
+  assert.equal(c.titulo, "Ambulancias Pajares para eventos deportivos");
+  assert.equal(c.adjudicatario, "Ambulancias Pajares");
+  assert.equal(c.importe, 742.5);
 });

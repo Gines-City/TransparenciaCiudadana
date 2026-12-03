@@ -79,7 +79,7 @@ export async function transcribePage(ai: Ai, page: ScanPage): Promise<OcrResult>
     temperature: 0
   } as never)) as { response?: string; choices?: { message?: { content?: string } }[]; usage?: OcrResult["usage"] };
   const text = (response.choices?.[0]?.message?.content ?? response.response ?? "").trim();
-  return { text: text.replace(/^```\w*\n?|```$/g, "").trim(), usage: response.usage };
+  return { text: plainOcrText(text), usage: response.usage };
 }
 
 export type OcrResult = { text: string; usage?: { prompt_tokens?: number; completion_tokens?: number } };
@@ -101,5 +101,16 @@ export async function transcribe(ai: Ai, pages: ScanPage[]): Promise<OcrResult> 
     usage?: OcrResult["usage"];
   };
   const text = (response.choices?.[0]?.message?.content ?? response.response ?? "").trim();
-  return { text: text.replace(/^```\w*\n?|```$/g, "").trim(), usage: response.usage };
+  return { text: plainOcrText(text), usage: response.usage };
+}
+
+// The model sometimes answers in Markdown: a code fence around it, the scan's bold as
+// "**742,5 €**", headings as "# DECRETO". The parsers expect plain text (the bold broke the
+// amount of contract 855e69a4), so the marks are dropped; a lone "*" may be real text.
+export function plainOcrText(text: string): string {
+  return text
+    .replace(/^```\w*\n?|```$/g, "")
+    .replace(/\*\*|__/g, "")
+    .replace(/^#{1,6}\s+/gm, "")
+    .trim();
 }
