@@ -367,3 +367,10 @@ test("20-12-2019: «2.1.- De conformidad con los informes…, se acuerda aprobar
   assert.deepEqual([b.resultado, b.votacion], ["favorable", "Unanimidad"]);
   assert.match(b.acuerdo ?? "", /^denegar por unanimidad las siguientes licencias de obras/);
 });
+
+test("a list of licences adds up its budgets in cents: 3.429,55 + 9.019,08 = 12.448,63", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba.\n2.- LICENCIAS DE OBRAS\n2.1.- De conformidad con los informes del Sr. Arquitecto Municipal, se acuerda aprobar por unanimidad las\nsiguientes licencias de obras:\n- Expte. 3825/2019 . NOMBRE APELLIDO APELLIDO para legalización de cubierta, según proyecto técnico.\nLas obras presentan un presupuesto de 3.429,55 euros.\n- Expte. 5373/2019 . NOMBRE APELLIDO APELLIDO para ampliación de vivienda, según proyecto básico.\nLas obras presentan un presupuesto de 9.019,08 euros.\n"
+  );
+  assert.equal(s.puntos.find((p) => p.numero === "2.1")?.importe, 12448.63);
+});
