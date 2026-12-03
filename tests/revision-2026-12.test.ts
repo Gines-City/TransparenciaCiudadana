@@ -153,3 +153,21 @@ test("a lot's award is a unit price only against the lot's own budget, when the 
   const [unit] = unitPrices([tender([result("2", 31.8, 9000)])]);
   assert.equal(unit.resultados[0].tipoImporte, "precio unitario");
 });
+
+// --- Award decrees -------------------------------------------------------------------------
+
+test("4071/2021 (decree): 'Contrato Menor con Ambulancias Pajares' keeps its words, not 'Con Ambulancias…'", () => {
+  const c = parseNotice(fixture("contrato-resolucion-4071-2021"), URL_OF("009342c0-cb9f-4894-a5c5-c7657420320c"))!;
+  assert.equal(c.titulo, "Contrato Menor con Ambulancias Pajares. Carrera Nocturna");
+  assert.equal(c.adjudicatario, "AMBULANCIAS PAJARES, S.L");
+  assert.equal(c.cif, "B41666462");
+  assert.equal(c.importe, 150);
+  assert.equal(c.expediente, "4071/2021");
+  // "Adjudicar el contrato menor para sustitución de …" (99a8f7b6): the same.
+  const decree = (object: string) =>
+    parseNotice(`HA RESUELTO: Primero . Adjudicar el contrato menor ${object} a favor de la entidad Ambulancias Pajares S.L con CIF: B-41666462, por un precio de 290 € al que le corresponde por IVA la cantidad de 0,00 totalizándose el precio de adjudicación del contrato en 290 €.`, URL_OF("x"))!.titulo;
+  assert.equal(decree("para sustitución de Electrodos DESA"), "Contrato menor para sustitución de Electrodos DESA");
+  // The usual wording still loses the prefix.
+  assert.equal(decree("de servicios ambulancia Cabalgata de Reyes 2023"), "Servicios ambulancia Cabalgata de Reyes 2023");
+  assert.equal(decree("de Contrato Menor de servicios ambulancia para XV Mercado Medieval"), "Servicios ambulancia para XV Mercado Medieval");
+});

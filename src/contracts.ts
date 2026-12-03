@@ -258,7 +258,7 @@ export function vatStated(text: string | undefined): boolean | null {
 // instead of the usual notice. A correction decree quotes the wrong and the right wording
 // ("donde dice … debe decir"): the last award clause is the one in force. Tax ids are never kept.
 const DECREE_AWARD =
-  /Adjudicar\s+(?:el\s+)?(?:contrato\s+menor\s+(?:de\s+)?)?([\s\S]{5,600}?)\s*\.?\s+a\s+favor\s+de\s+(?:la\s+(?:entidad|empresa)\s+|D(?:o[nñ]a?|\.ª|ª|\.)?\s+)?([\s\S]{2,200}?)\s*,?\s+(?:con\s+)?(?:N\s?\.?\s?I\s?\.?\s?F|C\s?\.?\s?I\s?\.?\s?F|D\s?\.?\s?N\s?\.?\s?I)\b([^,]{0,30})/gi;
+  /Adjudicar\s+(?:el\s+)?(?:contrato\s+menor\s+(?:de\s+)?(?!(?:con|para|por|en)\s))?([\s\S]{5,600}?)\s*\.?\s+a\s+favor\s+de\s+(?:la\s+(?:entidad|empresa)\s+|D(?:o[nñ]a?|\.ª|ª|\.)?\s+)?([\s\S]{2,200}?)\s*,?\s+(?:con\s+)?(?:N\s?\.?\s?I\s?\.?\s?F|C\s?\.?\s?I\s?\.?\s?F|D\s?\.?\s?N\s?\.?\s?I)\b([^,]{0,30})/gi;
 
 export function parseDecree(text: string, url: string): MinorContract | null {
   const flat = text.replace(NOISE, " ").replace(/\s+/g, " ");
@@ -287,7 +287,10 @@ export function parseDecree(text: string, url: string): MinorContract | null {
   const fecha = isoDate(
     flat.match(/N[úu]mero\s*:\s*20\d{2}-\d+\s+Fecha\s*:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i)?.[1] ?? flat.match(/Fecha\s+(?:de\s+)?Firma\s*:\s*(\d{1,2}\/\d{1,2}\/\d{4})/i)?.[1]
   );
-  const titulo = clean(award[1].replace(/^contrato\s+menor\s+(?:de\s+)?/i, "").replace(/[”"“]+/g, ""));
+  // "Contrato menor de servicios de ambulancia" is "Servicios de ambulancia", but "Contrato menor
+  // con Ambulancias Pajares" or "Contrato menor para sustitución de electrodos" is kept whole: what
+  // follows is not the object on its own.
+  const titulo = clean(award[1].replace(/^contrato\s+menor\s+(?:de\s+)?(?!(?:con|para|por|en)\s)/i, "").replace(/[”"“]+/g, ""));
   if (!titulo) return null;
   return {
     id: url.slice(url.lastIndexOf("/") + 1),
