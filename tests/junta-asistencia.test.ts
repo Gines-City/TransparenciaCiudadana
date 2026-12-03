@@ -66,3 +66,16 @@ test("2019 prose: the Mayor presiding and the deputy mayors who meet are present
     ]
   );
 });
+
+const hours = (head: string) => parseJunta(`ACTA\nExpediente nº Órgano Colegiado\nJGL/2022/50 La Junta de Gobierno Local\n${head}\nA) PARTE RESOLUTIVA\n1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n`, "x", "ACTA JUNTA DE GOBIERNO LOCAL").horario;
+
+test("the session's hours: «hasta 11:59», «14,16 horas hasta las 15,05», the text layer's «14. 15 … 14.3 8», «13:41hasta», and 2019's hours in words", () => {
+  assert.deepEqual(hours("Duración: Desde las 11:40 hasta 11:59 horas."), { inicio: "11:40", fin: "11:59" });
+  assert.deepEqual(hours("Duración Desde las 14,16 horas hasta las 15,05 horas"), { inicio: "14:16", fin: "15:05" });
+  assert.deepEqual(hours("Duración Desde las 14. 15 hasta las 14.3 8 horas"), { inicio: "14:15", fin: "14:38" });
+  assert.deepEqual(hours("Duración Desde las 13:41hasta las 14:16 horas"), { inicio: "13:41", fin: "14:16" });
+  assert.deepEqual(
+    hours("Presidiendo la sesión el Sr. Alcalde, D. Romualdo Garrido Sánchez,\nsiendo las catorce horas y diez minutos, se reúnen en la Casa Consistorial\nY no habiendo más asuntos de que tratar, el Sr. Alcalde levantó la sesión\na las catorce horas y treinta y cinco minutos, extendiéndose la presente acta"),
+    { inicio: "14:10", fin: "14:35" }
+  );
+});
