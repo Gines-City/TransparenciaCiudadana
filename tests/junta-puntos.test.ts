@@ -37,3 +37,20 @@ test("an item's vote in the 2026 layout: no «Ordinaria» as the vote", () => {
   assert.equal(a.votacion, "Unanimidad");
   assert.equal(b.votacion, "Mayoría absoluta");
 });
+
+const urgent = (n: number, exp: string, title: string) =>
+  `${n}.- Expediente ${exp}. ${title}\nFavorable Tipo de votación: Unanimidad/Asentimiento\nVista la propuesta por la Junta de Gobierno Local, se somete a votación, siendo aprobada por\nunanimidad de sus miembros presentes.\n`;
+
+test("10-10-2025: «**11.- Expediente 7536/2025. … 2025.**Por el Sr. Alcalde…» in bold is item 11", () => {
+  const s = session(
+    `${urgent(10, "8370/2025", "Aprobación de las Bases Concurso de Disfraces Halloween\nSolidario 2025.")}**11.- Expediente 7536/2025. Aprobación de las Bases del Concurso de Fachadas Halloween\nSolidario 2025.**Por el Sr. Alcalde se somete directamente a la consideración de la Junta de\nGobierno el asunto, justificando la urgencia en la necesidad de dar agilidad al expediente.\nFavorable Tipo de votación: Unanimidad/Asentimiento|\nVista la propuesta por la Junta de Gobierno Local, se somete a votación, siendo aprobada por\nunanimidad de sus miembros presentes.\n12.- Expediente 925/2024. Rectificación error acuerdo Junta de Gobierno Local de adjudicación\ndel contrato de servicios energéticos para el Ayuntamiento de Gines.\nFavorable Tipo de votación: Unanimidad\n`.replace(/^10\.-/, "1.- Aprobación del acta de la sesión anterior\nFavorable Tipo de votación: Unanimidad\n2.- Expediente 1/2025. Asunto.\nFavorable Tipo de votación: Unanimidad\n3.- Expediente 2/2025. Asunto.\nFavorable Tipo de votación: Unanimidad\n4.- Expediente 3/2025. Asunto.\nFavorable Tipo de votación: Unanimidad\n5.- Expediente 4/2025. Asunto.\nFavorable Tipo de votación: Unanimidad\n6.- Expediente 5/2025. Asunto.\nFavorable Tipo de votación: Unanimidad\n7.- Expediente 6/2025. Asunto.\nFavorable Tipo de votación: Unanimidad\n8.- Expediente 7/2025. Asunto.\nFavorable Tipo de votación: Unanimidad\n9.- Expediente 8/2025. Asunto.\nFavorable Tipo de votación: Unanimidad\n10.-")
+  );
+  const p = s.puntos.find((x) => x.numero === "11")!;
+  assert.ok(p, "item 11");
+  assert.equal(p.titulo, "Expediente 7536/2025. Aprobación de las Bases del Concurso de Fachadas Halloween Solidario 2025.");
+  assert.deepEqual(p.expedientes, ["7536/2025"]);
+  assert.equal(p.categoria, "premios");
+  assert.equal(p.resultado, "favorable");
+  assert.deepEqual(s.puntos.map((x) => x.numero).slice(-3), ["10", "11", "12"]);
+});
+
