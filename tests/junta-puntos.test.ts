@@ -374,3 +374,13 @@ test("a list of licences adds up its budgets in cents: 3.429,55 + 9.019,08 = 12.
   );
   assert.equal(s.puntos.find((p) => p.numero === "2.1")?.importe, 12448.63);
 });
+
+test("23-09-2022: «…por unanimidad de sus miembros adopta del siguiente acuerdo:» (sic) and «adopta los siguiente acuerdos» are agreements adopted", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSometido el borrador, se aprueba por unanimidad.\n2.- Expediente 4590/2022. Licencia de Obras Mayor.\nDe conformidad con los informes del Sr. Arquitecto Municipal y la Sra. Secretaria que obran\nen los respectivos expedientes, la Junta de Gobierno Local por unanimidad de sus miembros\nadopta del siguiente acuerdo:\nPRIMERO .- Conceder licencia urbanística a la mercantil ZARCO 2000, S.L.U. para construcción de vivienda\nunifamiliar aislada.\n3.- Expediente 4600/2019. Memoria Justificativa\nVistos los antecedentes, la Junta de gobierno Local, por unanimidad de sus miembros asistentes, adopta los siguiente acuerdos:\nPRIMERO.- Aprobar la Memoria Justificativa.\n"
+  );
+  assert.deepEqual(s.puntos.slice(1).map((p) => [p.resultado, p.votacion, p.acuerdo]), [
+    ["favorable", "Unanimidad", "Conceder licencia urbanística a la mercantil ZARCO 2000, S.L.U. para construcción de vivienda unifamiliar aislada."],
+    ["favorable", "Unanimidad", "Aprobar la Memoria Justificativa."]
+  ]);
+});
