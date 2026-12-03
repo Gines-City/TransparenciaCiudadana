@@ -24,7 +24,7 @@ import { renderMayorPage, renderTermPage, renderTermsIndex, shownTenures, shownT
 import { dedupe, loadSessions, reparsePlenos, syncPlenos } from "./plenoSync";
 import { renderPlenoPage, renderSessionPage, sessionHref } from "./plenoPages";
 import { loadTemas, runTemas, TEMAS_MAX_NEURONS } from "./plenoTemas";
-import { countNeurons, loadRuns, nextRun, RunLog, runsLeftToday } from "./runs";
+import { compactRuns, countNeurons, etaHours, loadBacklog, loadPauses, loadRuns, logSkipped, nextRun, recordBacklog, RunLog, runsLeftToday, setPause } from "./runs";
 import { renderTemasPage } from "./plenoTemasPage";
 import { puntoAnchor } from "./pleno";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
@@ -571,9 +571,29 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return withSecurityHeaders(jsonResponse(await runTelegram(env, origin, itemsFrom(origin, entries, bop, contracts), { force: true })), "no-store");
     }
 
+    // POST /admin/pausar {cron, horas}: hold a cron (horas null: until resumed; 0: resume now).
+    if (url.pathname === "/admin/pausar") {
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      const body = (await request.json().catch(() => null)) as { cron?: string; horas?: number | null; motivo?: string } | null;
+      const hours = body?.horas === null ? null : Number(body?.horas);
+      if (!body?.cron || !SCHEDULE().some((j) => j.cron === body.cron) || (hours !== null && !(Number.isFinite(hours) && hours >= 0 && hours <= 24 * 30))) {
+        return withSecurityHeaders(jsonResponse({ error: "cron u horas no válidos" }, 400), "no-store");
+      }
+      return withSecurityHeaders(jsonResponse({ pausas: await setPause(env.TRANSPARENCIA_KV, body.cron, hours, body.motivo) }), "no-store");
+    }
+
+    // POST /admin/plenos/releer: the hourly re-reading of Pleno minutes, now.
+    if (url.pathname === "/admin/plenos/releer") {
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      if (!I.actasPleno || !env.ARCHIVE) return withSecurityHeaders(new Response("Not found", { status: 404 }), "no-store");
+      return withSecurityHeaders(jsonResponse(await reparsePlenos(env.TRANSPARENCIA_KV, { extractPdfText, readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null })), "no-store");
+    }
+
     // The admin page (public/admin.js asks for the token and reads /admin/estado).
     if (url.pathname === "/admin" || url.pathname === "/admin/") {
-      const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Estado · ${esc(I.municipio)}</title><link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}" /><link rel="stylesheet" href="/admin.css?v=${ASSET_VERSION}" /><script src="/theme.js?v=${ASSET_VERSION}"></script></head><body><main class="wrap admin"><header class="admin-head"><img src="/logo.png" width="36" height="36" alt="" /><h1>Estado del sitio</h1><a href="/">Ver la web</a>${THEME_TOGGLE}</header><form id="login" class="filters"><label class="field field-grow"><span>Token de administración</span><input type="password" id="token" autocomplete="current-password" required /></label><button class="button" type="submit">Entrar</button></form><p id="msg" class="muted" aria-live="polite"></p><div id="estado"></div></main><script src="/admin.js?v=${ASSET_VERSION}" type="module"></script></body></html>`;
+      const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Estado · ${esc(I.municipio)}</title><link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}" /><link rel="stylesheet" href="/admin.css?v=${ASSET_VERSION}" /><script src="/theme.js?v=${ASSET_VERSION}"></script></head><body class="admin-body"><header class="adm-top"><div class="adm-top-in"><img src="/logo.png" width="32" height="32" alt="" /><div class="adm-title"><h1>Panel de control</h1><span id="pulse" class="adm-pulse" hidden></span></div><div class="adm-top-actions"><button id="refresh" class="adm-icon-btn" type="button" title="Actualizar ahora" hidden>↻</button><a href="/" class="adm-link">Ver la web</a>${THEME_TOGGLE}<button id="logout" class="adm-link adm-plain" type="button" hidden>Salir</button></div></div><nav id="tabs" class="adm-tabs" role="tablist" aria-label="Secciones" hidden></nav></header><main class="adm-main"><form id="login" class="adm-login panel"><h2>Entrar</h2><label class="field"><span>Token de administración</span><input type="password" id="token" autocomplete="current-password" required /></label><button class="button" type="submit">Entrar</button></form><p id="msg" class="adm-msg muted" aria-live="polite"></p><div id="estado"></div></main><div id="tip" class="adm-tip" role="tooltip" hidden></div><script src="/admin.js?v=${ASSET_VERSION}" type="module"></script></body></html>`;
       return withSecurityHeaders(new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } }), "no-store");
     }
 
@@ -871,6 +891,9 @@ export default {
     // Every job is awaited: a cron invocation may run for minutes while its handler is pending,
     // but work left to waitUntil is cancelled shortly after the handler returns.
     // Each job is timed and logged for /admin, with the AI neurons it used (src/runs.ts).
+    // Paused from /admin: this invocation is only logged, so the gap shows as deliberate.
+    const pausa = (await loadPauses(env.TRANSPARENCIA_KV))[event.cron];
+    if (pausa) return logSkipped(env.TRANSPARENCIA_KV, event.cron, pausa);
     const log = new RunLog(env.TRANSPARENCIA_KV, event.cron);
     const run = <T>(name: string, job: () => Promise<T>) => log.run(name, job);
     const withNotifications = async (name: string, job: () => Promise<unknown>) => {
@@ -912,6 +935,8 @@ export default {
     if (I.contratosMenores) await run("contratos: releer IVA y CIF", () => rereadPendingContracts(env));
     if (event.cron === FULL_RUN_CRON && I.bdns) await run("subvenciones", () => syncSubvenciones(env.TRANSPARENCIA_KV, USER_AGENT));
     if (event.cron === FULL_RUN_CRON) await run("salud", () => runHealthCheck(env));
+    // Once an hour, what is still pending, for the backlog charts in /admin.
+    await sampleBacklog(env).catch((error) => console.error("backlog not sampled", error));
   }
 };
 
@@ -2338,7 +2363,7 @@ async function runsState(env: Env) {
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
   const weekAgo = new Date(now.getTime() - 7 * 86400_000).toISOString();
-  const runs = await loadRuns(env.TRANSPARENCIA_KV, SCHEDULE().map((j) => j.cron));
+  const [runs, pauses] = await Promise.all([loadRuns(env.TRANSPARENCIA_KV, SCHEDULE().map((j) => j.cron)), loadPauses(env.TRANSPARENCIA_KV, now)]);
   const neuronsToday = await aiNeuronsToday(env);
   const limit = Number(env.AI_DAILY_NEURONS ?? AI_DAILY_NEURONS_DEFAULT);
   const week = runs.filter((e) => e.inicio >= weekAgo && e.ms !== null);
@@ -2367,6 +2392,7 @@ async function runsState(env: Env) {
       cron: j.cron,
       tareas: j.tareas,
       proxima: nextRun(j.cron, now)?.toISOString() ?? null,
+      pausa: pauses[j.cron] ?? null,
       quedanHoy,
       // Expected AI use for the rest of the day, from this week's mean per run.
       previsionNeuronas: own.reduce((n, t) => n + t.neuronasPorEjecucion, 0) * quedanHoy,
@@ -2384,6 +2410,8 @@ async function runsState(env: Env) {
     enCurso: runs.filter((e) => e.ms === null),
     programa: schedule,
     recientes: runs.filter((e) => e.ms !== null).slice(0, 40),
+    // Seven days of runs for the charts: [tarea, inicio, ms, ok, neuronas, cron].
+    historial: compactRuns(runs, weekAgo),
     ia: {
       hoy: neuronsToday,
       limite: limit,
@@ -2396,6 +2424,33 @@ async function runsState(env: Env) {
       porDia: [...byDay].sort((a, b) => b[0].localeCompare(a[0])).map(([dia, neuronas]) => ({ dia, neuronas, costeUsd: usd(neuronas) })),
       usdPorMil: AI_USD_PER_1000_NEURONS
     }
+  };
+}
+
+// One point of the backlog history (src/runs.ts): the totals and each backlog by its key.
+async function sampleBacklog(env: Env) {
+  const work = await pendingWork(env);
+  const porClave: Record<string, number> = {};
+  for (const i of work.items) if (i.estado === "pendiente" && i.clave) porClave[i.clave] = (porClave[i.clave] ?? 0) + i.n;
+  await recordBacklog(env.TRANSPARENCIA_KV, work.pendiente, work.fallido, porClave);
+}
+
+// The backlogs for /admin: what is pending now, its last 14 days and, at that pace, when it ends.
+async function backlogState(env: Env) {
+  const [work, history] = await Promise.all([pendingWork(env), loadBacklog(env.TRANSPARENCIA_KV)]);
+  const series = (clave: string) => history.map(([t, , , by]) => ({ t, n: by[clave] ?? 0 }));
+  return {
+    pendiente: work.pendiente,
+    fallido: work.fallido,
+    total: work.total,
+    historial: history.map(([t, pendiente, fallido]) => ({ t, pendiente, fallido })),
+    eta: etaHours(history.map(([t, n]) => ({ t, n }))),
+    items: work.items.map((i) => {
+      const s = i.clave ? series(i.clave) : [];
+      // Where the history has no point for the current hour yet, the count of now ends the series.
+      const points = [...s, { t: new Date().toISOString(), n: i.n }];
+      return { clave: i.clave ?? null, fuente: i.fuente, texto: i.texto, n: i.n, estado: i.estado, docs: i.docs ?? [], historial: s.map((p) => p.n), eta: i.estado === "pendiente" ? etaHours(points) : null };
+    })
   };
 }
 
@@ -2427,6 +2482,7 @@ async function adminState(env: Env) {
     generado: new Date().toISOString(),
     codigo: sourceInfo(),
     tareas: await runsState(env),
+    pendiente: await backlogState(env),
     ia: { neuronasHoy: neurons, limiteDiario: Number(env.AI_DAILY_NEURONS ?? AI_DAILY_NEURONS_DEFAULT), gratisDiario: 10000 },
     tablon: status,
     bop: {
@@ -2521,7 +2577,8 @@ async function transparencyInput(env: Env): Promise<TransparencyInput> {
 // text, a contract with no readable text).
 // docs: for what failed, the documents themselves (title and link to the official original),
 // so anyone can open them; at most FAILED_DOCS per group.
-type PendingItem = { fuente: string; texto: string; n: number; estado: "pendiente" | "fallido"; docs?: { titulo: string; enlace: string }[] };
+// clave: which backlog it is, stable across wording changes (/admin charts it and offers the job behind it).
+type PendingItem = { clave?: string; fuente: string; texto: string; n: number; estado: "pendiente" | "fallido"; docs?: { titulo: string; enlace: string }[] };
 const FAILED_DOCS = 100;
 async function pendingWork(env: Env) {
   const kv = env.TRANSPARENCIA_KV;
@@ -2537,17 +2594,17 @@ async function pendingWork(env: Env) {
     loadPublicEntries(env), loadPublicContracts(env), loadPublicBop(env), I.actasJunta ? loadJunta(kv) : Promise.resolve([])
   ]);
   const items: PendingItem[] = [];
-  const add = (estado: PendingItem["estado"], fuente: string, n: unknown, one: string, many: string, docs?: PendingItem["docs"]) => {
+  const add = (estado: PendingItem["estado"], fuente: string, n: unknown, one: string, many: string, docs?: PendingItem["docs"], clave?: string) => {
     const count = typeof n === "number" && n > 0 ? n : 0;
-    if (count) items.push({ fuente, n: count, estado, texto: `${count.toLocaleString("es-ES")} ${count === 1 ? one : many}`, ...(docs?.length ? { docs: docs.slice(0, FAILED_DOCS) } : {}) });
+    if (count) items.push({ ...(clave ? { clave } : {}), fuente, n: count, estado, texto: `${count.toLocaleString("es-ES")} ${count === 1 ? one : many}`, ...(docs?.length ? { docs: docs.slice(0, FAILED_DOCS) } : {}) });
   };
-  const pending = (fuente: string, n: unknown, one: string, many: string) => add("pendiente", fuente, n, one, many);
+  const pending = (clave: string, fuente: string, n: unknown, one: string, many: string) => add("pendiente", fuente, n, one, many, undefined, clave);
   // A failed group is counted from its documents, and lists them.
   const failed = (fuente: string, docs: { titulo: string; enlace: string }[], one: string, many: string) => add("fallido", fuente, docs.length, one, many, docs);
   const entryDoc = (e: BoardEntry) => ({ titulo: `${e.fechaPublicacion} · ${entryTitle(e)}`, enlace: e.link });
 
-  pending("Tablón", (status?.pendingRetries ?? 0) + (status?.pendingRedo ?? 0), "anuncio por resumir", "anuncios por resumir");
-  pending("Tablón", status?.pendingArchive, "anuncio por copiar", "anuncios por copiar");
+  pending("tablon-resumir", "Tablón", (status?.pendingRetries ?? 0) + (status?.pendingRedo ?? 0), "anuncio por resumir", "anuncios por resumir");
+  pending("tablon-copiar", "Tablón", status?.pendingArchive, "anuncio por copiar", "anuncios por copiar");
   // Notices the council withdrew before they were copied are not counted: that is how the board
   // works (most were withdrawn before this site existed), not something that failed here.
   failed("Tablón", entries.filter((e) => e.resumen === SUMMARY_FAILED && !isRetryable(e) && !needsRedo(e)).map(entryDoc), "anuncio que no se pudo resumir", "anuncios que no se pudieron resumir");
@@ -2556,29 +2613,29 @@ async function pendingWork(env: Env) {
   const unreadable = entries.filter((e) => e.resumen === SUMMARY_NO_TEXT && !needsRedo(e));
   failed("Tablón", unreadable.filter((e) => e.archivo?.estado === "no disponible").map(entryDoc), "anuncio retirado de la sede antes de poder copiarlo", "anuncios retirados de la sede antes de poder copiarlos");
   failed("Tablón", unreadable.filter((e) => e.archivo?.estado !== "no disponible").map(entryDoc), "anuncio sin texto legible (escaneado)", "anuncios sin texto legible (escaneados)");
-  pending("BOP", bopStatus?.pending, "anuncio del BOP por copiar", "anuncios del BOP por copiar");
+  pending("bop-copiar", "BOP", bopStatus?.pending, "anuncio del BOP por copiar", "anuncios del BOP por copiar");
   failed("BOP", bop.filter((n) => !n.archivo && (n.intentos ?? 0) >= BOP_MAX_ATTEMPTS).map((n) => ({ titulo: `${n.fecha} · ${n.titulo}`, enlace: n.url })), "anuncio del BOP que no se pudo copiar", "anuncios del BOP que no se pudieron copiar");
   if (I.contratosMenores) {
     const failedIds = Object.entries((copias?.fallos ?? {}) as Record<string, number>).filter(([, n]) => n >= CONTRACT_COPY_MAX_FAILURES).map(([id]) => id);
     const byId = new Map(contracts.map((c) => [c.id, c]));
     const copyFailed = failedIds.map((id) => byId.get(id)).filter((c): c is MinorContract => Boolean(c)).map((c) => ({ titulo: `${c.fecha ? c.fecha.split("-").reverse().join("/") : (c.año ?? "")} · ${truncate(c.titulo, 140)}`, enlace: c.url }));
-    pending("Contratos", (contratosSync?.pending ?? []).length, "contrato por leer", "contratos por leer");
-    pending("Contratos", Math.max(0, (copias?.faltan ?? 0) - failedIds.length), "contrato por copiar", "contratos por copiar");
+    pending("contratos-leer", "Contratos", (contratosSync?.pending ?? []).length, "contrato por leer", "contratos por leer");
+    pending("contratos-copiar", "Contratos", Math.max(0, (copias?.faltan ?? 0) - failedIds.length), "contrato por copiar", "contratos por copiar");
     failed("Contratos", copyFailed, "contrato que no se pudo copiar", "contratos que no se pudieron copiar");
     // Notices the contracts reader could not read: known only by their e-office document id.
     failed("Contratos", ((contratosSync?.noText ?? []) as string[]).map((id) => ({ titulo: `Anuncio de contrato ${id.slice(0, 8)}`, enlace: `${I.sede}/preview-document/${id}` })), "contrato sin texto legible", "contratos sin texto legible");
   }
-  pending("Contratos mayores", (nuevos?.pendientes ?? []).length, "contrato mayor nuevo por revisar", "contratos mayores nuevos por revisar");
-  if (I.actasPleno) pending("Pleno", plenosStatus?.porReleer, "acta del Pleno por releer", "actas del Pleno por releer");
+  pending("mayores-revisar", "Contratos mayores", (nuevos?.pendientes ?? []).length, "contrato mayor nuevo por revisar", "contratos mayores nuevos por revisar");
+  if (I.actasPleno) pending("pleno-releer", "Pleno", plenosStatus?.porReleer, "acta del Pleno por releer", "actas del Pleno por releer");
   if (I.actasJunta) {
-    pending("Junta de Gobierno", juntaStatus?.scans, "acta escaneada de la Junta por leer", "actas escaneadas de la Junta por leer");
-    pending("Junta de Gobierno", juntaStatus?.withoutCopy, "acta de la Junta por copiar", "actas de la Junta por copiar");
+    pending("junta-ocr", "Junta de Gobierno", juntaStatus?.scans, "acta escaneada de la Junta por leer", "actas escaneadas de la Junta por leer");
+    pending("junta-copiar", "Junta de Gobierno", juntaStatus?.withoutCopy, "acta de la Junta por copiar", "actas de la Junta por copiar");
     failed("Junta de Gobierno", junta.filter((x) => !x.copia && (x.copiaFallos ?? 0) >= JUNTA_COPY_MAX_FAILURES).map((x) => ({ titulo: `${x.fecha ? x.fecha.split("-").reverse().join("/") : ""} · ${x.titulo}`, enlace: x.enlace })), "acta de la Junta que no se pudo copiar", "actas de la Junta que no se pudieron copiar");
   }
   const ocr = Object.values((normativaSync?.ocr ?? {}) as Record<string, { textos: string[]; total: number }>).reduce((n, p) => n + Math.max(0, p.total - p.textos.length), 0);
-  pending("Normativa", ocr, "página escaneada de normativa por leer", "páginas escaneadas de normativa por leer");
+  pending("normativa-ocr", "Normativa", ocr, "página escaneada de normativa por leer", "páginas escaneadas de normativa por leer");
   const pubs = ((prensa?.publicaciones ?? []) as Publicacion[]).filter((p) => !p.copia);
-  pending("Prensa municipal", pubs.filter((p) => (p.fallos ?? 0) < PRENSA_MAX_FAILURES).length, "número del periódico o revista por copiar", "números del periódico o revistas por copiar");
+  pending("prensa-copiar", "Prensa municipal", pubs.filter((p) => (p.fallos ?? 0) < PRENSA_MAX_FAILURES).length, "número del periódico o revista por copiar", "números del periódico o revistas por copiar");
   failed("Prensa municipal", pubs.filter((p) => (p.fallos ?? 0) >= PRENSA_MAX_FAILURES).map((p) => ({ titulo: p.titulo, enlace: p.origen })), "número que no se pudo copiar", "números que no se pudieron copiar");
 
   const sum = (estado: PendingItem["estado"]) => items.filter((i) => i.estado === estado).reduce((n, i) => n + i.n, 0);

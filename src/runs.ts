@@ -132,3 +132,78 @@ export function runsLeftToday(cron: string, from: Date = new Date()): number {
   for (let t = nextRun(cron, from); t && t < end; t = nextRun(cron, t)) n++;
   return n;
 }
+
+// --- Pauses: the operator can hold a cron from /admin ----------------------------------------
+// KV "pausas": { [cron]: { desde, hasta (null: until resumed), motivo? } }. A paused cron's
+// invocation is logged as skipped and does nothing; an expired pause is ignored (and dropped
+// the next time pauses are written).
+export type Pausa = { desde: string; hasta: string | null; motivo?: string };
+const PAUSES = "pausas";
+
+export async function loadPauses(kv: KVNamespace, now: Date = new Date()): Promise<Record<string, Pausa>> {
+  let all: Record<string, Pausa> = {};
+  try {
+    all = JSON.parse((await kv.get(PAUSES)) ?? "{}") ?? {};
+  } catch {
+    all = {};
+  }
+  return Object.fromEntries(Object.entries(all).filter(([, p]) => !p.hasta || Date.parse(p.hasta) > now.getTime()));
+}
+
+// hours: null pauses until resumed; 0 resumes.
+export async function setPause(kv: KVNamespace, cron: string, hours: number | null, motivo?: string, now: Date = new Date()): Promise<Record<string, Pausa>> {
+  const pauses = await loadPauses(kv, now);
+  if (hours === 0) delete pauses[cron];
+  else pauses[cron] = { desde: now.toISOString(), hasta: hours === null ? null : new Date(now.getTime() + hours * 3600_000).toISOString(), ...(motivo ? { motivo: motivo.slice(0, 200) } : {}) };
+  await kv.put(PAUSES, JSON.stringify(pauses));
+  return pauses;
+}
+
+// A skipped invocation, so the log shows the gap was on purpose.
+export async function logSkipped(kv: KVNamespace, cron: string, pausa: Pausa): Promise<void> {
+  const previous = JSON.parse((await kv.get(key(cron))) ?? "[]") as Ejecucion[];
+  const entry: Ejecucion = { tarea: "en pausa", cron, inicio: new Date().toISOString(), ms: 0, ok: null, resultado: { hasta: pausa.hasta ?? "hasta reanudarla" }, neuronas: 0 };
+  await kv.put(key(cron), JSON.stringify([entry, ...previous].slice(0, KEEP)));
+}
+
+// The last days of finished runs, compact for the charts: [tarea, inicio, ms, ok, neuronas, cron].
+export function compactRuns(runs: Ejecucion[], since: string): [string, string, number, 0 | 1 | null, number, string][] {
+  return runs.filter((e) => e.ms !== null && e.inicio >= since).map((e) => [e.tarea, e.inicio, e.ms ?? 0, e.ok === null ? null : e.ok ? 1 : 0, e.neuronas, e.cron]);
+}
+
+// --- Backlog history: what is pending, sampled once an hour --------------------------------
+// KV "historialPendiente": newest last, [hora ISO, pendiente, fallido, {clave: n}], 14 days.
+export type BacklogPoint = [string, number, number, Record<string, number>];
+const BACKLOG = "historialPendiente";
+const BACKLOG_KEEP = 14 * 24;
+
+export async function loadBacklog(kv: KVNamespace): Promise<BacklogPoint[]> {
+  try {
+    const list = JSON.parse((await kv.get(BACKLOG)) ?? "[]");
+    return Array.isArray(list) ? (list as BacklogPoint[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function recordBacklog(kv: KVNamespace, pendiente: number, fallido: number, porClave: Record<string, number>, now: Date = new Date()): Promise<void> {
+  const hour = new Date(now);
+  hour.setUTCMinutes(0, 0, 0);
+  const at = hour.toISOString();
+  const list = (await loadBacklog(kv)).filter((p) => p[0] !== at);
+  list.push([at, pendiente, fallido, porClave]);
+  await kv.put(BACKLOG, JSON.stringify(list.slice(-BACKLOG_KEEP)));
+}
+
+// Hours until a backlog is empty at the pace of the last `window` hours (null: not shrinking).
+export function etaHours(points: { t: string; n: number }[], window = 24): number | null {
+  if (points.length < 2) return null;
+  const last = points[points.length - 1];
+  const from = Date.parse(last.t) - window * 3600_000;
+  const first = points.find((p) => Date.parse(p.t) >= from) ?? points[0];
+  const hours = (Date.parse(last.t) - Date.parse(first.t)) / 3600_000;
+  const done = first.n - last.n;
+  if (last.n === 0) return 0;
+  if (hours <= 0 || done <= 0) return null;
+  return last.n / (done / hours);
+}
