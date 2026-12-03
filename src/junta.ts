@@ -346,7 +346,8 @@ function titleCase(name: string): string {
 // Item starts: "3.- …", "3º.- …", "6.1.- …", "8- …" (a dash after the number; plain "1." lists
 // inside resolutions and bases have none). Numbers must follow on: the next item, or the next
 // sub-item, so stray numbered lines in the body do not start items.
-const START = /^\s*(\d{1,2})\s*[º°]?\s*(?:\.\s*(\d{1,2}))?\s*\.?\s*[-–]+\s*(\S.*)$/;
+// "1,- APROBACIÓN DEL ACTA…": a comma typed for the dot.
+const START = /^\s*(\d{1,2})\s*[º°]?\s*(?:\.\s*(\d{1,2}))?\s*[.,]?\s*[-–]+\s*(\S.*)$/;
 // Since ~2024 items are "1. Expediente …" or even "5.Expediente …": a plain dot, then a heading.
 const START_DOT = /^\s*(\d{1,2})\s*\.\s*((?:expediente|expte|aprobaci[oó]n|ratificaci[oó]n|daci[oó]n|dar cuenta|inclusi[oó]n|lectura|asuntos|ruegos|propuesta|moci[oó]n|toma de conocimiento)\b.*|[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ ,.()"“”-]{11,}.*)$/i;
 // The fourth value says how the number was written: "dash" ("10.- …") or "dot" ("10. …").
