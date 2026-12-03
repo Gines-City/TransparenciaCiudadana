@@ -356,3 +356,14 @@ test("19-08-2022: an application form's «4. AUTORIZACIÓN PADRÓN…» inside 3
   );
   assert.deepEqual(s.puntos.map((p) => p.numero), ["1", "2", "3", "3.1", "3.2", "3.3"]);
 });
+
+test("20-12-2019: «2.1.- De conformidad con los informes…, se acuerda aprobar por unanimidad las siguientes licencias» (no title) has its result", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSometido el borrador, se aprueba por unanimidad.\n2. LICENCIAS DE OBRAS\n2.1.- De conformidad con los informes del Sr. Arquitecto Municipal y Sra. Secretaria\nque obran en los respectivos expedientes, se acuerda aprobar por unanimidad las\nsiguientes licencias de obras:\n- Expte. 3825/2019 . NOMBRE APELLIDO APELLIDO para legalización de instalación de cubierta ligera,\nsegún proyecto técnico.\nLas obras presentan un presupuesto de 3.429,55 euros, aprobándose la\nsiguiente liquidación provisional.\n2.2.- De conformidad con los informes del Sr. Arquitecto Municipal y Sra. Secretaria\nque obran en los respectivos expedientes, se acuerda denegar por unanimidad las\nsiguientes licencias de obras:\n- Expte. 4013/2019 . NOMBRE APELLIDO APELLIDO para construcción de piscina, según proyecto.\n"
+  );
+  const [a, b] = s.puntos.filter((p) => p.numero.startsWith("2."));
+  assert.deepEqual([a.resultado, a.votacion, a.categoria, a.expedientes], ["favorable", "Unanimidad", "licencias", ["3825/2019"]]);
+  // A licence refused is an agreement adopted: to refuse it.
+  assert.deepEqual([b.resultado, b.votacion], ["favorable", "Unanimidad"]);
+  assert.match(b.acuerdo ?? "", /^denegar por unanimidad las siguientes licencias de obras/);
+});
