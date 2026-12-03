@@ -592,7 +592,7 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
     const agreed = agreement(body) ?? invoices(body);
     const vote = voteOf(flatBody);
     const withdrawn = /\b(?:queda sobre la mesa|se retira (?:del orden del d[ií]a|el punto)|retirad[oa] del orden)/i.test(flatBody);
-    const resultado = vote?.resultado ? vote.resultado : withdrawn ? "retirado" : /\b(?:se aprueba|aprobad[oa]|acuerda|adopta(?:n)? el siguiente acuerdo)\b/i.test(flatBody) ? "favorable" : null;
+    const resultado = vote?.resultado ? vote.resultado : withdrawn ? "retirado" : /\b(?:se aprueba|aprobad[oa]|acuerda|adopta(?:n)? el siguiente acuerdo|es aceptad[oa])\b/i.test(flatBody) ? "favorable" : null;
     const scope = agreed ?? flatBody;
     const sums = amounts(scope);
     const detalles = categoria === "licencias" ? licenceList(body, keep, hide) : undefined;
@@ -603,7 +603,8 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
       expedientes: caseFiles(`${raw.titulo} ${flatBody.slice(0, 4000)}`).slice(0, 6),
       categoria,
       resultado,
-      votacion: vote?.votacion ?? (/por unanimidad/i.test(flatBody) ? "Unanimidad" : null),
+      // "por unanimidad", "por la unanimidad de sus miembros", and the typo "por unaminidad".
+      votacion: vote?.votacion ?? (/\bpor (?:la )?una(?:nimi|mini)dad\b/i.test(flatBody) ? "Unanimidad" : null),
       ...(vote?.votos ? { votos: vote.votos } : {}),
       importe: sensitive ? aidTotal(body) : detalles?.length ? detalles.reduce((s, d) => s + (d.importe ?? 0), 0) || null : sums.length ? Math.max(...sums) : null,
       empresas: sensitive ? [] : companies(`${raw.titulo} ${agreed ?? flatBody.slice(0, 6000)}`),
