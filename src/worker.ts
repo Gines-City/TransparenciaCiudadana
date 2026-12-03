@@ -526,7 +526,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       const entries = await loadEntries(env);
       const entry = entries.find((e) => e.id === body.id);
       if (!entry || !unread(entry)) return withSecurityHeaders(new Response("Unknown or already read", { status: 404 }), "no-store");
-      entry.ocrExterno = (entry.ocrExterno ?? 0) + 1;
+      const tries = entry.ocrExterno ?? 0;
+      entry.ocrExterno = tries + 1;
       const text = body.texto.slice(0, 200_000);
       let result: { leido: boolean; error?: string | null } = { leido: false, error: "OCR read no usable text" };
       if (text.replace(/\s+/g, " ").trim().length >= 80) {
@@ -541,6 +542,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
           delete entry.ocrExterno;
         }
         result = { leido: !error, error };
+        // No AI left today is not a failed reading: Tesseract tries it again next night.
+        if (error === AI_BUDGET_ERROR) entry.ocrExterno = tries;
       }
       await saveEntries(env, entries);
       return withSecurityHeaders(jsonResponse({ id: entry.id, ...result }), "no-store");
@@ -1426,10 +1429,12 @@ async function reprocessFromArchive(env: Env, entry: BoardEntry, useAi: boolean)
 }
 
 // Entries with a real summary from before key-information extraction was added.
-// Also notices that ended without a summary but have a copy: a scan (now read with OCR) or one
-// whose summary kept failing; up to 3 more tries each.
+// Also notices that ended without a summary but have a copy: one whose summary kept failing, or a
+// scan; up to 3 more tries each. A scan goes first to Tesseract (/admin/tablon/escaneados, free
+// and every page) and comes back here, to the AI's OCR, only once Tesseract has tried it twice.
 function needsRedo(entry: BoardEntry): boolean {
   if (entry.archivo?.estado !== "guardado") return false;
+  if (entry.resumen === SUMMARY_NO_TEXT && (entry.ocrExterno ?? 0) < 2) return false;
   if (entry.resumen === SUMMARY_FAILED || entry.resumen === SUMMARY_NO_TEXT) return (entry.rehecho ?? 0) < MAX_ATTEMPTS && !isRetryable(entry);
   return !entry.detalles || !entry.titulo;
 }
@@ -1785,7 +1790,7 @@ async function summarizeText(env: Env, text: string, title: string): Promise<Ext
 
   // Never go past the free daily allowance: on Workers Paid, extra neurons are billed.
   if (!(await aiBudgetAllows(env))) {
-    return { resumen: SUMMARY_FAILED, error: "AI: daily neuron budget reached" };
+    return { resumen: SUMMARY_FAILED, error: AI_BUDGET_ERROR };
   }
 
   try {
@@ -1825,8 +1830,9 @@ const AI_DAILY_NEURONS_DEFAULT = 8000;
 const BOOST_PLENO_REPARSE = 8;
 const BOOST_TEMAS_CALLS = 25;
 const BOOST_NORMATIVA_OCR_PAGES = 10;
-// Background jobs (Pleno topics) stop while less than this is left of the day's allowance.
+// Background jobs (Pleno topics, normativa) stop while less than this is left of the day's allowance.
 const AI_RESERVE_FOR_SUMMARIES = 3000;
+const AI_BUDGET_ERROR = "AI: daily neuron budget reached";
 // @cf/meta/llama-3.3-70b-instruct-fp8-fast: neurons per token, from its published price.
 const NEURONS_PER_INPUT_TOKEN = 26668 / 1e6;
 const NEURONS_PER_OUTPUT_TOKEN = 204805 / 1e6;
@@ -2648,10 +2654,14 @@ async function pendingWork(env: Env) {
   // works (most were withdrawn before this site existed), not something that failed here.
   failed("Tablón", entries.filter((e) => e.resumen === SUMMARY_FAILED && !isRetryable(e) && !needsRedo(e)).map(entryDoc), "anuncio que no se pudo resumir", "anuncios que no se pudieron resumir");
   // Without a copy the notice was never read: the e-office showed it as disabled ("deshabilitada")
-  // before the site could copy it. With a copy, it is a scan nobody has read yet.
+  // before the site could copy it. With a copy, it is a scan: waiting for Tesseract (nightly, in
+  // GitHub Actions: tools/ocr/tablon.py), or one that neither Tesseract nor the AI could read.
   const unreadable = entries.filter((e) => e.resumen === SUMMARY_NO_TEXT && !needsRedo(e));
+  const scans = unreadable.filter((e) => e.archivo?.estado !== "no disponible");
+  const forTesseract = (e: BoardEntry) => (e.ocrExterno ?? 0) < 2;
   failed("Tablón", unreadable.filter((e) => e.archivo?.estado === "no disponible").map(entryDoc), "anuncio retirado de la sede antes de poder copiarlo", "anuncios retirados de la sede antes de poder copiarlos");
-  failed("Tablón", unreadable.filter((e) => e.archivo?.estado !== "no disponible").map(entryDoc), "anuncio sin texto legible (escaneado)", "anuncios sin texto legible (escaneados)");
+  pending("tablon-ocr", "Tablón", scans.filter(forTesseract).length, "anuncio escaneado por leer (OCR nocturno)", "anuncios escaneados por leer (OCR nocturno)");
+  failed("Tablón", scans.filter((e) => !forTesseract(e)).map(entryDoc), "anuncio sin texto legible (escaneado)", "anuncios sin texto legible (escaneados)");
   pending("bop-copiar", "BOP", bopStatus?.pending, "anuncio del BOP por copiar", "anuncios del BOP por copiar");
   failed("BOP", bop.filter((n) => !n.archivo && (n.intentos ?? 0) >= BOP_MAX_ATTEMPTS).map((n) => ({ titulo: `${n.fecha} · ${n.titulo}`, enlace: n.url })), "anuncio del BOP que no se pudo copiar", "anuncios del BOP que no se pudieron copiar");
   if (I.contratosMenores) {
@@ -2725,7 +2735,8 @@ function runNormativa(env: Env, options: { forceList?: boolean } = {}) {
     loadBop: async () => (await loadBop(env)) as BopRef[],
     extractPdfPages,
     ai: env.AI,
-    aiBudgetAllows: (need) => aiBudgetAllows(env, need),
+    // Like the Pleno topics, it leaves a reserve for the board's summaries (the 06:00 run among them).
+    aiBudgetAllows: (need) => aiBudgetAllows(env, need + AI_RESERVE_FOR_SUMMARIES),
     recordAiUsage: (usage, kind) => (kind === "ocr" ? recordAiUsage(env, usage, OCR_NEURONS, 1400) : recordAiUsage(env, usage)),
     respaceModel: SUMMARY_MODEL,
     ocrPagesPerRun: aiBoostToday(env) ? BOOST_NORMATIVA_OCR_PAGES : undefined

@@ -438,7 +438,8 @@ because Cloudflare counts 1 = Sunday): board and contract copies hourly at :07 p
 contracts Mondays 05:00, Pleno Mondays 05:45. GitHub Actions: tenders daily
 (licitaciones.yml), OCR of scanned Junta minutes and of scanned regulations daily
 (ocr-junta.yml, ocr-normativa.yml: Tesseract, which leaves the Workers AI budget to the
-summaries; tools/ocr/normativa.py also runs locally), open-data copy
+summaries; ocr-junta.yml also reads the board's scanned notices, which the Worker's own AI OCR
+only retries after Tesseract has failed twice on them; tools/ocr/normativa.py also runs locally), open-data copy
 Mondays (datos.yml), budgets from CONPREL monthly (conprel.yml, with the yearly extracts in
 instancias/gines/conprel/), and keepalive.yml, which re-enables the scheduled workflows
 every month (GitHub disables them after 60 days without activity).
