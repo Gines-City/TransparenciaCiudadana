@@ -294,6 +294,17 @@ function agreement(body: string): string | null {
   return agreed ? agreed[1] : null;
 }
 
+// The operative part: from "PRIMERO" (or "acuerda:") to the end of the item. The amounts and
+// companies of an agreement are often in its later clauses ("TERCERO.- Aprobar el gasto…:
+// PRESUPUESTO BASE DE LICITACIÓN … VALOR ESTIMADO 1.028.925,63 €", budgets by year,
+// "SEGUNDO.- Requerir a ENDESA ENERGÍA, S.A.U.…"), while `acuerdo` shows the first clause only.
+function operative(body: string): string | null {
+  const flat = body.replace(/\s+/g, " ");
+  const at = flat.search(/\b(?:PRIMERO|Primero)\s*(?:[.:\-–)]\s*)+\S/);
+  if (at >= 0) return flat.slice(at);
+  return agreement(body);
+}
+
 // The session date in the e-office title: "ACTA JUNTA GOBIERNO LOCAL 11-10-2024_C",
 // "JUNTA DE GOBIERNO LOCAL 7 DE FEBRERO DE 2019", "ACTA … 7 OCTUBRE 2024".
 export function dateFromTitle(title: string): string | null {
@@ -870,8 +881,11 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
     // cuenta directamente de la propuesta, …, siendo aceptada por unanimidad.") is the matter's.
     const ownText = flatBody.replace(/sometiéndose a votación y siendo aceptad[oa] por (?:la )?unanimidad de los presentes(?: en la sesión)?/gi, "");
     const resultado = vote?.resultado ? vote.resultado : withdrawn ? "retirado" : /\b(?:se aprueb ?a[ns]?|aprobad[oa]s?|por (?:la )?unanimidad,? adopt[oó],? (?:el|los)|adopt[oó],? por (?:la )?unanimidad|aprob[aá]ndose (?:amb[oa]s |tod[oa]s )?por (?:la )?unanimidad|acuerda|adopta(?:n)? (?:por (?:la )?unanimidad(?: de sus miembros)?,? )?(?:el|del|los) siguientes? acuerdos?|es aceptad[oa]|siendo aceptad[oa])\b/i.test(ownText.replace(CITED, " ")) ? "favorable" : null;
-    const scope = agreed ?? flatBody;
-    const sums = amounts(scope);
+    // The first clause's amounts when it names any; otherwise the later clauses' ("TERCERO.- Aprobar
+    // el gasto…"). Taking the whole operative part first would let the largest figure win: an
+    // insurance's cover ("cobertura … 600.000 €"), or a second agreement read into the same item.
+    const scope = operative(body) ?? agreed ?? flatBody;
+    const sums = (agreed && amounts(agreed).length ? amounts(agreed) : amounts(scope));
     const detalles = categoria === "licencias" ? licenceList(body, keep, hide) : undefined;
     const sensitive = categoria === "ayudas";
     puntos.push({
@@ -884,7 +898,9 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
       votacion: vote?.votacion ?? (/\bpor (?:la )?una(?:nimi|mini)dad\b/i.test(ownText) ? "Unanimidad" : null),
       ...(vote?.votos ? { votos: vote.votos } : {}),
       importe: sensitive ? aidAmount(body, agreed) : detalles?.length ? Math.round(detalles.reduce((s, d) => s + (d.importe ?? 0), 0) * 100) / 100 || null : sums.length ? Math.max(...sums) : null,
-      empresas: sensitive ? [] : companies(`${raw.titulo} ${agreed ?? flatBody.slice(0, 6000)}`),
+      // The companies of the operative part; when it names none, those of the whole text (the
+      // framework agreement's suppliers, named only in the background: 31/07/2020, 6.1).
+      empresas: sensitive ? [] : (agreed && companies(`${raw.titulo} ${scope}`).length ? companies(`${raw.titulo} ${scope}`) : companies(`${raw.titulo} ${flatBody.slice(0, 6000)}`)),
       senales: categoria === "tramite" ? [] : signals(raw.titulo, agreed ?? ""),
       acuerdo: sensitive || !agreed ? null : redact(clean(agreed), keep, hide).slice(0, 480),
       ...(detalles?.length ? { detalles } : {}),
