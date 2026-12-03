@@ -121,6 +121,15 @@ export function renderMethodPage(origin: string, prompt: string): string {
       <section class="panel" aria-labelledby="m-correcciones">
         <h2 id="m-correcciones">Correcciones</h2>
         <p>Cambios en cifras ya publicadas, con su motivo. El documento oficial es siempre la referencia: cuando el error está en él, no se corrige, se señala.</p>
+        <h3>Diciembre de 2026: segunda revisión, lectura de los documentos</h3>
+        <p>Una segunda revisión volvió a leer los 1.478 anuncios de contratos menores archivados y los anexos del presupuesto, y comparó cada cifra con su documento. Lo que ha cambiado:</p>
+        <ul>
+          <li><strong>Importes leídos a medias.</strong> Un importe escrito sin punto de miles o con punto decimal se leía solo en parte: 399/19 figuraba con 175 € y son 17.521,85 €; 417/19, con 501 € y son 5.017,02 €; 1806/2019, con 205 € y son 2.057 €; 2047/2019, con 90 € y son 2.528,90 €. El total de 2019 con importe pasa de 1.107.157,46 € a 1.133.311,23 €.</li>
+          <li><strong>Empresas tratadas como personas.</strong> 36 contratos de empresas cuyo anuncio da un CIF de persona jurídica, pero sin forma jurídica en el nombre (MAPFRE VIDA, MARKEL, VIVENSUR…), se mostraban con un código como si fueran personas físicas. Ahora aparecen con su nombre.</li>
+          <li><strong>Títulos.</strong> 42 títulos perdían las palabras «Ayuntamiento de Gines» («…organizado por el»), y 131 títulos largos se cortaban a mitad de palabra sin avisar; ahora terminan en «…».</li>
+          <li><strong>Límite de un contrato menor.</strong> La ley exige un valor <em>inferior</em> a 15.000 € (o a 40.000 € en obras) sin IVA. Un importe de 18.150 € no lo es en ninguna lectura del IVA: ya no se dice que esté «dentro del límite si incluye el IVA».</li>
+          <li><strong>Subvenciones.</strong> Cuando la base de datos nacional retira las concesiones de una convocatoria (a los cuatro años), se conservan las que ya se habían leído, en lugar de mostrar «ninguna».</li>
+        </ul>
         <h3>Diciembre de 2026: auditoría externa de los datos</h3>
         <p>Una revisión externa comparó lo publicado aquí con los documentos de la sede y con los datos abiertos de la Plataforma de Contratación. Lo que ha cambiado:</p>
         <ul>
