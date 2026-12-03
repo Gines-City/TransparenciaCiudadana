@@ -491,3 +491,18 @@ test("16-12-2022: «10. Inclusión por razones de urgencia…» (a dot among «N
   assert.deepEqual(s.puntos.map((p) => p.numero).slice(-4), ["9", "10", "10.1", "10.2"]);
   assert.equal(s.puntos.find((p) => p.numero === "10.1")?.titulo, "Asunto Urgente. Expediente 3043/2022. MODIFICACIÓN DEL CONTRATO DE SERVICIO DE AYUDA A DOMICILIO");
 });
+
+test("2019–2022: a sub-item in capitals with no dot or dash after its number («5.1 AYUDAS…», «12.1 ACEPTACIÓN…») is an item, not part of the heading", () => {
+  const s = session(
+    "1.- APROBACIÓN DEL ACTA DE LA SESIÓN ANTERIOR.\nSe aprueba por unanimidad.\n2.- AUTORIZACIÓN DE GASTOS Y APROBACIÓN DE FACTURAS\n2.1 AYUDAS ECONÓMICAS DE EMERGENCIA SOCIAL PARA EL ALQUILER DE VIVIENDA HABITUAL\nLa Junta de Gobierno Local acuerda por unanimidad conceder las ayudas.\n2.2 AYUDAS ECONÓMICAS DE EMERGENCIA SOCIAL PARA SUMINISTROS\nLa Junta de Gobierno Local acuerda por unanimidad conceder las ayudas.\n3.- INCLUSIÓN POR LA VIA DE URGENCIA DE ASUNTOS NO INCLUIDOS EN EL\nORDEN DEL DÍA.\n3.1 ACEPTACIÓN DE CONCESIÓN PROVISIONAL DE SUBVENCIÓN LINEA 5:\nVista la propuesta por Junta de Gobierno Local, se somete a votación, siendo aprobada por unanimidad.\n3.2.- APROBACIÓN DEL EXPEDIENTE DEL CONTRATO DE SERVICIOS PARA LA\nINSTALACIÓN DE ALARMAS\nVista la propuesta por Junta de Gobierno Local, se somete a votación, siendo aprobada por unanimidad.\n3.2 Por medio de cerramientos de estética acorde con el lugar.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.titulo.slice(0, 24)]), [
+    ["1", "APROBACIÓN DEL ACTA DE L"],
+    ["2", "AUTORIZACIÓN DE GASTOS Y"],
+    ["2.1", "AYUDAS ECONÓMICAS DE EME"],
+    ["2.2", "AYUDAS ECONÓMICAS DE EME"],
+    ["3", "INCLUSIÓN POR LA VIA DE "],
+    ["3.1", "ACEPTACIÓN DE CONCESIÓN "],
+    ["3.2", "APROBACIÓN DEL EXPEDIENT"]
+  ]);
+});
