@@ -121,3 +121,13 @@ test("the title ends before «Se justifica la urgencia…» and «Se somete el b
     "Expediente 2704/2024. Solicitud subvención convocada por el IAJ para la realización de actuaciones en materia de juventud"
   ]);
 });
+
+test("19-12-2023: «1.- Ratificar el carácter urgente de la sesión» (a verb, not «Ratificación») is item 1", () => {
+  const s = session(
+    "Ausencias:\n1. NOMBRE APELLIDO APELLIDO: «Atención de ciertas tareas de su cargo.»\nUna vez verificada por el Secretario la válida constitución del órgano, el Presidente abre sesión.\n1.- Ratificar el carácter urgente de la sesión\nSe justifica la urgencia de la sesión debido a la necesidad de adoptar el acuerdo antes de la finalización\ndel plazo. Planteada la justificación del carácter urgente de la sesión, se\nsomete a votación, siendo aprobada por la unanimidad de sus miembros presentes\nACUERDOS A ADOPTAR\n2.- Expediente 7083/2023. Solicitud Subvención Programa para el impulso a la Transformación\nDigital de Municipio y Entidades Locales Autónomas de la provincia de Sevilla.\nFavorable Tipo de votación: Unanimidad/Asentimiento\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.titulo, p.categoria, p.resultado]), [
+    ["1", "Ratificar el carácter urgente de la sesión", "tramite", "favorable"],
+    ["2", "Expediente 7083/2023. Solicitud Subvención Programa para el impulso a la Transformación Digital de Municipio y Entidades Locales Autónomas de la provincia de Sevilla.", "subvenciones", "favorable"]
+  ]);
+});
