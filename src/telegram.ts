@@ -147,14 +147,14 @@ export function whatsappDigest(origin: string, date: string, queued: QueuedItem[
   return parts;
 }
 
-// Keeps the WhatsApp version and, if the instance has a WhatsApp group and the operator linked their
+// Keeps the WhatsApp version and, if the instance has a WhatsApp channel and the operator linked their
 // Telegram chat, sends it there as plain text to copy. Never fails the Telegram run.
 async function keepWhatsapp(env: TelegramEnv, parts: string[], date: string): Promise<void> {
   try {
     await env.TRANSPARENCIA_KV.put(WHATSAPP_KEY, JSON.stringify({ fecha: date, partes: parts }));
     const chat = I.whatsapp ? await env.TRANSPARENCIA_KV.get("telegramAdmin") : null;
     if (!chat) return;
-    await api(env, "sendMessage", { chat_id: Number(chat), text: "📲 Resumen para WhatsApp: copia el mensaje siguiente y pégalo en el grupo.", link_preview_options: { is_disabled: true } });
+    await api(env, "sendMessage", { chat_id: Number(chat), text: "📲 Resumen para WhatsApp: copia el mensaje siguiente y pégalo en el canal.", link_preview_options: { is_disabled: true } });
     for (const text of parts) await api(env, "sendMessage", { chat_id: Number(chat), text, link_preview_options: { is_disabled: true } });
   } catch (error) {
     console.error("whatsapp digest", error);

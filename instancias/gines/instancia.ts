@@ -24,7 +24,7 @@ const instancia: Instancia = {
   actasPleno: ["1. INSTITUCIONAL", "1.5.", "1.5.1.", "1.5.1.2."],
   actasJunta: ["1. INSTITUCIONAL", "1.5.", "1.5.2.", "1.5.2.2."],
   telegram: "TransparenciaGines",
-  whatsapp: "https://chat.whatsapp.com/DcmugTPUiA6Kci5g3rZa8O",
+  whatsapp: "https://whatsapp.com/channel/0029Vb9H62G6hENmQF8zfM1j",
   analitica: "ec5cc0203d634b0fa201d4d1397f4061",
   responsable: "Pedro Laguna",
   normativa: [

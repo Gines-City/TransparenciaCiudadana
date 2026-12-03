@@ -233,7 +233,7 @@ ${body}
         </div>
         <ul class="footer-links">
           ${I.telegram ? `<li><a href="https://t.me/${I.telegram}" rel="noopener">Canal de Telegram @${I.telegram}</a></li>` : ""}
-          ${I.whatsapp ? `<li><a href="${esc(I.whatsapp)}" rel="noopener">Grupo de WhatsApp</a></li>` : ""}
+          ${I.whatsapp ? `<li><a href="${esc(I.whatsapp)}" rel="noopener">Canal de WhatsApp</a></li>` : ""}
           <li><a href="/quienes-somos">Quiénes somos</a> · <a href="/contacto">Contacto</a></li>
           <li><a href="/feeds">Canales RSS por tema</a></li>
           <li><a href="${REPO_URL}" rel="noopener">Código fuente (${LICENSE_NAME})</a> · ${
