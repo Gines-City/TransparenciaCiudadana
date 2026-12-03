@@ -264,7 +264,8 @@ export function voteOf(flatBody: string): { resultado: "favorable" | "desfavorab
 // The agreement: from "PRIMERO" (or "acuerda:") up to "SEGUNDO", as one paragraph.
 function agreement(body: string): string | null {
   const flat = body.replace(/\s+/g, " ");
-  const first = flat.match(/\bPRIMERO\s*[.:\-–)]+\s*(.+?)(?=\s+SEGUNDO\s*[.:\-–)]|\s+Vista la propuesta|\s+Y no habiendo|$)/);
+  // "PRIMERO.-", "PRIMERO . -", "PRIMERO:" and "Primero." (2019).
+  const first = flat.match(/\b(?:PRIMERO|Primero)\s*(?:[.:\-–)]\s*)+(.+?)(?=\s+(?:SEGUNDO|Segundo)\s*[.:\-–)]|\s+Vista la propuesta|\s+Y no habiendo|$)/);
   if (first) return first[1];
   const agreed = flat.match(/(?:acuerda|adopta(?:n)? (?:por (?:la )?unanimidad(?: de sus miembros)?,? )?(?:el|del|los) siguientes? acuerdos?|se acuerda|acord[oó])\s*:?\s*(.{20,})/i);
   return agreed ? agreed[1] : null;
