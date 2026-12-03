@@ -23,6 +23,7 @@ export type Categoria =
   | "ayudas"
   | "licencias"
   | "urbanismo"
+  | "eventos"
   | "personal"
   | "convenios"
   | "tributos"
@@ -38,6 +39,7 @@ export const CATEGORIAS: Record<Categoria, { nombre: string; info: string }> = {
   ayudas: { nombre: "Ayudas sociales", info: "Ayudas económicas de emergencia social a vecinos (solo se muestran los importes)" },
   licencias: { nombre: "Licencias", info: "Licencias de obras, de actividad y de ocupación" },
   urbanismo: { nombre: "Urbanismo", info: "Planeamiento y gestión urbanística: estudios de detalle, plan general, sistemas de compensación y expropiaciones" },
+  eventos: { nombre: "Fiestas y eventos", info: "Fiestas, festivales y eventos culturales y deportivos que organiza el Ayuntamiento" },
   personal: { nombre: "Personal", info: "Contrataciones de personal, bolsas de empleo, plantilla y programas de empleo" },
   convenios: { nombre: "Convenios", info: "Convenios y protocolos con otras administraciones y entidades" },
   tributos: { nombre: "Tasas y precios", info: "Precios públicos, tasas, devoluciones y bonificaciones" },
@@ -222,6 +224,10 @@ function categoryOf(title: string, body: string): Categoria {
   if (either(/bolsa de (empleo|trabajo)|personal laboral|plantilla|relacion de puestos|oferta de empleo|nombramiento (de )?funcionari|programa de empleo|contratacion de personal|contrataciones$|productividad|gratificaci|retribuci|seleccion de personal|plan de empleo|oposicion|interin/)) return "personal";
   if (either(/precios? publicos?|tasas?\b|tributos|devolucion de ingresos|fraccionamiento|aplazamiento|bonificacion|exencion|liquidacion|ordenanza fiscal|padron|recargo|recurso de reposicion/)) return "tributos";
   if (either(/factura|reconocimiento (extrajudicial )?de (credito|obligaciones)|autorizacion de gastos|aprobacion del gasto|gastos? (de|para)|pago (a|de)|justificacion de (pagos|fondos)|anticipo/)) return "gastos";
+  // Events the council organises ("Aprobación “VIII OPEN TENIS GINES”", "NOCHE DEL DEPORTE",
+  // "Fiestas (Planificación, Organización o Celebración)"); not "FIESTAS LOCALES 2024", the choice of
+  // the town's public holidays.
+  if (either(/(?<!\bdias )fiestas(?! locales)|festival|open (de )?tenis|noche del deporte|\bevento\b|acciones de caracter cultural|programacion cultural|cabalgata/)) return "eventos";
   return "otros";
 }
 
