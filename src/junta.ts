@@ -399,13 +399,20 @@ function splitItems(all: string[]): Raw[] {
     const m = matchStart(all[i]);
     let accept = false;
     if (m) {
-      const a = Number(m[0]);
+      let a = Number(m[0]);
       const b = m[1] ? Number(m[1]) : null;
       if (b === null && a === top + 1 && headingLike(m[2]) && fitsSession(m[2], m[3], seen)) accept = true;
       // Sub-items: the next one, or the first of a later item (whose own heading has no number).
       else if (b !== null && ((a === top && b === sub + 1) || (a > top && a <= top + 6 && b === 1))) accept = true;
       // A heading that skips numbers is still an item when it reads like one.
       else if (b === null && a > top + 1 && a <= top + 3 && /^(?:expediente|expte)\b/i.test(m[2]) && fitsSession(m[2], m[3], seen)) accept = true;
+      // A number missing its first digit ("6.- Expediente 7944/2026" between 15 and 17): the next item.
+      // Only "N.-": a summary at the end of some minutes lists the agreements again as "1. Expediente …".
+      else if (b === null && m[3] === "dash" && a >= 2 && a < top && String(top + 1).length > m[0].length && String(top + 1).endsWith(m[0]) && /^(?:expediente|expte)\b/i.test(m[2]) && fitsSession(m[2], m[3], seen)) {
+        accept = true;
+        a = top + 1;
+        m[0] = String(a);
+      }
       if (accept && b === null) seen.push({ style: m[3], head: /^(?:expediente|expte)\b/i.test(m[2].trim()) || HEAD_WORDS.test(m[2].trim()) });
       if (accept) {
         if (b === null) { top = a; sub = 0; } else { top = a; sub = b; }

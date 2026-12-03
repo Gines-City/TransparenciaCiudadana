@@ -54,3 +54,20 @@ test("10-10-2025: «**11.- Expediente 7536/2025. … 2025.**Por el Sr. Alcalde�
   assert.deepEqual(s.puntos.map((x) => x.numero).slice(-3), ["10", "11", "12"]);
 });
 
+const numbered = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, k) => urgent(from + k, `${from + k}/2026`, "Aprobación ayuda económica.")).join("");
+
+test("24-09-2026: «6.- Expediente 7944/2026» between items 15 and 17 is item 16", () => {
+  const s = session(`${numbered(1, 15)}${urgent(6, "7944/2026", "Aprobación ayuda económica del Programa de Gestión Municipal")}${numbered(17, 18)}`);
+  assert.deepEqual(s.puntos.map((x) => x.numero), Array.from({ length: 18 }, (_, k) => String(k + 1)));
+  assert.deepEqual(s.puntos[15].expedientes, ["7944/2026"]);
+});
+
+test("a summary that lists the agreements again as «1. Expediente …» adds no items", () => {
+  const s = session(`${numbered(1, 10)}\nRELACIÓN DE ACUERDOS\n1. Expediente 1/2026. Aprobación ayuda económica.\n2. Expediente 2/2026. Aprobación ayuda económica.\n`);
+  assert.equal(s.puntos.length, 10);
+});
+
+test("a number the minutes skip stays skipped («4.-» then «6 -»)", () => {
+  const s = session(`${numbered(1, 4)}${urgent(6, "736/2024", "REQUERIMIENTO PREVIO ADJUDICACIÓN CONTRATO")}`);
+  assert.deepEqual(s.puntos.map((x) => x.numero), ["1", "2", "3", "4", "6"]);
+});
