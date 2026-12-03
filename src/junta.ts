@@ -22,6 +22,7 @@ export type Categoria =
   | "premios"
   | "ayudas"
   | "licencias"
+  | "urbanismo"
   | "personal"
   | "convenios"
   | "tributos"
@@ -36,6 +37,7 @@ export const CATEGORIAS: Record<Categoria, { nombre: string; info: string }> = {
   premios: { nombre: "Bases y premios", info: "Bases de concursos, certámenes y convocatorias, con sus premios" },
   ayudas: { nombre: "Ayudas sociales", info: "Ayudas económicas de emergencia social a vecinos (solo se muestran los importes)" },
   licencias: { nombre: "Licencias", info: "Licencias de obras, de actividad y de ocupación" },
+  urbanismo: { nombre: "Urbanismo", info: "Planeamiento y gestión urbanística: estudios de detalle, plan general, sistemas de compensación y expropiaciones" },
   personal: { nombre: "Personal", info: "Contrataciones de personal, bolsas de empleo, plantilla y programas de empleo" },
   convenios: { nombre: "Convenios", info: "Convenios y protocolos con otras administraciones y entidades" },
   tributos: { nombre: "Tasas y precios", info: "Precios públicos, tasas, devoluciones y bonificaciones" },
@@ -213,6 +215,7 @@ function categoryOf(title: string, body: string): Categoria {
   if (either(/subvencion|subvenciones|programa .*diputacion|plan .*(provincial|contigo|actua)|fondos? (europeos|next)|feder\b|edusi|concertacion|subevncion|ppcos|convocatoria destinada a entidades locales|programa municipal mas sevilla|fondo fear|prevencion de la exclusion social/)) return "subvenciones";
   if (either(/enajenacion|concesion (de terreno|uso)|parcela|finca|permuta|cesion (gratuita|de uso)|arrendamiento|alquiler de (nave|local|inmueble)|reversion|inventario|concesion (demanial|administrativa|del uso)|uso privativo|adquisicion de (inmueble|terreno|vivienda)|patrimonio|autorizacion de uso y disfrute|huertos?|uso temporal de locales|regularizaciones? de(l)? cementerio|parcelas? (en|del) cementerio/)) return "patrimonio";
   if (either(/contrat(o|acion) (de|del|menor|mayor|administrativ)|adjudicacion|licitacion|pliego|prorroga|plan de seguridad y salud|acta de replanteo|replanteo|certificacion (de obra|n)|recepcion de (la )?obra|garantia|fianza definitiva|modificacion del contrato|revision de precios|proyecto (tecnico|basico|de ejecucion|de obra|de demolicion|de reforma|de rehabilitacion)|aprobacion (del |de )?(nuevo )?proyecto|aprobacion de .?proyecto|proyecto rehabilitacion|certificaciones? n|modificado|reformado|direccion de obra|mesa de contratacion|requerimiento .*adjudicat|\bcertificacion(es)?\b|modificacion (del )?contrato|acuerdo marco|planes de seguridad|recurso especial en materia de contratacion|ventaja competitiva|criterios evaluables|^(expediente \d+\/\d+\.?\s*)?contrato\b|inicio (del )?expediente (de )?contratacion|concesion de(l)? servicios?|convalidacion (de )?(las )?actuaciones (de )?obra|correccion (de errores en )?(el )?proyecto|refundido (del )?proyecto|proyecto de embellecimiento|memoria tecnica|actuacion proyectada|adquisicion (de )?vehiculo|contrato (de )?obra|precio hora/)) return "contratacion";
+  if (either(/estudio de detalle|sistema de compensacion|expropiacion|reparcelacion|plan general de ordenacion|\bpgou\b|\bpgom\b|plan de participacion ciudadana|plan parcial|plan especial|innovacion (del|de la)|proyecto de urbanizacion/)) return "urbanismo";
   if (either(/\bbases\b|concurso|certamen|premio|convocatoria de (becas|ayudas a (asociaciones|entidades|clubes|deportistas))|becas|cartel(es)? de|carnaval/)) return "premios";
   if (either(/licencia|liencia|horario (de )?(cierre|actividad|apertura)|ampliacion (del? )?horario|cambio de titularidad|utilizacion de (un )?espacio|para (la )?actividad de|para oficina|declaracion responsable|eficacia de actividad|actividades (no )?sujetas|calificacion ambiental|ocupacion de (la )?via publica|primera ocupacion|segregacion|utilizacion de (la )?via|terraza|veladores|legalizacion (de )?obras?|calificacion ambienta|ocupacion (de(l)? )?espacio publico|aprovechamiento especial (del? )?dominio publico|autorizacion(es)? (especiales )?(para la )?(de )?celebracion|actividad ocasional|conciertos? pequeno formato|pequeno formato|^(expediente \d+\/\d+\.?\s*)?actividad de /)) return "licencias";
   if (either(/convenio|protocolo|adhesion|encomienda|acuerdo de colaboracion/)) return "convenios";
