@@ -136,6 +136,34 @@ def quarter(label):
     return None
 
 
+# INE province codes and their names, as the Ministry's tables write them in either official
+# language or with the article after the name ("Coruña (A)", "Balears (Illes)").
+PROVINCES = {
+    "01": "Araba/Álava", "02": "Albacete", "03": "Alicante/Alacant", "04": "Almería", "05": "Ávila",
+    "06": "Badajoz", "07": "Balears (Illes)", "08": "Barcelona", "09": "Burgos", "10": "Cáceres",
+    "11": "Cádiz", "12": "Castellón/Castelló", "13": "Ciudad Real", "14": "Córdoba", "15": "Coruña (A)",
+    "16": "Cuenca", "17": "Girona", "18": "Granada", "19": "Guadalajara", "20": "Gipuzkoa",
+    "21": "Huelva", "22": "Huesca", "23": "Jaén", "24": "León", "25": "Lleida", "26": "Rioja (La)",
+    "27": "Lugo", "28": "Madrid", "29": "Málaga", "30": "Murcia", "31": "Navarra", "32": "Ourense",
+    "33": "Asturias", "34": "Palencia", "35": "Palmas (Las)", "36": "Pontevedra", "37": "Salamanca",
+    "38": "Santa Cruz de Tenerife", "39": "Cantabria", "40": "Segovia", "41": "Sevilla", "42": "Soria",
+    "43": "Tarragona", "44": "Teruel", "45": "Toledo", "46": "Valencia/València", "47": "Valladolid",
+    "48": "Bizkaia", "49": "Zamora", "50": "Zaragoza", "51": "Ceuta", "52": "Melilla",
+}
+if PROV not in PROVINCES:
+    sys.exit(f"unknown province code {PROV!r}: two digits, e.g. 41 for Sevilla")
+
+
+def province_names(name):
+    """Every way a province can be written: 'Coruña (A)' -> {'coruna (a)', 'coruna', 'a coruna'};
+    'Alicante/Alacant' -> also 'alicante' and 'alacant'."""
+    out = {norm(name)}
+    for part in name.split("/"):
+        m = re.fullmatch(r"\s*(.*?)\s*\((.*)\)\s*", part)
+        out |= {norm(part)} | ({norm(m.group(1)), norm(f"{m.group(2)} {m.group(1)}"), norm(f"{m.group(1)}, {m.group(2)}")} if m else set())
+    return out
+
+
 def pmp_table(rows, offset):
     """{town name: {quarter: days or None}} for the province, from one 'Periodo Medio de Pago
     por Corporación Local' table."""
@@ -146,9 +174,12 @@ def pmp_table(rows, offset):
     col_name = next(i for i, c in enumerate(hdr) if "CORPORACI" in str(c).upper())
     col_prov = next(i for i, c in enumerate(hdr) if str(c).strip().lower() == "provincia")
     periods = [(i, quarter(c)) for i, c in enumerate(hdr) if quarter(c)]
+    # Only the council's province: two towns with the same name in different provinces (there
+    # are many) must not be mixed up.
+    names = province_names(PROVINCES[PROV])
     out = {}
     for r in rows[head + 1 :]:
-        if len(r) <= col_name or norm(r[col_prov] if col_prov < len(r) else "") != norm("Sevilla" if PROV == "41" else r[col_prov]):
+        if len(r) <= col_name or norm(r[col_prov] if col_prov < len(r) else "") not in names:
             continue
         series = {}
         for i, q in periods:
@@ -182,6 +213,8 @@ def main():
     budget = json.load(open(BUDGET))
     peers = [norm(p) for p in budget["comparacion"]["municipios"]]
     towns = pmp()
+    if norm(NAME) not in towns:
+        sys.exit(f"{NAME} is not in the payment-time tables of province {PROV} ({PROVINCES[PROV]}): check the codes and the spelling")
     own = towns.get(norm(NAME), {})
     quarters = sorted(set(own) | {q for p in peers for q in towns.get(p, {})})
     series = []
