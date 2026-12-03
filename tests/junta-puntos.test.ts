@@ -241,3 +241,14 @@ test("a numbered title that a page break cuts in two is not two items", () => {
     ["10.2", "favorable"]
   ]);
 });
+
+test("«Lo que es aceptado por la unanimidad…» and «por unaminidad» (sic): favourable, by unanimity", () => {
+  const s = session(
+    "1.- Ratificación del carácter telemático de la sesión.\nVisto el Capítulo V del Reglamento Orgánico del Ayuntamiento de Gines.\nLo que es aceptado por la unanimidad de los concejales presentes.\n2.- Expediente 4149/2024. Subvenciones Solicitadas a Otra Administración. Convocatoria PFEA\n2024.\nPlanteada la justificación del carácter urgente, se somete a votación, siendo aprobada por la unanimidad de sus miembros presentes\n3.- APROBACIÓN DE BASES DEL CONCURSO DE RELATO “LA MAGIA DE LAS PALABRAS”.\nVistas las Bases presentadas por la Delegación de Cultura, la Junta de Gobierno Local\nacuerda, por unaminidad, aprobar las citadas Bases.\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.resultado, p.votacion]), [
+    ["1", "favorable", "Unanimidad"],
+    ["2", "favorable", "Unanimidad"],
+    ["3", "favorable", "Unanimidad"]
+  ]);
+});
