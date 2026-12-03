@@ -485,7 +485,7 @@ export function decidingVote(list: Votacion[], aboutUrgency: boolean): Votacion 
 }
 
 function itemKind(title: string): Punto["tipo"] {
-  if (/ruegos\s+y\s+preguntas/i.test(title)) return "ruegos";
+  if (/ruegos\s+(?:y\s+)?preguntas/i.test(title)) return "ruegos";
   // "Aprobación del acta…", "APROBACIÓN, SI PROCEDE, DEL BORRADOR DEL ACTA…", "Aprobación borrador del acta…".
   if (/^aprobaci[óo]n,?\s+(?:si procede,?\s+)?(?:(?:del?|los?|las?)\s+)*(?:borrador(?:es)?\s+)?(?:(?:del?|los?|las?)\s+)*actas?\b/i.test(title)) return "acta";
   if (/moci[óo]n|proposici[óo]n\s+(?:del?\s+)?grupo|grupo\b.{0,30}proposici[óo]n/i.test(title)) return "mocion";
@@ -512,6 +512,8 @@ function cutWords(letters: string): string[] | null {
   return best[letters.length];
 }
 export function respaceTitle(title: string): string {
+  // A word cut by the PDF inside a heading word ("MOCI ÓN CONJUNTA").
+  title = title.replace(/\bMOCI\s+[ÓO]\s*N\b|\bMOCI[ÓO]\s+N\b/g, "MOCIÓN");
   return title.replace(/(?<!\S)(?:\S ){3,}\S(?!\S)/g, (run) => {
     const out: string[] = [];
     for (const piece of run.replace(/ /g, "").split(/([^\p{L}]+)/u)) {
@@ -571,11 +573,15 @@ function result(kind: Punto["tipo"], body: string, vote: Votacion | null): Punto
 const CLOSED = /somet\w*\s+a\s+votaci[óo]n|con el voto a favor|votos? a favor de|con la abstenci[óo]n|con el voto en contra|qu[óo]rum de|por unanimidad|se da cuenta|quedan?\s+enterad|dan? por enterad|darse por enterad|toma(?:n)?\s+(?:conocimiento|raz[óo]n)|se retira|queda(?:n)?\s+(?:aprobad|informad)|no se produce|sin intervenciones|ruegos y preguntas/i;
 // Words an agenda heading starts with; any line in capitals reads as a heading too.
 const HEADING_WORD = /^(?:grupo\b|expediente\b|expte\.?|moci[óo]n|mociones|propuesta|proposici[óo]n|daci[óo]n|dar cuenta|ruegos|asuntos? urgente|aprobaci[óo]n|inclusi[óo]n por (?:la )?v[íi]a de urgencia|toma de posesi[óo]n|designaci[óo]n|elecci[óo]n|declaraci[óo]n|nombramiento|ratificaci[óo]n|modificaci[óo]n|informe|cuenta general|presupuesto|ordenanza|reconocimiento|sorteo|conocimiento|resoluciones|decretos)/i;
+// Words only an agenda heading starts with, in any case ("Dar cuenta de Decretos", "Moción grupo
+// VOX - …"); "Informe de Vida Laboral…" may be an entry of a list.
+const AGENDA_WORD = /^(?:dar cuenta|daci[óo]n de cuenta|moci[óo]n|mociones|propuesta|proposici[óo]n|expediente|expte\.?|aprobaci[óo]n|ruegos|inclusi[óo]n por (?:la )?v[íi]a de urgencia|asuntos? urgentes?)\b/i;
 const HEADING = new RegExp(`${HEADING_WORD.source}|^[^a-záéíóúñ]{12,}$`, "i");
 // "13.1.- …" (an urgent matter under item 13) is not item 13.
-const NUMBERED = /^(\d{1,2})(?!\s*\.\s*\d)\s*([.ºª°]*)\s*([-–.])\s*(.{3,})$/;
+// "10º:- APROBACIÓN…" is written with a colon too.
+const NUMBERED = /^(\d{1,2})(?!\s*\.\s*\d)\s*([.ºª°:]*)\s*([-–.])\s*(.{3,})$/;
 // "C) RUEGOS Y PREGUNTAS", "RUEGOS Y PREGUNTAS", "13ª.- Ruegos y preguntas."
-export const QUESTIONS = /^(?:[A-Z]\)\s*)?(?:\d{1,2}\s*[.ºª°]*\s*[-–.]\s*)?ruegos\s+y\s+preguntas\.?:?$/i;
+export const QUESTIONS = /^(?:[A-Z]\)\s*)?(?:\d{1,2}\s*[.ºª°]*\s*[-–.]\s*)?ruegos\s+(?:y\s+)?preguntas\.?:?$/i;
 // Header and footer of every page, which can fall in the middle of a title.
 const PAGE_FURNITURE = /^(?:Ayuntamiento de [\p{L} ]+|.*\bTfno\.?.*|P[áa]gina \d+ de \d+|SECRETAR[ÍI]A)$/u;
 const FILE_LEAD = /^(?:expediente|expte\.?)\s*(?:n\.?\s*[º°o]\.?)?\s*:?\s*\d{1,6}\s*\/\s*20\d{2}\.?\s*/i;
@@ -584,6 +590,9 @@ const FILE_LEAD = /^(?:expediente|expte\.?)\s*(?:n\.?\s*[º°o]\.?)?\s*:?\s*\d{1
 // control part ("Dar cuenta de Decretos de Alcaldía.") and each motion by its title in capitals.
 const PART = /^[A-F]\)\s*(PARTE\s+RESOLUTIVA|ACTIVIDAD\s+DE\s+CONTROL|MOCIONES)\.?$/i;
 const UNNUMBERED_MOTION = /^MOCI[ÓO]N\s+[^a-záéíóúñ]{15,}$/;
+
+// A number whose digits the PDF spaced apart: "1 3 .- RUEGOS PREGUNTAS".
+const joinDigits = (line: string) => line.replace(/^(\d) (\d)(?=\s*[.ºª°]*\s*[-–])/, "$1$2");
 
 function splitByHeadings(lines: string[]) {
   const items: { numero: number; titulo: string; body: string[]; lead?: string[]; sinNumero?: boolean }[] = [];
@@ -601,11 +610,11 @@ function splitByHeadings(lines: string[]) {
     items.push(item);
   };
   for (const raw of lines) {
-    const line = raw.trim();
+    const line = joinDigits(raw.trim());
     if (PAGE_FURNITURE.test(line)) continue;
     const last = items[items.length - 1];
     // The questions close the session: what follows (annexes) has no items.
-    if (last && /ruegos\s+y\s+preguntas/i.test(last.titulo)) {
+    if (last && /ruegos\s+(?:y\s+)?preguntas/i.test(last.titulo)) {
       last.body.push(line);
       continue;
     }
@@ -651,7 +660,23 @@ function splitByHeadings(lines: string[]) {
     if (line) previous = line;
     const m = line.match(NUMBERED);
     // An entry of a table of contents ("6.- Aprobación del PAI ........ 50") is not a heading.
-    if (m && !/\.{4,}|…{2,}/.test(m[4])) {
+    // A text pasted into an item (bases, a regulation, the documents a form asks for) numbers
+    // its own entries: "5.- PERSONAS BENEFICIARIAS" right after "4. CONCEPTOS SUBVENCIONABLES"
+    // goes on with that list when it is written like the list ("N.-" or "N."). A title in
+    // capitals worded as an agenda heading ("5- DAR CUENTA Y RATIFICACIÓN…") still opens an item.
+    const listGoesOn = (k: RegExpMatchArray) => {
+      const n = Number(k[1]);
+      const title = k[4].trim().replace(/^[-–.\s]+/, "");
+      const core = title.replace(FILE_LEAD, "");
+      if (n < 2 || FILE_LEAD.test(title) || AGENDA_WORD.test(core) || (HEADING_WORD.test(core) && core.slice(0, 30) === core.slice(0, 30).toUpperCase())) return false;
+      const numbered = (items[items.length - 1]?.body ?? []).map((b) => b.match(NUMBERED)).filter((x): x is RegExpMatchArray => !!x);
+      if (Number(numbered[numbered.length - 1]?.[1]) !== n - 1) return false;
+      const run = [numbered[numbered.length - 1]];
+      for (let i = numbered.length - 2; i >= 0 && Number(numbered[i][1]) === Number(run[0][1]) - 1; i -= 1) run.unshift(numbered[i]);
+      const style = (x: RegExpMatchArray) => x[3] !== "." || /[ºª°]/.test(x[2]);
+      return run.filter(style).length * 2 >= run.length === style(k);
+    };
+    if (m && !/\.{4,}|…{2,}/.test(m[4]) && !listGoesOn(m)) {
       const n = Number(m[1]);
       const current = items[items.length - 1];
       const text = current ? current.body.join(" ") : "";
@@ -669,9 +694,15 @@ function splitByHeadings(lines: string[]) {
       // Once the items are headed "N.-", a plain "N." in capitals is a section of an annex.
       const offStyle = items.length >= 2 && plain === 0;
       const listed = !marked && !HEADING_WORD.test(title) && (offStyle || (current?.body ?? []).slice(-15).some((b) => b.match(NUMBERED)?.[1] === String(n - 1)));
-      const sentenceHeading = marked && closed && title.length <= 110 && /^[A-ZÁÉÍÓÚÑ]/.test(title) && !/[;:,]$/.test(title) && !/^(?:se|el|la|los|las|en|de|del|por|para|que|un|una|con|sin|cuando|si|no)\b/i.test(title) && (!before || /[.”"»)]$/.test(before)) &&
-        // Not the next clause of a numbered list in the current item ("3º- Excluir…", "4º- Clasificar…").
-        !(current?.body ?? []).some((b) => b.match(NUMBERED)?.[1] === String(n - 1));
+      // An item read out without a vote ("2.- Composición de los Grupos Políticos": the
+      // secretary reads it) does not close: then the next number still heads an item when no
+      // numbered line came before it in the current item, so it cannot continue a list.
+      const noList = !!current && n >= 2 && !current.body.some((b) => { const k = b.match(NUMBERED); return !!k && Number(k[1]) < n; });
+      const sentenceHeading = marked && (closed || noList) && title.length <= 110 && /^[A-ZÁÉÍÓÚÑ]/.test(title) && !/[;:,]$/.test(title) && !/^(?:se|el|la|los|las|en|de|del|por|para|que|un|una|con|sin|cuando|si|no)\b/i.test(title) && (!before || /[.”"»)]\s*“?$/.test(before)) &&
+        // Not the next clause of a numbered list in the current item ("3º- Excluir…", "4º- Clasificar…"):
+        // the last numbered line of the item is not N-1. Lists further up ("5. SUPLENTE: …" before
+        // the agreement's closing paragraphs) do not stop "6.- Régimen de Retribuciones…".
+        Number([...(current?.body ?? [])].reverse().map((b) => b.match(NUMBERED)?.[1]).find(Boolean) ?? 0) !== n - 1;
       if (n === expect && !listed && (!current || HEADING.test(title) || (closed && plainHeading && /^[A-ZÁÉÍÓÚÑ]/.test(title) && title === title.toUpperCase()) || sentenceHeading || (marked && upper && (/[ºª°]/.test(m[2]) || /\bgrupos?\b|moci[óo]n|\b(?:PSOE|PP|VOX|IU)\b/i.test(title))))) {
         open({ numero: n, titulo: title, body: [] });
         used.add(n);
@@ -686,10 +717,12 @@ function splitByHeadings(lines: string[]) {
       // close the session, and not "1. DATOS …" lists of forms and regulations.
       const strong = (FILE_LEAD.test(title) || upper) && (marked || HEADING.test(title.replace(FILE_LEAD, "")));
       // The first item may be missed too (its heading cut by the PDF).
-      const near = n >= expect && n <= expect + (current ? 3 : 2);
+      // A skipped number is not a skip when the current item already has an entry "N-1." of its
+      // own and the line is not worded as an agenda heading ("7.- PROCEDIMIENTO" of pasted bases).
+      const near = n >= expect && n <= expect + (current ? 3 : 2) && !(n > expect && !AGENDA_WORD.test(title.replace(FILE_LEAD, "")) && !FILE_LEAD.test(title) && (current?.body ?? []).some((b) => Number(b.match(NUMBERED)?.[1]) === n - 1));
       const repeated = used.has(n) && n === expect - 1;
       const deferred = !used.has(n) && n < expect && /[ºª°]/.test(m[2]);
-      if (closed && strong && marked && (near || repeated || deferred) && !(current && /ruegos\s+y\s+preguntas/i.test(current.titulo))) {
+      if (closed && strong && marked && (near || repeated || deferred) && !(current && /ruegos\s+(?:y\s+)?preguntas/i.test(current.titulo))) {
         const numero = repeated ? expect : n;
         open({ numero, titulo: title, body: [] });
         used.add(numero);
@@ -935,12 +968,13 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
   const items = splitItems(lines.slice(Math.max(0, start)));
   const puntos: Punto[] = [];
   // Questions: from the last line that is just the "Ruegos y preguntas" heading to the end.
-  const qStart = lines.reduce((last, l, n) => (QUESTIONS.test(l.trim()) ? n : last), -1);
+  const qStart = lines.reduce((last, l, n) => (QUESTIONS.test(joinDigits(l.trim())) ? n : last), -1);
   const qBody = qStart >= 0 ? lines.slice(qStart + 1).join("\n").split(/no habiendo m[áa]s asuntos que tratar/i)[0] : "";
   const intervenciones = qBody ? parseQuestions(qBody, roster, presidente, governing) : [];
   for (const item of items) {
     const body = item.body.join("\n");
-    const tipo = itemKind(item.titulo);
+    const titulo = respaceTitle(item.titulo.replace(/\s+/g, " "));
+    const tipo = itemKind(titulo);
     if (tipo === "ruegos") {
       puntos.push({ numero: item.numero, ...(item.sinNumero ? { sinNumero: true } : {}), titulo: item.titulo, tipo, proponente: null, resultado: null, unanimidad: false, aFavor: [], enContra: [], abstencion: [], expedientes: [] });
       continue;
@@ -966,9 +1000,9 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
       numero: item.numero,
       ...(item.apartado ? { apartado: item.apartado } : {}),
       ...(item.sinNumero ? { sinNumero: true } : {}),
-      titulo: respaceTitle(item.titulo.replace(/\s+/g, " ")).slice(0, 300),
+      titulo: titulo.slice(0, 300),
       tipo,
-      proponente: tipo === "mocion" || /grupo\s+municipal/i.test(item.titulo) ? asGroup(proposer(respaceTitle(item.titulo), body)) : null,
+      proponente: tipo === "mocion" || /grupo\s+municipal/i.test(item.titulo) ? asGroup(proposer(titulo, body)) : null,
       resultado: result(tipo, body, vote),
       unanimidad: votes.unanimidad,
       aFavor: votes.aFavor,
