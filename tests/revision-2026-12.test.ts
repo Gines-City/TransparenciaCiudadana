@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { vatOf } from "../src/contractChecks";
 import { debtGap } from "../src/annexes";
-import { amount, clean, parseNotice, withoutTaxId } from "../src/contracts";
+import { amount, clean, fillFromTitle, parseNotice, withoutTaxId } from "../src/contracts";
 import { limitFlag } from "../src/limits";
 import { publicContracts } from "../src/people";
 import { awardsOf } from "../src/subvenciones";
@@ -213,4 +213,24 @@ test("a debt balance at 1 January that doesn't follow the previous annex's 31 De
   assert.deepEqual(debtGap("2022"), { anterior: "2021", previsto: 2257157.99, inicio: 3140687.98, diferencia: 883529.99 });
   assert.equal(debtGap("2021"), null); // 2.766.037,39 € in both
   assert.equal(debtGap("2019"), null); // no annex for 2018
+});
+
+// --- Scanned decree, its date only in the signature stamp ------------------------------------
+
+test("855e69a4: a scanned 2019 decree read by OCR, its file and year from the e-office title", () => {
+  // The page is one JPEG; the stamp with "Número: 2019-0614 Fecha: 03/05/2019" sits in form
+  // annotations that neither pdf.js nor the OCR of the image reads.
+  const c = parseNotice(fixture("contrato-855e69a4-ocr"), URL_OF("855e69a4-77c0-4ff4-8b80-1b7cbae45b56"))!;
+  assert.equal(c.titulo, "Ambulancias Pajares para eventos deportivos");
+  assert.equal(c.adjudicatario, "Ambulancias Pajares");
+  assert.equal(c.cif, "B4104700B");
+  assert.equal(c.importe, 742.5);
+  assert.equal(c.cifrasNoCuadran, true); // the decree itself gives 742,5 € of VAT on 742,5 €
+  assert.equal(c.fecha, null);
+  fillFromTitle(c, "Contrato menor servicios ambulancia para eventos deportivos- EXPTE. 2053-2019");
+  assert.equal(c.expediente, "2053/2019");
+  assert.equal(c.año, "2019");
+  // What the notice gives is kept.
+  const dated = fillFromTitle({ ...c, expediente: "10/2020", año: "2020" }, "… EXPTE. 2053-2019");
+  assert.deepEqual([dated.expediente, dated.año], ["10/2020", "2020"]);
 });

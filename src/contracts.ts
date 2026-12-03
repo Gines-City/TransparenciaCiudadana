@@ -297,7 +297,7 @@ export function parseDecree(text: string, url: string): MinorContract | null {
     expediente,
     titulo: titulo[0].toUpperCase() + titulo.slice(1),
     unidad: clean(flat.match(/departamento\s+de\s+(.{3,60}?)\s+(?:con|de\s+fecha|en\s+el\s+que|,)/i)?.[1], 80),
-    adjudicatario: clean(award[2].replace(/\s+con$/i, ""), 160),
+    adjudicatario: clean(award[2].replace(/\s+con$/i, "").replace(/^[”"“]+|[”"“]+$/g, ""), 160),
     importe: importeConIva,
     fecha,
     año: fecha?.slice(0, 4) ?? expediente?.match(/\/(20\d{2})/)?.[1] ?? null,
@@ -310,6 +310,17 @@ export function parseDecree(text: string, url: string): MinorContract | null {
     ...(addsUp ? {} : { cifrasNoCuadran: true }),
     cif: companyCif(award[3] ?? null)
   };
+}
+
+// The e-office's own title often names the file ("Contrato menor servicios ambulancia para
+// eventos deportivos- EXPTE. 2053-2019"): it fills the number and year a notice leaves out (a
+// scanned decree whose date is only in the signature stamp, which neither pdf.js nor OCR reads).
+export function fillFromTitle(contract: MinorContract, title: string | null | undefined): MinorContract {
+  const m = title?.match(/EXPTE?\.?\s*(?:n[º°o]\.?\s*)?(\d{1,6})\s*[-/]\s*(20\d{2})\b/i);
+  if (!m) return contract;
+  if (!contract.expediente) contract.expediente = `${m[1]}/${m[2]}`;
+  if (!contract.año && !contract.fecha) contract.año = m[2];
+  return contract;
 }
 
 export function parseNotice(text: string, url: string): MinorContract | null {
@@ -398,6 +409,7 @@ export async function syncContracts(kv: KVNamespace, deps: Deps, options: { forc
       const buffer = download.buffer.slice(0);
       const text = await deps.extractPdfText(download.buffer);
       const contract = text ? parseNotice(text, link) : null;
+      if (contract) fillFromTitle(contract, details.title);
       await deps.archive(`contratos/${id}`, link, details.html, { ...download, buffer }, {
         id,
         titulo: contract?.titulo ?? details.title,

@@ -30,7 +30,7 @@ import { puntoAnchor } from "./pleno";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
 import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
-import { listCategory, loadContracts, parseNotice, Session, syncContracts } from "./contracts";
+import { fillFromTitle, listCategory, loadContracts, parseNotice, Session, syncContracts } from "./contracts";
 import { renderContractsPage } from "./contractsPage";
 import { contractFacets } from "./contractFacets";
 import { renderFiestasPage, type MinorContract } from "./fiestas";
@@ -938,7 +938,7 @@ export default {
     }
     // The board run and the contract copies (the daily run also retries ids that failed 3 times).
     await Promise.all([
-      run("copias de contratos", () => archiveMissingContracts(env, { retryFailed: event.cron === FULL_RUN_CRON }).then(async (r) => (event.cron === FULL_RUN_CRON && I.contratosMenores ? (await retryUnparsedContracts(env), r) : r))),
+      run("copias de contratos", () => archiveMissingContracts(env, { retryFailed: event.cron === FULL_RUN_CRON }).then(async (r) => (I.contratosMenores ? (await retryUnparsedContracts(env), r) : r))),
       withNotifications("tablón", () => runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON, redoSummaries: aiBoostToday(env) }))
     ]);
     // After the copies: it reads them, and writes the contracts list (not at the same time).
@@ -2196,7 +2196,10 @@ async function archiveMissingContracts(env: Env, { limit = CONTRACT_COPIES_PER_R
 
 // Notices the sync couldn't parse (contratosSync.noText: award decrees before the decree
 // parser, scans before OCR) are read again from their archived copy; the ones that parse join
-// the list. Up to 3 tries each (KV contratosRevision). Runs daily, a few AI calls at most.
+// the list. Up to 3 tries each (KV contratosRevision). Runs hourly: a scan is read with the AI
+// only while the reserve for the board's summaries is still free, so it waits for a quiet hour
+// (until December 2026 it ran only at 06:00, when the budget was often spent, and a scan waited
+// for ever).
 // Re-read the 2024-template notices (plantilla "2020") from their archived copies, in id order,
 // and merge what the parser finds now (mergeContractFields). Text layer only: these notices all
 // have one, so it costs no AI. One KV write per batch.
@@ -2348,7 +2351,10 @@ async function retryUnparsedContracts(env: Env, limit = 20) {
   const contracts = await loadContracts(kv);
   const known = new Set(contracts.map((c) => c.id));
   let budgetLeft = true;
+  let changed = false;
   for (const id of todo) {
+    // OCR only with the summaries' reserve left over (it is background work, like the Pleno topics).
+    if (budgetLeft && !(await aiBudgetAllows(env, OCR_MAX_NEURONS + MAX_NEURONS_PER_CALL + AI_RESERVE_FOR_SUMMARIES))) budgetLeft = false;
     const object = await env.ARCHIVE.get(`contratos/${id}.pdf`);
     const read = object ? await documentText(env, await object.arrayBuffer(), budgetLeft) : { text: "", error: "no archived copy" };
     // A scan with no AI budget left waits for another day without counting a try; the notices
@@ -2358,6 +2364,7 @@ async function retryUnparsedContracts(env: Env, limit = 20) {
       continue;
     }
     if (!read.text && !budgetLeft && !read.error) continue; // a scan seen after the budget ran out
+    changed = true;
     if (read.error?.startsWith("AI:")) {
       tries[id] = (tries[id] ?? 0) + 1;
       result.failed.push(id);
@@ -2365,6 +2372,12 @@ async function retryUnparsedContracts(env: Env, limit = 20) {
       continue;
     }
     const contract = read.text ? parseNotice(read.text, `${I.sede}/preview-document/${id}`) : null;
+    if (contract && (!contract.expediente || !contract.año)) {
+      // The e-office's title, kept next to the copy (contratos/<id>.json).
+      const record = await env.ARCHIVE.get(`contratos/${id}.json`);
+      const titulo = record ? ((await record.json().catch(() => null)) as { titulo?: string } | null)?.titulo : null;
+      fillFromTitle(contract, titulo);
+    }
     if (contract) {
       // Already in the list (read by another path): it only has to leave the unread list.
       if (!known.has(id)) contracts.push(contract);
@@ -2381,7 +2394,7 @@ async function retryUnparsedContracts(env: Env, limit = 20) {
     await kv.put("contratos", JSON.stringify(contracts));
     await kv.put("contratosSync", JSON.stringify({ ...sync, noText: (sync.noText ?? []).filter((id) => !result.added.includes(id)) }));
   }
-  await kv.put("contratosRevision", JSON.stringify(tries));
+  if (changed) await kv.put("contratosRevision", JSON.stringify(tries));
   console.log("retryUnparsedContracts", JSON.stringify(result));
   return result;
 }
@@ -2394,7 +2407,7 @@ const AI_USD_PER_1000_NEURONS = 0.011;
 // acciones: the /admin buttons (public/admin.js ACTIONS) that do the same work now.
 const SCHEDULE = (): { cron: string; tareas: string; acciones: string[] }[] => [
   { cron: FULL_RUN_CRON, tareas: "Tablón completo (resúmenes con IA y sus reintentos), copias de contratos y reintento de los no leídos, relectura de IVA y CIF de los contratos (30 por hora hasta acabar), subvenciones de la BDNS, revisión de salud y avisos", acciones: ["tablon", "subvenciones", "salud"] },
-  { cron: BOARD_CRON, tareas: "Tablón (anuncios nuevos, resumidos con IA), copias de contratos y relectura de IVA y CIF (30 por hora hasta acabar); avisos de lo nuevo", acciones: ["tablon"] },
+  { cron: BOARD_CRON, tareas: "Tablón (anuncios nuevos, resumidos con IA), copias de contratos y reintento de los no leídos (OCR con IA si queda la reserva), relectura de IVA y CIF (30 por hora hasta acabar); avisos de lo nuevo", acciones: ["tablon"] },
   { cron: BOP_CRON, tareas: "BOP: anuncios nuevos y archivo hacia atrás; avisos", acciones: ["bop"] },
   { cron: PLENOS_REPARSE_CRON, tareas: "Periódico municipal, relectura de actas del Pleno con el lector nuevo y temas del Pleno con IA", acciones: ["prensa", "plenoReleer"] },
   { cron: NORMATIVA_CRON, tareas: "Normativa: textos nuevos y OCR de las escaneadas con IA", acciones: ["normativa"] },
