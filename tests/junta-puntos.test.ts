@@ -546,3 +546,18 @@ test("works certifications, contract changes, framework agreements, safety plans
   const s = session(titles.map((t, k) => `${k + 1}.- ${t}\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar.\n`).join(""));
   assert.deepEqual(s.puntos.map((p) => p.categoria), titles.map(() => "contratacion"));
 });
+
+test("PPCOS, «Subevnción» (sic), the provincial calls for local entities and the FEAR fund are grants; «emergencias sociales» and Covid food aid are social aid", () => {
+  const titles = [
+    ["Expediente 3313/2026. APROBACIÓN DE MEMORIA Y SOLICITUD PPCOS 2026", "subvenciones"],
+    ["Expediente 4862/2026. Subevnción para la modernización y sostenibilidad de las Bibliotecas Públicas Municipales", "subvenciones"],
+    ["Expediente 5497/2026. Convocatoria destinada a Entidades Locales de la provincia de Sevilla en el año 2026", "subvenciones"],
+    ["Expediente 6104/2026. PROGRAMA PARA LA PREVENCIÓN DE LA EXCLUSIÓN SOCIAL 2026", "subvenciones"],
+    ["Expediente 6505/2023. APROBACIÓN MEMORIA DESCRIPTIVA FINAL PROGRAMA MUNICIPAL MAS SEVILLA", "subvenciones"],
+    ["Expediente 8954/2024. REQUERIMIENTO PREVIO ADJUDICACIÓN DEL CONTRATO DE OBRA DEL PLAN MÁS SEVILLA", "contratacion"],
+    ["Expediente 7796/2026. Programa Extraordinario de gestión municipal de emergencias sociales (denegación ayuda)", "ayudas"],
+    ["Expediente 1307/2020. APROBACIÓN AYUDAS ALIMENTARIAS EMERGENCIA COVID 19", "ayudas"]
+  ];
+  const s = session(titles.map(([t], k) => `${k + 1}.- ${t}\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar.\n`).join(""));
+  assert.deepEqual(s.puntos.map((p) => p.categoria), titles.map(([, c]) => c));
+});
