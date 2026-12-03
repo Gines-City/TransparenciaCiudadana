@@ -530,3 +530,19 @@ test("«URGENCIA.», «INCLUSIÓN POR RAZÓN DE URGENCIA…» and «CONSIDERACI�
   );
   assert.deepEqual(s.puntos.map((p) => p.categoria), ["tramite", "contratacion", "tramite", "tramite", "tramite"]);
 });
+
+test("works certifications, contract changes, framework agreements, safety plans, appeals and service concessions are contracts", () => {
+  const titles = [
+    "Expediente 3537/2025. Aprobación Certificación 8va Obra de la Casa de la Juventud",
+    "Expediente 3537/2025. Modificación Contrato Obra Casa de la Juventud",
+    "Expediente 4990/2024. ACUERDO MARCO SUMINISTRO CARPAS",
+    "Expediente 6685/2022. Contrataciones APROBACIÓN DE PLANES DE SEGURIDAD Y SALUD EN EL TRABAJO",
+    "Expediente 3229/2025. Aprobación informe recurso especial en materia de contratación",
+    "Expediente 1113/2023. Contrato ayuda a domicilio a personas dependientes en el municipio de Gines.",
+    "Expediente 2658/2025. Aprobación de la actuación proyectada en el Centro de Servicios Sociales Comunitarios",
+    "Expediente 2541/2021. Adquisición vehículo emergencias para Protección Civil",
+    "Expediente 2020/2019. CONCESIÓN DE SERVICIO PARA LA GESTIÓN DE LA ESCUELA INFANTIL MUNICIPAL"
+  ];
+  const s = session(titles.map((t, k) => `${k + 1}.- ${t}\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar.\n`).join(""));
+  assert.deepEqual(s.puntos.map((p) => p.categoria), titles.map(() => "contratacion"));
+});
