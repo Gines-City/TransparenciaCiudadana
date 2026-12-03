@@ -651,7 +651,14 @@ const PART = /^[A-F]\)\s*(PARTE\s+RESOLUTIVA|ACTIVIDAD\s+DE\s+CONTROL|MOCIONES)\
 const UNNUMBERED_MOTION = /^MOCI[ÓO]N\s+[^a-záéíóúñ]{15,}$/;
 
 // A number whose digits the PDF spaced apart: "1 3 .- RUEGOS PREGUNTAS".
-const joinDigits = (line: string) => line.replace(/^(\d) (\d)(?=\s*[.ºª°]*\s*[-–])/, "$1$2");
+// "PUNTO PRIMERO.- CONSTITUCIÓN DEL AYUNTAMIENTO" (constitutive sessions): read as "1.- …". Only
+// after "PUNTO": an agreement's "PRIMERO: Aprobar…" is not an item.
+const ORDINALS = ["PRIMERO", "SEGUNDO", "TERCERO", "CUARTO", "QUINTO", "SEXTO", "S[ÉE]PTIMO", "OCTAVO", "NOVENO", "D[ÉE]CIMO"];
+const ORDINAL_HEADING = new RegExp(`^PUNTO\\s+(${ORDINALS.join("|")})\\s*([.:]?\\s*[-–]|[.:])\\s*(?=\\S)`, "i");
+const joinDigits = (line: string) =>
+  line
+    .replace(/^(\d) (\d)(?=\s*[.ºª°]*\s*[-–])/, "$1$2")
+    .replace(ORDINAL_HEADING, (_, word: string) => `${ORDINALS.findIndex((o) => new RegExp(`^${o}$`, "i").test(word)) + 1}.- `);
 
 function splitByHeadings(lines: string[]) {
   const items: { numero: number; titulo: string; body: string[]; lead?: string[]; sinNumero?: boolean }[] = [];
@@ -735,6 +742,14 @@ function splitByHeadings(lines: string[]) {
       const style = (x: RegExpMatchArray) => x[3] !== "." || /[ºª°]/.test(x[2]);
       return run.filter(style).length * 2 >= run.length === style(k);
     };
+    // The agenda listed before the items ("ORDEN DEL DÍA / PUNTO PRIMERO.- … / PUNTO SEGUNDO.- …",
+    // then "PUNTO PRIMERO.- …" with its text): when 1 comes again and nothing listed has a text
+    // yet, the list was only the agenda, and the items start here.
+    if (m && Number(m[1]) === 1 && items.length >= 2 && !items.some((it) => it.body.some((b) => b.trim()))) {
+      items.length = 0;
+      used.clear();
+      expect = 1;
+    }
     if (m && !/\.{4,}|…{2,}/.test(m[4]) && !listGoesOn(m)) {
       const n = Number(m[1]);
       const current = items[items.length - 1];

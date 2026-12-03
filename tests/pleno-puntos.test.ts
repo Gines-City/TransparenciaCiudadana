@@ -326,3 +326,29 @@ test("20-09-2021, item 2: a 438-character agenda title is kept whole", () => {
   const p = byLabel(parseSession(text, "x", "ACTA PLENO").puntos, "2");
   assert.equal(p.titulo, title);
 });
+
+test("17-06-2023, constitutive session: «PUNTO PRIMERO.-» and «PUNTO SEGUNDO.-» are items 1 and 2, after the listed agenda", () => {
+  const { puntos } = session("9e080fce");
+  assert.deepEqual(
+    puntos.map((p) => [puntoLabel(p), p.titulo]),
+    [
+      ["1", "CONSTITUCIÓN DEL AYUNTAMIENTO"],
+      ["2", "ELECCIÓN DE ALCALDE-PRESIDENTE."]
+    ]
+  );
+  // The law the secretary reads ("1. Las Corporaciones municipales se constituyen…") is not an item.
+  assert.ok(!puntos.some((p) => /Corporaciones municipales se constituyen/.test(p.titulo)));
+});
+
+test("an agreement's «PRIMERO: Aprobar…» is not an item; only «PUNTO PRIMERO.-» is", () => {
+  const text = "ORDEN DEL DÍA\n1.- Expediente 1/2024. Aprobación del asunto.\nSe somete a votación, aprobándose por unanimidad, adoptándose el siguiente acuerdo:\nPRIMERO.- Aprobar el asunto.\nSEGUNDO.- Notificar.\n2.- Expediente 2/2024. Aprobación del otro asunto.\nSe aprueba por unanimidad.\n";
+  assert.deepEqual(parseSession(text, "x", "ACTA PLENO").puntos.map(puntoLabel), ["1", "2"]);
+});
+
+test("a listed agenda is dropped only when 1 comes again with nothing listed having text", () => {
+  // "1.- … DEL A.P.I.-\n01-EC- …": a wrapped title starting with "01-" is not the start of the items.
+  const text = "ORDEN DEL DÍA\n1.- APROBACIÓN DEFINITIVA, SI PROCEDE, DEL ESTUDIO DE DETALLE DEL A.P.I.-\n01-EC- “EL CORTIJUELO. EXPTE. 4304/2019.\nSe somete a votación, aprobándose por mayoría.\n";
+  const { puntos } = parseSession(text, "x", "ACTA PLENO");
+  assert.deepEqual(puntos.map(puntoLabel), ["1"]);
+  assert.match(puntos[0].titulo, /^APROBACIÓN DEFINITIVA/);
+});
