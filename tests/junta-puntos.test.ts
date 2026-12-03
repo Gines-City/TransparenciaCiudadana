@@ -140,3 +140,15 @@ test("the «ÍNDICE DE ANEXOS» at the end adds no items, and its documents are 
   assert.equal(s.puntos[1].acuerdo, "Aprobar las bases.");
   assert.equal(s.puntos[1].importe, null);
 });
+
+test("31-10-2024: budget lines «3.-Concierto……………20.022,11 €» in an item are not items", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nFavorable Tipo de votación: Unanimidad\n2.- Expediente 8318/2024. SOLICITUD SUBVENCIONES DEL ÁREA DE CULTURA Y\nCIUDADANÍA PARA LA REALIZACIÓN DE LAS ACTIVIDADES CULTURALES\nMUNICIPALES\nFavorable Tipo de votación: Unanimidad\nSEGUNDO: Aprobar las memorias de las actividades que se pretenden ejecutar:\n1.-Certamen de Bandas “Villa de Gines”………………………………………..…….8.900,00 €\n2.-Gran Gala Lírica………………………………………..…….10.100,00 €\n3.- Contratación artística para “Una Pará en Gines 2025”………………………………..20.022,11 €\n4.- Contratación artística “Gines a la Luz de la Navidad”………………………………..20.000,00 €\nVista la propuesta por la Junta de Gobierno Local, se somete a votación, siendo aprobada por\nunanimidad de sus miembros presentes\n3.- Expediente 7513/2024. Ampliación del horario de cierre del establecimiento sito en la calle\nFray Ramón de Gines, nº 42, día 31 de octubre de 2024.\nFavorable Tipo de votación: Unanimidad\n4.- Expediente 8205/2024. Aprobación PROYECTO DE REFORMA DEL PATIO DE LA\nHACIENDA EL SANTO ÁNGEL\nFavorable Tipo de votación: Unanimidad\n"
+  );
+  assert.deepEqual(s.puntos.map((p) => [p.numero, p.titulo.split(".")[0]]), [
+    ["1", "Aprobación del acta de la sesión anterior"],
+    ["2", "Expediente 8318/2024"],
+    ["3", "Expediente 7513/2024"],
+    ["4", "Expediente 8205/2024"]
+  ]);
+});
