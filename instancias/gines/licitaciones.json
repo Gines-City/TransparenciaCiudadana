@@ -15,6 +15,11 @@
    "codigoEstado": "EV",
    "tipo": "Suministros",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 4,
+    "unidad": "meses"
+   },
    "presupuesto": 115206.61,
    "presupuestoConIva": 139400.0,
    "valorEstimado": 115206.61,
@@ -32,6 +37,11 @@
    "codigoEstado": "PUB",
    "tipo": "Suministros",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 2,
+    "unidad": "meses"
+   },
    "presupuesto": 32519.01,
    "presupuestoConIva": 39348.0,
    "valorEstimado": 32519.01,
@@ -49,6 +59,11 @@
    "codigoEstado": "ADJ",
    "tipo": "Servicios",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 2,
+    "unidad": "años"
+   },
    "presupuesto": 74644.21,
    "presupuestoConIva": 90319.49,
    "valorEstimado": 112532.98,
@@ -59,6 +74,7 @@
     {
      "lote": "1",
      "loteNombre": "Talleres de Creatividad y Estimulación Cognitiva (Escritura Creativa, Cartonnage y Estimulación Cognitiva)",
+     "presupuestoLote": 20929.62,
      "resultado": "Formalizado",
      "fecha": "2026-10-07",
      "ofertas": 4,
@@ -74,6 +90,7 @@
     {
      "lote": "2",
      "loteNombre": "Talleres de alimentación saludable",
+     "presupuestoLote": 3120.71,
      "resultado": "Adjudicado",
      "fecha": "2026-10-29",
      "ofertas": 2,
@@ -89,6 +106,7 @@
     {
      "lote": "3",
      "loteNombre": "Talleres de Zumba",
+     "presupuestoLote": 12878.19,
      "resultado": "Formalizado",
      "fecha": "2026-10-07",
      "ofertas": 3,
@@ -104,6 +122,7 @@
     {
      "lote": "4",
      "loteNombre": "Talleres de Cerámica",
+     "presupuestoLote": 8726.1,
      "resultado": "Formalizado",
      "fecha": "2026-10-21",
      "ofertas": 3,
@@ -119,6 +138,7 @@
     {
      "lote": "5",
      "loteNombre": "Talleres de Dinamización (Sevillanas y palillos, Estimulación cognitiva y Bailes de Salón)",
+     "presupuestoLote": 28989.59,
      "resultado": "Formalizado",
      "fecha": "2026-10-21",
      "ofertas": 3,
@@ -142,6 +162,11 @@
    "codigoEstado": "PUB",
    "tipo": "Obras",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 6,
+    "unidad": "meses"
+   },
    "presupuesto": 988010.83,
    "presupuestoConIva": 1195493.1,
    "valorEstimado": 988010.83,
@@ -159,6 +184,11 @@
    "codigoEstado": "RES",
    "tipo": "Servicios",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 2,
+    "unidad": "años"
+   },
    "presupuesto": 13120.0,
    "presupuestoConIva": 13120.0,
    "valorEstimado": 26240.0,
@@ -169,6 +199,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Formalizado",
      "fecha": "2026-10-15",
      "ofertas": 3,
@@ -192,6 +223,11 @@
    "codigoEstado": "RES",
    "tipo": "Servicios",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 2,
+    "unidad": "años"
+   },
    "presupuesto": 47995.29,
    "presupuestoConIva": 58074.3,
    "valorEstimado": 95990.58,
@@ -202,6 +238,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Adjudicado",
      "fecha": "2024-02-29",
      "ofertas": 3,
@@ -225,6 +262,11 @@
    "codigoEstado": "RES",
    "tipo": "Suministros",
    "procedimiento": "Abierto",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 4,
+    "unidad": "meses"
+   },
    "presupuesto": 152949.81,
    "presupuestoConIva": 185069.27,
    "valorEstimado": 152949.81,
@@ -235,6 +277,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Formalizado",
      "fecha": "2026-07-31",
      "ofertas": 3,
@@ -258,6 +301,11 @@
    "codigoEstado": "RES",
    "tipo": "Obras",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 4,
+    "unidad": "meses"
+   },
    "presupuesto": 119967.48,
    "presupuestoConIva": 145160.65,
    "valorEstimado": 119967.48,
@@ -268,6 +316,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Adjudicado",
      "fecha": "2025-06-20",
      "ofertas": 3,
@@ -291,6 +340,11 @@
    "codigoEstado": "RES",
    "tipo": "Servicios",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 1,
+    "unidad": "años"
+   },
    "presupuesto": 5500.0,
    "presupuestoConIva": 5500.0,
    "valorEstimado": 16500.0,
@@ -301,6 +355,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Formalizado",
      "fecha": "2024-07-19",
      "ofertas": 3,
@@ -324,6 +379,11 @@
    "codigoEstado": "RES",
    "tipo": "Servicios",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 5,
+    "unidad": "días"
+   },
    "presupuesto": 17829.05,
    "presupuestoConIva": 20732.61,
    "valorEstimado": 17829.05,
@@ -334,6 +394,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Formalizado",
      "fecha": "2026-06-29",
      "ofertas": 2,
@@ -357,6 +418,11 @@
    "codigoEstado": "RES",
    "tipo": "Servicios",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 2,
+    "unidad": "años"
+   },
    "presupuesto": 76951.55,
    "presupuestoConIva": 93111.38,
    "valorEstimado": 115427.33,
@@ -367,6 +433,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Formalizado",
      "fecha": "2026-06-18",
      "ofertas": 2,
@@ -390,6 +457,11 @@
    "codigoEstado": "RES",
    "tipo": "Servicios",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 1,
+    "unidad": "años"
+   },
    "presupuesto": 28800.0,
    "presupuestoConIva": 34848.0,
    "valorEstimado": 86400.0,
@@ -400,6 +472,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Formalizado",
      "fecha": "2026-04-28",
      "ofertas": 4,
@@ -423,6 +496,11 @@
    "codigoEstado": "RES",
    "tipo": "Suministros",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 2,
+    "unidad": "años"
+   },
    "presupuesto": 41200.0,
    "presupuestoConIva": 49852.0,
    "valorEstimado": 82400.0,
@@ -433,6 +511,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Formalizado",
      "fecha": "2026-04-23",
      "ofertas": 5,
@@ -456,6 +535,11 @@
    "codigoEstado": "RES",
    "tipo": "Servicios",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 1,
+    "unidad": "años"
+   },
    "presupuesto": 21000.0,
    "presupuestoConIva": 21000.0,
    "valorEstimado": 84000.0,
@@ -466,6 +550,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Formalizado",
      "fecha": "2024-03-21",
      "ofertas": 1,
@@ -489,6 +574,11 @@
    "codigoEstado": "RES",
    "tipo": "Concesión de servicios",
    "procedimiento": "Abierto",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 7,
+    "unidad": "años"
+   },
    "presupuesto": 3600.0,
    "presupuestoConIva": 3600.0,
    "valorEstimado": 761950.01,
@@ -499,6 +589,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Adjudicado",
      "fecha": "2021-09-24",
      "ofertas": 3,
@@ -522,6 +613,11 @@
    "codigoEstado": "RES",
    "tipo": "Suministros",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 1,
+    "unidad": "años"
+   },
    "presupuesto": 20862.45,
    "presupuestoConIva": 25243.56,
    "valorEstimado": 83449.8,
@@ -532,6 +628,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Formalizado",
      "fecha": "2026-02-20",
      "ofertas": 2,
@@ -555,6 +652,11 @@
    "codigoEstado": "RES",
    "tipo": "Privado",
    "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 4,
+    "unidad": "años"
+   },
    "presupuesto": 87936.0,
    "presupuestoConIva": 106402.56,
    "valorEstimado": 87936.0,
@@ -565,6 +667,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Formalizado",
      "fecha": "2026-02-13",
      "ofertas": 1,
@@ -588,6 +691,11 @@
    "codigoEstado": "RES",
    "tipo": "Servicios",
    "procedimiento": "Abierto",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 8,
+    "unidad": "años"
+   },
    "presupuesto": 5995306.64,
    "presupuestoConIva": 6594837.3,
    "valorEstimado": 5995306.64,
@@ -598,6 +706,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Formalizado",
      "fecha": "2025-11-05",
      "ofertas": 3,
@@ -621,6 +730,11 @@
    "codigoEstado": "RES",
    "tipo": "Patrimonial",
    "procedimiento": "Abierto",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 6,
+    "unidad": "días"
+   },
    "presupuesto": 1000.0,
    "presupuestoConIva": 1000.0,
    "valorEstimado": 1000.0,
@@ -631,6 +745,7 @@
     {
      "lote": null,
      "loteNombre": null,
+     "presupuestoLote": null,
      "resultado": "Formalizado",
      "fecha": "2025-12-12",
      "ofertas": 1,
