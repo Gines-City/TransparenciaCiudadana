@@ -625,6 +625,30 @@ function splitItems(all: string[]): Raw[] {
       i = j - 1;
       continue;
     }
+    // A motion the Mayor brings in on paper, with no number or vote block, right after the open
+    // item was voted: "Toma la palabra el Sr. Alcalde presidente que presenta a la secretaria una
+    // propuesta en soporte papel …, referida a la asignación de nombres a las calles en el sitio
+    // “El Cortijuelo” manifestando la urgencia…" (13-10-2023). Its title is what it concerns.
+    if (current && /^\s*Toma la palabra el Sr\.? Alcalde\b/i.test(all[i]) && /siendo\s+aprobad[oa]\b[^]*\.\s*$/i.test(clean(all.slice(Math.max(bodyFrom, i - 2), i).join(" ")))) {
+      const about = clean(all.slice(i, i + 4).join(" ")).match(/^Toma la palabra el Sr\.? Alcalde\b.{0,120}?\bpropuesta\b.{0,120}?\breferida a (?:la |el |los |las )?(.{10,160}?)(?:,?\s+manifestando\b|\.\s|$)/i);
+      if (about) {
+        const titulo = about[1].replace(/^\p{L}/u, (c) => c.toUpperCase());
+        let numero: string;
+        if (urgencies) {
+          sub += 1;
+          numero = `${top}.${sub}`;
+        } else {
+          top += 1;
+          sub = 0;
+          numero = String(top);
+        }
+        current = { numero, titulo, body: [all[i]] };
+        items.push(current);
+        bodyFrom = i + 1;
+        voted = true;
+        continue;
+      }
+    }
     // 2019: some minutes write the standing headings with no number ("LICENCIAS DE OBRAS", then
     // "5.1.-AYUDAS…" under "AUTORIZACIÓN DE GASTOS Y APROBACIÓN DE FACTURAS"). Only until the
     // session numbers an item of its own, so that these words inside an item are not items.

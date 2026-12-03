@@ -506,3 +506,13 @@ test("2019–2022: a sub-item in capitals with no dot or dash after its number (
     ["3.2", "APROBACIÓN DEL EXPEDIENT"]
   ]);
 });
+
+test("13-10-2023: the Mayor's motion on paper after the last urgent matter («Toma la palabra el Sr. Alcalde… propuesta… referida a…») is its own item", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n2.- Inclusión por la vía de urgencia de asuntos nos incluidos en el orden del día.\n2.1.- Expediente 4932/2023. INICIO EXPEDIENTE DE CONTRATACIÓN CONCESIÓN\nFavorable Tipo de votación: Unanimidad/Asentimiento\nPrimero.- Aprobar el expediente de contratación.\nVista la propuesta por la Junta de Gobierno Local, s e somete a votación, siendo\naprobada por unanimidad de sus miembros presentes.\nToma la palabra el Sr. Alcalde presidente que presenta a la secretaria una propuesta en soporte\npapel a la que se acompaña un plano, referida a la asignación de nombres a las calles en el\nsitio “El Cortijuelo” manifestando la urgencia en adoptar ese acuerdo por el compromiso con\nlos vecinos del lugar.\n“ El Ayuntamiento de Gines, como administración local con competencias en la nomenclatura…\nACUERDO\nPRIMERO. Aprobar inicialmente la propuesta de designación de la Calle Hermanos\nVega Olivares.\nSEGUNDO. Abrir un periodo de información pública.”\nVista la propuesta por la Junta de Gobierno Local, s e somete a votación, siendo\naprobada por unanimidad de sus miembros presentes.\n"
+  );
+  assert.deepEqual(s.puntos.slice(2).map((p) => [p.numero, p.titulo, p.resultado, p.votacion, p.acuerdo]), [
+    ["2.1", "Expediente 4932/2023. INICIO EXPEDIENTE DE CONTRATACIÓN CONCESIÓN", "favorable", "Unanimidad", "Aprobar el expediente de contratación."],
+    ["2.2", "Asignación de nombres a las calles en el sitio “El Cortijuelo”", "favorable", "Unanimidad", "Aprobar inicialmente la propuesta de designación de la Calle Hermanos Vega Olivares."]
+  ]);
+});
