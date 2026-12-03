@@ -75,6 +75,10 @@ test("2026-07-31, item 2: two minutes voted apart in one sentence are not added 
 test("2026-07-31, item 8.1: a councillor named without seats counts as one; the urgency vote is not the decision", () => {
   const list = voteStatements(body("f2e3d2d5 8.1"));
   assert.equal(list.length, 2);
+  // "…la ratificación de su urgencia. [justification] Esta es sometida a votación…": the urgency.
+  assert.deepEqual(list.map((x) => x.urgencia), [true, false]);
+  // Even when the item is about urgency, the matter's vote decides once it was voted.
+  assert.equal(decidingVote(list, true)!.unanimidad, false);
   const v = decidingVote(list, false)!;
   assert.deepEqual(seats(v.aFavor), { IU: 1, Vox: 1, PSOE: 1 });
   assert.deepEqual(seats(v.abstencion), { PP: 2, PSOE: 10 });
