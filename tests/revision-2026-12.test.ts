@@ -9,6 +9,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { vatOf } from "../src/contractChecks";
+import { debtGap } from "../src/annexes";
 import { amount, clean, parseNotice, withoutTaxId } from "../src/contracts";
 import { limitFlag } from "../src/limits";
 import { publicContracts } from "../src/people";
@@ -202,4 +203,14 @@ test("a call whose awards the BDNS withdrew (after four years) keeps the awards 
   const later = awardsOf({ ...prev, concesionesRetiradasEn: "2025-04-01" }, 5, 9000, "2026-12-03");
   assert.equal(later.concesionesRetiradasEn, "2025-04-01");
   assert.equal(later.concesiones, 12);
+});
+
+// --- Budget annexes ------------------------------------------------------------------------
+
+test("a debt balance at 1 January that doesn't follow the previous annex's 31 December is pointed out", () => {
+  // The council's own annexes (instancias/gines/anexos.json, checked against the documents).
+  assert.deepEqual(debtGap("2020"), { anterior: "2019", previsto: 1886605.39, inicio: 1881905.72, diferencia: -4699.67 });
+  assert.deepEqual(debtGap("2022"), { anterior: "2021", previsto: 2257157.99, inicio: 3140687.98, diferencia: 883529.99 });
+  assert.equal(debtGap("2021"), null); // 2.766.037,39 € in both
+  assert.equal(debtGap("2019"), null); // no annex for 2018
 });

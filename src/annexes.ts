@@ -33,6 +33,19 @@ const DEBT: [keyof Omit<Deuda, "documento" | "nota" | "total">, string][] = [
   ["otros", "Otros pasivos"]
 ];
 
+// The balance at 1 January of a year's annex against the one the previous year's annex expected
+// at 31 December. Each annex is drafted with its budget, before the year it describes closes, so
+// they may differ (a loan signed late in the year, a forecast that changed); the page says so
+// instead of letting the series jump unexplained. Null when they match or a year is missing.
+export function debtGap(year: string): { anterior: string; previsto: number; inicio: number; diferencia: number } | null {
+  const now = data?.años?.[year]?.deuda;
+  const anterior = String(Number(year) - 1);
+  const before = data?.años?.[anterior]?.deuda;
+  if (!now || !before) return null;
+  const diferencia = Math.round((now.total.inicio - before.total.fin) * 100) / 100;
+  return Math.abs(diferencia) < 1 ? null : { anterior, previsto: before.total.fin, inicio: now.total.inicio, diferencia };
+}
+
 const positions = (p: Plantilla) => SECTIONS.reduce((n, [k]) => n + (p[k]?.plazas ?? 0), 0);
 const sourceLinks = (d: Fuente) =>
   `<p class="note">Fuente: <a href="${esc(d.enlace)}" rel="noopener noreferrer">${esc(d.titulo)}</a> (sede electrónica) · <a href="/archivo/presupuestos/${esc(d.id)}.pdf">copia archivada</a></p>`;
@@ -85,10 +98,18 @@ export function annexBlocks(year: string, programas: Record<string, string>): st
     parts.push(`<h3>Estado de la deuda</h3>
       ${scroll(`Deuda ${year}`, `<table class="budget-table"><thead><tr><th scope="col">Tipo</th><th scope="col">1 de enero</th><th scope="col">Nueva</th><th scope="col">Devuelta</th><th scope="col">31 de diciembre</th></tr></thead><tbody>${rows}</tbody><tfoot>${row("Total", d.total)}</tfoot></table>`)}
       ${d.nota ? `<p class="note">${esc(d.nota)}</p>` : ""}
+      ${gapNote(year)}
       ${sourceLinks(d.documento)}`);
   }
 
   return parts.join("\n");
+}
+
+function gapNote(year: string): string {
+  const g = debtGap(year);
+  if (!g) return "";
+  const cents = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
+  return `<p class="note">El saldo a 1 de enero (${cents.format(g.inicio)}) no coincide con el previsto a 31 de diciembre en el anexo de ${g.anterior} (${cents.format(g.previsto)}): ${cents.format(Math.abs(g.diferencia))} ${g.diferencia > 0 ? "más" : "menos"}. Así lo dicen los dos documentos; cada anexo se redacta con su presupuesto, antes de que se cierre el año.</p>`;
 }
 
 function seriesTable(current?: string): string {
