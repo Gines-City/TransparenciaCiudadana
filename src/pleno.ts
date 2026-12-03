@@ -1126,7 +1126,9 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
       numero: item.numero,
       ...(item.apartado ? { apartado: item.apartado } : {}),
       ...(item.sinNumero ? { sinNumero: true } : {}),
-      titulo: titulo.slice(0, 300),
+      // Whole: the longest agenda titles run to some 450 characters. A runaway heading (a
+      // paragraph read as a title) is cut at a word.
+      titulo: titulo.length > 600 ? `${titulo.slice(0, titulo.lastIndexOf(" ", 599))}…` : titulo,
       tipo,
       proponente: tipo === "mocion" || /grupo\s+municipal/i.test(item.titulo) ? asGroup(proposer(titulo, body)) : null,
       resultado,
