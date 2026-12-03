@@ -40,6 +40,10 @@ export type Sesion = {
   grupos: Record<string, string[]>; // group → councillors listed as present (best effort)
   asistencia: { presentes: number; total: number } | null; // "quince miembros de los diecisiete"
   ausentes: { concejal: string; grupo: string | null }[];
+  // Present councillors whose group these minutes do not say (src/pleno.ts completeGroups places
+  // them from the other minutes of the term; gruposDeducidos marks a session where it did).
+  sinGrupo?: string[];
+  gruposDeducidos?: boolean;
   presidente: string | null;
   puntos: Punto[];
   intervenciones: Intervencion[];
@@ -122,8 +126,58 @@ function parseHeader(text: string, title: string) {
           : null;
   const numero = text.match(/N[úu]mero:\s*(\d{4}-\d{4})/)?.[1] ?? title.match(/(\d{4}-\d{4})/)?.[1] ?? null;
   const hours = head.match(/Desde las\s+(\d{1,2}[:.]\d{2})\s+hasta las\s+(\d{1,2}[:.]\d{2})/i);
-  const horario = hours ? { inicio: hours[1].replace(".", ":"), fin: hours[2].replace(".", ":") } : null;
+  const horario = hours ? { inicio: hours[1].replace(".", ":"), fin: hours[2].replace(".", ":") } : hoursInWords(text);
   return { fecha, tipo: tipo as Sesion["tipo"], numero, horario };
+}
+
+// Numbers 0–59 as the minutes spell them, without spaces or accents: "treintaycuatro", "veintiun".
+const SPELLED = (() => {
+  const units = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciseis", "diecisiete", "dieciocho", "diecinueve", "veinte"];
+  const map = new Map<string, number>(units.map((w, i) => [w, i]));
+  map.set("un", 1).set("una", 1).set("veintiun", 21);
+  ["veintiuno", "veintidos", "veintitres", "veinticuatro", "veinticinco", "veintiseis", "veintisiete", "veintiocho", "veintinueve"].forEach((w, i) => map.set(w, 21 + i));
+  ["treinta", "cuarenta", "cincuenta"].forEach((t, k) => {
+    map.set(t, 30 + 10 * k);
+    for (let u = 1; u <= 9; u++) map.set(`${t}y${units[u]}`, 30 + 10 * k + u);
+    map.set(`${t}yun`, 31 + 10 * k);
+  });
+  return map;
+})();
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function spelled(words: string): number | null {
+  const w = plain(words).replace(/\s+/g, "");
+  if (/^\d{1,2}$/.test(w)) return Number(w);
+  return SPELLED.get(w) ?? null;
+}
+
+// "siendo las doce horas y cinco minutos" → "12:05"; "siendo las 11 : 30 horas" → "11:30". Null when
+// any part does not read as a number (the minutes have typos such as "cuarentaenta").
+function clock(phrase: string): string | null {
+  const p = phrase.replace(/\s+/g, " ").trim();
+  const digits = p.match(/^(\d[\d ]{0,2}?)\s*[:.]\s*(\d[\d ]{0,2}?)\s*(?:h|horas|$)/i);
+  if (digits) {
+    const h = Number(digits[1].replace(/\s/g, "")), m = Number(digits[2].replace(/\s/g, ""));
+    return h < 24 && m < 60 ? `${h}:${String(m).padStart(2, "0")}` : null;
+  }
+  const words = p.match(/^(.+?)\s+horas?\b(?:\s*(?:y\s+)?(.+?)(?:\s+minutos?)?)?\s*$/i);
+  if (!words) return null;
+  const h = spelled(words[1]);
+  const m = words[2] ? spelled(words[2].replace(/^y\s+/i, "")) : 0;
+  return h !== null && m !== null && h < 24 && m < 60 ? `${h}:${String(m).padStart(2, "0")}` : null;
+}
+
+// Older templates write the hours in the text: "…siendo las doce horas y cinco minutos, del día…"
+// at the opening, "…levantó la sesión siendo las catorce horas y veinticinco minutos, extendiéndose…"
+// at the close.
+export function hoursInWords(text: string): { inicio: string; fin: string } | null {
+  const flat = text.replace(/\s+/g, " ");
+  const open = flat.slice(0, 5000).match(/siendo las\s+(.{2,70}?)(?=,|\s+del?\s+d[íi]a\b|\s+se\s+reuni|\s+previa\b)/i);
+  const close = [...flat.matchAll(/(?:levant[óoaé]\w*|se\s+levanta)\s+la\s+sesi[óo]n(?:\s+por\s+la\s+Presidencia)?\s+(?:siendo\s+)?a?\s*las\s+(.{2,70}?)(?=\s*[,.]|\s+extendi|\s+redact|\s+de\s+lo\s+que)/gi)].pop();
+  const inicio = open ? clock(open[1]) : null;
+  const fin = close ? clock(close[1]) : null;
+  if (!inicio || !fin) return null;
+  const minutes = (c: string) => Number(c.split(":")[0]) * 60 + Number(c.split(":")[1]);
+  return minutes(fin) > minutes(inicio) ? { inicio, fin } : null;
 }
 
 // Minutes or something else in the same folder (certificates of the video recording).
@@ -139,12 +193,31 @@ export function parseAttendance(lines: string[]) {
   let presidente: string | null = null;
   let group: string | null = null;
   let absentGroup: string | null = null;
-  let mode: "none" | "president" | "group" | "absent" = "none";
+  let mode: "none" | "president" | "group" | "absent" | "table" = "none";
+  // Present councillors whose group the minutes do not say (the 2024 table "Nombre y Apellidos Asiste").
+  const sinGrupo: string[] = [];
+  const staff = new Set<string>();
+  let label: "chair" | "staff" | null = null;
   for (const raw of lines.slice(0, 200)) {
-    const line = raw.trim();
+    // "Sr. Alcalde-Presidente, D. Romualdo Garrido Sánchez," under "Presidente:".
+    const line = raw.trim().replace(/^Sr\.?\s+Alcalde(?:sa)?(?:\s*-\s*President[ea])?\s*,\s*(?=(?:D\.|Dª|Don|Doña)\s)/i, "");
     if (/^A\)\s|PARTE RESOLUTIVA/i.test(line)) break;
     // Some templates list attendance after the opening sentence: stop there only once it is read.
     if (/^Al existir el qu[óo]rum|^Abierta la sesi[óo]n|^Una vez verificad/i.test(line) && Object.keys(grupos).length) break;
+    // 2024 template: "Presidida por: NAME", "Secretaria: NAME", then the table of attendance.
+    // The label and the name may be on one line or on two.
+    const chair = line.match(/^Presidid[ao]\s+por\s*:\s*(.{0,80})$/i);
+    if (chair) { label = "chair"; if (!chair[1]) continue; }
+    const post = line.match(/^(?:Secretari[ao]|Interventor[a]?|Vicesecretari[ao])(?:\s+General)?\s*:\s*(.{0,80})$/i);
+    if (post) { label = "staff"; if (!post[1]) continue; }
+    const labelled = (chair ?? post)?.[1] ?? (label && mode !== "table" ? line : null);
+    if (label && labelled) {
+      if (label === "chair") presidente ??= titleCase(labelled.trim());
+      else staff.add(nameKey(labelled));
+      label = null;
+      continue;
+    }
+    if (/^Nombre\s+y\s+Apellidos\s+Asiste$/i.test(line)) { mode = "table"; continue; }
     if (/^Presiden\s*t\s*e/i.test(line)) { mode = "president"; continue; }
     // "Concejales no asistentes", "No asiste a la sesión:", "Falta de asistencia": absences follow.
     if (!/grupo/i.test(line) && /^(?:Faltas?\s+(?:de\s+)?asistencia|No\s+asist|Ausentes|Excusa)|^Concejal\w*(?:\/as)?\s+no\s+asist/i.test(line)) {
@@ -184,6 +257,16 @@ export function parseAttendance(lines: string[]) {
       else (grupos[party] ??= []).push(name);
       continue;
     }
+    // The table without groups: "NAME SÍ|NO". Staff and the chair are listed too.
+    // A remark may follow the name: "Antonio Lara Falcón. No se incorpora hasta las 9,13 h. SÍ".
+    const bare = mode === "table" ? line.match(/^([\p{L}][^()]{4,140}?)\s+(S[ÍI]|NO)$/u) : null;
+    if (bare) {
+      const name = titleCase(bare[1].split(/\.\s|,/)[0].replace(/\.$/, "").trim());
+      if (staff.has(nameKey(name)) || (presidente && nameKey(name) === nameKey(presidente))) continue;
+      if (/^NO$/i.test(bare[2])) ausentes.push({ concejal: name, grupo: null });
+      else sinGrupo.push(name);
+      continue;
+    }
     const n = line.match(NAME_LINE);
     if (!n) continue;
     // "Name, Concejala del Grupo X" (absences); "Name, incorporándose a las 13:10" (remarks).
@@ -194,10 +277,11 @@ export function parseAttendance(lines: string[]) {
     const name = titleCase(full.replace(/\s*\(.*$/, "").replace(/\s*[,:].*$/, "").replace(/[.,\s]+$/, "").trim());
     if (mode === "president" && !presidente) presidente = name;
     else if (mode === "group" && group && notHere) ausentes.push({ concejal: name, grupo: group });
-    else if (mode === "group" && group) grupos[group].push(name);
+    // A name listed twice in a group (a slip of the minutes) is one councillor.
+    else if (mode === "group" && group && !grupos[group].some((g) => nameKey(g) === nameKey(name))) grupos[group].push(name);
     else if (mode === "absent") ausentes.push({ concejal: name, grupo: ofGroup ? groupName(ofGroup) : absentGroup });
   }
-  return { grupos, ausentes, presidente };
+  return { grupos, ausentes, presidente, sinGrupo };
 }
 
 // "Grupos PSOE (11), Grupo Popular (2) y Grupo VOX Gines (1)" → votes.
@@ -735,7 +819,7 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
   const lines = text.split("\n");
   const header = parseHeader(text, title);
   const numero = header.numero;
-  const { grupos, ausentes, presidente } = parseAttendance(lines);
+  const { grupos, ausentes, presidente, sinGrupo } = parseAttendance(lines);
   // The minutes sometimes name a coalition by its parties: in a term where the attendance lists
   // "Adelante Gines: Podemos, Izquierda Unida", a vote or motion of "IU" or "Podemos" is theirs.
   // Absentees count too: a councillor listed as absent may arrive and vote later.
@@ -797,7 +881,52 @@ export function parseSession(text: string, id: string, title = ""): Sesion {
       expedientes
     });
   }
-  const listed = Object.values(grupos).reduce((n, l) => n + l.length, 0) + (presidente && !roster.has(nameKey(presidente)) ? 1 : 0);
+  const listed = Object.values(grupos).reduce((n, l) => n + l.length, 0) + sinGrupo.length + (presidente && !roster.has(nameKey(presidente)) ? 1 : 0);
   const voted = Math.max(0, ...puntos.map((p) => [...p.aFavor, ...p.enContra, ...p.abstencion].reduce((n, v) => n + v.concejales, 0)));
-  return { id, version: PARSER_VERSION, numero, fecha: header.fecha, tipo: header.tipo, horario: header.horario, asistencia: attendance(text, listed, voted), grupos, ausentes, presidente, puntos, intervenciones, turnos: parseTurns(text).turnos };
+  return { id, version: PARSER_VERSION, numero, fecha: header.fecha, tipo: header.tipo, horario: header.horario, asistencia: attendance(text, listed, voted), grupos, ausentes, ...(sinGrupo.length ? { sinGrupo } : {}), presidente, puntos, intervenciones, turnos: parseTurns(text).turnos };
+}
+
+// The words of a name that tell people apart: "María de las Mercedes Camino Villadiego" and
+// "María Mercedes Camino Villadiego" are the same councillor.
+const nameWords = (name: string) => nameKey(name).split(" ").filter((w) => !/^(?:de|del|la|las|los|y)$/.test(w));
+const sameName = (a: string, b: string) => {
+  const [x, y] = [nameWords(a), nameWords(b)].sort((p, q) => p.length - q.length);
+  return x.length >= 3 && x.every((w) => y.includes(w));
+};
+
+// Councillors listed without their group (sinGrupo) are placed in the group the nearest other
+// minutes of the same term list them in. Only when that is unambiguous; the rest stay in sinGrupo.
+export function completeGroups<T extends Sesion>(list: T[]): T[] {
+  const termOf = (fecha: string | null) => {
+    // Municipal terms start with the constitutive session after each election.
+    const starts = list.filter((s) => s.tipo === "constitutiva" && s.fecha).map((s) => s.fecha!).sort();
+    return fecha ? starts.filter((d) => d <= fecha).pop() ?? "" : null;
+  };
+  const days = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b));
+  for (const s of list) {
+    if (!s.sinGrupo?.length || !s.fecha) continue; // only the minutes that list no groups
+    const term = termOf(s.fecha);
+    const others = list.filter((o) => o !== s && o.fecha && termOf(o.fecha) === term && Object.keys(o.grupos).length).sort((a, b) => days(a.fecha!, s.fecha!) - days(b.fecha!, s.fecha!));
+    const groupOf = (name: string) => {
+      const groups = new Set<string>();
+      for (const o of others.slice(0, 6)) for (const [g, names] of Object.entries(o.grupos)) if (names.some((n) => sameName(n, name))) groups.add(g);
+      return groups.size === 1 ? [...groups][0] : null;
+    };
+    const left: string[] = [];
+    for (const name of s.sinGrupo) {
+      const g = groupOf(name);
+      if (g) {
+        (s.grupos[g] ??= []).push(name);
+        s.gruposDeducidos = true;
+      } else left.push(name);
+    }
+    for (const a of s.ausentes) if (!a.grupo) a.grupo = groupOf(a.concejal);
+    // Someone no other minutes of the term list as a councillor is staff (the comptroller is in the
+    // table too), not a councillor.
+    const known = (name: string) => others.some((o) => Object.values(o.grupos).flat().concat(o.ausentes.map((a) => a.concejal), o.presidente ?? []).some((n) => sameName(n, name)));
+    const councillors = left.filter(known);
+    if (councillors.length) s.sinGrupo = councillors;
+    else delete s.sinGrupo;
+  }
+  return list;
 }

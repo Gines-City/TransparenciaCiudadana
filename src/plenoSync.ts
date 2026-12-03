@@ -6,7 +6,7 @@
 
 import I from "@instancia/instancia";
 import { expectedCount, listCategory, listedAt, Session, type ListingState } from "./contracts";
-import { isMinutes, PARSER_VERSION, parseSession, type Sesion } from "./pleno";
+import { completeGroups, isMinutes, PARSER_VERSION, parseSession, type Sesion } from "./pleno";
 
 export type SesionPublicada = Sesion & { enlace: string; titulo: string; copia?: string };
 
@@ -36,6 +36,8 @@ async function reparseStale(sessions: SesionPublicada[], deps: Pick<Deps, "extra
     const text = buffer ? await deps.extractPdfText(buffer, { pages: 400, chars: 2_000_000 }) : "";
     // A copy that cannot be read keeps its data, and does not hold up the others.
     if (!text) { s.version = PARSER_VERSION; continue; }
+    delete s.sinGrupo;
+    delete s.gruposDeducidos;
     Object.assign(s, parseSession(text, s.id, s.titulo));
     reparsed += 1;
   }
@@ -76,7 +78,7 @@ export function dedupe(list: SesionPublicada[]): SesionPublicada[] {
     const prev = seen.get(key);
     if (!prev || (/censurad/i.test(prev.titulo) && !/censurad/i.test(s.titulo))) seen.set(key, s);
   }
-  return [...seen.values()].sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""));
+  return completeGroups([...seen.values()].sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? "")));
 }
 
 export async function syncPlenos(kv: KVNamespace, deps: Deps, options: { force?: boolean } = {}) {
