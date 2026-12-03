@@ -266,7 +266,7 @@ function agreement(body: string): string | null {
   const flat = body.replace(/\s+/g, " ");
   const first = flat.match(/\bPRIMERO\s*[.:\-–)]+\s*(.+?)(?=\s+SEGUNDO\s*[.:\-–)]|\s+Vista la propuesta|\s+Y no habiendo|$)/);
   if (first) return first[1];
-  const agreed = flat.match(/(?:acuerda|adopta(?:n)? (?:el|del|los) siguientes? acuerdos?|se acuerda|acord[oó])\s*:?\s*(.{20,})/i);
+  const agreed = flat.match(/(?:acuerda|adopta(?:n)? (?:por (?:la )?unanimidad(?: de sus miembros)?,? )?(?:el|del|los) siguientes? acuerdos?|se acuerda|acord[oó])\s*:?\s*(.{20,})/i);
   return agreed ? agreed[1] : null;
 }
 
@@ -708,7 +708,7 @@ export function parseJunta(text: string, id: string, title = "", hide: string[] 
     // lo cual, aceptada la urgencia, …]" is the vote on the urgency; what may follow it ("…se da
     // cuenta directamente de la propuesta, …, siendo aceptada por unanimidad.") is the matter's.
     const ownText = flatBody.replace(/sometiéndose a votación y siendo aceptad[oa] por (?:la )?unanimidad de los presentes(?: en la sesión)?/gi, "");
-    const resultado = vote?.resultado ? vote.resultado : withdrawn ? "retirado" : /\b(?:se aprueban?|aprobad[oa]s?|acuerda|adopta(?:n)? (?:el|del|los) siguientes? acuerdos?|es aceptad[oa]|siendo aceptad[oa])\b/i.test(ownText) ? "favorable" : null;
+    const resultado = vote?.resultado ? vote.resultado : withdrawn ? "retirado" : /\b(?:se aprueban?|aprobad[oa]s?|acuerda|adopta(?:n)? (?:por (?:la )?unanimidad(?: de sus miembros)?,? )?(?:el|del|los) siguientes? acuerdos?|es aceptad[oa]|siendo aceptad[oa])\b/i.test(ownText) ? "favorable" : null;
     const scope = agreed ?? flatBody;
     const sums = amounts(scope);
     const detalles = categoria === "licencias" ? licenceList(body, keep, hide) : undefined;

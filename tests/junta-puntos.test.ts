@@ -427,3 +427,13 @@ test("«Sometidos los borradores de las actas…, se aprueban por unanimidad» (
   );
   assert.deepEqual(s.puntos.map((p) => [p.resultado, p.votacion]), [["favorable", "Unanimidad"], ["favorable", "Unanimidad"]]);
 });
+
+test("2019: «la Junta de Gobierno Local adopta por unanimidad [de sus miembros] el siguiente acuerdo» is an agreement adopted", () => {
+  const s = session(
+    "1.- Aprobación del acta de la sesión anterior\nSe aprueba por unanimidad.\n2.- ADJUDICACIÓN DEL CONTRATO DE SERVICIO DE LIMPIEZA.\nEn uso de las competencias delegadas por Resolución de Alcaldía 2019-0834, la Junta de Gobierno Local adopta por unanimidad el siguiente acuerdo:\nPRIMERO . - Adjudicar el contrato a la mercantil LIMPIEZAS GINES, S.L.\n3.- APROBACIÓN DEL EXPEDIENTE DE CONTRATACIÓN.\nVisto que en 2019 se acordó delegar esta competencia en la Junta de Gobierno Local, adopta por unanimidad de sus miembros el siguiente acuerdo :\nPrimero. Aprobar el expediente de contratación.\n"
+  );
+  assert.deepEqual(s.puntos.slice(1).map((p) => [p.resultado, p.votacion]), [
+    ["favorable", "Unanimidad"],
+    ["favorable", "Unanimidad"]
+  ]);
+});
