@@ -5,7 +5,7 @@
 
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { parseJunta, voteOf } from "../src/junta";
+import { CATEGORIAS, parseJunta, voteOf } from "../src/junta";
 import { renderJuntaSession } from "../src/juntaPages";
 
 const session = (body: string) => parseJunta(`ACTA\nExpediente nº Órgano Colegiado\nJGL/2026/50 La Junta de Gobierno Local\nTipo Convocatoria: Ordinaria\nFecha: 26 de noviembre de 2026\nA) PARTE RESOLUTIVA\n${body}`, "x", "ACTA JUNTA DE GOBIERNO LOCAL 26-11-2026");
@@ -587,4 +587,17 @@ test("«Imposición y Ordenación de Tributos» is taxes; «APROBACIÓN INICIAL 
   ];
   const s = session(titles.map(([t], k) => `${k + 1}.- ${t}\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar.\n`).join(""));
   assert.deepEqual(s.puntos.map((p) => p.categoria), titles.map(([, c]) => c));
+});
+
+test("planning (estudios de detalle, sistema de compensación, expropiación, the PGOM's participation plan) is «Urbanismo»; the contract to draft the PGOM stays a contract", () => {
+  const titles = [
+    ["Expediente 5978/2025. Aprobación inicial Estudio de Detalle en la calle del Aire n.º 15.", "urbanismo"],
+    ["Expediente 14/2023. Aprobación de establecimiento del sistema de compensación de propietario único, U.E. 3", "urbanismo"],
+    ["Expediente 5817/2022. Inicio expediente expropiación forzosa c/ Fray Ramón.", "urbanismo"],
+    ["Expediente 4261/2023. Aprobación del Programa de Trabajo y el Plan de Participación Ciudadana presentados por la redactora", "urbanismo"],
+    ["Expediente 4261/2023. Inicio expediente contratación redacción PGOM.", "contratacion"]
+  ];
+  const s = session(titles.map(([t], k) => `${k + 1}.- ${t}\nFavorable Tipo de votación: Unanimidad\nPRIMERO. Aprobar.\n`).join(""));
+  assert.deepEqual(s.puntos.map((p) => p.categoria), titles.map(([, c]) => c));
+  assert.equal(CATEGORIAS.urbanismo.nombre, "Urbanismo");
 });
