@@ -28,7 +28,11 @@ export const JUNTA_COPY_MAX_FAILURES = 3;
 
 const NEW_PER_RUN = 4;
 const COPIES_PER_RUN = 25;
-const REPARSE_PER_RUN = 4;
+// Re-reading after a parser change: from the OCR text (a KV read and a ~3 ms parse) or from the
+// archived PDF (an R2 read and ~70 ms of text extraction, measured locally). At 4 an hour a parser
+// change took four days to reach every session, and the next change started it over.
+const REPARSE_OCR_PER_RUN = 60;
+const REPARSE_PDF_PER_RUN = 20;
 const RUN_BUDGET_MS = 90000;
 
 type Deps = {
@@ -91,6 +95,7 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
   let added = 0;
   let copies = 0;
   let reparsed = 0;
+  let reparsedPdf = 0;
   let lastError: string | null = null;
   let count = state.count ?? null;
   let completo = state.completo;
@@ -158,12 +163,13 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
     }
     // 3. Scans with OCR text waiting, and sessions from an older parser.
     for (const s of sessions) {
-      if (reparsed >= REPARSE_PER_RUN || !timeLeft()) break;
+      if (reparsed >= REPARSE_OCR_PER_RUN + REPARSE_PDF_PER_RUN || !timeLeft()) break;
       // Scans: read from their OCR text when it arrives, and again from it after a parser
       // change. Never from the PDF: its text layer is missing or garbage (custom-encoded fonts),
       // and parsing it would wipe the items the OCR gave.
       if (s.escaneada || s.ocr) {
         if (!s.escaneada && s.version >= JUNTA_PARSER_VERSION) continue;
+        if (reparsed - reparsedPdf >= REPARSE_OCR_PER_RUN) continue;
         const ocr = deps.ocrText ? await deps.ocrText(s.id) : null;
         if (ocr) {
           Object.assign(s, keepItems(s, parseJunta(ocr, s.id, s.titulo, await names())), { ocr: true });
@@ -171,12 +177,13 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
         }
         continue;
       }
-      if (!s.copia || s.version >= JUNTA_PARSER_VERSION || !deps.readArchive) continue;
+      if (!s.copia || s.version >= JUNTA_PARSER_VERSION || !deps.readArchive || reparsedPdf >= REPARSE_PDF_PER_RUN) continue;
       const buffer = await deps.readArchive(s.copia);
       const text = buffer ? await deps.extractPdfText(buffer, { pages: 400, chars: 3_000_000 }) : "";
       if (!text) continue;
       Object.assign(s, keepItems(s, parseJunta(text, s.id, s.titulo, await names())));
       reparsed += 1;
+      reparsedPdf += 1;
     }
   } catch (error) {
     lastError = error instanceof Error ? error.message : String(error);
