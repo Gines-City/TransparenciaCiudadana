@@ -162,6 +162,8 @@ type Env = {
   PSEUDONYM_KEY?: string;
   // Token of the OCR workflow (.github/workflows/ocr-junta.yml): only /admin/junta/*.
   OCR_TOKEN?: string;
+  // Callejero's /admin searches the press text with it (src/prensaTexto.ts): search only.
+  PRENSA_TOKEN?: string;
 };
 
 const BOARD_URL = `${I.sede}/board/`;
@@ -512,6 +514,38 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       Object.assign(s, parseJunta(body.texto, s.id, s.titulo, await personNames(env)), { ocr: true });
       await saveJunta(env.TRANSPARENCIA_KV, sessions);
       return withSecurityHeaders(jsonResponse({ id: s.id, fecha: s.fecha, puntos: s.puntos.length, escaneada: s.escaneada }), "no-store");
+    }
+
+    // The text of the council's newspaper and Feria magazines (src/prensaTexto.ts): read page by
+    // page in GitHub Actions (tools/ocr/prensa.py) and posted here; searched only by an
+    // authorised caller (callejero.gines.city's review queue, with PRENSA_TOKEN). Never public.
+    if (url.pathname === "/admin/prensa/sin-texto" || url.pathname === "/admin/prensa/texto" || url.pathname === "/admin/prensa/buscar") {
+      const admin = await isAuthorized(request, env);
+      const lector = admin || (await hasToken(request, env.OCR_TOKEN));
+      const buscador = lector || (await hasToken(request, env.PRENSA_TOKEN));
+      if (!(url.pathname === "/admin/prensa/buscar" ? buscador : lector) || !I.prensa)
+        return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      const { sinTexto, guardarTexto, buscarPrensa, buscarVarias } = await import("./prensaTexto");
+      const state = await loadPrensa(env.TRANSPARENCIA_KV);
+      if (url.pathname === "/admin/prensa/sin-texto")
+        return withSecurityHeaders(jsonResponse((await sinTexto(env.TRANSPARENCIA_KV, state)).map((p) => ({ id: p.id, titulo: p.titulo, archivo: `/archivo/prensa/${p.id}.pdf`, origen: p.origen }))), "no-store");
+      if (url.pathname === "/admin/prensa/buscar" && request.method === "POST") {
+        const body = (await request.json().catch(() => null)) as { consultas?: Record<string, unknown> } | null;
+        const consultas = Object.fromEntries(Object.entries(body?.consultas ?? {}).slice(0, 400)
+          .filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k.slice(0, 120), (v as unknown[]).filter((f): f is string => typeof f === "string").slice(0, 12)]));
+        return withSecurityHeaders(jsonResponse(await buscarVarias(env.TRANSPARENCIA_KV, state, consultas)), "no-store");
+      }
+      if (url.pathname === "/admin/prensa/buscar") {
+        const frases = url.searchParams.getAll("f").slice(0, 12);
+        return withSecurityHeaders(jsonResponse(await buscarPrensa(env.TRANSPARENCIA_KV, state, frases)), "no-store");
+      }
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      const body = (await request.json().catch(() => null)) as { id?: string; paginas?: unknown; ocr?: number } | null;
+      const pub = state.publicaciones.find((p) => p.id === body?.id);
+      if (!pub || !Array.isArray(body?.paginas) || !body.paginas.length || !body.paginas.every((x) => typeof x === "string"))
+        return withSecurityHeaders(new Response("Bad request", { status: 400 }), "no-store");
+      const t = await guardarTexto(env.TRANSPARENCIA_KV, pub.id, body.paginas as string[], Number(body.ocr) || 0);
+      return withSecurityHeaders(jsonResponse({ id: t.id, paginas: t.paginas.length, ocr: t.ocr, caracteres: t.paginas.reduce((n, x) => n + x.length, 0) }), "no-store");
     }
 
     // Scanned board notices the Worker's OCR couldn't read: Tesseract reads them in GitHub

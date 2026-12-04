@@ -1,7 +1,7 @@
-# OCR of the scanned Junta de Gobierno minutes (tools/ocr/junta.py) and of the scanned board
-# notices the Worker's own OCR couldn't read (tools/ocr/tablon.py): Tesseract reads them here and
-# the text goes straight to the site (/admin/junta/texto, /admin/tablon/texto), never to the
-# repository or the log.
+# OCR of the scanned Junta de Gobierno minutes (tools/ocr/junta.py), of the scanned board notices
+# the Worker's own OCR couldn't read (tools/ocr/tablon.py) and of the newspaper and Feria magazine
+# (tools/ocr/prensa.py): Tesseract reads them here and the text goes straight to the site
+# (/admin/junta/texto, /admin/tablon/texto, /admin/prensa/texto), never to the repository or the log.
 name: OCR de actas de la Junta de Gobierno
 
 on:
@@ -52,3 +52,15 @@ jobs:
         run: |
           [[ "$LIMITE" =~ ^[0-9]{1,3}$ ]] || { echo "límite no válido"; exit 1; }
           python3 -I tools/ocr/tablon.py
+
+      # The council's newspaper and Feria magazines, page by page (tools/ocr/prensa.py): their own
+      # text, Tesseract for pages that are pictures; kept for Callejero's search, never published.
+      - name: Leer el periódico y la revista de Feria
+        if: ${{ !cancelled() }}
+        env:
+          SITE: https://transparencia.gines.city
+          OCR_TOKEN: ${{ secrets.OCR_TOKEN }}
+          LIMITE: ${{ inputs.limite || '20' }}
+        run: |
+          [[ "$LIMITE" =~ ^[0-9]{1,3}$ ]] || { echo "límite no válido"; exit 1; }
+          python3 -I tools/ocr/prensa.py
