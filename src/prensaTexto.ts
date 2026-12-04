@@ -5,7 +5,7 @@
 // people (children, prize winners, people in memoriam) and, as for the PDFs in src/search.ts, the
 // site should not become a way to look people up. Only an authorised caller can search it
 // (/admin/prensa/buscar), and what Callejero publishes is the passage its owner approves, cited and
-// linked to the original on the council's website.
+// linked to this site's copy of the issue (/archivo/prensa/<id>.pdf) at that page.
 
 import type { Publicacion, PrensaState } from "./prensa";
 
@@ -19,6 +19,7 @@ export type HitPrensa = {
   pagina: number; // 1-based, as in the PDF
   frase: string; // which of the phrases asked for was found
   extracto: string; // the passage around it, as printed
+  copia: string; // this site's copy of the issue (/archivo/prensa/<id>.pdf), opened at that page: what to link
   origen: string; // the original on the council's website, opened at that page
 };
 
@@ -86,19 +87,19 @@ async function cargar(kv: KVNamespace, state: PrensaState) {
 
 /** Every page where one of `frases` appears as whole words (accents and case ignored), newest
  *  issues first, at most `limite` hits. */
-export async function buscarPrensa(kv: KVNamespace, state: PrensaState, frases: string[], limite = 60): Promise<HitPrensa[]> {
-  return buscarEn(await cargar(kv, state), frases, limite);
+export async function buscarPrensa(kv: KVNamespace, state: PrensaState, sitio: string, frases: string[], limite = 60): Promise<HitPrensa[]> {
+  return buscarEn(await cargar(kv, state), sitio, frases, limite);
 }
 
 /** Several searches at once (Callejero asks for every street in one request): key → hits. */
-export async function buscarVarias(kv: KVNamespace, state: PrensaState, consultas: Record<string, string[]>, limite = 25): Promise<Record<string, HitPrensa[]>> {
+export async function buscarVarias(kv: KVNamespace, state: PrensaState, sitio: string, consultas: Record<string, string[]>, limite = 25): Promise<Record<string, HitPrensa[]>> {
   const textos = await cargar(kv, state);
-  return Object.fromEntries(Object.entries(consultas).map(([k, frases]) => [k, buscarEn(textos, frases, limite)]));
+  return Object.fromEntries(Object.entries(consultas).map(([k, frases]) => [k, buscarEn(textos, sitio, frases, limite)]));
 }
 
 type Textos = Awaited<ReturnType<typeof cargar>>;
 
-export function buscarEn(todos: Textos, frases: string[], limite: number): HitPrensa[] {
+export function buscarEn(todos: Textos, sitio: string, frases: string[], limite: number): HitPrensa[] {
   const buscadas = [...new Set(frases.map((f) => plano(f).replace(/\s+/g, " ").trim()).filter((f) => f.length >= 4))];
   if (!buscadas.length) return [];
   const textos = todos.slice().sort((a, b) => (b.pub.año ?? 0) - (a.pub.año ?? 0) || (b.pub.mes ?? 0) - (a.pub.mes ?? 0));
@@ -112,6 +113,7 @@ export function buscarEn(todos: Textos, frases: string[], limite: number): HitPr
         hits.push({
           id: pub.id, titulo: pub.titulo, tipo: pub.tipo, año: pub.año, mes: pub.mes, pagina: i + 1, frase: f,
           extracto: (desde ? "…" : "") + p.texto.slice(desde, hasta).trim() + (hasta < p.texto.length ? "…" : ""),
+          copia: `${sitio}/archivo/prensa/${pub.id}.pdf#page=${i + 1}`,
           origen: `${pub.origen}#page=${i + 1}`,
         });
         break; // one hit per page is enough

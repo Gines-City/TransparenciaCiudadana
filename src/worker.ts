@@ -533,11 +533,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
         const body = (await request.json().catch(() => null)) as { consultas?: Record<string, unknown> } | null;
         const consultas = Object.fromEntries(Object.entries(body?.consultas ?? {}).slice(0, 400)
           .filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k.slice(0, 120), (v as unknown[]).filter((f): f is string => typeof f === "string").slice(0, 12)]));
-        return withSecurityHeaders(jsonResponse(await buscarVarias(env.TRANSPARENCIA_KV, state, consultas)), "no-store");
+        return withSecurityHeaders(jsonResponse(await buscarVarias(env.TRANSPARENCIA_KV, state, url.origin, consultas)), "no-store");
       }
       if (url.pathname === "/admin/prensa/buscar") {
         const frases = url.searchParams.getAll("f").slice(0, 12);
-        return withSecurityHeaders(jsonResponse(await buscarPrensa(env.TRANSPARENCIA_KV, state, frases)), "no-store");
+        return withSecurityHeaders(jsonResponse(await buscarPrensa(env.TRANSPARENCIA_KV, state, url.origin, frases)), "no-store");
       }
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       const body = (await request.json().catch(() => null)) as { id?: string; paginas?: unknown; ocr?: number } | null;
