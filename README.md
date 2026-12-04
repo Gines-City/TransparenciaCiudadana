@@ -97,7 +97,7 @@ Requirements: a Cloudflare account (the Workers Paid plan, $5/month, is recommen
 [Cost guardrails](#cost-guardrails-workers-paid-5month)), Node 20+, and a town whose e-office runs on
 Gestiona (`<ayuntamiento>.sedelectronica.es`).
 
-    git clone https://github.com/plaguna/TransparenciaCiudadana && cd TransparenciaCiudadana
+    git clone https://github.com/Gines-City/TransparenciaCiudadana && cd TransparenciaCiudadana
     npm install
     npx wrangler kv namespace create TRANSPARENCIA_KV     # put the id in wrangler.toml
     npx wrangler r2 bucket create <your-archive-bucket>   # and its name in wrangler.toml

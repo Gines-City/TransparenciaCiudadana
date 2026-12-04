@@ -11,7 +11,7 @@ re-run to pick up new documents. About two requests per document.
 import html, http.cookiejar, json, os, re, sys, time, urllib.parse, urllib.request
 
 sede, path, out = sys.argv[1].rstrip("/"), sys.argv[2].split("|"), sys.argv[3]
-UA = "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +https://github.com/plaguna/TransparenciaCiudadana)"
+UA = "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +https://github.com/Gines-City/TransparenciaCiudadana)"
 os.makedirs(out, exist_ok=True)
 jar = http.cookiejar.CookieJar()
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))

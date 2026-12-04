@@ -22,7 +22,7 @@ all, a fraction of a second apart.
 """
 import datetime, html, http.cookiejar, json, os, re, sys, time, urllib.parse, urllib.request
 
-UA = "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +https://github.com/plaguna/TransparenciaCiudadana)"
+UA = "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +https://github.com/Gines-City/TransparenciaCiudadana)"
 PAUSE = 0.3  # be gentle with the council's server
 LINK = re.compile(r"wicketAjaxGet\('((?:\.\./)*\?x=[^']+)'[^>]*>([^<]*)(?:<span class=\"linkExtraInfo\">\s*\(\s*(\d+)\s*\))?")
 DOC = re.compile(r'href="(https://[^"]+/preview-document/([0-9a-f-]{36}))"[^>]*>(.*?)</a>', re.S)

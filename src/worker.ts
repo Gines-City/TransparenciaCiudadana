@@ -2647,7 +2647,7 @@ async function adminState(env: Env) {
         return { generado: c.generado, años: c.años.length, noRendidas: c.años.filter((a) => a.estado === "no rendida").map((a) => a.año), ultimaRendida: c.años.filter((a) => a.estado === "rendida").at(-1)?.año ?? null };
       })(),
       sociedades: (sociedadesData as unknown as SociedadesData).sociedades.map((s) => ({ nombre: s.nombre, ultimaRendida: s.años.filter((a) => a.estado === "rendida" && !a.vacia).at(-1)?.año ?? null, sinRendir: s.años.filter((a) => a.estado !== "rendida" || a.vacia).length, años: s.años.length })),
-      flujo: `https://github.com/plaguna/TransparenciaCiudadana/actions/workflows/hacienda.yml`
+      flujo: `https://github.com/Gines-City/TransparenciaCiudadana/actions/workflows/hacienda.yml`
     }
   };
 }

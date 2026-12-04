@@ -370,7 +370,7 @@ const BACKLOG_ACTIONS = {
   "normativa-ocr": "normativa",
   "prensa-copiar": "prensa"
 };
-const OCR_FLOW = "https://github.com/plaguna/TransparenciaCiudadana/actions/workflows/ocr-junta.yml";
+const OCR_FLOW = "https://github.com/Gines-City/TransparenciaCiudadana/actions/workflows/ocr-junta.yml";
 
 const LABELS = {
   classified: "clasificados", dropped: "descartados", total: "total",

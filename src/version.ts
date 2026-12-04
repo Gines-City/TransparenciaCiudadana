@@ -3,7 +3,7 @@
 
 declare const GIT_COMMIT: string;
 
-export const REPO_URL = "https://github.com/plaguna/TransparenciaCiudadana";
+export const REPO_URL = "https://github.com/Gines-City/TransparenciaCiudadana";
 export const LICENSE_NAME = "AGPL-3.0";
 
 export const COMMIT: string | null = typeof GIT_COMMIT === "string" && /^[0-9a-f]{40}$/.test(GIT_COMMIT) ? GIT_COMMIT : null;

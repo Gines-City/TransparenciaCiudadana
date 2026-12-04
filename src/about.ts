@@ -75,7 +75,7 @@ export function renderAboutPage(origin: string): string {
       <section class="panel" aria-labelledby="qs-criterio">
         <h2 id="qs-criterio">Con qué criterio</h2>
         <p>Aquí no se publican opiniones: solo lo que dicen los documentos oficiales, cada uno con su enlace. Todos los grupos municipales se tratan con las mismas reglas, y las cifras salen de procesos automáticos que cualquiera puede repetir. Los resúmenes los escribe una IA y pueden tener errores; el documento original es siempre la referencia.</p>
-        <p><a href="/metodo">Cómo se hace y cómo comprobarlo</a> · <a href="https://github.com/plaguna/TransparenciaCiudadana" rel="noopener">código abierto</a></p>
+        <p><a href="/metodo">Cómo se hace y cómo comprobarlo</a> · <a href="https://github.com/Gines-City/TransparenciaCiudadana" rel="noopener">código abierto</a></p>
       </section>
       <section class="panel" aria-labelledby="qs-contacto">
         <h2 id="qs-contacto">Errores, sugerencias y prensa</h2>

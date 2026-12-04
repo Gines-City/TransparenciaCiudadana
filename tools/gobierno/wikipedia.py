@@ -17,7 +17,7 @@ API = "https://es.wikipedia.org/w/api.php"
 ELECTIONS = [1979, 1983, 1987, 1991, 1995, 1999, 2003, 2007, 2011, 2015, 2019, 2023, 2027]
 
 query = urllib.parse.urlencode({"action": "parse", "page": title, "prop": "wikitext|revid", "format": "json", "formatversion": 2, "redirects": 1})
-req = urllib.request.Request(f"{API}?{query}", headers={"User-Agent": "TransparenciaCiudadana/1.0 (civic data tool; https://github.com/plaguna/TransparenciaCiudadana)"})
+req = urllib.request.Request(f"{API}?{query}", headers={"User-Agent": "TransparenciaCiudadana/1.0 (civic data tool; https://github.com/Gines-City/TransparenciaCiudadana)"})
 page = json.load(urllib.request.urlopen(req, timeout=30))["parse"]
 wikitext, revid, real_title = page["wikitext"], page["revid"], page["title"]
 

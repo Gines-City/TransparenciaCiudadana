@@ -147,7 +147,7 @@ export function layout(options: LayoutOptions): string {
   const more = moreGroups.flatMap(([, items]) => items);
   const inMore = more.some(([key]) => key === active);
   const sectionItem = [...main, ...more].find(([key]) => key === active);
-  const organization = { "@type": "Organization", "@id": `${origin}/#organizacion`, name: SITE_NAME, url: `${origin}/`, logo: `${origin}/logo.png`, ...(I.telegram ? { sameAs: [`https://t.me/${I.telegram}`, "https://github.com/plaguna/TransparenciaCiudadana"] } : {}) };
+  const organization = { "@type": "Organization", "@id": `${origin}/#organizacion`, name: SITE_NAME, url: `${origin}/`, logo: `${origin}/logo.png`, ...(I.telegram ? { sameAs: [`https://t.me/${I.telegram}`, "https://github.com/Gines-City/TransparenciaCiudadana"] } : {}) };
   const structured = [
     ...(Array.isArray(options.jsonLd) ? options.jsonLd : options.jsonLd ? [options.jsonLd] : []),
     // Home: the site's name and logo for search results.
