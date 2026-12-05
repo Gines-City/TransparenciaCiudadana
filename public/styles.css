@@ -3543,3 +3543,280 @@ td:has(> .limit-flag) {
   font-size: 0.95rem;
   color: var(--muted);
 }
+
+/* ---------------------------------------------------------------------------------------
+   Printing: "Imprimir" under the title of a section page (src/pages.ts) gives a page to hand
+   out or bring to a meeting: black on white, no menus or buttons, a header saying who made it,
+   when, and where the up-to-date version is (address and QR code), and the reminder that the
+   original document is the reference. */
+
+.print-head,
+.print-foot {
+  display: none;
+}
+
+.print-action {
+  margin: 0;
+}
+
+.intro > .print-action {
+  order: 99;
+}
+
+.print-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.print-button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.print-button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media print {
+  @page {
+    margin: 14mm 12mm 16mm;
+  }
+
+  :root:root:root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-soft: #ffffff;
+    --line: #cfc8bb;
+    --axis: #9a9386;
+    --ink: #000000;
+    --muted: #444038;
+    --accent: #1f6f5c;
+    --accent-strong: #0f4b3d;
+    --accent-soft: #e5efe8;
+    --accent-bright: #2f8f76;
+    --on-accent: #ffffff;
+    --highlight: #f4c95d;
+    --mark: #fbe7a6;
+    --bop: #6a4a12;
+    --bop-soft: #f8ecd2;
+    --finding: #fff8e6;
+    --urgent: #9a3412;
+    --danger-soft: #f6e3df;
+    --danger: #8a2b1a;
+    --stripe: #f6f4ef;
+    --row-hover: transparent;
+    --sorted-tint: transparent;
+    --warn: #b26a00;
+    --shadow: none;
+    --edge-shadow: transparent;
+    --header-h: 0px;
+  }
+
+  html,
+  body {
+    background: #fff;
+    color: #000;
+    font-size: 10.5pt;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .to-top,
+  .print-action,
+  .share,
+  .crumbs,
+  .site-status,
+  .theme-toggle,
+  form.filters,
+  .filters-toggle,
+  .active-filters,
+  .pagination,
+  .search-tabs,
+  .notfound-search,
+  .removal-form,
+  .chart [data-tip]::after,
+  .float-tip {
+    display: none !important;
+  }
+
+  main.wrap,
+  .wrap {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .print-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 16px;
+    padding: 0 0 10px;
+    border-bottom: 1.5px solid #000;
+    font-size: 9pt;
+    color: #333;
+  }
+
+  .print-head p {
+    margin: 0 0 3px;
+  }
+
+  .print-site {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11pt;
+    color: #000;
+  }
+
+  .print-url {
+    font-weight: 700;
+    color: #000;
+    word-break: break-all;
+  }
+
+  .print-head .qr {
+    flex: none;
+    width: 26mm;
+    height: 26mm;
+  }
+
+  .print-foot {
+    display: block;
+    margin: 20px 0 0;
+    padding-top: 8px;
+    border-top: 1px solid #999;
+    font-size: 8.5pt;
+    color: #444;
+  }
+
+  h1 {
+    font-size: 18pt;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  summary {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  tr,
+  li,
+  figure,
+  .chart,
+  .tile,
+  img,
+  svg {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  p {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .panel,
+  .card {
+    border: 1px solid var(--line);
+  }
+
+  /* Tables: all of every table, on as many pages as it takes, with its header repeated. */
+  .table-scroll,
+  .table-scroll.is-tall:not(.fits) {
+    overflow: visible !important;
+    max-height: none !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  /* Paper does not scroll sideways: column titles wrap, and long text in cells too. */
+  .table-scroll table {
+    width: 100% !important;
+  }
+
+  thead th,
+  .budget-table.contracts th[scope="row"],
+  .junta-table td:nth-child(3) {
+    white-space: normal !important;
+    min-width: 0 !important;
+  }
+
+  th,
+  thead th,
+  .table-scroll th {
+    position: static !important;
+  }
+
+  /* The header's label lives inside the sort button (public/ui.js): plain text on paper, so a
+     header repeated on the next page keeps it. */
+  .sort-button {
+    display: inline;
+  }
+
+  .sort-button::after {
+    display: none;
+  }
+
+  /* Charts in full even if the page never scrolled to them (they wait to grow in). */
+  .chart.is-pending .hbar-fill,
+  .chart.is-pending .vbar {
+    transform: none !important;
+  }
+
+  .chart.is-pending .vbar-value,
+  .chart.is-pending .hbar-tick {
+    opacity: 1 !important;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: #999;
+  }
+
+  /* Year, term and filter pills: only the chosen one, which says what the page shows. A row
+     with none chosen (links to the Pleno of each year) is left out. */
+  .year-nav > a:not([aria-current]),
+  .year-nav > :not(a):not(.muted),
+  .year-nav:not(:has([aria-current])) {
+    display: none;
+  }
+
+  /* A closed "Ver más" prints as its title: say there is more online. */
+  details:not([open]) > summary::after {
+    content: " (más en la web)";
+    font-weight: 400;
+    color: #666;
+  }
+}

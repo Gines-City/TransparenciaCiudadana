@@ -11,6 +11,7 @@ import type { ArchiveRecord, BoardEntry, BopNotice } from "./worker";
 import { daysBetween, madridToday, nextPleno, openDeadlines, type Deadline, type PlenoInfo } from "./deadlines";
 import { normasCitadas } from "./normaLinks";
 import type { Norma } from "./normativa";
+import { qrSvg } from "./qr";
 
 export const SITE_NAME = "Transparencia Ciudadana";
 const TOWN = I.municipio;
@@ -42,7 +43,35 @@ type LayoutOptions = {
   noindex?: boolean;
   // Structured data for search engines (schema.org), as JSON-LD.
   jsonLd?: unknown;
+  // An "Imprimir" button under the title, and a printed header with a QR code back to the page.
+  // By default every section page that search engines see, except the site's own pages.
+  printable?: boolean;
 };
+
+const NOT_PRINTED = new Set(["buscar", "feeds", "datos", "metodo", "quienes"]);
+const PRINTER_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4.5A1.5 1.5 0 0 1 3 15.5v-5A1.5 1.5 0 0 1 4.5 9h15a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const LONG_DATE = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+// For a page printed to hand out or bring to a meeting: who made it, when, and where the
+// up-to-date version and the original documents are (the address and a QR code). Hidden on screen.
+function printHead(canonical: string): string {
+  const shown = canonical.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  return `<div class="print-head" aria-hidden="true">
+      <div class="print-head-text">
+        <p class="print-site"><img src="/logo.png" width="28" height="28" alt="" /> <strong>${SITE_NAME}</strong> · ${esc(TOWN)}</p>
+        <p>Impreso el <span data-print-date>${LONG_DATE.format(new Date(`${madridToday()}T00:00:00Z`))}</span>. Lo publicado cambia: la versión al día, con los documentos originales, está en</p>
+        <p class="print-url">${esc(shown)}</p>
+      </div>
+      ${qrSvg(canonical, "Código QR de esta página")}
+    </div>`;
+}
+
+// After the page's title: "Imprimir", shown by public/ui.js (it needs the browser's print dialog).
+function withPrintButton(body: string): string {
+  const button = `<p class="print-action" hidden><button class="print-button" type="button" data-print>${PRINTER_ICON}Imprimir o guardar en PDF</button></p>`;
+  const end = body.indexOf("</h1>");
+  return end < 0 ? body : body.slice(0, end + 5) + button + body.slice(end + 5);
+}
 
 // Links that leave the site, and the site's own document pages and archived copies, open in a
 // new tab, so whoever is reading a list keeps their place in it. Applied to every page.
@@ -104,7 +133,9 @@ function breadcrumbs(body: string, title: string, canonical: string, origin: str
 }
 
 export function layout(options: LayoutOptions): string {
-  const { title, description, canonical, origin, active, body } = options;
+  const { title, description, canonical, origin, active } = options;
+  const printable = options.printable ?? Boolean(active && !NOT_PRINTED.has(active) && !options.noindex);
+  const body = printable ? withPrintButton(options.body) : options.body;
   const fullTitle = pageTitle(title);
   const image = `${origin}/og/${options.ogImage ?? (active && active !== "hoy" ? active : "home")}.png`;
   // Today first, then the year, then the topics; the rest under "Más".
@@ -235,7 +266,9 @@ export function layout(options: LayoutOptions): string {
       </div>
     </header>
     <main id="contenido" class="wrap">
+${printable ? printHead(canonical) : ""}
 ${body}
+${printable ? `<p class="print-foot" aria-hidden="true">${SITE_NAME} es un sitio independiente: no es una web oficial del ${I.ayuntamiento}. Los resúmenes se generan con ayuda de IA y pueden contener errores; el documento original es siempre la referencia.</p>` : ""}
     </main>
     <footer class="site-footer">
       <div class="wrap"><div class="site-status" id="site-status" role="status" hidden></div></div>

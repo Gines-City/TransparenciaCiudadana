@@ -199,6 +199,7 @@ function countUp(el) {
   if (!m) return;
   const target = Number(m[1].replace(/\./g, ""));
   if (target < 10) return;
+  el.dataset.final = text;
   const dots = m[1].includes(".");
   const show = (n) => (dots ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".") : String(n)) + (m[2] ?? "");
   const start = performance.now();
@@ -363,3 +364,18 @@ if (flags.length) {
   addEventListener("scroll", hide, { passive: true, capture: true });
   addEventListener("resize", hide);
 }
+
+// Printing (src/pages.ts, printHead): the "Imprimir" button under the title opens the browser's
+// print dialog (where "Guardar como PDF" is too). Before any print, from the button or the
+// browser's menu: today's date in the printed header, and charts drawn in full, not waiting to
+// grow in when scrolled into view.
+document.querySelectorAll("[data-print]").forEach((button) => {
+  button.closest(".print-action")?.removeAttribute("hidden");
+  button.addEventListener("click", () => window.print());
+});
+window.addEventListener("beforeprint", () => {
+  const today = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric" }).format(new Date());
+  document.querySelectorAll("[data-print-date]").forEach((el) => (el.textContent = today));
+  document.querySelectorAll("[data-final]").forEach((el) => (el.textContent = el.dataset.final));
+  document.querySelectorAll(".chart.is-pending, .chart.is-growing").forEach((chart) => chart.classList.remove("is-pending", "is-growing"));
+});
