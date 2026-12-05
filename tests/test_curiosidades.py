@@ -9,7 +9,7 @@ import unittest
 
 from pyload import functions
 
-X = functions("tools/curiosidades/buscar.py", "THEMES", "COMPILED", "DNI", "norm", "flat", "hits", "snippets")
+X = functions("tools/curiosidades/buscar.py", "ROOT", "THEMES", "COMPILED", "DNI", "norm", "flat", "hits", "snippets")
 
 
 def themes(text):

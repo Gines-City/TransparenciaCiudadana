@@ -354,6 +354,7 @@ const ACTIONS = {
   normativa: { label: "Avanzar normativa", req: ["POST", "/admin/normativa"] },
   normativaFull: { label: "Listado completo", req: ["POST", "/admin/normativa?listar"] },
   prensa: { label: "Copiar periódico", req: ["POST", "/admin/prensa"], note: "Hasta 3 números por pasada." },
+  curiosidades: { label: "Avisar ahora", req: ["POST", "/admin/curiosidades/avisar"], note: "Manda al chat de Telegram las curiosidades nuevas por revisar." },
   dijeronLeer: { label: "Leer afirmaciones", req: ["POST", "/admin/dijeron/leer?llamadas=3"], note: "Tres bloques de páginas con IA; luego el cruce se hace en la pasada de la hora." },
   subvenciones: { label: "Consultar la BDNS", req: ["POST", "/admin/subvenciones"], note: "Tarda cerca de un minuto." },
   salud: { label: "Revisar salud y avisar", req: ["GET", "/admin/salud?enviar=1"], note: "Avisa solo si los problemas cambian." },
@@ -884,6 +885,17 @@ function tabFuentes(s) {
   if (pr?.afirmaciones) {
     const link = el("a", "", "Revisar lo que dijeron →");
     link.href = "/admin/dijeron";
+    cards.at(-1)?.append(el("p", "", link));
+  }
+  const cu = s.curiosidades;
+  if (cu) {
+    cards.push(sourceCard("Curiosidades", {
+      last: cu.ultimoAviso,
+      stats: [stat("Publicadas", fmt(cu.publicadas)), stat("Descartadas", fmt(cu.descartadas)), stat("Avisadas", fmt(cu.avisadas), { note: "por Telegram" })],
+      actions: ["curiosidades"]
+    }));
+    const link = el("a", "", "Revisar curiosidades →");
+    link.href = "/admin/curiosidades";
     cards.at(-1)?.append(el("p", "", link));
   }
   const sv = s.subvenciones;

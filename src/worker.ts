@@ -53,6 +53,7 @@ import { renderCambiosPage } from "./cambiosPage";
 import { AFIRMACIONES_MAX_NEURONS, fechaIso, loadAfirmaciones, runAfirmaciones } from "./afirmaciones";
 import { CRUCE_MAX_NEURONS, loadCruce, runCruce } from "./afirmacionesCruce";
 import { loadRevisiones, renderDijeronAdmin, renderDijeronPage, type Revisiones, vistas } from "./dijeron";
+import { candidatas, type Curiosidad, externa, KV_AVISOS, KV_EXTERNAS, KV_REVISION, loadExternas, loadRevisiones as loadCuriosidadesRevision, mensajeAviso, novedades, renderCuriosidadesAdmin, renderCuriosidadesPage } from "./curiosidades";
 import { buildHechos } from "./hechos";
 import { licitaciones } from "./tenders";
 import { alertText, checkHealth, shouldSend, signature, type Problem } from "./health";
@@ -282,6 +283,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (I.prensa && (url.pathname === "/dijeron-hicieron" || url.pathname === "/dijeron-hicieron/")) {
       const { list, cobertura } = await dijeronVistas(env);
       return htmlPage(renderDijeronPage(url.origin, list, cobertura));
+    }
+
+    // /curiosidades (src/curiosidades.ts): only what the operator published; not edge-cached, so a
+    // publication shows at once (one KV read).
+    if (url.pathname === "/curiosidades" || url.pathname === "/curiosidades/") {
+      return htmlPage(renderCuriosidadesPage(url.origin, await loadCuriosidadesRevision(env.TRANSPARENCIA_KV)));
     }
 
     if (url.pathname === "/cambios" || url.pathname === "/cambios/") {
@@ -712,6 +719,45 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return withSecurityHeaders(jsonResponse({ ok: true }), "no-store");
     }
 
+    // Curiosities (src/curiosidades.ts): the review page, a decision, a candidate found offline
+    // (tools/curiosidades), or the Telegram notice now.
+    if (url.pathname.startsWith("/admin/curiosidades")) {
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      const kv = env.TRANSPARENCIA_KV;
+      if (url.pathname === "/admin/curiosidades") {
+        const [todas, revisiones] = await Promise.all([curiosidades(env), loadCuriosidadesRevision(kv)]);
+        return withSecurityHeaders(new Response(renderCuriosidadesAdmin(todas, revisiones, url.searchParams.get("ver") ?? "pendientes"), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } }), "no-store");
+      }
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (url.pathname === "/admin/curiosidades/avisar") return withSecurityHeaders(jsonResponse(await avisarCuriosidades(env)), "no-store");
+      if (url.pathname === "/admin/curiosidades/anadir") {
+        const item = externa(await request.json().catch(() => null));
+        if (!item) return withSecurityHeaders(jsonResponse({ error: "id, titulo, enlace (https) y cita son obligatorios" }, 400), "no-store");
+        const list = (await loadExternas(kv)).filter((c) => c.id !== item.id);
+        await kv.put(KV_EXTERNAS, JSON.stringify([item, ...list].slice(0, 500)));
+        return withSecurityHeaders(jsonResponse({ ok: true, id: item.id }), "no-store");
+      }
+      if (url.pathname === "/admin/curiosidades/revisar") {
+        const body = (await request.json().catch(() => null)) as { id?: unknown; estado?: unknown; nota?: unknown } | null;
+        const [todas, revisiones] = await Promise.all([curiosidades(env), loadCuriosidadesRevision(kv)]);
+        const id = typeof body?.id === "string" ? body.id : "";
+        const item = todas.find((c) => c.id === id) ?? revisiones[id]?.item;
+        if (!item || (body!.estado !== "publicada" && body!.estado !== "descartada" && body!.estado !== "pendiente")) return withSecurityHeaders(new Response("Bad request", { status: 400 }), "no-store");
+        if (body!.estado === "pendiente") delete revisiones[id];
+        else
+          revisiones[id] = {
+            estado: body!.estado as "publicada" | "descartada",
+            ...(typeof body!.nota === "string" && body!.nota.trim() ? { nota: body!.nota.trim().slice(0, 500) } : {}),
+            fecha: new Date().toISOString(),
+            // A copy of what was reviewed: the public page shows it as published.
+            ...(body!.estado === "publicada" ? { item } : {})
+          };
+        await kv.put(KV_REVISION, JSON.stringify(revisiones));
+        return withSecurityHeaders(jsonResponse({ ok: true }), "no-store");
+      }
+      return withSecurityHeaders(new Response("Not found", { status: 404 }), "no-store");
+    }
+
     // Claims in the newspaper: one run now (?llamadas=N, at most 6), or the state as read so far.
     if (url.pathname === "/admin/dijeron/leer" || url.pathname === "/admin/dijeron/estado") {
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
@@ -1070,6 +1116,7 @@ export default {
     if (I.contratosMenores) await run("contratos: releer IVA y CIF", () => rereadPendingContracts(env));
     if (event.cron === FULL_RUN_CRON && I.bdns) await run("subvenciones", () => syncSubvenciones(env.TRANSPARENCIA_KV, USER_AGENT));
     if (event.cron === FULL_RUN_CRON) await run("salud", () => runHealthCheck(env));
+    if (event.cron === FULL_RUN_CRON) await run("curiosidades", () => avisarCuriosidades(env));
     // Once an hour, what is still pending, for the backlog charts in /admin.
     await sampleBacklog(env).catch((error) => console.error("backlog not sampled", error));
   }
@@ -2673,7 +2720,7 @@ const AI_USD_PER_1000_NEURONS = 0.011;
 // A function: some of the cron constants are declared further down.
 // acciones: the /admin buttons (public/admin.js ACTIONS) that do the same work now.
 const SCHEDULE = (): { cron: string; tareas: string; acciones: string[] }[] => [
-  { cron: FULL_RUN_CRON, tareas: "Tablón completo (resúmenes con IA y sus reintentos), copias de contratos y reintento de los no leídos, relectura de IVA y CIF de los contratos (30 por hora hasta acabar), subvenciones de la BDNS, revisión de salud y avisos", acciones: ["tablon", "subvenciones", "salud"] },
+  { cron: FULL_RUN_CRON, tareas: "Tablón completo (resúmenes con IA y sus reintentos), copias de contratos y reintento de los no leídos, relectura de IVA y CIF de los contratos (30 por hora hasta acabar), subvenciones de la BDNS, revisión de salud y avisos; curiosidades nuevas por revisar (aviso por Telegram)", acciones: ["tablon", "subvenciones", "salud", "curiosidades"] },
   { cron: BOARD_CRON, tareas: "Tablón (anuncios nuevos, resumidos con IA), copias de contratos y reintento de los no leídos (OCR con IA si queda la reserva), relectura de IVA y CIF (30 por hora hasta acabar); avisos de lo nuevo", acciones: ["tablon"] },
   { cron: BOP_CRON, tareas: "BOP: anuncios nuevos y archivo hacia atrás; avisos", acciones: ["bop"] },
   { cron: PLENOS_REPARSE_CRON, tareas: "Periódico municipal (copias y comprobación de cambios), relectura de actas del Pleno con el lector nuevo, temas del Pleno con IA, y lo que dice el periódico (afirmaciones con IA y su cruce con contratos y acuerdos)", acciones: ["prensa", "plenoReleer", "dijeronLeer"] },
@@ -2878,6 +2925,13 @@ async function adminState(env: Env) {
           })()
         }
       : null,
+    // Curiosities (src/curiosidades.ts): what has been reviewed and the last notice; how many
+    // are pending is on /admin/curiosidades (computing the candidates here would slow /admin).
+    curiosidades: await (async () => {
+      const [revisiones, avisos] = await Promise.all([loadCuriosidadesRevision(env.TRANSPARENCIA_KV), env.TRANSPARENCIA_KV.get<{ avisados: string[]; enviado?: string }>(KV_AVISOS, "json")]);
+      const r = Object.values(revisiones);
+      return { publicadas: r.filter((x) => x.estado === "publicada").length, descartadas: r.filter((x) => x.estado === "descartada").length, avisadas: avisos?.avisados.length ?? 0, ultimoAviso: avisos?.enviado ?? null };
+    })(),
     subvenciones: subvenciones
       ? {
           actualizado: subvenciones.actualizado ?? null,
@@ -3055,6 +3109,37 @@ async function runCruceJob(env: Env, calls?: number) {
     record: (usage) => recordAiUsage(env, usage, undefined, CRUCE_MAX_NEURONS),
     calls
   });
+}
+
+// Curiosities (src/curiosidades.ts): every candidate, from what the site holds and what was sent
+// from the offline full-text tool.
+async function curiosidades(env: Env): Promise<Curiosidad[]> {
+  const [contratos, junta, anuncios, externas] = await Promise.all([
+    loadPublicContracts(env),
+    I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV).then(dedupeJunta) : Promise.resolve([]),
+    loadPublicEntries(env),
+    loadExternas(env.TRANSPARENCIA_KV)
+  ]);
+  return candidatas({ contratos, junta, anuncios, mayores: majorContracts, externas });
+}
+
+// Daily: tells the operator's Telegram chat (KV telegramAdmin) about candidates not seen before.
+// A failed send leaves them unseen, so the next day tries again.
+async function avisarCuriosidades(env: Env) {
+  const kv = env.TRANSPARENCIA_KV;
+  const [todas, revisiones, avisos, chat] = await Promise.all([curiosidades(env), loadCuriosidadesRevision(kv), kv.get<{ avisados: string[] }>(KV_AVISOS, "json"), kv.get("telegramAdmin")]);
+  const avisados = new Set(avisos?.avisados ?? []);
+  const nuevas = novedades(todas, revisiones, avisados);
+  const pendientes = todas.filter((c) => !revisiones[c.id]).length;
+  if (!nuevas.length) return { nuevas: 0, pendientes };
+  if (!chat || !env.TELEGRAM_BOT_TOKEN) return { nuevas: nuevas.length, pendientes, aviso: "sin chat de Telegram de administración" };
+  const origin = (env.SITE_URL ?? I.sitio).replace(/\/$/, "");
+  await tgApi(env, "sendMessage", { chat_id: Number(chat), text: mensajeAviso(origin, nuevas, pendientes), link_preview_options: { is_disabled: true } });
+  for (const c of nuevas) avisados.add(c.id);
+  // Only ids that still come up are kept, so the list doesn't grow forever.
+  const vigentes = new Set(todas.map((c) => c.id));
+  await kv.put(KV_AVISOS, JSON.stringify({ avisados: [...avisados].filter((id) => vigentes.has(id)), enviado: new Date().toISOString() }));
+  return { nuevas: nuevas.length, pendientes, aviso: "enviado" };
 }
 
 async function dijeronVistas(env: Env) {
@@ -3507,6 +3592,8 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
         : null;
     case "dijeron-hicieron":
       return I.prensa ? { eyebrow: `${I.ayuntamiento} · lo que dijo y lo que hizo`, title: "Lo que dijeron y lo que hicieron", detail: "Lo que el Ayuntamiento cuenta en su periódico, junto a los contratos y acuerdos que lo respaldan o no." } : null;
+    case "curiosidades":
+      return { eyebrow: `${I.ayuntamiento} · en sus propios documentos`, title: "Curiosidades", detail: "Detalles llamativos de contratos, acuerdos y anuncios, con las palabras del documento y el enlace al original." };
     case "cambios":
       return { eyebrow: `${I.ayuntamiento} · documentos`, title: "Documentos cambiados después de publicarse", detail: "Cada documento copiado se vuelve a comprobar; si cambia, se guardan las dos versiones y se dice qué cambió." };
     case "cifras":
@@ -3853,6 +3940,7 @@ async function sitemaps(env: Env): Promise<Record<string, SitemapUrl[]>> {
     ...(I.prensa ? [section("/prensa", null, "monthly", 0.5)] : []),
     section("/cambios", null, "weekly", 0.4),
     ...(I.prensa ? [section("/dijeron-hicieron", null, "weekly", 0.6)] : []),
+    section("/curiosidades", null, "weekly", 0.5),
     ...(I.bdns ? [section("/subvenciones", null, "weekly", 0.6)] : []),
     section("/deuda-y-pagos", null, "monthly", 0.6),
     section("/sociedades-municipales", null, "monthly", 0.5),

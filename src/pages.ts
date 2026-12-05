@@ -33,7 +33,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "contratos" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo" | "quienes" | "cambios";
+  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "contratos" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo" | "quienes" | "cambios" | "curiosidades";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
@@ -167,6 +167,7 @@ export function layout(options: LayoutOptions): string {
       ["fiestas", "/fiestas", "Fiestas"],
       ...(I.prensa ? [["prensa", "/prensa", "Periódico municipal"]] : []),
       ["cifras", "/cifras", "Cifras"],
+      ["curiosidades", "/curiosidades", "Curiosidades"],
       ["transparencia", "/transparencia", "Transparencia"]
     ]],
     ["Esta web", [

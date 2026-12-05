@@ -1,12 +1,28 @@
 # Curiosidades
 
-Looks through what the council publishes for details a neighbour would find striking: sweets
+On the site: `/curiosidades` shows what the operator published from `/admin/curiosidades`.
+The Worker (`src/curiosidades.ts`) finds the candidates itself in what it already holds
+(contract titles, Junta agreements, board summaries, the curated major contracts) and the daily
+06:00 run tells the admin Telegram chat what is new to review. The word list is shared:
+`src/curiosidadesTemas.json`.
+
+The tools here do what the Worker can't: read every page of the major contracts, with OCR for
+the scans. `--enviar` sends those candidates to the same review queue:
+
+    ADMIN_TOKEN=… python3 -I tools/curiosidades/buscar.py /tmp/cur --textos /tmp/mayores/textos.jsonl --lista /tmp/mayores/lista.json --enviar
+
+Full-text quotes can include names from signature blocks (ID numbers are masked): read the
+quote before publishing.
+
+## Offline report
+
+The offline tools look through what the council publishes for details a neighbour would find striking: sweets
 bought by emergency procedure, an antique Georgian oak desk and a marble fireplace added to a
 furniture contract as "mejoras de calidad", a statue, a mechanical bull. The output is a **review list**,
 not a publication. Every line quotes the document and links the original, and nothing should
 appear on the site until someone has read that original.
 
-No AI. A word list by theme (`THEMES` in `buscar.py`) and three signals from the figures:
+No AI. A word list by theme (`src/curiosidadesTemas.json`) and three signals from the figures:
 
 - modifications of a contract between 15 and 20 % of the award price (the limit for an
   unplanned modification is 20 %, art. 205 LCSP),
@@ -32,5 +48,5 @@ Natural persons are never named: a contract awarded to one says "persona física
 items about licences and routine business are left out (they name the activity and the
 applicant, not a council expense).
 
-When a word brings in only noise, narrow it in `THEMES` and add the noisy line to
-`tests/test_curiosidades.py`.
+When a word brings in only noise, narrow it in `src/curiosidadesTemas.json` and add the noisy line to
+`tests/curiosidades.test.ts` and `tests/test_curiosidades.py`.

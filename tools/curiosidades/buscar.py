@@ -7,7 +7,10 @@ beyond counting what the documents say.
 
 Usage:
   python3 -I tools/curiosidades/buscar.py <out dir> [--sitio https://transparencia.gines.city]
-         [--textos <texts.jsonl> --lista <lista.json>]...
+         [--textos <texts.jsonl> --lista <lista.json>]... [--enviar]
+
+--enviar sends the full-text candidates to the site's review queue (/admin/curiosidades), with
+the ADMIN_TOKEN environment variable. The Worker finds the others by itself every day.
 
 Sources:
   - <sitio>/api/contratos, /api/junta, /api/entries (downloaded into <out dir> once; delete the
@@ -19,56 +22,15 @@ Sources:
 Writes <out dir>/informe.md (grouped by theme, for reading) and <out dir>/candidatos.json.
 Natural persons are never named: a contract awarded to one shows "persona física".
 """
-import json, os, re, sys, unicodedata, urllib.request
+import json, os, re, sys, unicodedata, urllib.error, urllib.request
 from collections import Counter, defaultdict
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))) if "__file__" in globals() else os.getcwd()  # tests load it from the repo root
 
 # Themes and the words that point at them, written without accents (text is normalised first).
-# Each pattern is matched from a word start. Keep them specific: a long list of false positives
-# is the cost of a reviewer's time.
-THEMES = {
-    "Dulces, comida y bebida": [
-        r"golosin", r"caramel", r"chuche", r"bombon", r"chocolat", r"turron", r"mantecad", r"polvoron",
-        r"roscon", r"dulces\b", r"jamon", r"(embutidos?|productos?|paleta|lomo) iberic", r"marisc", r"gamba", r"langost", r"catering",
-        r"aperitiv", r"vino de honor", r"copa de vino", r"cerveza", r"refresc", r"bebidas\b", r"agape",
-        r"almuerzo", r"desayuno", r"\bcena\b", r"\bcenas\b", r"menu\b", r"tarta", r"churro", r"paella",
-        r"pescaito", r"helado", r"bocadillo", r"merienda", r"degustacion",
-    ],
-    "Lujo, mobiliario y decoración": [
-        r"(mesa|mueble|silla|sillon|lampara|reloj|espejo|comoda|aparador|vitrina|arcon|piezas?)s? (de \w+ )?antigu(o|a|os|as)\b", r"antiguedades\b", r"roble\b", r"nogal\b", r"caoba", r"georgian",
-        r"estilo (isabelino|ingles|imperio|clasico|georgiano|victoriano|colonial)", r"cuero", r"tapizad[oa]s? en piel",
-        r"dorad[oa]", r"bronce", r"marmol", r"\blujo", r"lujos", r"premium", r"alfombra", r"tapiz\b",
-        r"lampara de arana", r"\bretrato", r"escultura", r"\bbusto\b", r"estatua", r"orfebre", r"plata\b",
-        r"(de|en|pan de) oro\b", r"vajilla", r"chimenea", r"reproduccion de", r"mar?moles", r"salon rojo", r"cuberteria", r"sillon", r"despacho de alcaldia",
-        r"despacho del alcalde", r"mejora de calidad", r"aumento de calidad",
-    ],
-    "Regalos, premios y protocolo": [
-        r"regalo", r"obsequi", r"protocolari", r"gastos de protocolo", r"homenaje", r"ramos? de flores", r"corona de flores", r"centros? de flores",
-        r"cesta", r"lote navide", r"merchandising", r"camisetas", r"gorras", r"trofeo",
-        r"medalla", r"insignia", r"placa conmemorativa", r"metopa", r"reina de las fiestas",
-        r"cartel de feria", r"pregon",
-    ],
-    "Viajes y estancias": [
-        r"hotel", r"alojamiento", r"\bviaje", r"avion", r"\bvuelo", r"\bave\b", r"excursion",
-        r"crucero", r"dietas\b",
-    ],
-    "Espectáculo y fiesta": [
-        r"fuegos artificiales", r"pirotecni", r"castillo hinchable", r"hinchables", r"toro mecanico",
-        r"orquesta", r"\bdj\b", r"humorista", r"\bmago\b", r"payaso", r"animacion infantil", r"carroza",
-        r"cabalgata", r"globos", r"confeti", r"photocall", r"alfombra roja", r"\bdrones?\b", r"espectaculo de luz",
-        r"karaoke", r"nieve artificial", r"canon de nieve", r"pista de hielo", r"discoteca", r"(grupo|banda|concierto|espectaculo|show) tributo",
-    ],
-    "Animales": [
-        r"caballo", r"\bburro", r"\bponis?\b", r"\bponys?\b", r"\bperros?\b", r"felina", r"palomas", r"halcon",
-        r"cetreria", r"\bganso", r"\bpatos?\b", r"jabali", r"cotorra", r"\bratas?\b", r"mosquito",
-    ],
-    "Aparatos y vehículos": [
-        r"iphone", r"\bipad", r"apple", r"macbook", r"smartwatch", r"tablet", r"todoterreno",
-        r"\bsuv\b", r"berlina", r"patinete", r"vehiculo oficial", r"coche oficial", r"televisor", r"videoconsola",
-        r"\bgafas de realidad", r"cafetera",
-    ],
-}
+# Shared with the Worker (src/curiosidades.ts): src/curiosidadesTemas.json. Each pattern is
+# matched from a word start. Keep them specific: a false positive costs a reviewer's time.
+THEMES = json.load(open(os.path.join(ROOT, "src", "curiosidadesTemas.json"), encoding="utf-8"))
 COMPILED = {t: [re.compile(p if p.startswith(r"\b") else r"(?<![a-zñ])" + p) for p in ps] for t, ps in THEMES.items()}
 
 
@@ -136,10 +98,31 @@ def company(c):
     return c.get("adjudicatario") or ""
 
 
+def send(sitio, found):
+    """The full-text candidates go to the site's review queue (/admin/curiosidades): the Worker
+    finds the rest itself. Needs ADMIN_TOKEN. Sending one again replaces it."""
+    token = os.environ.get("ADMIN_TOKEN")
+    if not token:
+        sys.exit("--enviar needs the ADMIN_TOKEN environment variable")
+    for c in found:
+        body = {
+            "id": c["id"], "fuente": "Texto completo", "titulo": c["titulo"], "enlace": c["enlace"], "fecha": c["fecha"],
+            "importe": c["importe"], "empresa": c["empresa"] or None, "temas": list(c["temas"]),
+            "palabras": sorted({w for ws in c["temas"].values() for w in ws}), "cita": " ".join(c["citas"])[:1200],
+        }
+        req = urllib.request.Request(f"{sitio}/admin/curiosidades/anadir", data=json.dumps(body).encode(), method="POST",
+                                     headers={"authorization": "Bearer " + token, "content-type": "application/json", "user-agent": "TransparenciaCiudadana/1.0 (curiosidades)"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                print("enviado", c["id"], r.status)
+        except urllib.error.HTTPError as e:
+            print("no enviado", c["id"], e.code, e.read()[:200])
+
+
 def main(argv):
     if not argv or argv[0].startswith("-"):
         sys.exit(__doc__)
-    out, sitio, textos = argv[0], "https://transparencia.gines.city", []
+    out, sitio, textos, enviar = argv[0], "https://transparencia.gines.city", [], False
     i = 1
     while i < len(argv):
         if argv[i] == "--sitio":
@@ -148,6 +131,8 @@ def main(argv):
             textos.append([argv[i + 1], None]); i += 2
         elif argv[i] == "--lista":
             textos[-1][1] = argv[i + 1]; i += 2
+        elif argv[i] == "--enviar":
+            enviar = True; i += 1
         else:
             sys.exit(f"unknown option {argv[i]}")
     os.makedirs(out, exist_ok=True)
@@ -275,6 +260,8 @@ def main(argv):
     md += ["", "Los títulos de contrato con una palabra que no sale en ningún otro están en candidatos.json (palabrasUnicas): "
            "muchos son nombres propios, pero ahí aparece lo inesperado."]
     open(os.path.join(out, "informe.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
+    if enviar:
+        send(sitio, [c for c in candidates if c["fuente"] == "Texto completo" and c["citas"]])
     print(f"{len(candidates)} candidatos, {len(señales)} señales, {len(raras)} títulos con palabras únicas → {out}/informe.md")
 
 
