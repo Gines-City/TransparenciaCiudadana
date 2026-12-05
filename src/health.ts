@@ -5,11 +5,13 @@
 
 export type Problem = { fuente: string; detalle: string };
 
-type Status = { lastRun?: string; lastRunAt?: string; ultimaEjecucion?: string; lastError?: string | null } | null;
+type Status = { lastRun?: string; lastRunAt?: string; ultimaEjecucion?: string; lastError?: string | null; failingSince?: string | null } | null;
 
 export type HealthInput = {
   now: number;
-  statuses: Record<string, { status: Status; maxHours: number; label: string; ignoreErrors?: RegExp }>;
+  // transient: errors that only count once the runs have failed for that many hours in a row
+  // (failingSince in the status).
+  statuses: Record<string, { status: Status; maxHours: number; label: string; ignoreErrors?: RegExp; transient?: { pattern: RegExp; hours: number } }>;
   // Newest item seen from each source, and how long silence is still normal.
   newest: { label: string; date: string | null; maxDays: number }[];
   extra: Problem[];
@@ -19,12 +21,14 @@ const hoursSince = (iso: string | null | undefined, now: number) => (iso ? (now 
 
 export function checkHealth(input: HealthInput): Problem[] {
   const problems: Problem[] = [];
-  for (const { status, maxHours, label, ignoreErrors } of Object.values(input.statuses)) {
+  for (const { status, maxHours, label, ignoreErrors, transient } of Object.values(input.statuses)) {
     const last = status?.lastRun ?? status?.lastRunAt ?? status?.ultimaEjecucion ?? null;
     const age = hoursSince(last, input.now);
     if (age > maxHours) problems.push({ fuente: label, detalle: last ? `no se ejecuta desde hace ${Math.round(age)} h (lo normal: cada ${maxHours >= 48 ? `${Math.round(maxHours / 24 / 2)} días` : `${Math.round(maxHours / 3)} h`})` : "no hay registro de ninguna ejecución" });
     const error = status?.lastError;
-    if (error && !(ignoreErrors && ignoreErrors.test(error))) problems.push({ fuente: label, detalle: `último error: ${error.slice(0, 200)}` });
+    const passing = error && transient?.pattern.test(error) && hoursSince(status?.failingSince ?? last, input.now) < transient.hours;
+    if (error && !(ignoreErrors && ignoreErrors.test(error)) && !passing)
+      problems.push({ fuente: label, detalle: transient?.pattern.test(error) && status?.failingSince ? `falla desde hace ${Math.round(hoursSince(status.failingSince, input.now))} h: ${error.slice(0, 200)}` : `último error: ${error.slice(0, 200)}` });
   }
   for (const n of input.newest) {
     const days = hoursSince(n.date, input.now) / 24;

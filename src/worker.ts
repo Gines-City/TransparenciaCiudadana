@@ -2010,7 +2010,8 @@ async function healthProblems(env: Env): Promise<Problem[]> {
     now,
     statuses: {
       tablon: { status, maxHours: 3, label: "Tablón de anuncios", ignoreErrors: budget },
-      bop: { status: bopStatus, maxHours: 3, label: "BOP de Sevilla" },
+      // The BOP's server is out of reach for an hour now and then: reported once it lasts 6 h.
+      bop: { status: bopStatus, maxHours: 3, label: "BOP de Sevilla", transient: { pattern: BOP_UNREACHABLE, hours: 6 } },
       copias: { status: copias, maxHours: 3, label: "Copias de contratos" },
       normativa: { status: normativaStatus, maxHours: 3, label: "Normativa", ignoreErrors: budget },
       ...(I.actasJunta ? { junta: { status: juntaStatus, maxHours: 3, label: "Junta de Gobierno" } } : {}),
@@ -2844,6 +2845,8 @@ const BOP_REQUESTS_PER_RUN = 120; // two a minute: light for the BOP, fast enoug
 // Bulletin pages read per run while catching up, leaving room to archive what they list.
 const BOP_DAYS_PER_RUN = 12;
 const BOP_MAX_ATTEMPTS = 3;
+// Cloudflare's answers when the BOP's server is down or slow, and a fetch that failed outright.
+const BOP_UNREACHABLE = /HTTP 52[0-4]\b|network connection lost|fetch failed|timed? ?out/i;
 
 // atras: the next day to read backwards (down to I.boletin.historico).
 type BopSyncState = { cursor: string; atras?: string };
@@ -2856,6 +2859,9 @@ type BopStatus = {
   pending: number;
   total: number;
   lastError: string | null;
+  // When the runs started failing, while they still fail (src/health.ts waits before reporting
+  // the BOP's server being out of reach).
+  failingSince?: string | null;
 };
 
 async function loadBop(env: Env): Promise<BopNotice[]> {
@@ -2958,6 +2964,7 @@ async function syncBop(env: Env): Promise<BopStatus> {
   notices.sort((a, b) => b.cve.localeCompare(a.cve));
   await env.TRANSPARENCIA_KV.put("bop", JSON.stringify(notices));
   await env.TRANSPARENCIA_KV.put("bopSync", JSON.stringify(state));
+  const previous = lastError ? (safeJson((await env.TRANSPARENCIA_KV.get("bopStatus")) ?? "null") as BopStatus | null) : null;
   const status: BopStatus = {
     lastRun: startedAt,
     cursor: state.cursor,
@@ -2966,7 +2973,8 @@ async function syncBop(env: Env): Promise<BopStatus> {
     archived,
     pending: notices.filter((notice) => !notice.archivo && (notice.intentos ?? 0) < BOP_MAX_ATTEMPTS).length,
     total: notices.length,
-    lastError
+    lastError,
+    failingSince: lastError ? (previous?.lastError ? previous.failingSince ?? previous.lastRun : startedAt) : null
   };
   await env.TRANSPARENCIA_KV.put("bopStatus", JSON.stringify(status));
   console.log("syncBop done", JSON.stringify(status));
@@ -2978,7 +2986,20 @@ async function fetchBopDay(
 ): Promise<{ status: number; items?: Omit<BopNotice, "creadoEn">[] }> {
   const [year, month, day] = isoDate.split("-");
   const url = `${BOP_BASE}/publica/consulta-de-bops/buscador/BOP-${day}-${month}-${year}/`;
-  const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+  // The BOP's server sometimes does not answer Cloudflare in time (HTTP 522 after ~20 s): one
+  // more try a few seconds later usually gets through.
+  let response: Response | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 5000));
+    try {
+      response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+    } catch (error) {
+      if (attempt) throw error;
+      continue;
+    }
+    if (!BOP_UNREACHABLE.test(`HTTP ${response.status}`)) break;
+  }
+  if (!response) return { status: 0 };
   if (!response.ok) return { status: response.status };
   // Plain string scanning: a full HTML parse of the ~180 KB page costs too much CPU on the
   // Free plan (10 ms per invocation).
