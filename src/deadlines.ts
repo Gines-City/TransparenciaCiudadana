@@ -119,6 +119,12 @@ export function openDeadlines(entries: BoardEntry[], today = madridToday()) {
   return { dated, relative };
 }
 
+// Saturday or Sunday, for an ISO date (YYYY-MM-DD).
+export function isWeekend(isoDate: string): boolean {
+  const day = new Date(`${isoDate}T12:00:00Z`).getUTCDay();
+  return day === 0 || day === 6;
+}
+
 export function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86400000);
 }

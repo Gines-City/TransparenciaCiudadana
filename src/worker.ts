@@ -10,7 +10,7 @@ import I from "@instancia/instancia";
 import { eur, renderBudgetPage, type BudgetData } from "./budget";
 import { itemsFrom, jsonFeedItem, renderAtom, renderFeedsPage, renderJsonFeed, renderRss, topicBySlug, topicItems, TOPICS } from "./feeds";
 import { ogKey, renderOgPng, type OgCard } from "./og";
-import { openDeadlines } from "./deadlines";
+import { isWeekend, openDeadlines } from "./deadlines";
 import { sourceInfo } from "./version";
 import { renderDataPage, renderMethodPage } from "./method";
 import { annexDocuments, lastAnnexYear } from "./annexes";
@@ -2894,6 +2894,12 @@ async function syncBop(env: Env): Promise<BopStatus> {
   try {
     // 1. Read bulletins from the cursor up to today.
     while (state.cursor <= today && bulletins < BOP_DAYS_PER_RUN && budget > 0) {
+      // The BOP does not publish on Saturdays or Sundays: no request, on to Monday. On a
+      // weekend the cursor may so wait a day ahead of today.
+      if (isWeekend(state.cursor)) {
+        state.cursor = addDays(state.cursor, 1);
+        continue;
+      }
       budget -= 1;
       const day = await fetchBopDay(state.cursor);
       if (day.status === 404) {

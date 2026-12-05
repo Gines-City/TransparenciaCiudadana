@@ -26,3 +26,8 @@ test("other errors are reported at once", () => {
 test("a status from before failingSince existed counts from its last run", () => {
   assert.deepEqual(bop({ lastRun: ago(0.5), lastError: "BOP 2026-12-05: HTTP 522" }), []);
 });
+
+test("weekends, when the BOP does not publish", async () => {
+  const { isWeekend } = await import("../src/deadlines");
+  assert.deepEqual(["2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"].map(isWeekend), [false, true, true, false]);
+});
