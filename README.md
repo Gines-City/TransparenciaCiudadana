@@ -41,6 +41,11 @@ The hash must equal `sha256` in the record. While the notice is still on the boa
 (CSV) that can be checked at the council's e-office. BOP copies: `/archivo/bop/<CVE>.{pdf,json}`;
 minor contracts: `/archivo/contratos/<id>.{pdf,json}`.
 
+If the council later replaces a file at the same address, the first copy is left untouched and
+the new one is kept beside it (`/archivo/<id>.v2.pdf`), listed under `cambios` in the record with
+its own SHA-256 and, when both texts can be read, the passages added and removed. See
+[Changes to the originals](#changes-to-the-originals).
+
 **3. Re-run the extraction.** One command does steps 2 and 3 for any archived document, with the
 same code the Worker runs (`src/extract.ts`, `src/contracts.ts`):
 
@@ -192,6 +197,25 @@ Copies are public at `https://transparencia.gines.city/archivo/<id>.<ext>` (reco
 `/api/entries`). They're sent with `X-Robots-Tag: noindex, noarchive` because many
 notices name private individuals; remove that header in `serveArchived` to let search
 engines index them.
+
+### Changes to the originals
+
+Copies already made are compared with their originals again (`src/cambios.ts`):
+
+- **Board:** while a notice is still on the board, every hourly run downloads up to 3 of them
+  again (each about once a day; two portal requests each) and compares SHA-256. The e-office
+  sends no `Last-Modified`, but serves the same bytes on every download, so a different hash is
+  a real change.
+- **Newspaper:** 12 issues per run get a `HEAD` request (each about once a week). Only if
+  `Content-Length`, `ETag` or `Last-Modified` differ from what was seen before is the file
+  downloaded and hashed. A 404 marks the issue as no longer on the council's website.
+
+A changed file is stored as the next version (`documentos/<id>.v2.pdf`, `prensa/<id>.v2.pdf`)
+and appended to `cambios` in the entry, the issue and the R2 record. Board PDFs have their text
+compared with the previous version: `texto` is `igual` (re-signed or re-saved), `distinto` (with
+`añadido` / `quitado` passages) or `sin comparar` (newspaper issues, scans, files too large).
+The operator gets an email for each run that finds changes; `/cambios` lists them all, and each
+notice's Procedencia box shows them.
 
 ## Runs
 

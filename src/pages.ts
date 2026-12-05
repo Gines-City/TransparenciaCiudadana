@@ -2,6 +2,7 @@
 // the site reads as one product: Publicaciones (/), Procedimientos, Cifras, and the
 // detail pages for a board entry (/p/<id>) and a BOP notice (/bop/<CVE>).
 
+import type { Vigilado } from "./cambios";
 import I from "@instancia/instancia";
 import { COMMIT, LICENSE_NAME, REPO_URL } from "./version";
 import type { AiProvenance } from "./extract";
@@ -32,7 +33,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "contratos" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo" | "quienes";
+  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "contratos" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo" | "quienes" | "cambios";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
@@ -172,6 +173,7 @@ export function layout(options: LayoutOptions): string {
       ["feeds", "/feeds", "Canales RSS"],
       ["datos", "/datos", "Datos abiertos"],
       ["metodo", "/metodo", "Método"],
+      ["cambios", "/cambios", "Documentos cambiados"],
       ["quienes", "/quienes-somos", "Quiénes somos"]
     ]]
   ];
@@ -728,7 +730,7 @@ export function renderEntryPage(
         ${agenda}
         ${normasPanel(normasCitadas([entry.titulo, entry.procedimiento, entry.resumen, ...puntos.map((p) => p.texto)].filter(Boolean).join(". "), normas))}
         ${procedurePanels(related, "tablon", entry.id)}
-        ${provenancePanel({ sourceName: "Tablón de anuncios de la sede electrónica", official: entry.link, archivo: entry.archivo, ia: entry.ia, aiUsed: hasSummary(entry), replicateId: entry.bloqueo ? undefined : entry.id, bloqueo: entry.bloqueo, privacidad: entry.privacidad, page: `${origin}/p/${encodeURIComponent(entry.id)}` })}
+        ${provenancePanel({ sourceName: "Tablón de anuncios de la sede electrónica", official: entry.link, archivo: entry.archivo, ia: entry.ia, aiUsed: hasSummary(entry), replicateId: entry.bloqueo ? undefined : entry.id, bloqueo: entry.bloqueo, privacidad: entry.privacidad, page: `${origin}/p/${encodeURIComponent(entry.id)}`, vigilado: entry })}
         <p class="note">Resumen y datos generados con ayuda de IA a partir del documento; pueden contener errores. El documento oficial es la referencia.</p>
       </article>`;
 
@@ -768,6 +770,7 @@ function provenancePanel(o: {
   bloqueo?: Bloqueo;
   privacidad?: Privacidad;
   page: string;
+  vigilado?: Vigilado;
 }): string {
   const rows: string[] = [];
   rows.push(`<div><dt>Fuente</dt><dd>${esc(o.sourceName)}: <a href="${esc(o.official)}" rel="noopener noreferrer">documento oficial</a></dd></div>`);
@@ -791,6 +794,8 @@ function provenancePanel(o: {
         }. <a href="/retirada?pagina=${encodeURIComponent(o.page)}">Pedir su retirada antes</a></dd></div>`
       );
     }
+    const changes = changesRow(o.vigilado, copy, Boolean(o.bloqueo));
+    if (changes) rows.push(changes);
     if (a.sha256) rows.push(`<div><dt>Huella SHA-256</dt><dd><code class="hash">${esc(a.sha256)}</code><span class="note">Si descargas la copia, su huella debe ser esta (<code>sha256sum</code>). Es el mismo archivo que publicó el organismo.</span></dd></div>`);
   } else if (a?.estado === "no disponible") {
     rows.push(`<div><dt>Copia guardada</dt><dd>No: el documento ya no estaba disponible cuando intentamos guardarlo.</dd></div>`);
@@ -813,6 +818,23 @@ function provenancePanel(o: {
     `<div><dt>Compruébalo</dt><dd>${o.replicateId ? `<code>npm run replicar -- ${esc(o.replicateId)}</code> descarga la copia, comprueba la huella y repite la extracción con el mismo código. ` : ""}<a href="/metodo">Cómo se hace</a> · <a href="${REPO_URL}${COMMIT ? `/tree/${COMMIT}` : ""}" rel="noopener">código de esta versión</a> · <a href="/retirada?pagina=${encodeURIComponent(o.page)}">pedir su retirada</a></dd></div>`
   );
   return `<section class="panel provenance" aria-labelledby="prov-title"><h2 id="prov-title">Procedencia</h2><dl>${rows.join("")}</dl></section>`;
+}
+
+// Whether the council changed the file after it was copied (src/cambios.ts), with each later
+// version and, when the text changed, the passages added and removed.
+function changesRow(v: Vigilado | undefined, copy: string, locked: boolean): string | null {
+  const day = (iso: string) => savedFormat.format(new Date(iso)).replace(/,? a las .*$/, "");
+  if (!v?.cambios?.length) {
+    return v?.revisadoEn ? `<div><dt>Cambios en el original</dt><dd>Ninguno: el ${esc(day(v.revisadoEn))} el documento de la sede seguía siendo el mismo que se copió.</dd></div>` : null;
+  }
+  const items = v.cambios.map((c) => {
+    const what = c.texto === "distinto" ? "cambió el texto" : c.texto === "igual" ? "cambió el archivo pero no su texto (por ejemplo, se volvió a firmar)" : "cambió el archivo; su texto no se ha podido comparar";
+    const link = locked ? `versión ${c.version}` : `<a href="${esc(copy.replace(/(\.[a-z0-9]+)$/i, `.v${c.version}$1`))}">versión ${c.version}</a>`;
+    const list = (title: string, items?: string[]) => (items?.length ? `<p class="note">${title}:</p><ul class="cambio-pasajes">${items.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : "");
+    const detail = c.texto === "distinto" && (c.añadido?.length || c.quitado?.length) ? `<details><summary>Qué cambió</summary>${list("Texto nuevo", c.añadido)}${list("Texto que ya no está", c.quitado)}</details>` : "";
+    return `<li>${esc(day(c.detectadoEn))}: ${what} · ${link} · huella <code class="hash">${esc(c.sha256.slice(0, 16))}…</code>${detail}</li>`;
+  });
+  return `<div><dt>Cambios en el original</dt><dd><strong>El Ayuntamiento cambió este documento después de publicarlo.</strong> Se conservan todas las versiones; la copia y la huella de arriba son las de la primera.<ul>${items.join("")}</ul><a href="/cambios">Todos los documentos cambiados</a></dd></div>`;
 }
 
 // ---------------------------------------------------------------------------

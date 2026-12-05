@@ -9,6 +9,7 @@
 // the last months. Copies are large (10–40 MB), so a few are made per run and streamed to R2.
 
 import I from "@instancia/instancia";
+import { type Cambio, porRevisar, type Vigilado } from "./cambios";
 import { madridToday } from "./deadlines";
 import { esc, layout, tile } from "./pages";
 
@@ -27,7 +28,11 @@ export type Publicacion = {
   copia?: { clave: string; bytes: number; sha256: string; guardadoEn: string };
   fallos?: number;
   problema?: string;
-};
+  // Change checks (src/cambios.ts): what the server last said about the original (HEAD), and
+  // since when it is no longer at its address.
+  http?: { modificado: string | null; etag: string | null; bytes: number | null };
+  retiradaEn?: string;
+} & Vigilado;
 
 export type PrensaState = {
   publicaciones: Publicacion[];
@@ -42,6 +47,8 @@ export type PrensaState = {
 export type StoreDeps = {
   // Streams the response body to R2 under prensa/<id>.pdf with its record; returns the record.
   store: (pub: Publicacion, response: Response) => Promise<{ clave: string; bytes: number; sha256: string; guardadoEn: string }>;
+  // Streams a changed original to R2 as the next version; null when its bytes are the same after all.
+  version?: (pub: Publicacion, response: Response) => Promise<Cambio | null>;
   userAgent: string;
 };
 
@@ -52,6 +59,9 @@ export const PRENSA_MAX_FAILURES = 5;
 const PROBE_MONTHS_PER_RUN = 24;
 // Recent months are tried again on every run: an issue is often uploaded weeks late.
 const RECENT_MONTHS = 3;
+// Change checks: a HEAD request per issue, each issue about once a week.
+const CHECKS_PER_RUN = 12;
+const CHECK_GAP_HOURS = 7 * 24;
 
 function slug(value: string): string {
   return value
@@ -145,7 +155,7 @@ export async function syncPrensa(kv: KVNamespace, deps: StoreDeps) {
   const now = new Date().toISOString();
   const state = await loadPrensa(kv);
   const byId = new Map(state.publicaciones.map((p) => [p.id, p]));
-  const result = { listed: 0, probed: 0, found: [] as string[], copied: [] as string[], failed: [] as string[], lastError: null as string | null };
+  const result = { listed: 0, probed: 0, found: [] as string[], copied: [] as string[], failed: [] as string[], checked: 0, changed: [] as { pub: Publicacion; cambio: Cambio }[], removed: [] as string[], lastError: null as string | null };
   const config = I.prensa;
   if (!config) return result;
   const add = (p: Publicacion) => {
@@ -223,11 +233,67 @@ export async function syncPrensa(kv: KVNamespace, deps: StoreDeps) {
     }
   }
 
+  // Copies already made: is the original still there, and still the same file?
+  if (deps.version) {
+    const copied = [...byId.values()].filter((p) => p.copia && !result.copied.includes(p.id));
+    for (const p of porRevisar(copied, CHECKS_PER_RUN, Date.parse(now), CHECK_GAP_HOURS)) {
+      try {
+        const found = await revisar(p, deps, now);
+        result.checked += 1;
+        if (found === "retirada") result.removed.push(p.id);
+        else if (found) result.changed.push({ pub: p, cambio: found });
+      } catch (error) {
+        result.lastError = `${p.origen}: ${error instanceof Error ? error.message : String(error)}`;
+      }
+    }
+  }
+
   const publicaciones = [...byId.values()].sort((a, b) => a.tipo.localeCompare(b.tipo) || (b.año ?? 0) - (a.año ?? 0) || (b.mes ?? 0) - (a.mes ?? 0));
   const ultimaBusqueda = discover ? now : state.ultimaBusqueda;
   await kv.put("prensa", JSON.stringify({ publicaciones, sondeado, ultimaBusqueda, ultimaEjecucion: now, lastError: result.lastError } satisfies PrensaState));
   console.log("syncPrensa", JSON.stringify(result));
   return result;
+}
+
+const headers = (r: Response) => {
+  const modified = r.headers.get("last-modified");
+  const length = Number(r.headers.get("content-length") ?? "NaN");
+  return { modificado: modified ? new Date(modified).toISOString() : null, etag: r.headers.get("etag"), bytes: Number.isFinite(length) ? length : null };
+};
+
+/**
+ * Whether what the server now says about the original differs from what was copied. Without an
+ * earlier HEAD to compare with, the size and upload date recorded with the copy are used.
+ */
+export function parecidoDistinto(p: Publicacion, now: { modificado: string | null; etag: string | null; bytes: number | null }): boolean {
+  const bytes = p.cambios?.at(-1)?.bytes ?? p.copia?.bytes ?? null;
+  if (now.bytes !== null && bytes !== null && now.bytes !== bytes) return true;
+  if (p.http) return (now.etag !== null && p.http.etag !== null && now.etag !== p.http.etag) || (now.modificado !== null && p.http.modificado !== null && now.modificado !== p.http.modificado);
+  return now.modificado !== null && Boolean(p.subidaEn) && now.modificado !== p.subidaEn;
+}
+
+// One issue: a HEAD request, and a download only if the server says the file is different.
+async function revisar(p: Publicacion, deps: StoreDeps, now: string): Promise<Cambio | "retirada" | null> {
+  const head = await fetch(p.origen, { method: "HEAD", headers: { "User-Agent": deps.userAgent }, redirect: "follow" });
+  if (head.status === 404 || head.status === 410) {
+    p.revisadoEn = now;
+    if (p.retiradaEn) return null;
+    p.retiradaEn = now;
+    return "retirada";
+  }
+  if (!head.ok) throw new Error(`HEAD ${head.status}`);
+  delete p.retiradaEn;
+  const seen = headers(head);
+  let cambio: Cambio | null = null;
+  if (parecidoDistinto(p, seen)) {
+    const response = await fetch(p.origen, { headers: { "User-Agent": deps.userAgent } });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    cambio = await deps.version!(p, response);
+    if (cambio) p.cambios = [...(p.cambios ?? []), cambio];
+  }
+  p.http = seen;
+  p.revisadoEn = now;
+  return cambio;
 }
 
 // ---------------------------------------------------------------------------
@@ -250,7 +316,7 @@ export function renderPrensaPage(origin: string, state: PrensaState): string {
         (p) => `<tr>
             <th scope="row">${esc(p.mes ? `${MESES_TITULO[p.mes - 1]} ${p.año ?? ""}` : String(p.año ?? p.titulo))}${p.fuente === "sondeo" ? ' <span class="muted" title="El Ayuntamiento subió este número a su web pero no lo enlaza en su lista de publicaciones">· no enlazado</span>' : ""}</th>
             <td>${dmy(p.subidaEn)}</td>
-            <td><a href="${esc(p.origen)}" rel="noopener">Original</a> · ${p.copia ? `<a href="/archivo/prensa/${esc(p.id)}.pdf">Copia</a> <span class="muted">(${mb(p.copia.bytes)})</span>` : '<span class="muted">copia pendiente</span>'}</td>
+            <td>${p.retiradaEn ? `<span class="muted" title="Desde el ${dmy(p.retiradaEn)}">Ya no está en su web</span>` : `<a href="${esc(p.origen)}" rel="noopener">Original</a>`} · ${p.copia ? `<a href="/archivo/prensa/${esc(p.id)}.pdf">Copia</a> <span class="muted">(${mb(p.copia.bytes)})</span>` : '<span class="muted">copia pendiente</span>'}${(p.cambios ?? []).map((c) => ` · <a href="/archivo/prensa/${esc(p.id)}.v${c.version}.pdf">versión ${c.version}</a> <span class="muted">(cambiado, visto el ${dmy(c.detectadoEn)})</span>`).join("")}</td>
           </tr>`
       )
       .join("");
@@ -281,6 +347,7 @@ export function renderPrensaPage(origin: string, state: PrensaState): string {
           <li>Cada día se revisa la <a href="${esc(I.prensa?.listado ?? "")}" rel="noopener">página de publicaciones</a> del Ayuntamiento y se guardan los números nuevos del periódico y de la revista de Feria; otros documentos de esa página (como el plano turístico) no se incluyen.</li>
           <li>El periódico dejó de enlazarse en esa página en 2015, pero se siguen subiendo números con el mismo nombre de archivo. Por eso también se prueba, mes a mes, si existe un número con ese nombre.</li>
           <li>La copia es el PDF tal cual, sin cambios; su huella SHA-256 está en <code>/archivo/prensa/&lt;número&gt;.json</code>. «En la web desde» es la fecha en que el servidor del Ayuntamiento dice que se subió el archivo.</li>
+          <li>Cada número se vuelve a comprobar más o menos una vez por semana. Si el Ayuntamiento lo sustituye, se guarda también la versión nueva, sin tocar la primera; si lo quita de su web, se indica. Todo queda en <a href="/cambios">documentos cambiados</a>.</li>
         </ul>
       </section>`;
 

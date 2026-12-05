@@ -48,6 +48,8 @@ import { loadJunta, saveJunta, syncJunta, dedupeJunta, JUNTA_COPY_MAX_FAILURES }
 import { renderJuntaIndex, renderJuntaSession, renderJuntaYear } from "./juntaPages";
 import { companySlug, buildCompanies, majorContracts, type JuntaMention, type PendingMajor } from "./companies";
 import { SENALES, sessionDateIssues } from "./junta";
+import { type Cambio, claveVersion, compararTextos, lineaAviso, porRevisar, siguienteVersion, ultimaHuella, type Vigilado } from "./cambios";
+import { renderCambiosPage } from "./cambiosPage";
 import { alertText, checkHealth, shouldSend, signature, type Problem } from "./health";
 import { REPO_URL } from "./version";
 import { api as tgApi } from "./telegram";
@@ -96,6 +98,9 @@ export type BoardEntry = {
   ocrExterno?: number;
   // Personal data found in the text, and when the council withdrew the notice (src/privacy.ts).
   privacidad?: Privacidad;
+  // Last time the original was compared with the copy, and the changes found (src/cambios.ts).
+  revisadoEn?: string;
+  cambios?: Cambio[];
   // Attached when serving (from KV "bloqueos"), never stored with the entry.
   bloqueo?: Bloqueo;
 };
@@ -198,7 +203,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|sitemaps\/[a-z]+\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|contratos|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|quienes-somos|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|subvenciones|deuda-y-pagos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|sitemaps\/[a-z]+\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|contratos|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|quienes-somos|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|cambios|subvenciones|deuda-y-pagos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -267,6 +272,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     // /sociedades-municipales: the council's companies (src/sociedades.ts), with the minutes that name them.
     if (url.pathname === "/sociedades-municipales" || url.pathname === "/sociedades-municipales/") {
       return htmlPage(renderSociedadesPage(url.origin, sociedadesData as unknown as SociedadesData, await minutesItems(env), bormeData as unknown as BormeData, companyTransfers(), facturasSociedades as unknown as FacturasData));
+    }
+
+    if (url.pathname === "/cambios" || url.pathname === "/cambios/") {
+      return htmlPage(renderCambiosPage(url.origin, await loadPublicEntries(env), I.prensa ? (await loadPrensa(env.TRANSPARENCIA_KV)).publicaciones : []));
     }
 
     if (I.prensa && (url.pathname === "/prensa" || url.pathname === "/prensa/")) {
@@ -1023,6 +1032,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean; redoSumm
   let lastError: string | null = null;
   let changed = false;
   const touched = new Set<string>();
+  const cambiosNuevos: string[] = [];
 
   const recordArchive = (entry: BoardEntry, archivo: ArchiveRecord | undefined) => {
     if (!archivo) return;
@@ -1164,6 +1174,19 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean; redoSumm
       }
     }
 
+    // Changes: notices still on the board are downloaded again, now and then, and compared with
+    // the copy. Two portal requests each, so only what the subrequest budget leaves.
+    if (!boardDown && env.ARCHIVE) {
+      const onBoard = existing.filter((entry) => boardById.has(entry.id) && entry.archivo?.estado === "guardado" && !touched.has(entry.id));
+      const due = porRevisar(onBoard, Math.min(CHANGE_CHECKS_PER_RUN, Math.max(0, budget)), Date.now(), CHANGE_CHECK_GAP_HOURS);
+      budget -= due.length;
+      for (const entry of due) {
+        const found = await checkBoardChange(env, entry);
+        changed = true;
+        if (found) cambiosNuevos.push(lineaAviso(entry.titulo ?? entry.procedimiento, `${siteUrl(env)}/p/${encodeURIComponent(entry.id)}`, found));
+      }
+    }
+
     // Personal data: check whether flagged notices are still on the e-office, and lock the
     // copies whose grace period after withdrawal is over (daily run only).
     if (options.retrySummaries && (await applyPrivacyPolicy(env, existing, Math.min(WITHDRAWAL_CHECKS_PER_RUN, Math.max(0, budget))))) {
@@ -1179,6 +1202,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean; redoSumm
   if (enriched.length > 0 || changed) {
     await saveEntries(env, [...enriched, ...existing].slice(0, MAX_ENTRIES));
   }
+  await alertChanges(env, "tablón", cambiosNuevos);
 
   const entries = await loadEntries(env);
   const status: StatusInfo = {
@@ -1215,9 +1239,10 @@ const NORMA_ARCHIVE_PATH = /^\/archivo\/normativa\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9
 const ANNEX_ARCHIVE_PATH = /^\/archivo\/presupuestos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 const CONTRACT_ARCHIVE_PATH = /^\/archivo\/contratos\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
 // The council's newspaper and magazines (src/prensa.ts): /archivo/prensa/el-periodico-de-gines-2023-04.pdf
-const PRENSA_ARCHIVE_PATH = /^\/archivo\/prensa\/([a-z0-9][a-z0-9-]{2,80})(?:\.([a-z0-9]{1,8}))?$/;
+const PRENSA_ARCHIVE_PATH = /^\/archivo\/prensa\/([a-z0-9][a-z0-9-]{2,80})(?:\.((?:v\d{1,3}\.)?[a-z0-9]{1,8}))?$/;
 const BOP_ARCHIVE_PATH = /^\/archivo\/bop\/(BOP-SE-\d{4}-\d{6})(?:\.([a-z0-9]{1,8}))?$/i;
-const ARCHIVE_PATH = /^\/archivo\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.([a-z0-9]{1,8}))?$/i;
+// Board and newspaper copies the council changed later keep each version: /archivo/<id>.v2.pdf (src/cambios.ts).
+const ARCHIVE_PATH = /^\/archivo\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\.((?:v\d{1,3}\.)?[a-z0-9]{1,8}))?$/i;
 
 // Public copies of archived documents: /archivo/<id>.<ext> (the file) or /archivo/<id>.json (its record).
 // The saved portal HTML is deliberately not served, so third-party markup never runs on this origin.
@@ -1235,7 +1260,10 @@ async function serveArchived(request: Request, env: Env, url: URL): Promise<Resp
   const match = board ?? bop ?? contract ?? acta ?? annex ?? norma ?? junta ?? prensa;
   if (!env.ARCHIVE || !match || (request.method !== "GET" && request.method !== "HEAD")) return notFound();
   const id = bop ? match[1].toUpperCase() : match[1].toLowerCase();
-  const ext = match[2]?.toLowerCase();
+  // "v2.pdf" is version 2; a bare "v2" too (redirected to its extension below).
+  const [, versionText, rest] = (match[2]?.toLowerCase() ?? "").match(/^(?:v(\d+)(?:\.|$))?(.*)$/) ?? [];
+  const ext = rest || undefined;
+  const version = versionText ? Number(versionText) : null;
   // Board copies live under documentos/ and are served at /archivo/<id>; BOP copies under bop/.
   const prefix = board ? "documentos/" : bop ? "bop/" : acta ? "actas/" : annex ? "presupuestos/" : norma ? "normativa/" : junta ? "junta/" : prensa ? "prensa/" : "contratos/";
   const publicPath = board ? "/archivo/" : bop ? "/archivo/bop/" : acta ? "/archivo/actas/" : annex ? "/archivo/presupuestos/" : norma ? "/archivo/normativa/" : junta ? "/archivo/junta/" : prensa ? "/archivo/prensa/" : "/archivo/contratos/";
@@ -1243,7 +1271,7 @@ async function serveArchived(request: Request, env: Env, url: URL): Promise<Resp
   const recordObject = await env.ARCHIVE.get(`${prefix}${id}.json`);
   if (!recordObject) return notFound();
   const recordText = await recordObject.text();
-  if (ext === "json") {
+  if (ext === "json" && !version) {
     const lock = findLock(await loadLocks(env.TRANSPARENCIA_KV), board ? "tablon" : bop ? "bop" : "contrato", id);
     const body = lock
       ? JSON.stringify({ ...JSON.parse(recordText), accesoPublico: { retirada: lock.fecha, motivo: lock.motivo } }, null, 2)
@@ -1259,14 +1287,18 @@ async function serveArchived(request: Request, env: Env, url: URL): Promise<Resp
     nombreOriginal: string | null;
     titulo?: string;
     fechaPublicacion?: string;
+    cambios?: Cambio[];
   };
   const fileExt = record.archivo.split(".").pop();
+  // A later version (src/cambios.ts): only those listed in the record.
+  const later = version ? record.cambios?.find((c) => c.version === version) : undefined;
+  if (version && !later) return notFound();
   if (!ext || ext !== fileExt) {
-    return withSecurityHeaders(Response.redirect(`${url.origin}${publicPath}${id}.${fileExt}`, 301), "public, max-age=86400");
+    return withSecurityHeaders(Response.redirect(`${url.origin}${publicPath}${id}.${version ? `v${version}.` : ""}${fileExt}`, 301), "public, max-age=86400");
   }
 
   const wantsRange = request.headers.has("range");
-  const object = await env.ARCHIVE.get(record.archivo, {
+  const object = await env.ARCHIVE.get(later?.clave ?? record.archivo, {
     range: wantsRange ? request.headers : undefined,
     onlyIf: request.headers
   });
@@ -1276,7 +1308,7 @@ async function serveArchived(request: Request, env: Env, url: URL): Promise<Resp
   object.writeHttpMetadata(headers);
   headers.set("etag", object.httpEtag);
   headers.set("accept-ranges", "bytes");
-  const name = downloadName(record, id, fileExt ?? "bin");
+  const name = downloadName(record, id, fileExt ?? "bin").replace(/(\.[a-z0-9]+)$/i, version ? ` (versión ${version})$1` : "$1");
   headers.set("content-disposition", `inline; filename="${name.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(name)}`);
 
   if (!("body" in object)) {
@@ -1636,6 +1668,121 @@ async function storeArchive(
   });
   console.log("archived", key, download.size);
   return { estado: "guardado", clave: key, bytes: download.size, sha256, guardadoEn: savedAt };
+}
+
+// ---------------------------------------------------------------------------
+// Changes to documents already copied (src/cambios.ts).
+
+const CHANGE_CHECKS_PER_RUN = 3; // a download each, plus the preview page
+const CHANGE_CHECK_GAP_HOURS = 20; // about once a day per notice while it is on the board
+
+function siteUrl(env: Env): string {
+  return (env.SITE_URL ?? I.sitio).replace(/\/$/, "");
+}
+
+// Downloads a board notice again and compares it with the latest version kept. Returns the change, if any.
+async function checkBoardChange(env: Env, entry: BoardEntry): Promise<Cambio | null> {
+  const archivo = entry.archivo;
+  if (archivo?.estado !== "guardado" || !archivo.sha256) return null;
+  const now = new Date().toISOString();
+  const details = await fetchDocumentDetails(entry.link);
+  // Withdrawn or unreachable: the privacy check and the retries deal with that; check again tomorrow.
+  if (!details.pdfUrl) return ((entry.revisadoEn = now), null);
+  const download = await downloadDocument(details.pdfUrl, entry.link, details.cookie);
+  if (!download.ok || !download.buffer) return ((entry.revisadoEn = now), null);
+  entry.revisadoEn = now;
+  const sha256 = toHex(await crypto.subtle.digest("SHA-256", download.buffer));
+  const anterior = ultimaHuella(archivo.sha256, entry);
+  if (sha256 === anterior) return null;
+  const cambio = await recordVersion(env.ARCHIVE!, `documentos/${entry.id}`, archivo.clave, entry, sha256, anterior, download, now);
+  entry.cambios = [...(entry.cambios ?? []), cambio];
+  console.log("board change", entry.id, cambio.version, cambio.texto);
+  return cambio;
+}
+
+// Stores a new version next to the first copy, compares its text with the previous version and
+// adds the change to the public record (<base>.json). The first copy is left as it was.
+async function recordVersion(
+  bucket: R2Bucket,
+  base: string,
+  original: string,
+  item: Vigilado,
+  sha256: string,
+  anterior: string,
+  download: Extract<Download, { ok: true }>,
+  now: string
+): Promise<Cambio> {
+  const version = siguienteVersion(item);
+  const clave = claveVersion(original, version);
+  const previousKey = item.cambios?.at(-1)?.clave ?? original;
+  const buffer = download.buffer;
+  if (buffer) {
+    await bucket.put(clave, buffer.slice(0), {
+      httpMetadata: { contentType: download.type || "application/octet-stream" },
+      customMetadata: { sha256, savedAt: now, version: String(version) }
+    });
+  } else if (download.stream) {
+    await bucket.put(clave, download.stream, {
+      httpMetadata: { contentType: download.type || "application/octet-stream" },
+      customMetadata: { sha256, savedAt: now, version: String(version) }
+    });
+  }
+  let texto: Cambio["texto"] = "sin comparar";
+  let pasajes: { añadido?: string[]; quitado?: string[] } = {};
+  if (buffer && download.isPdf && buffer.byteLength <= MAX_BUFFERED_BYTES) {
+    try {
+      const previous = await (await bucket.get(previousKey))?.arrayBuffer();
+      const [antes, despues] = previous ? await Promise.all([extractPdfText(previous), extractPdfText(buffer)]) : ["", ""];
+      if (antes.trim() && despues.trim()) {
+        const diff = compararTextos(antes, despues);
+        texto = diff.igual ? "igual" : "distinto";
+        if (!diff.igual) pasajes = { añadido: diff.añadido, quitado: diff.quitado };
+      }
+    } catch (error) {
+      console.error("text comparison failed", clave, error instanceof Error ? error.message : error);
+    }
+  }
+  const cambio: Cambio = { detectadoEn: now, version, clave, bytes: download.size, sha256, anterior, texto, ...pasajes };
+  await appendChange(bucket, base, cambio);
+  return cambio;
+}
+
+async function appendChange(bucket: R2Bucket, base: string, cambio: Cambio): Promise<void> {
+  const record = await bucket.get(`${base}.json`);
+  if (!record) return;
+  const data = JSON.parse(await record.text()) as { cambios?: Cambio[] };
+  data.cambios = [...(data.cambios ?? []), cambio];
+  await bucket.put(`${base}.json`, JSON.stringify(data, null, 2), { httpMetadata: { contentType: "application/json; charset=utf-8" } });
+}
+
+// A newspaper issue the server says has changed: streamed (they are 10–40 MB) to the next version's
+// key while it is hashed; dropped again if the bytes turn out to be the same. Too large to compare
+// their text here, so the change is recorded as "sin comparar".
+async function prensaVersion(bucket: R2Bucket, p: Publicacion, response: Response): Promise<Cambio | null> {
+  if (!p.copia || !response.body) return null;
+  const now = new Date().toISOString();
+  const version = siguienteVersion(p);
+  const clave = claveVersion(p.copia.clave, version);
+  const digest = new crypto.DigestStream("SHA-256");
+  const [toBucket, toHash] = response.body.tee();
+  const hashing = toHash.pipeTo(digest);
+  const stored = await bucket.put(clave, toBucket, { httpMetadata: { contentType: response.headers.get("content-type") ?? "application/pdf" } });
+  await hashing;
+  const sha256 = toHex(await digest.digest);
+  const anterior = ultimaHuella(p.copia.sha256, p);
+  if (sha256 === anterior) {
+    await bucket.delete(clave);
+    return null;
+  }
+  const cambio: Cambio = { detectadoEn: now, version, clave, bytes: stored?.size ?? 0, sha256, anterior, texto: "sin comparar" };
+  await appendChange(bucket, `prensa/${p.id}`, cambio);
+  return cambio;
+}
+
+async function alertChanges(env: Env, fuente: string, lines: string[]): Promise<void> {
+  if (!lines.length) return;
+  const text = `El Ayuntamiento ha cambiado ${lines.length === 1 ? "un documento" : `${lines.length} documentos`} después de que se guardara su copia (${fuente}). Las dos versiones se conservan.\n\n${lines.join("\n")}\n\nTodos los cambios: ${siteUrl(env)}/cambios`;
+  await sendOperatorEmail(env, `Documentos cambiados después de publicarse (${fuente})`, text).catch((error) => console.error("change alert not sent", error));
 }
 
 function fileExtension(download: Extract<Download, { ok: true }>): string {
@@ -2778,9 +2925,10 @@ async function pendingWork(env: Env) {
 
 // The council's newspaper and magazines (src/prensa.ts): the list and the month-by-month names
 // once a day, and a few copies every hour, streamed to R2 (prensa/<id>.pdf and its record).
-function runPrensa(env: Env) {
-  return syncPrensa(env.TRANSPARENCIA_KV, {
+async function runPrensa(env: Env) {
+  const result = await syncPrensa(env.TRANSPARENCIA_KV, {
     userAgent: USER_AGENT,
+    version: (p, response) => prensaVersion(env.ARCHIVE!, p, response),
     store: async (p, response) => {
       const type = response.headers.get("content-type") ?? "application/pdf";
       const length = Number(response.headers.get("content-length") ?? "NaN");
@@ -2802,6 +2950,12 @@ function runPrensa(env: Env) {
       return { clave: record.clave, bytes: record.bytes, sha256: record.sha256, guardadoEn: record.guardadoEn };
     }
   });
+  const origin = siteUrl(env);
+  await alertChanges(env, "periódico", [
+    ...result.changed.map(({ pub, cambio }) => lineaAviso(pub.titulo, `${origin}/prensa`, cambio)),
+    ...result.removed.map((id) => `- ${id}: ya no está en la web del Ayuntamiento. ${origin}/prensa`)
+  ]);
+  return result;
 }
 
 // Regulations: a few documents and scanned pages per hourly run, on their own cron (src/normativa.ts).
@@ -3246,6 +3400,8 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
       return I.prensa
         ? { eyebrow: `${I.ayuntamiento} · lo que dijo`, title: "El periódico y las revistas del Ayuntamiento, guardados", detail: "Cada número, con su original y una copia, para comparar lo que se anunció con lo que se hizo." }
         : null;
+    case "cambios":
+      return { eyebrow: `${I.ayuntamiento} · documentos`, title: "Documentos cambiados después de publicarse", detail: "Cada documento copiado se vuelve a comprobar; si cambia, se guardan las dos versiones y se dice qué cambió." };
     case "cifras":
       return { eyebrow: `${I.ayuntamiento} · últimos 12 meses`, title: "Qué publica el Ayuntamiento, cuánto y qué pasa con esos documentos", detail: "Anuncios por mes y por tema, documentos retirados, Pleno y tiempos de cada procedimiento." };
     case "feeds":
@@ -3294,13 +3450,18 @@ function formatDay(isoDate: string): string {
 // mirrors) can check that a copy is unchanged. Board and BOP records live in KV; minor
 // contract copies are listed from R2, whose objects carry the same fields as metadata.
 async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bop: BopNotice[]) {
-  type Item = { tipo: "tablon" | "bop" | "contrato" | "acta" | "presupuesto" | "junta"; id: string; copia: string | null; registro: string; origen: string | null; sha256: string | null; bytes: number | null; guardadoEn: string | null; retirada?: { fecha: string; motivo: string } };
+  type Item = { tipo: "tablon" | "bop" | "contrato" | "acta" | "presupuesto" | "junta"; id: string; copia: string | null; registro: string; origen: string | null; sha256: string | null; bytes: number | null; guardadoEn: string | null; version?: number; retirada?: { fecha: string; motivo: string } };
   const item = (tipo: Item["tipo"], id: string, clave: string, origen: string | null, a: { sha256?: string; bytes?: number; guardadoEn?: string }): Item => {
     const copia = `${origin}/archivo/${clave.replace(/^documentos\//, "")}`;
-    return { tipo, id, copia, registro: copia.replace(/\.[a-z0-9]+$/i, ".json"), origen, sha256: a.sha256 || null, bytes: a.bytes ?? null, guardadoEn: a.guardadoEn ?? null };
+    return { tipo, id, copia, registro: copia.replace(/(?:\.v\d+)?\.[a-z0-9]+$/i, ".json"), origen, sha256: a.sha256 || null, bytes: a.bytes ?? null, guardadoEn: a.guardadoEn ?? null };
   };
   const archivos: Item[] = [];
-  for (const e of entries) if (e.archivo?.estado === "guardado") archivos.push(item("tablon", e.id, e.archivo.clave, e.link, e.archivo));
+  for (const e of entries) {
+    if (e.archivo?.estado !== "guardado") continue;
+    archivos.push(item("tablon", e.id, e.archivo.clave, e.link, e.archivo));
+    // Later versions, when the council replaced the file (src/cambios.ts).
+    for (const c of e.cambios ?? []) archivos.push({ ...item("tablon", e.id, c.clave, e.link, { sha256: c.sha256, bytes: c.bytes, guardadoEn: c.detectadoEn }), version: c.version });
+  }
   for (const n of bop) if (n.archivo?.estado === "guardado") archivos.push(item("bop", n.cve, n.archivo.clave, n.url, n.archivo));
   for (const [listPrefix, tipo] of [["contratos/", "contrato"], ["actas/", "acta"], ["presupuestos/", "presupuesto"], ["junta/", "junta"]] as const) {
     if (!env.ARCHIVE) break;
@@ -3411,7 +3572,7 @@ async function loadPublicBop(env: Env): Promise<BopNotice[]> {
 // Which archive file a path names: kind, id and R2 prefix.
 function archiveTarget(pathname: string): { tipo: Bloqueo["tipo"]; id: string; prefix: string; ext?: string } | null {
   const board = pathname.match(ARCHIVE_PATH);
-  if (board) return { tipo: "tablon", id: board[1].toLowerCase(), prefix: "documentos/", ext: board[2]?.toLowerCase() };
+  if (board) return { tipo: "tablon", id: board[1].toLowerCase(), prefix: "documentos/", ext: board[2]?.toLowerCase().replace(/^v\d+\./, "") };
   const bop = pathname.match(BOP_ARCHIVE_PATH);
   if (bop) return { tipo: "bop", id: bop[1].toUpperCase(), prefix: "bop/", ext: bop[2]?.toLowerCase() };
   const contract = pathname.match(CONTRACT_ARCHIVE_PATH);
@@ -3438,7 +3599,7 @@ async function lockedArchiveResponse(env: Env, url: URL): Promise<Response | nul
   if (!lock) return null;
   const record = env.ARCHIVE ? await env.ARCHIVE.get(`${target.prefix}${target.id}.json`) : null;
   const sha = record ? ((JSON.parse(await record.text()) as { sha256?: string }).sha256 ?? null) : null;
-  const recordUrl = url.pathname.replace(/\.[a-z0-9]+$/i, "") + ".json";
+  const recordUrl = url.pathname.replace(/(?:\.v\d+)?\.[a-z0-9]+$/i, "") + ".json";
   const response = new Response(removalTombstone(url.origin, lock, sha, recordUrl), {
     status: 410,
     headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex" }
@@ -3583,6 +3744,7 @@ async function sitemaps(env: Env): Promise<Record<string, SitemapUrl[]>> {
     section("/fiestas", lastContract, "monthly", 0.6),
     section("/transparencia", null, "monthly", 0.6),
     ...(I.prensa ? [section("/prensa", null, "monthly", 0.5)] : []),
+    section("/cambios", null, "weekly", 0.4),
     ...(I.bdns ? [section("/subvenciones", null, "weekly", 0.6)] : []),
     section("/deuda-y-pagos", null, "monthly", 0.6),
     section("/sociedades-municipales", null, "monthly", 0.5),
