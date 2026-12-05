@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-01",
+ "generado": "2026-12-05",
  "fuente": "Ministerio de Hacienda (Inventario de Entes del Sector Público Local) y Plataforma de Rendición de Cuentas de las Entidades Locales",
  "enlaces": {
   "cuentas": "https://www.rendiciondecuentas.es/es/consultadeentidadesycuentas/buscarCuentas/consultarCuentasEjercicios.html?idEntidad=6098",
@@ -398,6 +398,16 @@
     "ginesintegra"
    ],
    "subvenciones": [
+    {
+     "codigo": "SB160604003",
+     "fecha": "2026-11-12",
+     "importe": 2000,
+     "concedente": "CONSEJERÍA DE EMPLEO, EMPRESA Y TRABAJO AUTÓNOMO",
+     "administracion": "ANDALUCÍA",
+     "convocatoria": "Resolución de 24 de julio de 2026 Subvenciones establecidas en la Orden de 05.10.2020,por la que se aprueban las BB.RR. para la conc. de subvenciones dirigidas a la conciliación de la vida personal, familiar y laboral, Linea 6 (Mínimi 2831/2023)",
+     "numeroConvocatoria": "921620",
+     "bases": "https://juntadeandalucia.es/boja/2020/197/1"
+    },
     {
      "codigo": "SB157801516",
      "fecha": "2026-09-16",
