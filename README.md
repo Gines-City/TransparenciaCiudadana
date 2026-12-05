@@ -597,6 +597,36 @@ deadlines). The bot needs the channel permissions to change info, post, edit and
 The pictures are `public/telegram/canal.jpg` and `bot.jpg` (640×640 JPG); to change them, replace
 the file and bump `SETUP_VERSION` in `src/telegramBot.ts`.
 
+## What they said and what they did (`/dijeron-hicieron`)
+
+The council's own newspaper and Feria magazines (`/prensa`) are set against the record of what
+it did. Three steps, each in its own file:
+
+1. **Claims** (`src/afirmaciones.ts`). The OCR text of each issue (KV `prensa-texto/<id>`) is
+   read newest issue first, in blocks of pages (~14,000 characters; only pages that mention the
+   council and something it builds, buys or pays for). Workers AI (Llama 3.3 70B) lists the
+   verifiable claims: works, purchases, services, investments, grants, plans with a deadline;
+   each with the passage that says it, the amount, who pays, the deadline and the place. A claim
+   whose passage is not on the page is dropped. VAT is read from the words after the amount, not
+   asked of the model. Two blocks per hourly run (`25 * * * *`), within the AI budget's reserve;
+   KV `afirmaciones`. Asking for the answer with `response_format: json_schema` made this model
+   return empty lists, so the JSON is asked for in the prompt.
+2. **Matching** (`src/afirmacionesCruce.ts`, `src/hechos.ts`). Every record the site holds
+   (minor and major contracts, tenders, Junta agreements except social aid, licences and staff,
+   Pleno items, board and BOP notices) is indexed; each claim gets up to six candidates by the
+   rarity of the words they share, a window of dates that depends on whether the claim is done,
+   under way or announced, and a bonus when the amounts agree (with or without VAT). The model
+   then says which candidates are that same work, only when a claim's candidates change. KV
+   `afirmaciones-cruce`. The verdict: *hay rastro*, *cifra distinta*, *todavía en plazo* (an
+   announcement less than a year old), *sin rastro todavía*, or *sin datos* (before the first
+   full year of Junta minutes).
+3. **Review** (`/admin/dijeron`, behind Access). Nothing is public until the operator publishes
+   it, after ticking the records that are really that work's own (this replaces the model's
+   choice) and, optionally, adding a public note. KV `afirmaciones-revision`.
+
+`POST /admin/dijeron/leer?llamadas=N` reads N blocks now; `POST /admin/dijeron/cruzar` matches now;
+`GET /admin/dijeron/estado` returns the claims read so far.
+
 ## Pleno minutes (`/pleno`)
 
 What the Pleno decides and how each group votes, read from the minutes (actas) the council

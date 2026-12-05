@@ -354,6 +354,7 @@ const ACTIONS = {
   normativa: { label: "Avanzar normativa", req: ["POST", "/admin/normativa"] },
   normativaFull: { label: "Listado completo", req: ["POST", "/admin/normativa?listar"] },
   prensa: { label: "Copiar periódico", req: ["POST", "/admin/prensa"], note: "Hasta 3 números por pasada." },
+  dijeronLeer: { label: "Leer afirmaciones", req: ["POST", "/admin/dijeron/leer?llamadas=3"], note: "Tres bloques de páginas con IA; luego el cruce se hace en la pasada de la hora." },
   subvenciones: { label: "Consultar la BDNS", req: ["POST", "/admin/subvenciones"], note: "Tarda cerca de un minuto." },
   salud: { label: "Revisar salud y avisar", req: ["GET", "/admin/salud?enviar=1"], note: "Avisa solo si los problemas cambian." },
   tgEnviar: { label: "Enviar resumen ahora", req: ["POST", "/admin/telegram/enviar"] },
@@ -871,10 +872,20 @@ function tabFuentes(s) {
   if (pr) cards.push(sourceCard("Periódico municipal", {
     last: pr.ultimaEjecucion,
     error: pr.lastError,
-    stats: [stat("Números", fmt(pr.publicaciones), { note: `${fmt(pr.noEnlazadas)} no enlazados` }), stat("Por copiar", fmt(pr.porCopiar))],
+    stats: [
+      stat("Números", fmt(pr.publicaciones), { note: `${fmt(pr.noEnlazadas)} no enlazados` }),
+      stat("Por copiar", fmt(pr.porCopiar)),
+      ...(pr.afirmaciones ? [stat("Afirmaciones", fmt(pr.afirmaciones.afirmaciones), { note: `${fmt(pr.afirmaciones.leidas)} números leídos · ${fmt(pr.afirmaciones.publicadas)} publicadas` }), stat("Por revisar", fmt(pr.afirmaciones.sinRevisar), { tone: pr.afirmaciones.sinRevisar ? "warn" : null })] : []),
+      ...(pr.cambiadas ? [stat("Cambiados", fmt(pr.cambiadas), { note: "después de copiarse" })] : [])
+    ],
     extra: [el("div", "progress", el("div", "progress-head", el("span", "", "Copias"), el("b", "", `${fmt(pr.copiadas)} de ${fmt(pr.publicaciones)}`)), meter(pr.copiadas, pr.publicaciones || 1, { high: 2 })), pr.fallidas.length ? details("prensa-f", `No se pudieron copiar (${pr.fallidas.length})`, el("ul", "doclist", ...pr.fallidas.map((f) => el("li", "", f)))) : null],
-    actions: ["prensa"]
+    actions: ["prensa", "dijeronLeer"]
   }));
+  if (pr?.afirmaciones) {
+    const link = el("a", "", "Revisar lo que dijeron →");
+    link.href = "/admin/dijeron";
+    cards.at(-1)?.append(el("p", "", link));
+  }
   const sv = s.subvenciones;
   if (sv) cards.push(sourceCard("Subvenciones (BDNS)", { last: sv.actualizado, error: sv.lastError, stats: [stat("Recibidas", fmt(sv.recibidas), { note: `${fmt(sv.importeRecibido)} €` }), stat("Convocatorias", fmt(sv.convocatorias), { note: `${fmt(sv.conConcesiones)} con concesiones` }), stat("Retiradas de la BDNS", fmt(sv.retiradasDeLaBdns))], actions: ["subvenciones"] }));
   const hc = s.hacienda;

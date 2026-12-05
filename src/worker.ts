@@ -50,6 +50,11 @@ import { companySlug, buildCompanies, majorContracts, type JuntaMention, type Pe
 import { SENALES, sessionDateIssues } from "./junta";
 import { type Cambio, claveVersion, compararTextos, lineaAviso, porRevisar, siguienteVersion, ultimaHuella, type Vigilado } from "./cambios";
 import { renderCambiosPage } from "./cambiosPage";
+import { AFIRMACIONES_MAX_NEURONS, fechaIso, loadAfirmaciones, runAfirmaciones } from "./afirmaciones";
+import { CRUCE_MAX_NEURONS, loadCruce, runCruce } from "./afirmacionesCruce";
+import { loadRevisiones, renderDijeronAdmin, renderDijeronPage, type Revisiones, vistas } from "./dijeron";
+import { buildHechos } from "./hechos";
+import { licitaciones } from "./tenders";
 import { alertText, checkHealth, shouldSend, signature, type Problem } from "./health";
 import { REPO_URL } from "./version";
 import { api as tgApi } from "./telegram";
@@ -203,7 +208,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|sitemaps\/[a-z]+\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|contratos|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|quienes-somos|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|cambios|subvenciones|deuda-y-pagos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|sitemaps\/[a-z]+\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|contratos|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|quienes-somos|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|cambios|dijeron-hicieron|subvenciones|deuda-y-pagos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -272,6 +277,11 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     // /sociedades-municipales: the council's companies (src/sociedades.ts), with the minutes that name them.
     if (url.pathname === "/sociedades-municipales" || url.pathname === "/sociedades-municipales/") {
       return htmlPage(renderSociedadesPage(url.origin, sociedadesData as unknown as SociedadesData, await minutesItems(env), bormeData as unknown as BormeData, companyTransfers(), facturasSociedades as unknown as FacturasData));
+    }
+
+    if (I.prensa && (url.pathname === "/dijeron-hicieron" || url.pathname === "/dijeron-hicieron/")) {
+      const { list, cobertura } = await dijeronVistas(env);
+      return htmlPage(renderDijeronPage(url.origin, list, cobertura));
     }
 
     if (url.pathname === "/cambios" || url.pathname === "/cambios/") {
@@ -673,6 +683,45 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return withSecurityHeaders(jsonResponse(await syncSubvenciones(env.TRANSPARENCIA_KV, USER_AGENT)), "no-store");
     }
 
+    // Review of the claims (src/dijeron.ts): the page, a decision, or a matching run now.
+    if (url.pathname === "/admin/dijeron" || url.pathname === "/admin/dijeron/revisar" || url.pathname === "/admin/dijeron/cruzar") {
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      if (!I.prensa) return withSecurityHeaders(new Response("Not found", { status: 404 }), "no-store");
+      if (url.pathname === "/admin/dijeron") {
+        const { list } = await dijeronVistas(env);
+        return withSecurityHeaders(new Response(renderDijeronAdmin(list, url.searchParams.get("ver") ?? "pendientes"), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } }), "no-store");
+      }
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      if (url.pathname === "/admin/dijeron/cruzar") return withSecurityHeaders(jsonResponse(await runCruceJob(env, Math.min(10, Math.max(0, Number(url.searchParams.get("llamadas")) || 3)))), "no-store");
+      const body = (await request.json().catch(() => null)) as { id?: unknown; estado?: unknown; confirmados?: unknown; nota?: unknown } | null;
+      const estado = await loadAfirmaciones(env.TRANSPARENCIA_KV);
+      const known = typeof body?.id === "string" && Object.values(estado.publicaciones).some((l) => l.afirmaciones.some((a) => a.id === body.id));
+      if (!known || (body!.estado !== "publicada" && body!.estado !== "descartada" && body!.estado !== "pendiente"))
+        return withSecurityHeaders(new Response("Bad request", { status: 400 }), "no-store");
+      const revisiones: Revisiones = await loadRevisiones(env.TRANSPARENCIA_KV);
+      const id = body!.id as string;
+      if (body!.estado === "pendiente") delete revisiones[id];
+      else
+        revisiones[id] = {
+          estado: body!.estado as "publicada" | "descartada",
+          confirmados: Array.isArray(body!.confirmados) ? (body!.confirmados as unknown[]).filter((x): x is string => typeof x === "string" && /^[a-zé ]+:/i.test(x)).slice(0, 20) : [],
+          ...(typeof body!.nota === "string" && body!.nota.trim() ? { nota: body!.nota.trim().slice(0, 500) } : {}),
+          fecha: new Date().toISOString()
+        };
+      await env.TRANSPARENCIA_KV.put("afirmaciones-revision", JSON.stringify(revisiones));
+      return withSecurityHeaders(jsonResponse({ ok: true }), "no-store");
+    }
+
+    // Claims in the newspaper: one run now (?llamadas=N, at most 6), or the state as read so far.
+    if (url.pathname === "/admin/dijeron/leer" || url.pathname === "/admin/dijeron/estado") {
+      if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      if (!I.prensa) return withSecurityHeaders(new Response("Not found", { status: 404 }), "no-store");
+      if (url.pathname === "/admin/dijeron/estado") return withSecurityHeaders(jsonResponse(await loadAfirmaciones(env.TRANSPARENCIA_KV)), "no-store");
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      const calls = Math.min(6, Math.max(1, Number(url.searchParams.get("llamadas")) || 2));
+      return withSecurityHeaders(jsonResponse(await runAfirmacionesJob(env, calls)), "no-store");
+    }
+
     if (url.pathname === "/admin/prensa") {
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
@@ -996,6 +1045,9 @@ export default {
         await run("pleno: temas", async () =>
           runTemas(env.TRANSPARENCIA_KV, dedupe(await loadSessions(env.TRANSPARENCIA_KV)), { ai: env.AI, budgetAllows: (need) => aiBudgetAllows(env, need + AI_RESERVE_FOR_SUMMARIES), record: (usage) => recordAiUsage(env, usage, undefined, TEMAS_MAX_NEURONS), calls: aiBoostToday(env) ? BOOST_TEMAS_CALLS : undefined })
         );
+      // What the newspaper says the council does (src/afirmaciones.ts), after the Pleno topics.
+      if (I.prensa) await run("periódico: afirmaciones", () => runAfirmacionesJob(env));
+      if (I.prensa) await run("periódico: cruce", () => runCruceJob(env));
       return;
     }
     if (event.cron === PLENOS_CRON) return withNotifications("pleno: actas nuevas", () => (I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(async (r) => (await archiveAnnexes(env), r)));
@@ -2624,7 +2676,7 @@ const SCHEDULE = (): { cron: string; tareas: string; acciones: string[] }[] => [
   { cron: FULL_RUN_CRON, tareas: "Tablón completo (resúmenes con IA y sus reintentos), copias de contratos y reintento de los no leídos, relectura de IVA y CIF de los contratos (30 por hora hasta acabar), subvenciones de la BDNS, revisión de salud y avisos", acciones: ["tablon", "subvenciones", "salud"] },
   { cron: BOARD_CRON, tareas: "Tablón (anuncios nuevos, resumidos con IA), copias de contratos y reintento de los no leídos (OCR con IA si queda la reserva), relectura de IVA y CIF (30 por hora hasta acabar); avisos de lo nuevo", acciones: ["tablon"] },
   { cron: BOP_CRON, tareas: "BOP: anuncios nuevos y archivo hacia atrás; avisos", acciones: ["bop"] },
-  { cron: PLENOS_REPARSE_CRON, tareas: "Periódico municipal, relectura de actas del Pleno con el lector nuevo y temas del Pleno con IA", acciones: ["prensa", "plenoReleer"] },
+  { cron: PLENOS_REPARSE_CRON, tareas: "Periódico municipal (copias y comprobación de cambios), relectura de actas del Pleno con el lector nuevo, temas del Pleno con IA, y lo que dice el periódico (afirmaciones con IA y su cruce con contratos y acuerdos)", acciones: ["prensa", "plenoReleer", "dijeronLeer"] },
   { cron: NORMATIVA_CRON, tareas: "Normativa: textos nuevos y OCR de las escaneadas con IA", acciones: ["normativa"] },
   { cron: JUNTA_CRON, tareas: "Junta de Gobierno: actas nuevas", acciones: ["junta"] },
   { cron: CONTRACTS_CRON, tareas: "Contratos menores (lista y lectura) y detección de contratos mayores; avisos", acciones: ["contratos", "mayores"] },
@@ -2809,7 +2861,21 @@ async function adminState(env: Env) {
           porCopiar: prensa.publicaciones.filter((p) => !p.copia && (p.fallos ?? 0) < PRENSA_MAX_FAILURES).length,
           fallidas: prensa.publicaciones.filter((p) => !p.copia && (p.fallos ?? 0) >= PRENSA_MAX_FAILURES).map((p) => `${p.titulo}: ${p.problema ?? ""}`),
           sondeadoHasta: prensa.sondeado ?? {},
-          lastError: prensa.lastError ?? null
+          lastError: prensa.lastError ?? null,
+          cambiadas: prensa.publicaciones.filter((p) => p.cambios?.length).length,
+          // Claims read from the issues (src/afirmaciones.ts) and how many await review.
+          afirmaciones: await (async () => {
+            const [estado, revisiones] = await Promise.all([loadAfirmaciones(env.TRANSPARENCIA_KV), loadRevisiones(env.TRANSPARENCIA_KV)]);
+            const lecturas = Object.values(estado.publicaciones);
+            const all = lecturas.flatMap((l) => l.afirmaciones);
+            return {
+              leidas: lecturas.filter((l) => l.hechos === l.bloques).length,
+              afirmaciones: all.length,
+              sinRevisar: all.filter((a) => !revisiones[a.id]).length,
+              publicadas: all.filter((a) => revisiones[a.id]?.estado === "publicada").length,
+              actualizado: estado.actualizado ?? null
+            };
+          })()
         }
       : null,
     subvenciones: subvenciones
@@ -2956,6 +3022,45 @@ async function runPrensa(env: Env) {
     ...result.removed.map((id) => `- ${id}: ya no está en la web del Ayuntamiento. ${origin}/prensa`)
   ]);
   return result;
+}
+
+// Claims in the newspaper (src/afirmaciones.ts): a few blocks of pages per run, leaving the
+// reserve for the board's summaries.
+async function runAfirmacionesJob(env: Env, calls?: number) {
+  const kv = env.TRANSPARENCIA_KV;
+  return runAfirmaciones(kv, (await loadPrensa(kv)).publicaciones, {
+    ai: env.AI,
+    texto: async (id) => (await kv.get<{ paginas: string[] }>(`prensa-texto/${id}`, "json"))?.paginas ?? null,
+    budgetAllows: (need) => aiBudgetAllows(env, need + AI_RESERVE_FOR_SUMMARIES),
+    record: (usage) => recordAiUsage(env, usage, undefined, AFIRMACIONES_MAX_NEURONS),
+    calls: calls ?? (aiBoostToday(env) ? 6 : undefined)
+  });
+}
+
+// What the council did, as records to match the claims with (src/hechos.ts).
+async function loadHechos(env: Env) {
+  const origin = siteUrl(env);
+  const [entries, bop, contracts, sessions, junta] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadPublicContracts(env), loadSessions(env.TRANSPARENCIA_KV), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([])]);
+  return buildHechos({ items: itemsFrom(origin, entries, bop, contracts), contracts, major: majorContracts, tenders: licitaciones, junta: dedupeJunta(junta), plenos: dedupe(sessions) });
+}
+
+async function runCruceJob(env: Env, calls?: number) {
+  const kv = env.TRANSPARENCIA_KV;
+  const [estado, prensa, hechos] = await Promise.all([loadAfirmaciones(kv), loadPrensa(kv), loadHechos(env)]);
+  const pubs = new Map(prensa.publicaciones.map((p) => [p.id, p]));
+  const claims = Object.values(estado.publicaciones).flatMap((l) => l.afirmaciones.flatMap((afirmacion) => (pubs.has(afirmacion.pub) ? [{ afirmacion, fechaNumero: fechaIso(pubs.get(afirmacion.pub)!) }] : [])));
+  return runCruce(kv, claims, hechos, {
+    ai: env.AI,
+    budgetAllows: (need) => aiBudgetAllows(env, need + AI_RESERVE_FOR_SUMMARIES),
+    record: (usage) => recordAiUsage(env, usage, undefined, CRUCE_MAX_NEURONS),
+    calls
+  });
+}
+
+async function dijeronVistas(env: Env) {
+  const kv = env.TRANSPARENCIA_KV;
+  const [estado, cruce, revisiones, prensa, hechos] = await Promise.all([loadAfirmaciones(kv), loadCruce(kv), loadRevisiones(kv), loadPrensa(kv), loadHechos(env)]);
+  return { list: vistas(estado, cruce, revisiones, prensa.publicaciones, hechos, madridToday()), cobertura: cruce.cobertura };
 }
 
 // Regulations: a few documents and scanned pages per hourly run, on their own cron (src/normativa.ts).
@@ -3400,6 +3505,8 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
       return I.prensa
         ? { eyebrow: `${I.ayuntamiento} · lo que dijo`, title: "El periódico y las revistas del Ayuntamiento, guardados", detail: "Cada número, con su original y una copia, para comparar lo que se anunció con lo que se hizo." }
         : null;
+    case "dijeron-hicieron":
+      return I.prensa ? { eyebrow: `${I.ayuntamiento} · lo que dijo y lo que hizo`, title: "Lo que dijeron y lo que hicieron", detail: "Lo que el Ayuntamiento cuenta en su periódico, junto a los contratos y acuerdos que lo respaldan o no." } : null;
     case "cambios":
       return { eyebrow: `${I.ayuntamiento} · documentos`, title: "Documentos cambiados después de publicarse", detail: "Cada documento copiado se vuelve a comprobar; si cambia, se guardan las dos versiones y se dice qué cambió." };
     case "cifras":
@@ -3745,6 +3852,7 @@ async function sitemaps(env: Env): Promise<Record<string, SitemapUrl[]>> {
     section("/transparencia", null, "monthly", 0.6),
     ...(I.prensa ? [section("/prensa", null, "monthly", 0.5)] : []),
     section("/cambios", null, "weekly", 0.4),
+    ...(I.prensa ? [section("/dijeron-hicieron", null, "weekly", 0.6)] : []),
     ...(I.bdns ? [section("/subvenciones", null, "weekly", 0.6)] : []),
     section("/deuda-y-pagos", null, "monthly", 0.6),
     section("/sociedades-municipales", null, "monthly", 0.5),

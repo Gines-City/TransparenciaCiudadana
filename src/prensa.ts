@@ -334,7 +334,7 @@ export function renderPrensaPage(origin: string, state: PrensaState): string {
         <p class="eyebrow">${esc(I.ayuntamiento)} · lo que dijo</p>
         <h1>Periódico y revistas municipales</h1>
         <p class="lede">Lo que el Ayuntamiento contó en sus propias publicaciones: el periódico municipal y la revista de la Feria. Se guarda una copia de cada número para poder comparar, más adelante, lo que se anunció con lo que se hizo: los contratos, el presupuesto y los acuerdos del Pleno.</p>
-        <p>Por ahora solo se guardan y se enlazan: todavía no se lee ni se resume su contenido.${unlinked ? ` ${unlinked} números no aparecen en la <a href="${esc(I.prensa?.listado ?? "")}" rel="noopener">lista de publicaciones</a> del Ayuntamiento, aunque están subidos a su web; se han encontrado por su nombre de archivo.` : ""}</p>
+        <p><a href="/dijeron-hicieron"><strong>Lo que dijeron y lo que hicieron</strong></a>: las obras, compras y proyectos que cuentan estos números, junto a los contratos y acuerdos que los respaldan o no.${unlinked ? ` ${unlinked} números no aparecen en la <a href="${esc(I.prensa?.listado ?? "")}" rel="noopener">lista de publicaciones</a> del Ayuntamiento, aunque están subidos a su web; se han encontrado por su nombre de archivo.` : ""}</p>
         <div class="tiles">
           ${tile(String(pubs.length), "números", undefined, years.length ? `de ${Math.min(...years)} a ${Math.max(...years)}` : undefined)}
           ${tile(String(copied), "con copia guardada")}

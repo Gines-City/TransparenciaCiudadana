@@ -202,7 +202,7 @@ function juntaDescription(s: SesionJuntaPublicada): string {
 
 // An item's anchor in its session page. The minutes can number two items alike ("2.-", "2.-",
 // "3.-"): the second one is "p-2-2".
-function anchor(s: { puntos: { numero: string }[] }, p: { numero: string }): string {
+export function anchor(s: { puntos: { numero: string }[] }, p: { numero: string }): string {
   const same = s.puntos.filter((x) => x.numero === p.numero);
   const k = same.indexOf(p);
   return `p-${esc(p.numero)}${k > 0 ? `-${k + 1}` : ""}`;
