@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { candidatas, cita, externa, mensajeAviso, novedades, palabras, renderCuriosidadesPage, TEMA_SENALES, type Curiosidad } from "../src/curiosidades";
+import { candidatas, cita, externa, mensajeAviso, novedades, palabras, publicada, renderCuriosidadesAdmin, renderCuriosidadesPage, TEMA_SENALES, type Curiosidad } from "../src/curiosidades";
 import type { MajorContract } from "../src/companies";
 import type { MinorContract } from "../src/fiestas";
 import type { SesionJunta } from "../src/junta";
@@ -108,4 +108,46 @@ test("the public page shows only what was published, as it was reviewed", () => 
   assert.match(html, /Tramitado por emergencia/);
   assert.match(html, /Nota del revisor/);
   assert.match(html, /no quiere decir que sea irregular/);
+});
+
+// The priced rows of the furniture modification fe1c9126, as tools/curiosidades/buscar.py reads them.
+const desk = externa({
+  id: "fe1c9126",
+  titulo: "Modificación del mobiliario de la Hacienda El Santo Ángel",
+  enlace: "https://sede/fe1c9126",
+  cita: "una mesa antigua de roble, estilo georgiano",
+  temas: ["Lujo, mobiliario y decoración"],
+  partidas: [
+    { texto: "Reproducción de chimenea en 13 salón rojo, inspirada en la que No prevista 1 2.740,00 2.740,00 existía, en mámoles naturales", importe: 2740 },
+    { texto: "Tipo 04 prevista por una mesa antigua de roble, estilo 15 Aumento de calidad en mesa de georgiano, con ruedines 1 690,00 690,00", importe: 690 },
+    { texto: "Se sustituye el proyectado por un 16 Mejora de calidad sillón dirección sillón de dirección tapizado en piel 1 580,00 580,00", importe: 580 },
+    { texto: "sin precio", importe: 0 },
+    { texto: "javascript", importe: "1" }
+  ]
+})!;
+
+test("priced rows from the offline tool: only well-formed ones are kept", () => {
+  assert.equal(desk.partidas!.length, 3);
+});
+
+test("publishing keeps the rows the reviewer ticked, and the page adds them up", () => {
+  const item = publicada(desk, [1, 2, 99, "x"]);
+  assert.deepEqual(item.partidas!.map((p) => p.importe), [690, 580]);
+  const html = renderCuriosidadesPage("https://x", { [item.id]: { estado: "publicada", fecha: "2026-12-06T00:00:00Z", item } });
+  assert.match(html, /690 €/);
+  assert.match(html, /Suman 1270 €/); // es-ES: no separator in four digits
+  assert.doesNotMatch(html, /2740/);
+});
+
+test("the review page shows every priced row, none ticked until the reviewer picks", () => {
+  const html = renderCuriosidadesAdmin([desk], {}, "pendientes");
+  assert.equal((html.match(/name="p"/g) ?? []).length, 3);
+  assert.doesNotMatch(html, /name="p" value="\d" checked/);
+  const after = renderCuriosidadesAdmin([desk], { [desk.id]: { estado: "publicada", fecha: "2026-12-06T00:00:00Z", item: publicada(desk, [1]) } }, "publicadas");
+  assert.match(after, /name="p" value="1" checked/);
+});
+
+test("a minor contract with no amount says so", () => {
+  const item = candidatas({ ...none, contratos: [sweets] })[0];
+  assert.match(renderCuriosidadesAdmin([item], {}, "pendientes"), /importe no publicado/);
 });

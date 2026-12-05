@@ -79,6 +79,45 @@ def snippets(text, spans, width=110, most=3):
     return quotes
 
 
+AMOUNT = re.compile(r"(?<![\d.,])\d{1,3}(?:\.\d{3})*,\d{2}(?!\d)")
+ROW = re.compile(r"^\s{0,6}(\d{1,3})\s{2,}\S")  # a numbered row of a price table
+URL = re.compile(r"\S*(?:https?|tps)://\S*|\S+\.sedelectronica\.es\S*")
+
+
+def partidas(text, spans):
+    """The priced rows of a table that hold a match: [{texto, importe}], once per row.
+    In a price table read by OCR a cell's text wraps above and below the row's number, so each
+    line belongs to the nearest numbered line (at most 4 lines away). The row's last amount is
+    its total ("1  690,00  690,00": units, unit price, total)."""
+    lines = text.split("\n")
+    nums = [i for i, l in enumerate(lines) if ROW.match(l)]
+    if not nums:
+        return []
+
+    def owner(i):
+        best = min(nums, key=lambda n: (abs(n - i), -n))
+        return best if abs(best - i) <= 4 else None
+
+    starts, pos = [], 0
+    for l in lines:
+        starts.append(pos)
+        pos += len(l) + 1
+    out, seen = [], set()
+    for a, _, _ in sorted(spans):
+        li = max(i for i, st in enumerate(starts) if st <= a)
+        n = owner(li)
+        if n is None or n in seen:
+            continue
+        seen.add(n)
+        row = " ".join(lines[i].strip() for i in range(max(0, n - 4), min(len(lines), n + 5)) if owner(i) == n)
+        amounts = AMOUNT.findall(row)
+        if not amounts:
+            continue
+        texto = flat(URL.sub(" ", row))
+        out.append({"texto": DNI.sub("[DNI]", texto)[:400], "importe": float(amounts[-1].replace(".", "").replace(",", "."))})
+    return out
+
+
 def fetch(sitio, name, out):
     path = os.path.join(out, f"api-{name}.json")
     if not os.path.exists(path):
@@ -109,6 +148,7 @@ def send(sitio, found):
             "id": c["id"], "fuente": "Texto completo", "titulo": c["titulo"], "enlace": c["enlace"], "fecha": c["fecha"],
             "importe": c["importe"], "empresa": c["empresa"] or None, "temas": list(c["temas"]),
             "palabras": sorted({w for ws in c["temas"].values() for w in ws}), "cita": " ".join(c["citas"])[:1200],
+            "partidas": c["partidas"][:30],
         }
         req = urllib.request.Request(f"{sitio}/admin/curiosidades/anadir", data=json.dumps(body).encode(), method="POST",
                                      headers={"authorization": "Bearer " + token, "content-type": "application/json", "user-agent": "TransparenciaCiudadana/1.0 (curiosidades)"})
@@ -149,6 +189,7 @@ def main(argv):
             "importe": importe, "empresa": empresa,
             "temas": {t: sorted({w.strip() for _, _, w in v}) for t, v in found.items()},
             "citas": snippets(texto, spans) if len(texto) > 400 else [],
+            "partidas": partidas(texto, spans) if fuente == "Texto completo" else [],
             **(extra or {}),
         })
 
@@ -252,6 +293,9 @@ def main(argv):
             bits = [c["fecha"] or "s/f", c["fuente"], euros(c["importe"]), c["empresa"]]
             md.append(f"- **[{c['titulo'][:180]}]({c['enlace']})** · " + " · ".join(b for b in bits if b) + f" · *{', '.join(c['temas'][t])}*")
             md += [f"  > {q}" for q in c["citas"]]
+            md += [f"  - {euros(p['importe'])}: {p['texto'][:200]}" for p in c.get("partidas", [])]
+            if len(c.get("partidas", [])) > 1:
+                md.append(f"  - **Suman {euros(sum(p['importe'] for p in c['partidas']))}**")
         md.append("")
     md += [f"## Señales en las cifras ({len(señales)})", ""]
     for s in sorted(señales, key=lambda s: (s["tipo"], s["fecha"] or ""), reverse=True):

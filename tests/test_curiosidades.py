@@ -9,7 +9,7 @@ import unittest
 
 from pyload import functions
 
-X = functions("tools/curiosidades/buscar.py", "ROOT", "THEMES", "COMPILED", "DNI", "norm", "flat", "hits", "snippets")
+X = functions("tools/curiosidades/buscar.py", "ROOT", "THEMES", "COMPILED", "DNI", "AMOUNT", "ROW", "URL", "norm", "flat", "hits", "snippets", "partidas")
 
 
 def themes(text):
@@ -62,6 +62,48 @@ class Quotes(unittest.TestCase):
         text = "D. Fulano, con DNI núm. 29.478.213-X, adjudicatario de la mesa antigua de roble"
         spans = [s for v in X["hits"](text).values() for s in v]
         self.assertNotIn("29.478.213", " ".join(X["snippets"](text, spans)))
+
+
+# Page 3 of fe1c9126 as RapidOCR reads it: each cell wraps above and below its row number.
+ANNEX = """Lampara de techo colgante
+12  decorativa en salón rojo de planta  No prevista  1  1.675,00  1.675,00
+primera
+Reproducción de chimenea en
+13  salón rojo, inspirada en la que  No prevista  1  2.740,00  2.740,00
+existía, en mámoles naturales
+Accesorios eléctricos para la mesa
+14  de juntas en Salón Rojo, incluido  No previstos  10  55,60  556,00
+instalación
+Se sustituye la mesa de trabajo
+Tipo 04 prevista por una mesa
+antigua de roble, estilo
+15  Aumento de calidad en mesa de  georgiano, con ruedines  1  690,00  690,00
+despacho de alcaldía
+originales, apliques y tiradores
+en bronce, tapeta original de
+cuero con decoración dorada  tps://ayuntamientodegines.sedelectronica.es/
+Se sustituye el proyectado por un
+16  Mejora de calidad sillón dirección  sillón de dirección tapizado en  1  580,00  580,00
+despacho de alcaldía
+piel"""
+
+
+class Partidas(unittest.TestCase):
+    def rows(self):
+        spans = [s for v in X["hits"](ANNEX).values() for s in v]
+        return {r["importe"]: r["texto"] for r in X["partidas"](ANNEX, spans)}
+
+    def test_each_word_gets_the_price_of_its_own_row(self):
+        rows = self.rows()
+        self.assertIn("chimenea", rows[2740.0])
+        self.assertIn("georgiano", rows[690.0])
+        self.assertIn("sillón", rows[580.0])
+
+    def test_the_total_not_the_unit_price_and_no_links(self):
+        rows = self.rows()
+        self.assertIn(556.0, rows)  # 10 x 55,60
+        self.assertNotIn(55.6, rows)
+        self.assertNotIn("sedelectronica", " ".join(rows.values()))
 
 
 if __name__ == "__main__":

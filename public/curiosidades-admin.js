@@ -5,7 +5,12 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("button[data-estado]");
   if (!b) return;
   const card = b.closest("[data-id]");
-  const body = { id: card.dataset.id, estado: b.dataset.estado, nota: card.querySelector("input[name=nota]").value };
+  const body = {
+    id: card.dataset.id,
+    estado: b.dataset.estado,
+    nota: card.querySelector("input[name=nota]").value,
+    partidas: [...card.querySelectorAll("input[name=p]:checked")].map((i) => Number(i.value))
+  };
   const send = () =>
     fetch("/admin/curiosidades/revisar", {
       method: "POST",

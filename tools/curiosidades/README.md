@@ -11,6 +11,17 @@ the scans. `--enviar` sends those candidates to the same review queue:
 
     ADMIN_TOKEN=… python3 -I tools/curiosidades/buscar.py /tmp/cur --textos /tmp/mayores/textos.jsonl --lista /tmp/mayores/lista.json --enviar
 
+Each full-text candidate also carries the priced rows of the tables that hold a match
+("mesa antigua de roble, estilo georgiano … 690,00"): in an OCR'd price table a cell wraps above
+and below its row number, so each line goes to the nearest numbered row, and the row's last
+amount is its total. On the review page you tick the rows to publish; the page shows them and
+their sum.
+
+Since 2024 the minor-contract notices print no amount (and the council doesn't report them to
+PLACSP's minor-contracts dataset either: checked for 2025 and October 2026), so those cards say
+"importe no publicado". Matching Junta amounts by company name was tried and rejected: it joins
+unrelated matters (licences, other contracts' extensions).
+
 Full-text quotes can include names from signature blocks (ID numbers are masked): read the
 quote before publishing.
 

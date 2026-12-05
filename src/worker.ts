@@ -53,7 +53,7 @@ import { renderCambiosPage } from "./cambiosPage";
 import { AFIRMACIONES_MAX_NEURONS, fechaIso, loadAfirmaciones, runAfirmaciones } from "./afirmaciones";
 import { CRUCE_MAX_NEURONS, loadCruce, runCruce } from "./afirmacionesCruce";
 import { loadRevisiones, renderDijeronAdmin, renderDijeronPage, type Revisiones, vistas } from "./dijeron";
-import { candidatas, type Curiosidad, externa, KV_AVISOS, KV_EXTERNAS, KV_REVISION, loadExternas, loadRevisiones as loadCuriosidadesRevision, mensajeAviso, novedades, renderCuriosidadesAdmin, renderCuriosidadesPage } from "./curiosidades";
+import { candidatas, type Curiosidad, externa, publicada, KV_AVISOS, KV_EXTERNAS, KV_REVISION, loadExternas, loadRevisiones as loadCuriosidadesRevision, mensajeAviso, novedades, renderCuriosidadesAdmin, renderCuriosidadesPage } from "./curiosidades";
 import { buildHechos } from "./hechos";
 import { licitaciones } from "./tenders";
 import { alertText, checkHealth, shouldSend, signature, type Problem } from "./health";
@@ -738,7 +738,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
         return withSecurityHeaders(jsonResponse({ ok: true, id: item.id }), "no-store");
       }
       if (url.pathname === "/admin/curiosidades/revisar") {
-        const body = (await request.json().catch(() => null)) as { id?: unknown; estado?: unknown; nota?: unknown } | null;
+        const body = (await request.json().catch(() => null)) as { id?: unknown; estado?: unknown; nota?: unknown; partidas?: unknown } | null;
         const [todas, revisiones] = await Promise.all([curiosidades(env), loadCuriosidadesRevision(kv)]);
         const id = typeof body?.id === "string" ? body.id : "";
         const item = todas.find((c) => c.id === id) ?? revisiones[id]?.item;
@@ -750,7 +750,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
             ...(typeof body!.nota === "string" && body!.nota.trim() ? { nota: body!.nota.trim().slice(0, 500) } : {}),
             fecha: new Date().toISOString(),
             // A copy of what was reviewed: the public page shows it as published.
-            ...(body!.estado === "publicada" ? { item } : {})
+            ...(body!.estado === "publicada" ? { item: publicada(item, body!.partidas) } : {})
           };
         await kv.put(KV_REVISION, JSON.stringify(revisiones));
         return withSecurityHeaders(jsonResponse({ ok: true }), "no-store");

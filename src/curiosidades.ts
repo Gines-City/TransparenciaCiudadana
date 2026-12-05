@@ -43,9 +43,20 @@ export type Curiosidad = {
   palabras: string[];
   cita: string | null; // the document's words around the first match, when the title isn't all
   senales: string[]; // "Tramitado por emergencia (plazo: 1 año)"
+  // Priced rows of a table that hold a match (offline OCR of the annexes): "mesa antigua de roble,
+  // estilo georgiano… 690,00". The reviewer ticks which ones the page shows.
+  partidas?: Partida[];
 };
+export type Partida = { texto: string; importe: number };
 
 export type Revision = { estado: "publicada" | "descartada"; nota?: string; fecha: string; item?: Curiosidad };
+
+/** The copy kept when publishing: only the priced rows the reviewer ticked (by index). */
+export function publicada(item: Curiosidad, elegidas: unknown): Curiosidad {
+  if (!item.partidas?.length) return item;
+  const keep = new Set(Array.isArray(elegidas) ? elegidas.filter((n): n is number => Number.isInteger(n)) : []);
+  return { ...item, partidas: item.partidas.filter((_, i) => keep.has(i)) };
+}
 export type Revisiones = Record<string, Revision>;
 
 export const KV_REVISION = "curiosidades-revision";
@@ -187,6 +198,7 @@ export function candidatas(f: Fuentes): Curiosidad[] {
     own.palabras = [...new Set([...own.palabras, ...e.palabras])].sort();
     own.cita = e.cita;
     own.senales = [...new Set([...own.senales, ...e.senales])];
+    own.partidas = e.partidas;
   }
   return out.sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""));
 }
@@ -224,7 +236,15 @@ export function externa(body: unknown): Curiosidad | null {
     temas: temas.length ? temas : [TEMA_SENALES],
     palabras: list(b?.palabras),
     cita: citaTexto.replace(DNI, "[DNI]"),
-    senales: list(b?.senales)
+    senales: list(b?.senales),
+    partidas: Array.isArray(b?.partidas)
+      ? (b.partidas as unknown[])
+          .flatMap((x) => {
+            const p = x as { texto?: unknown; importe?: unknown };
+            return typeof p?.texto === "string" && p.texto.trim() && typeof p.importe === "number" && Number.isFinite(p.importe) && p.importe > 0 ? [{ texto: p.texto.trim().slice(0, 400).replace(DNI, "[DNI]"), importe: p.importe }] : [];
+          })
+          .slice(0, 30)
+      : []
   };
 }
 
@@ -254,7 +274,19 @@ const dmy = (iso: string | null) => (iso ? (iso.length === 10 ? iso.split("-").r
 
 function tarjeta(c: Curiosidad, revision: Revision | undefined, admin: boolean): string {
   const external = /^https?:/.test(c.enlace);
-  const meta = [esc(c.fuente), c.fecha ? dmy(c.fecha) : "", c.importe !== null ? eur(c.importe) : "", c.empresa ? esc(c.empresa) : ""].filter(Boolean).join(" · ");
+  // A minor contract since 2024 says no amount: the card says so rather than leave a gap.
+  const amount = c.importe !== null ? eur(c.importe) : c.fuente === "Contrato menor" ? "importe no publicado" : "";
+  const meta = [esc(c.fuente), c.fecha ? dmy(c.fecha) : "", amount, c.empresa ? esc(c.empresa) : ""].filter(Boolean).join(" · ");
+  const rows = c.partidas ?? [];
+  // Nothing ticked until the reviewer picks (the desk and the chair, not the whole table); an
+  // item already published shows what was picked.
+  const picked = new Set((revision?.item?.partidas ?? []).map((p) => p.texto));
+  const chosen = new Set(rows.flatMap((p, i) => (picked.has(p.texto) ? [i] : [])));
+  const partidas = rows.length
+    ? admin
+      ? `<fieldset class="dh-candidatos"><legend>Partidas con precio (marca las que se publican)</legend>${rows.map((p, i) => `<label><input type="checkbox" name="p" value="${i}"${chosen.has(i) ? " checked" : ""} /> <strong>${eur(p.importe)}</strong> ${esc(p.texto)}</label>`).join("")}</fieldset>`
+      : `<ul class="dh-hechos">${rows.map((p) => `<li><strong>${eur(p.importe)}</strong> · ${esc(p.texto)}</li>`).join("")}</ul>${rows.length > 1 ? `<p><strong>Suman ${eur(rows.reduce((n, p) => n + p.importe, 0))}</strong> <span class="muted">(IVA incluido, según el documento)</span></p>` : ""}`
+    : "";
   const actions = admin
     ? `<p class="muted">Palabras: ${c.palabras.map((w) => `<em>${esc(w)}</em>`).join(", ") || "—"}</p>
       <div class="dh-acciones"><input type="text" name="nota" placeholder="Nota pública (opcional)" value="${esc(revision?.nota ?? "")}" /> <button type="button" data-estado="publicada">Publicar</button> <button type="button" data-estado="descartada" class="secondary">Descartar</button>${revision ? ` <button type="button" data-estado="pendiente" class="secondary">Volver a pendiente</button> <span class="muted">${revision.estado} el ${dmy(revision.fecha.slice(0, 10))}</span>` : ""}</div>`
@@ -262,7 +294,8 @@ function tarjeta(c: Curiosidad, revision: Revision | undefined, admin: boolean):
   return `<article class="panel dh-card"${admin ? ` data-id="${esc(c.id)}"` : ` id="${esc(c.id.replace(/[^a-z0-9-]/gi, "-"))}"`}>
       <p class="dh-meta"><span class="chip chip-tablon">${esc(c.temas[0])}</span> <span class="muted">${meta}</span></p>
       <h3><a href="${esc(c.enlace)}"${external ? ' rel="noopener"' : ""}>${esc(c.titulo)}</a></h3>
-      ${c.cita ? `<blockquote class="dh-cita">«${esc(c.cita)}»</blockquote>` : ""}
+      ${c.cita && !(rows.length && !admin) ? `<blockquote class="dh-cita">«${esc(c.cita)}»</blockquote>` : ""}
+      ${partidas}
       ${c.senales.map((s) => `<p class="note">${esc(s)}</p>`).join("")}
       ${revision?.nota ? `<p class="note"><strong>Nota:</strong> ${esc(revision.nota)}</p>` : ""}
       ${actions}
@@ -280,6 +313,7 @@ export function renderCuriosidadesPage(origin: string, revisiones: Revisiones): 
         <h1>Curiosidades</h1>
         <p class="lede">Detalles de los contratos, acuerdos y anuncios del Ayuntamiento que llaman la atención: qué se compra, para qué y cómo se tramita. Cada uno lleva las palabras del documento y el enlace al original.</p>
         <p>Que algo llame la atención no quiere decir que sea irregular: muchas de estas compras son normales en un ayuntamiento. Se publican para que cualquiera pueda verlas y preguntar.</p>
+        <p class="muted">Desde 2024, los anuncios de contratos menores no dicen cuánto cuesta cada uno, aunque el artículo 63.4 de la Ley de Contratos del Sector Público obliga a publicar el importe. Por eso muchos aparecen con «importe no publicado».</p>
         <div class="tiles">
           ${tile(String(list.length), list.length === 1 ? "curiosidad" : "curiosidades")}
           ${temas.slice(0, 3).map((t) => tile(String(list.filter((r) => r.item.temas[0] === t).length), t.toLowerCase())).join("")}
