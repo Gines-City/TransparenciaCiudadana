@@ -7,7 +7,7 @@
 
 import I from "@instancia/instancia";
 import { expectedCount, listCategory, listedAt, Session, type ListingState } from "./contracts";
-import { dateFromTitle, isJuntaMinutes, JUNTA_PARSER_VERSION, parseJunta, type SesionJunta } from "./junta";
+import { dateFromTitle, fechaConNumero, isJuntaMinutes, JUNTA_PARSER_VERSION, parseJunta, type SesionJunta } from "./junta";
 
 // copiaFallos: failed attempts to copy the minutes (3 or more: failed, shown as such in the
 // footer status line, and tried after the rest).
@@ -143,7 +143,7 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
       // The seed has no e-office title; scans take their date from it.
       if (details.title) {
         s.titulo = details.title;
-        if (!s.fecha) s.fecha = dateFromTitle(details.title);
+        if (!s.fecha) s.fecha = fechaConNumero(dateFromTitle(details.title), s.numero);
       }
       if (!details.pdfUrl) {
         failed();

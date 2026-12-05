@@ -675,3 +675,14 @@ test("an insurance's cover or limit is not an amount of the item: Â«cobertura â€
   );
   assert.deepEqual(s.puntos.slice(1).map((p) => p.importe), [3600, 96000, 1124.4]);
 });
+
+test("an impossible year in the title takes the session number's year (JGL/2021/33, '28 JULIO 2921')", async () => {
+  const { dateFromTitle, fechaConNumero } = await import("../src/junta");
+  const hoy = new Date("2026-12-05T00:00:00Z");
+  const titled = dateFromTitle("ACTA DE JUNTA DE GOBIERNO 28 JULIO 2921. PORTAL DE TRANSPARENCIA.");
+  assert.equal(titled, "2921-07-28");
+  assert.equal(fechaConNumero(titled, "JGL/2021/33", hoy), "2021-07-28");
+  assert.equal(fechaConNumero(titled, null, hoy), null);
+  assert.equal(fechaConNumero("2026-12-30", "JGL/2026/50", hoy), "2026-12-30");
+  assert.equal(fechaConNumero("2027-01-02", "JGL/2026/58", hoy), "2027-01-02");
+});

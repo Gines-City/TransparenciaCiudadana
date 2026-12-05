@@ -14,7 +14,7 @@ import { hoursInWords } from "./pleno";
 // members of the Junta), identity numbers, e-mails, phones, and any name given in `hide`
 // (natural persons who won contracts); emergency social aid keeps only its category and amounts.
 
-export const JUNTA_PARSER_VERSION = 6;
+export const JUNTA_PARSER_VERSION = 7;
 
 export type Categoria =
   | "subvenciones"
@@ -311,6 +311,17 @@ function operative(body: string): string | null {
   return agreement(body);
 }
 
+/**
+ * A date whose year cannot be yet takes the session number's year: the e-office title of
+ * JGL/2021/33 says "28 JULIO 2921", and with no date in its scanned header that was its date
+ * until December 2026. Without a number to go by, no date rather than an impossible one.
+ */
+export function fechaConNumero(fecha: string | null, numero: string | null, hoy = new Date()): string | null {
+  if (!fecha || Number(fecha.slice(0, 4)) <= hoy.getUTCFullYear() + 1) return fecha;
+  const year = numero?.match(/JGL\/(\d{4})\//)?.[1] ?? numero?.match(/^(20\d{2})-\d{4}$/)?.[1];
+  return year ? `${year}${fecha.slice(4)}` : null;
+}
+
 // The session date in the e-office title: "ACTA JUNTA GOBIERNO LOCAL 11-10-2024_C",
 // "JUNTA DE GOBIERNO LOCAL 7 DE FEBRERO DE 2019", "ACTA … 7 OCTUBRE 2024".
 export function dateFromTitle(title: string): string | null {
@@ -351,7 +362,7 @@ function header(text: string, title: string) {
   // In OCR'd minutes "Presidida por" can be followed by the next label ("Secretario").
   const chair = head.match(/Presidida por:?[ \t]*([^\n]+)/i)?.[1]?.trim();
   const presidente = (chair && !/^(?:Secretari[oa]|Tipo|Fecha|Duraci|Lugar|DNI|Asiste)/i.test(chair) ? chair : null) ?? head.match(/Presidiendo la sesi[óo]n el Sr\.? Alcalde,?\s*D\.?\s*([^,\n]+)/i)?.[1]?.trim() ?? null;
-  return { fecha, tipo: tipo as SesionJunta["tipo"], numero, horario, presidente };
+  return { fecha: fechaConNumero(fecha, numero), tipo: tipo as SesionJunta["tipo"], numero, horario, presidente };
 }
 
 // The attendance table: "Nombre y Apellidos Asiste" then "[DNI] Name SÍ|NO" lines; absences may
