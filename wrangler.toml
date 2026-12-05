@@ -73,6 +73,10 @@ name = "EMAIL"
 [vars]
 SITE_URL = "https://transparencia.gines.city"
 NOTIFY_FROM = "avisos@gines.city"
+# Cloudflare Access logs the operator into /admin (src/access.ts): the same Access application as
+# callejero.gines.city/admin, so the same login. Its machine paths are bypassed (see README).
+ACCESS_TEAM_DOMAIN = "ginescity.cloudflareaccess.com"
+ACCESS_AUD = "e343a8ab1cae8c46a3f6d79f939111bd20d4ebeebc906da88d0f65b821c480d1"
 # Instances on this account share the 10,000 free Workers AI neurons a day: keep the sum at or
 # below it (beyond it, Workers AI bills about $0.011 per 1,000 neurons). Gines is the only one.
 AI_DAILY_NEURONS = "10000"

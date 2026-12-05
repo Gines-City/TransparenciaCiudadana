@@ -1,4 +1,5 @@
-// The admin page: asks for the token once (kept for this tab only), then shows /admin/estado
+// The admin page: Cloudflare Access logs the operator in (the same login as callejero's /admin);
+// without Access it asks for the token once (kept for this tab only). Then it shows /admin/estado
 // as a dashboard in tabs: a summary, the backlogs ("Cola"), the scheduled jobs, each source,
 // the AI spend, the alerts and the raw data. The page is read again every minute.
 // Control: every job can run now; a backlog can be "sped up" (its job run again and again
@@ -40,7 +41,10 @@ const fmt = (n) => (typeof n === "number" ? n.toLocaleString("es-ES") : n ?? "�
 const compact = (n) => (typeof n !== "number" ? "—" : Math.abs(n) >= 10000 ? `${(n / 1000).toLocaleString("es-ES", { maximumFractionDigits: 1 })} mil` : n.toLocaleString("es-ES"));
 const when = (iso) => (iso ? new Date(iso).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }) : "—");
 const time = (iso) => new Date(iso).toLocaleTimeString("es-ES", { timeStyle: "short" });
-const auth = () => ({ authorization: `Bearer ${sessionStorage.getItem(KEY)}` });
+const auth = () => (sessionStorage.getItem(KEY) ? { authorization: `Bearer ${sessionStorage.getItem(KEY)}` } : {});
+// An Access session that ran out answers with a redirect to its login page: load the page again
+// so Access asks for the login.
+const expired = (r) => r.type === "opaqueredirect" && (location.reload(), true);
 const usd = (n) => (n ? `${n.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 3 })} $` : "0 $");
 const dur = (ms) => (ms === null || ms === undefined ? "—" : ms < 1000 ? `${ms} ms` : ms < 120000 ? `${Math.round(ms / 1000)} s` : `${Math.round(ms / 60000)} min`);
 const plural = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
@@ -397,9 +401,10 @@ function summary(data) {
 }
 
 async function call(method, url, body) {
-  const r = await fetch(url, { method, headers: { ...auth(), ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+  const r = await fetch(url, { method, headers: { ...auth(), ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined, cache: "no-store", redirect: "manual" });
+  if (expired(r)) throw new Error("la sesión ha caducado");
   const data = await r.json().catch(() => null);
-  if (r.status === 401) throw new Error("token incorrecto");
+  if (r.status === 401) throw new Error("sin permiso");
   if (!r.ok) throw new Error(data?.error ?? `respuesta ${r.status}`);
   return data;
 }
@@ -997,20 +1002,19 @@ addEventListener("resize", () => {
 
 let loading = null;
 async function load() {
-  const token = sessionStorage.getItem(KEY);
-  if (!token) return;
   if (loading) return loading;
-  form.hidden = true;
-  $("refresh").hidden = false;
-  $("logout").hidden = false;
   $("refresh").classList.add("is-spinning");
   loading = (async () => {
     try {
-      const r = await fetch("/admin/estado", { headers: auth(), cache: "no-store" });
+      const r = await fetch("/admin/estado", { headers: auth(), cache: "no-store", redirect: "manual" });
+      if (expired(r)) return;
       if (r.status === 401) {
-        logout("Token incorrecto.");
+        logout(sessionStorage.getItem(KEY) ? "Token incorrecto." : "");
         return;
       }
+      form.hidden = true;
+      $("refresh").hidden = false;
+      $("logout").hidden = false;
       if (!r.ok) throw new Error(`respuesta ${r.status}`);
       S = await r.json();
       loadedAt = Date.now();
@@ -1026,6 +1030,11 @@ async function load() {
   return loading;
 }
 function logout(text = "") {
+  // Logged in by Access, not with a token: end the Access session (callejero's /admin too).
+  if (S && !sessionStorage.getItem(KEY)) {
+    location.href = "/cdn-cgi/access/logout";
+    return;
+  }
   sessionStorage.removeItem(KEY);
   S = null;
   out.replaceChildren();

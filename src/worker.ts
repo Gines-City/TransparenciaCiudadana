@@ -38,6 +38,7 @@ import { renderFiestasPage, type MinorContract } from "./fiestas";
 import { runTelegram, testTelegram, WHATSAPP_KEY } from "./telegram";
 import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
 import { buildIndex, search, type Kind } from "./search";
+import { accessEmail, type EnvAccess } from "./access";
 import { renderSearchPage } from "./searchPage";
 import { computeSignals, renderSignalsPage } from "./signals";
 import { isCodeName, publicContracts } from "./people";
@@ -133,7 +134,7 @@ export type ArchiveRecord =
   | { estado: "guardado"; clave: string; bytes: number; sha256: string; guardadoEn: string }
   | { estado: "no disponible"; comprobadoEn: string };
 
-type Env = {
+type Env = EnvAccess & {
   TRANSPARENCIA_KV: KVNamespace;
   AI: Ai;
   ARCHIVE?: R2Bucket;
@@ -641,7 +642,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
     // The admin page (public/admin.js asks for the token and reads /admin/estado).
     if (url.pathname === "/admin" || url.pathname === "/admin/") {
-      const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Estado · ${esc(I.municipio)}</title><link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}" /><link rel="stylesheet" href="/admin.css?v=${ASSET_VERSION}" /><script src="/theme.js?v=${ASSET_VERSION}"></script></head><body class="admin-body"><header class="adm-top"><div class="adm-top-in"><img src="/logo.png" width="32" height="32" alt="" /><div class="adm-title"><h1>Panel de control</h1><span id="pulse" class="adm-pulse" hidden></span></div><div class="adm-top-actions"><button id="refresh" class="adm-icon-btn" type="button" title="Actualizar ahora" hidden>↻</button><a href="/" class="adm-link">Ver la web</a>${THEME_TOGGLE}<button id="logout" class="adm-link adm-plain" type="button" hidden>Salir</button></div></div><nav id="tabs" class="adm-tabs" role="tablist" aria-label="Secciones" hidden></nav></header><main class="adm-main"><form id="login" class="adm-login panel"><h2>Entrar</h2><label class="field"><span>Token de administración</span><input type="password" id="token" autocomplete="current-password" required /></label><button class="button" type="submit">Entrar</button></form><p id="msg" class="adm-msg muted" aria-live="polite"></p><div id="estado"></div></main><div id="tip" class="adm-tip" role="tooltip" hidden></div><script src="/admin.js?v=${ASSET_VERSION}" type="module"></script></body></html>`;
+      const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Estado · ${esc(I.municipio)}</title><link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}" /><link rel="stylesheet" href="/admin.css?v=${ASSET_VERSION}" /><script src="/theme.js?v=${ASSET_VERSION}"></script></head><body class="admin-body"><header class="adm-top"><div class="adm-top-in"><img src="/logo.png" width="32" height="32" alt="" /><div class="adm-title"><h1>Panel de control</h1><span id="pulse" class="adm-pulse" hidden></span></div><div class="adm-top-actions"><button id="refresh" class="adm-icon-btn" type="button" title="Actualizar ahora" hidden>↻</button><a href="/" class="adm-link">Ver la web</a>${THEME_TOGGLE}<button id="logout" class="adm-link adm-plain" type="button" hidden>Salir</button></div></div><nav id="tabs" class="adm-tabs" role="tablist" aria-label="Secciones" hidden></nav></header><main class="adm-main"><form id="login" class="adm-login panel" hidden><h2>Entrar</h2><label class="field"><span>Token de administración</span><input type="password" id="token" autocomplete="current-password" required /></label><button class="button" type="submit">Entrar</button></form><p id="msg" class="adm-msg muted" aria-live="polite"></p><div id="estado"></div></main><div id="tip" class="adm-tip" role="tooltip" hidden></div><script src="/admin.js?v=${ASSET_VERSION}" type="module"></script></body></html>`;
       return withSecurityHeaders(new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } }), "no-store");
     }
 
@@ -1679,7 +1680,10 @@ async function hasToken(request: Request, expected: string | undefined): Promise
   return crypto.subtle.timingSafeEqual(a, b);
 }
 
+// The operator: logged in by Cloudflare Access (src/access.ts, the browser on /admin), or a script
+// with ADMIN_TOKEN as a bearer token.
 async function isAuthorized(request: Request, env: Env): Promise<boolean> {
+  if (await accessEmail(request, env)) return true;
   const expected = env.ADMIN_TOKEN;
   const header = request.headers.get("authorization") ?? "";
   const provided = header.startsWith("Bearer ") ? header.slice(7) : "";

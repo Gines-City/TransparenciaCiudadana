@@ -515,8 +515,17 @@ minor-contracts data), so their 2024-2026 amounts are still not available.
 
 ## Admin status (`/admin`)
 
-`/admin` is a page that asks for `ADMIN_TOKEN` once (kept in the tab's session storage) and shows
-what every scheduled job has recorded: AI neurons used today against the daily limit, board,
+`/admin` is a page behind Cloudflare Access, with the same login as callejero.gines.city/admin:
+one Access application ("Callejero · admin") lists both paths, so its policy and session cover
+both. The Worker checks Access's signed token too (`src/access.ts`, `ACCESS_TEAM_DOMAIN` and
+`ACCESS_AUD` in `wrangler.toml`), so `/admin` stays closed if Access is ever misconfigured. The
+paths that scripts call with a bearer token are bypassed in a second Access application
+("Transparencia · máquinas"): `/admin/{junta,normativa}/{escaneadas,texto}`,
+`/admin/tablon/{escaneados,texto}` and `/admin/prensa/{sin-texto,texto,buscar}`. Every other
+`/admin/*` path also accepts `ADMIN_TOKEN` as a bearer token, but Access stops a script before the
+Worker: from outside, call them with an Access service token as well, or add the path to the
+bypass. Without Access (wrangler dev), the page asks for `ADMIN_TOKEN` once (kept in the tab's
+session storage). It shows what every scheduled job has recorded: AI neurons used today against the daily limit, board,
 BOP (with the progress of the archive read backwards and notices by category), regulations
 (documents, articles, scans still being read page by page, discarded documents), contracts
 (copies pending and failed, notices not parsed), Pleno, Telegram and webhooks, refreshed every
