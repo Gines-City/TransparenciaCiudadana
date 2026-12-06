@@ -1,7 +1,10 @@
 # Budgets and final accounts from the Ministry of Finance (CONPREL), monthly: the last three
 # years are downloaded again (the Ministry adds and revises them), extracted (tools/conprel)
 # next to the older extracts kept in instancias/gines/conprel/, and presupuesto.json is
-# rebuilt. Committed only if a figure changed; the commit deploys the site.
+# rebuilt. The neighbours in instancias/gines/vecinos/municipios.json are read in the same pass
+# (only their totals); older years extracted before a neighbour was listed are extracted again,
+# from the year "desde", and vecinos/presupuestos.json is rebuilt (tools/vecinos/presupuestos.py).
+# Committed only if a figure changed; the commit deploys the site.
 name: Presupuestos (CONPREL)
 
 on:
@@ -32,11 +35,26 @@ jobs:
           for y in $((Y - 2)) $((Y - 1)) $Y $((Y + 1)); do rm -f "$T/conprel_out/Liquidaciones$y.json" "$T/conprel_out/Presupuestos$y.json"; done
           python3 -m venv "$T/venv"
           "$T/venv/bin/pip" install -q access-parser
-          tools/conprel/fetch_all.sh "$T" 41047AA000 10000-20000 $((Y - 2)) $Y
+          V=instancias/gines/vecinos/municipios.json
+          VECINOS=$(python3 -I -c 'import json,sys; print(",".join(m["ine"] + "AA000" for m in json.load(open(sys.argv[1]))["municipios"]))' "$V")
+          DESDE=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("desde", 2018))' "$V")
+          # Older extracts that were not asked for every neighbour: extracted again.
+          python3 -I - "$T/conprel_out" "$VECINOS" "$DESDE" <<'PY'
+          import glob, json, os, sys
+          out, wanted, since = sys.argv[1], set(sys.argv[2].split(",")), int(sys.argv[3])
+          for path in sorted(glob.glob(os.path.join(out, "*.json"))):
+              d = json.load(open(path))
+              if int(d["year"]) >= since and not wanted <= set(d.get("vecinosPedidos") or []):
+                  print("vecinos: se vuelve a extraer", os.path.basename(path))
+                  os.remove(path)
+          PY
+          tools/conprel/fetch_all.sh "$T" 41047AA000 10000-20000 $((Y - 2)) $Y "$VECINOS"
+          tools/conprel/fetch_all.sh "$T" 41047AA000 10000-20000 "$DESDE" $((Y - 3)) "$VECINOS"
           # A year the Ministry has not published (or that failed) keeps its previous extract.
           for f in instancias/gines/conprel/*.json; do [ -s "$T/conprel_out/$(basename "$f")" ] || cp "$f" "$T/conprel_out/"; done
           python3 -I tools/conprel/build.py "$T/conprel_out" "$T/presupuesto.json"
           cp "$T/conprel_out/"*.json instancias/gines/conprel/
+          python3 -I tools/vecinos/presupuestos.py instancias/gines/conprel "$V" "$T/vecinos-presupuestos.json"
 
       - name: Guardar si cambió alguna cifra
         run: |
@@ -53,13 +71,23 @@ jobs:
           else:
               print("sin cambios en las cifras")
           PY
-          if git diff --quiet instancias/gines/presupuesto.json; then
+          python3 -I - "$T/vecinos-presupuestos.json" instancias/gines/vecinos/presupuestos.json <<'PY'
+          import json, os, shutil, sys
+          new, old = sys.argv[1], sys.argv[2]
+          a = json.load(open(new))
+          b = json.load(open(old)) if os.path.exists(old) else {}
+          a.pop("generado", None); b.pop("generado", None)
+          if a != b:
+              shutil.copy(new, old)
+              print("vecinos/presupuestos.json actualizado")
+          PY
+          if git diff --quiet instancias/gines/presupuesto.json instancias/gines/vecinos && [ -z "$(git ls-files --others instancias/gines/vecinos)" ]; then
             echo "Sin cambios"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add instancias/gines/presupuesto.json instancias/gines/conprel
+          git add instancias/gines/presupuesto.json instancias/gines/conprel instancias/gines/vecinos
           git commit -m "Presupuestos: actualización desde CONPREL (Ministerio de Hacienda)"
           git pull --rebase
           git push

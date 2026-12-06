@@ -1,0 +1,1612 @@
+{
+ "generado": "2026-12-06",
+ "fuente": "Ministerio de Hacienda: deuda viva de las entidades locales y periodo medio de pago a proveedores",
+ "enlaces": {
+  "deuda": "https://www.hacienda.gob.es/es-ES/Areas%20Tematicas/Administracion%20Electronica/OVEELL/Paginas/DeudaViva.aspx",
+  "pmp": "https://www.hacienda.gob.es/es-es/cdi/paginas/periodomediopago/informacionaapps/pmpdelasaapp.aspx"
+ },
+ "municipios": {
+  "41047": {
+   "nombre": "Gines",
+   "deuda": [
+    {
+     "año": 2010,
+     "euros": 2025000
+    },
+    {
+     "año": 2011,
+     "euros": 2194000
+    },
+    {
+     "año": 2012,
+     "euros": 3302853
+    },
+    {
+     "año": 2013,
+     "euros": 2945854
+    },
+    {
+     "año": 2014,
+     "euros": 2312233
+    },
+    {
+     "año": 2015,
+     "euros": 2049000
+    },
+    {
+     "año": 2016,
+     "euros": 1163544
+    },
+    {
+     "año": 2017,
+     "euros": 1407911
+    },
+    {
+     "año": 2018,
+     "euros": 1201953
+    },
+    {
+     "año": 2019,
+     "euros": 1001289
+    },
+    {
+     "año": 2020,
+     "euros": 800677
+    },
+    {
+     "año": 2021,
+     "euros": 595234
+    },
+    {
+     "año": 2022,
+     "euros": 462044
+    },
+    {
+     "año": 2023,
+     "euros": 328139
+    },
+    {
+     "año": 2024,
+     "euros": 500042
+    },
+    {
+     "año": 2025,
+     "euros": 306139
+    }
+   ],
+   "pmp": [
+    {
+     "trimestre": "2014-T3",
+     "dias": 16.71
+    },
+    {
+     "trimestre": "2014-T4",
+     "dias": null
+    },
+    {
+     "trimestre": "2015-T1",
+     "dias": 20.25
+    },
+    {
+     "trimestre": "2015-T2",
+     "dias": null
+    },
+    {
+     "trimestre": "2015-T3",
+     "dias": null
+    },
+    {
+     "trimestre": "2015-T4",
+     "dias": null
+    },
+    {
+     "trimestre": "2016-T1",
+     "dias": 48.51
+    },
+    {
+     "trimestre": "2016-T2",
+     "dias": 28.36
+    },
+    {
+     "trimestre": "2016-T3",
+     "dias": 21.81
+    },
+    {
+     "trimestre": "2016-T4",
+     "dias": 20.23
+    },
+    {
+     "trimestre": "2017-T1",
+     "dias": 58.28
+    },
+    {
+     "trimestre": "2017-T2",
+     "dias": 58.28
+    },
+    {
+     "trimestre": "2017-T3",
+     "dias": 67.59
+    },
+    {
+     "trimestre": "2017-T4",
+     "dias": 46.53
+    },
+    {
+     "trimestre": "2018-T1",
+     "dias": 71.56
+    },
+    {
+     "trimestre": "2018-T2",
+     "dias": 29.73
+    },
+    {
+     "trimestre": "2018-T3",
+     "dias": 49.95
+    },
+    {
+     "trimestre": "2018-T4",
+     "dias": null
+    },
+    {
+     "trimestre": "2019-T1",
+     "dias": null
+    },
+    {
+     "trimestre": "2019-T2",
+     "dias": null
+    },
+    {
+     "trimestre": "2019-T3",
+     "dias": 28.49
+    },
+    {
+     "trimestre": "2019-T4",
+     "dias": null
+    },
+    {
+     "trimestre": "2020-T1",
+     "dias": 44.56
+    },
+    {
+     "trimestre": "2020-T2",
+     "dias": 54.34
+    },
+    {
+     "trimestre": "2020-T3",
+     "dias": 62.16
+    },
+    {
+     "trimestre": "2020-T4",
+     "dias": 14.29
+    },
+    {
+     "trimestre": "2021-T1",
+     "dias": 22.16
+    },
+    {
+     "trimestre": "2021-T2",
+     "dias": null
+    },
+    {
+     "trimestre": "2021-T3",
+     "dias": null
+    },
+    {
+     "trimestre": "2021-T4",
+     "dias": 12.35
+    },
+    {
+     "trimestre": "2022-T1",
+     "dias": 20.83
+    },
+    {
+     "trimestre": "2022-T2",
+     "dias": 20.87
+    },
+    {
+     "trimestre": "2022-T3",
+     "dias": 26.36
+    },
+    {
+     "trimestre": "2022-T4",
+     "dias": 16.1
+    },
+    {
+     "trimestre": "2023-T1",
+     "dias": 22.63
+    },
+    {
+     "trimestre": "2023-T2",
+     "dias": 23.06
+    },
+    {
+     "trimestre": "2023-T3",
+     "dias": 23.66
+    },
+    {
+     "trimestre": "2023-T4",
+     "dias": 24.96
+    },
+    {
+     "trimestre": "2024-T1",
+     "dias": 53.71
+    },
+    {
+     "trimestre": "2024-T2",
+     "dias": 29.63
+    },
+    {
+     "trimestre": "2024-T3",
+     "dias": 10.49
+    },
+    {
+     "trimestre": "2024-T4",
+     "dias": 7.07
+    },
+    {
+     "trimestre": "2025-T1",
+     "dias": 20.64
+    },
+    {
+     "trimestre": "2025-T2",
+     "dias": 4.81
+    },
+    {
+     "trimestre": "2025-T3",
+     "dias": 7.27
+    },
+    {
+     "trimestre": "2025-T4",
+     "dias": 4.16
+    },
+    {
+     "trimestre": "2026-T1",
+     "dias": 18.93
+    },
+    {
+     "trimestre": "2026-T2",
+     "dias": 7.15
+    },
+    {
+     "trimestre": "2026-T3",
+     "dias": 7.3
+    }
+   ]
+  },
+  "41017": {
+   "nombre": "Bormujos",
+   "deuda": [
+    {
+     "año": 2010,
+     "euros": 4209000
+    },
+    {
+     "año": 2011,
+     "euros": 5354000
+    },
+    {
+     "año": 2012,
+     "euros": 5181725
+    },
+    {
+     "año": 2013,
+     "euros": 4803297
+    },
+    {
+     "año": 2014,
+     "euros": 2792466
+    },
+    {
+     "año": 2015,
+     "euros": 1648000
+    },
+    {
+     "año": 2016,
+     "euros": 1545599
+    },
+    {
+     "año": 2017,
+     "euros": 29102
+    },
+    {
+     "año": 2018,
+     "euros": 16328
+    },
+    {
+     "año": 2019,
+     "euros": 5472
+    },
+    {
+     "año": 2020,
+     "euros": 0
+    },
+    {
+     "año": 2021,
+     "euros": 3250
+    },
+    {
+     "año": 2022,
+     "euros": 4604
+    },
+    {
+     "año": 2023,
+     "euros": 97066
+    },
+    {
+     "año": 2024,
+     "euros": 189894
+    },
+    {
+     "año": 2025,
+     "euros": 280689
+    }
+   ],
+   "pmp": [
+    {
+     "trimestre": "2014-T3",
+     "dias": 54.44
+    },
+    {
+     "trimestre": "2014-T4",
+     "dias": 41.52
+    },
+    {
+     "trimestre": "2015-T1",
+     "dias": 50.92
+    },
+    {
+     "trimestre": "2015-T2",
+     "dias": 44.0
+    },
+    {
+     "trimestre": "2015-T3",
+     "dias": 24.04
+    },
+    {
+     "trimestre": "2015-T4",
+     "dias": 60.58
+    },
+    {
+     "trimestre": "2016-T1",
+     "dias": 32.26
+    },
+    {
+     "trimestre": "2016-T2",
+     "dias": null
+    },
+    {
+     "trimestre": "2016-T3",
+     "dias": 67.25
+    },
+    {
+     "trimestre": "2016-T4",
+     "dias": 44.85
+    },
+    {
+     "trimestre": "2017-T1",
+     "dias": 48.27
+    },
+    {
+     "trimestre": "2017-T2",
+     "dias": 51.64
+    },
+    {
+     "trimestre": "2017-T3",
+     "dias": 55.66
+    },
+    {
+     "trimestre": "2017-T4",
+     "dias": 66.46
+    },
+    {
+     "trimestre": "2018-T1",
+     "dias": 73.04
+    },
+    {
+     "trimestre": "2018-T2",
+     "dias": 16.81
+    },
+    {
+     "trimestre": "2018-T3",
+     "dias": 37.92
+    },
+    {
+     "trimestre": "2018-T4",
+     "dias": 22.0
+    },
+    {
+     "trimestre": "2019-T1",
+     "dias": 44.43
+    },
+    {
+     "trimestre": "2019-T2",
+     "dias": 16.2
+    },
+    {
+     "trimestre": "2019-T3",
+     "dias": 22.7
+    },
+    {
+     "trimestre": "2019-T4",
+     "dias": 24.35
+    },
+    {
+     "trimestre": "2020-T1",
+     "dias": 44.27
+    },
+    {
+     "trimestre": "2020-T2",
+     "dias": 19.54
+    },
+    {
+     "trimestre": "2020-T3",
+     "dias": 25.59
+    },
+    {
+     "trimestre": "2020-T4",
+     "dias": 22.66
+    },
+    {
+     "trimestre": "2021-T1",
+     "dias": 33.42
+    },
+    {
+     "trimestre": "2021-T2",
+     "dias": 14.6
+    },
+    {
+     "trimestre": "2021-T3",
+     "dias": 26.97
+    },
+    {
+     "trimestre": "2021-T4",
+     "dias": 8.0
+    },
+    {
+     "trimestre": "2022-T1",
+     "dias": 22.14
+    },
+    {
+     "trimestre": "2022-T2",
+     "dias": 9.76
+    },
+    {
+     "trimestre": "2022-T3",
+     "dias": 5.03
+    },
+    {
+     "trimestre": "2022-T4",
+     "dias": 40.55
+    },
+    {
+     "trimestre": "2023-T1",
+     "dias": 36.11
+    },
+    {
+     "trimestre": "2023-T2",
+     "dias": 12.93
+    },
+    {
+     "trimestre": "2023-T3",
+     "dias": 10.56
+    },
+    {
+     "trimestre": "2023-T4",
+     "dias": 2.4
+    },
+    {
+     "trimestre": "2024-T1",
+     "dias": 25.36
+    },
+    {
+     "trimestre": "2024-T2",
+     "dias": 13.55
+    },
+    {
+     "trimestre": "2024-T3",
+     "dias": 3.49
+    },
+    {
+     "trimestre": "2024-T4",
+     "dias": 4.29
+    },
+    {
+     "trimestre": "2025-T1",
+     "dias": 10.93
+    },
+    {
+     "trimestre": "2025-T2",
+     "dias": 17.05
+    },
+    {
+     "trimestre": "2025-T3",
+     "dias": 7.18
+    },
+    {
+     "trimestre": "2025-T4",
+     "dias": 7.5
+    },
+    {
+     "trimestre": "2026-T1",
+     "dias": 27.99
+    },
+    {
+     "trimestre": "2026-T2",
+     "dias": 13.03
+    },
+    {
+     "trimestre": "2026-T3",
+     "dias": 9.57
+    }
+   ]
+  },
+  "41029": {
+   "nombre": "Castilleja de la Cuesta",
+   "deuda": [
+    {
+     "año": 2010,
+     "euros": 5564000
+    },
+    {
+     "año": 2011,
+     "euros": 4274000
+    },
+    {
+     "año": 2012,
+     "euros": 3943980
+    },
+    {
+     "año": 2013,
+     "euros": 2286000
+    },
+    {
+     "año": 2014,
+     "euros": 874000
+    },
+    {
+     "año": 2015,
+     "euros": 206000
+    },
+    {
+     "año": 2016,
+     "euros": 2002
+    },
+    {
+     "año": 2017,
+     "euros": 1826
+    },
+    {
+     "año": 2018,
+     "euros": 0
+    },
+    {
+     "año": 2019,
+     "euros": 0
+    },
+    {
+     "año": 2020,
+     "euros": 0
+    },
+    {
+     "año": 2021,
+     "euros": 0
+    },
+    {
+     "año": 2022,
+     "euros": 0
+    },
+    {
+     "año": 2023,
+     "euros": 0
+    },
+    {
+     "año": 2024,
+     "euros": 0
+    },
+    {
+     "año": 2025,
+     "euros": 0
+    }
+   ],
+   "pmp": [
+    {
+     "trimestre": "2014-T3",
+     "dias": 12.25
+    },
+    {
+     "trimestre": "2014-T4",
+     "dias": 8.21
+    },
+    {
+     "trimestre": "2015-T1",
+     "dias": 20.38
+    },
+    {
+     "trimestre": "2015-T2",
+     "dias": 14.87
+    },
+    {
+     "trimestre": "2015-T3",
+     "dias": 21.64
+    },
+    {
+     "trimestre": "2015-T4",
+     "dias": 10.77
+    },
+    {
+     "trimestre": "2016-T1",
+     "dias": 24.62
+    },
+    {
+     "trimestre": "2016-T2",
+     "dias": 18.34
+    },
+    {
+     "trimestre": "2016-T3",
+     "dias": 19.06
+    },
+    {
+     "trimestre": "2016-T4",
+     "dias": 12.6
+    },
+    {
+     "trimestre": "2017-T1",
+     "dias": 21.27
+    },
+    {
+     "trimestre": "2017-T2",
+     "dias": 14.07
+    },
+    {
+     "trimestre": "2017-T3",
+     "dias": 15.72
+    },
+    {
+     "trimestre": "2017-T4",
+     "dias": 7.3
+    },
+    {
+     "trimestre": "2018-T1",
+     "dias": 13.25
+    },
+    {
+     "trimestre": "2018-T2",
+     "dias": 19.64
+    },
+    {
+     "trimestre": "2018-T3",
+     "dias": 4.17
+    },
+    {
+     "trimestre": "2018-T4",
+     "dias": 4.79
+    },
+    {
+     "trimestre": "2019-T1",
+     "dias": 8.68
+    },
+    {
+     "trimestre": "2019-T2",
+     "dias": 5.33
+    },
+    {
+     "trimestre": "2019-T3",
+     "dias": 6.25
+    },
+    {
+     "trimestre": "2019-T4",
+     "dias": 6.12
+    },
+    {
+     "trimestre": "2020-T1",
+     "dias": 10.63
+    },
+    {
+     "trimestre": "2020-T2",
+     "dias": 5.26
+    },
+    {
+     "trimestre": "2020-T3",
+     "dias": 5.42
+    },
+    {
+     "trimestre": "2020-T4",
+     "dias": 5.58
+    },
+    {
+     "trimestre": "2021-T1",
+     "dias": 6.67
+    },
+    {
+     "trimestre": "2021-T2",
+     "dias": 4.12
+    },
+    {
+     "trimestre": "2021-T3",
+     "dias": 6.79
+    },
+    {
+     "trimestre": "2021-T4",
+     "dias": 6.16
+    },
+    {
+     "trimestre": "2022-T1",
+     "dias": 5.22
+    },
+    {
+     "trimestre": "2022-T2",
+     "dias": 10.55
+    },
+    {
+     "trimestre": "2022-T3",
+     "dias": 6.19
+    },
+    {
+     "trimestre": "2022-T4",
+     "dias": 7.04
+    },
+    {
+     "trimestre": "2023-T1",
+     "dias": 8.62
+    },
+    {
+     "trimestre": "2023-T2",
+     "dias": 4.91
+    },
+    {
+     "trimestre": "2023-T3",
+     "dias": 7.89
+    },
+    {
+     "trimestre": "2023-T4",
+     "dias": 5.9
+    },
+    {
+     "trimestre": "2024-T1",
+     "dias": 6.67
+    },
+    {
+     "trimestre": "2024-T2",
+     "dias": 4.13
+    },
+    {
+     "trimestre": "2024-T3",
+     "dias": 6.02
+    },
+    {
+     "trimestre": "2024-T4",
+     "dias": 5.41
+    },
+    {
+     "trimestre": "2025-T1",
+     "dias": 4.97
+    },
+    {
+     "trimestre": "2025-T2",
+     "dias": 4.9
+    },
+    {
+     "trimestre": "2025-T3",
+     "dias": 4.68
+    },
+    {
+     "trimestre": "2025-T4",
+     "dias": 4.0
+    },
+    {
+     "trimestre": "2026-T1",
+     "dias": 6.96
+    },
+    {
+     "trimestre": "2026-T2",
+     "dias": 3.91
+    },
+    {
+     "trimestre": "2026-T3",
+     "dias": 8.07
+    }
+   ]
+  },
+  "41040": {
+   "nombre": "Espartinas",
+   "deuda": [
+    {
+     "año": 2010,
+     "euros": 4800000
+    },
+    {
+     "año": 2011,
+     "euros": 4042000
+    },
+    {
+     "año": 2012,
+     "euros": 8279445
+    },
+    {
+     "año": 2013,
+     "euros": 8060558
+    },
+    {
+     "año": 2014,
+     "euros": 4859267
+    },
+    {
+     "año": 2015,
+     "euros": 4213000
+    },
+    {
+     "año": 2016,
+     "euros": 3646954
+    },
+    {
+     "año": 2017,
+     "euros": 953373
+    },
+    {
+     "año": 2018,
+     "euros": 259751
+    },
+    {
+     "año": 2019,
+     "euros": 101
+    },
+    {
+     "año": 2020,
+     "euros": 101
+    },
+    {
+     "año": 2021,
+     "euros": 101
+    },
+    {
+     "año": 2022,
+     "euros": 0
+    },
+    {
+     "año": 2023,
+     "euros": 0
+    },
+    {
+     "año": 2024,
+     "euros": 92644
+    },
+    {
+     "año": 2025,
+     "euros": 94039
+    }
+   ],
+   "pmp": [
+    {
+     "trimestre": "2014-T3",
+     "dias": 18.73
+    },
+    {
+     "trimestre": "2014-T4",
+     "dias": 17.26
+    },
+    {
+     "trimestre": "2015-T1",
+     "dias": 25.51
+    },
+    {
+     "trimestre": "2015-T2",
+     "dias": 31.0
+    },
+    {
+     "trimestre": "2015-T3",
+     "dias": 33.33
+    },
+    {
+     "trimestre": "2015-T4",
+     "dias": 45.27
+    },
+    {
+     "trimestre": "2016-T1",
+     "dias": 110.21
+    },
+    {
+     "trimestre": "2016-T2",
+     "dias": 52.2
+    },
+    {
+     "trimestre": "2016-T3",
+     "dias": 69.97
+    },
+    {
+     "trimestre": "2016-T4",
+     "dias": 48.12
+    },
+    {
+     "trimestre": "2017-T1",
+     "dias": 28.07
+    },
+    {
+     "trimestre": "2017-T2",
+     "dias": 21.72
+    },
+    {
+     "trimestre": "2017-T3",
+     "dias": 33.77
+    },
+    {
+     "trimestre": "2017-T4",
+     "dias": 28.53
+    },
+    {
+     "trimestre": "2018-T1",
+     "dias": 21.83
+    },
+    {
+     "trimestre": "2018-T2",
+     "dias": 27.01
+    },
+    {
+     "trimestre": "2018-T3",
+     "dias": 32.88
+    },
+    {
+     "trimestre": "2018-T4",
+     "dias": 11.42
+    },
+    {
+     "trimestre": "2019-T1",
+     "dias": 24.21
+    },
+    {
+     "trimestre": "2019-T2",
+     "dias": 40.03
+    },
+    {
+     "trimestre": "2019-T3",
+     "dias": 21.09
+    },
+    {
+     "trimestre": "2019-T4",
+     "dias": 14.18
+    },
+    {
+     "trimestre": "2020-T1",
+     "dias": 12.16
+    },
+    {
+     "trimestre": "2020-T2",
+     "dias": 15.46
+    },
+    {
+     "trimestre": "2020-T3",
+     "dias": 11.45
+    },
+    {
+     "trimestre": "2020-T4",
+     "dias": 9.43
+    },
+    {
+     "trimestre": "2021-T1",
+     "dias": 9.69
+    },
+    {
+     "trimestre": "2021-T2",
+     "dias": 10.66
+    },
+    {
+     "trimestre": "2021-T3",
+     "dias": 5.79
+    },
+    {
+     "trimestre": "2021-T4",
+     "dias": 8.24
+    },
+    {
+     "trimestre": "2022-T1",
+     "dias": 9.08
+    },
+    {
+     "trimestre": "2022-T2",
+     "dias": 7.68
+    },
+    {
+     "trimestre": "2022-T3",
+     "dias": 6.73
+    },
+    {
+     "trimestre": "2022-T4",
+     "dias": 6.92
+    },
+    {
+     "trimestre": "2023-T1",
+     "dias": 11.11
+    },
+    {
+     "trimestre": "2023-T2",
+     "dias": 6.23
+    },
+    {
+     "trimestre": "2023-T3",
+     "dias": 9.26
+    },
+    {
+     "trimestre": "2023-T4",
+     "dias": 7.48
+    },
+    {
+     "trimestre": "2024-T1",
+     "dias": 8.9
+    },
+    {
+     "trimestre": "2024-T2",
+     "dias": 54.75
+    },
+    {
+     "trimestre": "2024-T3",
+     "dias": 48.35
+    },
+    {
+     "trimestre": "2024-T4",
+     "dias": 6.83
+    },
+    {
+     "trimestre": "2025-T1",
+     "dias": 11.27
+    },
+    {
+     "trimestre": "2025-T2",
+     "dias": 7.58
+    },
+    {
+     "trimestre": "2025-T3",
+     "dias": 7.95
+    },
+    {
+     "trimestre": "2025-T4",
+     "dias": 10.12
+    },
+    {
+     "trimestre": "2026-T1",
+     "dias": 49.43
+    },
+    {
+     "trimestre": "2026-T2",
+     "dias": 8.5
+    },
+    {
+     "trimestre": "2026-T3",
+     "dias": 11.67
+    }
+   ]
+  },
+  "41093": {
+   "nombre": "Tomares",
+   "deuda": [
+    {
+     "año": 2010,
+     "euros": 221000
+    },
+    {
+     "año": 2011,
+     "euros": 0
+    },
+    {
+     "año": 2012,
+     "euros": 5127396
+    },
+    {
+     "año": 2013,
+     "euros": 5127397
+    },
+    {
+     "año": 2014,
+     "euros": 4806935
+    },
+    {
+     "año": 2015,
+     "euros": 6136000
+    },
+    {
+     "año": 2016,
+     "euros": 5473146
+    },
+    {
+     "año": 2017,
+     "euros": 3117088
+    },
+    {
+     "año": 2018,
+     "euros": 2446162
+    },
+    {
+     "año": 2019,
+     "euros": 1739895
+    },
+    {
+     "año": 2020,
+     "euros": 1046404
+    },
+    {
+     "año": 2021,
+     "euros": 349381
+    },
+    {
+     "año": 2022,
+     "euros": 0
+    },
+    {
+     "año": 2023,
+     "euros": 0
+    },
+    {
+     "año": 2024,
+     "euros": 0
+    },
+    {
+     "año": 2025,
+     "euros": 0
+    }
+   ],
+   "pmp": [
+    {
+     "trimestre": "2014-T3",
+     "dias": 103.48
+    },
+    {
+     "trimestre": "2014-T4",
+     "dias": 89.86
+    },
+    {
+     "trimestre": "2015-T1",
+     "dias": 74.92
+    },
+    {
+     "trimestre": "2015-T2",
+     "dias": 108.27
+    },
+    {
+     "trimestre": "2015-T3",
+     "dias": 117.39
+    },
+    {
+     "trimestre": "2015-T4",
+     "dias": 126.74
+    },
+    {
+     "trimestre": "2016-T1",
+     "dias": 105.91
+    },
+    {
+     "trimestre": "2016-T2",
+     "dias": 101.45
+    },
+    {
+     "trimestre": "2016-T3",
+     "dias": 100.01
+    },
+    {
+     "trimestre": "2016-T4",
+     "dias": 78.48
+    },
+    {
+     "trimestre": "2017-T1",
+     "dias": 74.63
+    },
+    {
+     "trimestre": "2017-T2",
+     "dias": 58.56
+    },
+    {
+     "trimestre": "2017-T3",
+     "dias": 57.17
+    },
+    {
+     "trimestre": "2017-T4",
+     "dias": 62.27
+    },
+    {
+     "trimestre": "2018-T1",
+     "dias": 60.97
+    },
+    {
+     "trimestre": "2018-T2",
+     "dias": 48.05
+    },
+    {
+     "trimestre": "2018-T3",
+     "dias": 33.85
+    },
+    {
+     "trimestre": "2018-T4",
+     "dias": 25.55
+    },
+    {
+     "trimestre": "2019-T1",
+     "dias": 21.8
+    },
+    {
+     "trimestre": "2019-T2",
+     "dias": 43.99
+    },
+    {
+     "trimestre": "2019-T3",
+     "dias": 63.49
+    },
+    {
+     "trimestre": "2019-T4",
+     "dias": 49.24
+    },
+    {
+     "trimestre": "2020-T1",
+     "dias": 60.94
+    },
+    {
+     "trimestre": "2020-T2",
+     "dias": 85.62
+    },
+    {
+     "trimestre": "2020-T3",
+     "dias": 103.71
+    },
+    {
+     "trimestre": "2020-T4",
+     "dias": 53.2
+    },
+    {
+     "trimestre": "2021-T1",
+     "dias": 65.14
+    },
+    {
+     "trimestre": "2021-T2",
+     "dias": 63.17
+    },
+    {
+     "trimestre": "2021-T3",
+     "dias": 53.35
+    },
+    {
+     "trimestre": "2021-T4",
+     "dias": 59.39
+    },
+    {
+     "trimestre": "2022-T1",
+     "dias": 73.58
+    },
+    {
+     "trimestre": "2022-T2",
+     "dias": 62.85
+    },
+    {
+     "trimestre": "2022-T3",
+     "dias": 53.96
+    },
+    {
+     "trimestre": "2022-T4",
+     "dias": 34.71
+    },
+    {
+     "trimestre": "2023-T1",
+     "dias": 53.42
+    },
+    {
+     "trimestre": "2023-T2",
+     "dias": 56.73
+    },
+    {
+     "trimestre": "2023-T3",
+     "dias": 61.13
+    },
+    {
+     "trimestre": "2023-T4",
+     "dias": 55.12
+    },
+    {
+     "trimestre": "2024-T1",
+     "dias": 58.38
+    },
+    {
+     "trimestre": "2024-T2",
+     "dias": 75.06
+    },
+    {
+     "trimestre": "2024-T3",
+     "dias": 100.84
+    },
+    {
+     "trimestre": "2024-T4",
+     "dias": 75.08
+    },
+    {
+     "trimestre": "2025-T1",
+     "dias": 65.45
+    },
+    {
+     "trimestre": "2025-T2",
+     "dias": 52.48
+    },
+    {
+     "trimestre": "2025-T3",
+     "dias": 74.73
+    },
+    {
+     "trimestre": "2025-T4",
+     "dias": 65.72
+    },
+    {
+     "trimestre": "2026-T1",
+     "dias": 79.31
+    },
+    {
+     "trimestre": "2026-T2",
+     "dias": 74.72
+    },
+    {
+     "trimestre": "2026-T3",
+     "dias": 81.08
+    }
+   ]
+  },
+  "41096": {
+   "nombre": "Valencina de la Concepción",
+   "deuda": [
+    {
+     "año": 2010,
+     "euros": 1924000
+    },
+    {
+     "año": 2011,
+     "euros": 2926000
+    },
+    {
+     "año": 2012,
+     "euros": 3318325
+    },
+    {
+     "año": 2013,
+     "euros": 3096071
+    },
+    {
+     "año": 2014,
+     "euros": 2586313
+    },
+    {
+     "año": 2015,
+     "euros": 2198000
+    },
+    {
+     "año": 2016,
+     "euros": 1786471
+    },
+    {
+     "año": 2017,
+     "euros": 2576130
+    },
+    {
+     "año": 2018,
+     "euros": 2159863
+    },
+    {
+     "año": 2019,
+     "euros": 1928528
+    },
+    {
+     "año": 2020,
+     "euros": 1482394
+    },
+    {
+     "año": 2021,
+     "euros": 1482394
+    },
+    {
+     "año": 2022,
+     "euros": 1235328
+    },
+    {
+     "año": 2023,
+     "euros": 0
+    },
+    {
+     "año": 2024,
+     "euros": 0
+    },
+    {
+     "año": 2025,
+     "euros": 0
+    }
+   ],
+   "pmp": [
+    {
+     "trimestre": "2014-T3",
+     "dias": 91.09
+    },
+    {
+     "trimestre": "2014-T4",
+     "dias": 86.99
+    },
+    {
+     "trimestre": "2015-T1",
+     "dias": 58.07
+    },
+    {
+     "trimestre": "2015-T2",
+     "dias": 73.89
+    },
+    {
+     "trimestre": "2015-T3",
+     "dias": 89.95
+    },
+    {
+     "trimestre": "2015-T4",
+     "dias": 117.31
+    },
+    {
+     "trimestre": "2016-T1",
+     "dias": 173.48
+    },
+    {
+     "trimestre": "2016-T2",
+     "dias": null
+    },
+    {
+     "trimestre": "2016-T3",
+     "dias": 203.93
+    },
+    {
+     "trimestre": "2016-T4",
+     "dias": 37.06
+    },
+    {
+     "trimestre": "2017-T1",
+     "dias": 47.53
+    },
+    {
+     "trimestre": "2017-T2",
+     "dias": 63.68
+    },
+    {
+     "trimestre": "2017-T3",
+     "dias": 92.27
+    },
+    {
+     "trimestre": "2017-T4",
+     "dias": 60.83
+    },
+    {
+     "trimestre": "2018-T1",
+     "dias": 59.65
+    },
+    {
+     "trimestre": "2018-T2",
+     "dias": 13.31
+    },
+    {
+     "trimestre": "2018-T3",
+     "dias": 13.33
+    },
+    {
+     "trimestre": "2018-T4",
+     "dias": 29.06
+    },
+    {
+     "trimestre": "2019-T1",
+     "dias": 38.12
+    },
+    {
+     "trimestre": "2019-T2",
+     "dias": 13.81
+    },
+    {
+     "trimestre": "2019-T3",
+     "dias": 42.96
+    },
+    {
+     "trimestre": "2019-T4",
+     "dias": 34.04
+    },
+    {
+     "trimestre": "2020-T1",
+     "dias": null
+    },
+    {
+     "trimestre": "2020-T2",
+     "dias": 19.84
+    },
+    {
+     "trimestre": "2020-T3",
+     "dias": 19.61
+    },
+    {
+     "trimestre": "2020-T4",
+     "dias": 29.03
+    },
+    {
+     "trimestre": "2021-T1",
+     "dias": 11.97
+    },
+    {
+     "trimestre": "2021-T2",
+     "dias": 17.71
+    },
+    {
+     "trimestre": "2021-T3",
+     "dias": 16.87
+    },
+    {
+     "trimestre": "2021-T4",
+     "dias": 8.99
+    },
+    {
+     "trimestre": "2022-T1",
+     "dias": 13.22
+    },
+    {
+     "trimestre": "2022-T2",
+     "dias": 17.47
+    },
+    {
+     "trimestre": "2022-T3",
+     "dias": 14.5
+    },
+    {
+     "trimestre": "2022-T4",
+     "dias": 17.0
+    },
+    {
+     "trimestre": "2023-T1",
+     "dias": 18.56
+    },
+    {
+     "trimestre": "2023-T2",
+     "dias": 31.15
+    },
+    {
+     "trimestre": "2023-T3",
+     "dias": 51.36
+    },
+    {
+     "trimestre": "2023-T4",
+     "dias": 18.38
+    },
+    {
+     "trimestre": "2024-T1",
+     "dias": 25.73
+    },
+    {
+     "trimestre": "2024-T2",
+     "dias": 25.0
+    },
+    {
+     "trimestre": "2024-T3",
+     "dias": 24.78
+    },
+    {
+     "trimestre": "2024-T4",
+     "dias": 28.65
+    },
+    {
+     "trimestre": "2025-T1",
+     "dias": 54.61
+    },
+    {
+     "trimestre": "2025-T2",
+     "dias": 42.55
+    },
+    {
+     "trimestre": "2025-T3",
+     "dias": 18.32
+    },
+    {
+     "trimestre": "2025-T4",
+     "dias": 17.33
+    },
+    {
+     "trimestre": "2026-T1",
+     "dias": 23.61
+    },
+    {
+     "trimestre": "2026-T2",
+     "dias": 31.16
+    },
+    {
+     "trimestre": "2026-T3",
+     "dias": 23.35
+    }
+   ]
+  }
+ }
+}

@@ -6,6 +6,9 @@ import cuentasData from "@instancia/cuentas.json";
 import sociedadesData from "@instancia/sociedades.json";
 import bormeData from "@instancia/borme.json";
 import facturasSociedades from "@instancia/facturas-sociedades.json";
+import vecinosPresupuestos from "@instancia/vecinos/presupuestos.json";
+import vecinosHacienda from "@instancia/vecinos/hacienda.json";
+import vecinosContratos from "@instancia/vecinos/contratos.json";
 import I from "@instancia/instancia";
 import { eur, renderBudgetPage, type BudgetData } from "./budget";
 import { itemsFrom, jsonFeedItem, renderAtom, renderFeedsPage, renderJsonFeed, renderRss, topicBySlug, topicItems, TOPICS } from "./feeds";
@@ -69,6 +72,7 @@ import { boardUrls, bulletinUrls, companyUrls, latest, SITEMAP_NAMES, sitemapInd
 import { renderNormaPage, renderNormativaIndex } from "./normativaPages";
 import { extractPdfPages } from "./extract";
 import { renderHaciendaPage, type CuentasData, type HaciendaData } from "./hacienda";
+import { hasVecinos, ownMinorStats, renderVecinosPage, vecinosJson, type VecinosContratos, type VecinosHacienda, type VecinosPresupuestos } from "./vecinos";
 import { renderSociedadesPage, type BormeData, type FacturasData, type Mencion, type SociedadesData, type Transferencia } from "./sociedades";
 import { loadSubvenciones, renderSubvencionesPage, syncSubvenciones } from "./subvenciones";
 import { loadPrensa, PRENSA_MAX_FAILURES, renderPrensaPage, syncPrensa, type Publicacion } from "./prensa";
@@ -210,7 +214,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|sitemaps\/[a-z]+\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|contratos|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|quienes-somos|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|cambios|dijeron-hicieron|subvenciones|deuda-y-pagos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|sitemaps\/[a-z]+\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|contratos|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|quienes-somos|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|cambios|dijeron-hicieron|subvenciones|deuda-y-pagos|vecinos|api\/vecinos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
@@ -274,6 +278,18 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
     if (url.pathname === "/deuda-y-pagos" || url.pathname === "/deuda-y-pagos/") {
       return htmlPage(renderHaciendaPage(url.origin, haciendaData as unknown as HaciendaData, budgetData as unknown as BudgetData, cuentasData as unknown as CuentasData));
+    }
+
+    // /vecinos (src/vecinos.ts): the council next to the towns it compares itself with. Their
+    // figures are bundled (instancias/<slug>/vecinos/); the council's own minor contracts come
+    // from its sede, as they are not on the Plataforma de Contratación.
+    if (hasVecinos(vecinosPresupuestos as unknown as VecinosPresupuestos) && (url.pathname === "/vecinos" || url.pathname === "/vecinos/" || url.pathname === "/api/vecinos")) {
+      const p = vecinosPresupuestos as unknown as VecinosPresupuestos;
+      const h = vecinosHacienda as unknown as VecinosHacienda;
+      const c = vecinosContratos as unknown as VecinosContratos;
+      if (url.pathname === "/api/vecinos") return withSecurityHeaders(jsonResponse(vecinosJson(p, h, c)), "public, max-age=3600");
+      const programas = (budgetData as unknown as BudgetData).programas;
+      return htmlPage(renderVecinosPage(url.origin, { presupuestos: p, hacienda: h, contratos: c, programas, propiosMenores: ownMinorStats(await loadPublicContracts(env)), hoy: madridToday() }));
     }
 
     // /sociedades-municipales: the council's companies (src/sociedades.ts), with the minutes that name them.
@@ -2217,6 +2233,7 @@ async function workflowProblems(now: number, token?: string): Promise<Problem[]>
     ["datos.yml", "Copia semanal de datos (GitHub)", 9],
     ["inventario-sede.yml", "Inventario de la sede (GitHub)", 9],
     ["conprel.yml", "Presupuestos CONPREL (GitHub)", 35],
+    ["vecinos.yml", "Contratos de los vecinos (GitHub)", 9],
     ["keepalive.yml", "Mantener activos los flujos (GitHub)", 35]
   ];
   const out: Problem[] = [];
@@ -2966,7 +2983,22 @@ async function adminState(env: Env) {
       })(),
       sociedades: (sociedadesData as unknown as SociedadesData).sociedades.map((s) => ({ nombre: s.nombre, ultimaRendida: s.años.filter((a) => a.estado === "rendida" && !a.vacia).at(-1)?.año ?? null, sinRendir: s.años.filter((a) => a.estado !== "rendida" || a.vacia).length, años: s.años.length })),
       flujo: `https://github.com/Gines-City/TransparenciaCiudadana/actions/workflows/hacienda.yml`
-    }
+    },
+    // /vecinos: when each source was last read and the PLACSP files still to read (weekly).
+    vecinos: hasVecinos(vecinosPresupuestos as unknown as VecinosPresupuestos)
+      ? (() => {
+          const p = vecinosPresupuestos as unknown as VecinosPresupuestos;
+          const c = vecinosContratos as unknown as VecinosContratos;
+          return {
+            presupuestos: p.generado,
+            años: Object.keys(p.años).filter((y) => p.años[y].liquidacion),
+            hacienda: (vecinosHacienda as unknown as VecinosHacienda).generado,
+            contratos: c.generado,
+            pendientes: c.pendientes ?? {},
+            flujo: `https://github.com/Gines-City/TransparenciaCiudadana/actions/workflows/vecinos.yml`
+          };
+        })()
+      : null
   };
 }
 
@@ -3594,6 +3626,12 @@ async function ogCardFor(path: string, env: Env): Promise<OgCard | null> {
       return I.bdns
         ? { eyebrow: `${I.ayuntamiento} · subvenciones`, title: "El dinero que recibe de otras administraciones y el que reparte", detail: "Según la Base de Datos Nacional de Subvenciones: quién da, cuánto y para qué." }
         : null;
+    case "vecinos": {
+      const p = vecinosPresupuestos as unknown as VecinosPresupuestos;
+      if (!hasVecinos(p)) return null;
+      const names = Object.entries(p.municipios).filter(([code]) => code !== p.propio).map(([, n]) => n).sort((a, b) => a.localeCompare(b, "es"));
+      return { eyebrow: `${I.ayuntamiento} · comparado con sus vecinos`, title: `${I.municipio} y sus vecinos, por habitante`, detail: `Gasto, deuda, días en pagar y contratos al lado de ${names.length > 1 ? `${names.slice(0, -1).join(", ")} y ${names.at(-1)}` : names.join("")}.` };
+    }
     case "deuda":
       return { eyebrow: `${I.ayuntamiento} · Ministerio de Hacienda`, title: "Cuánto debe, cuánto tarda en pagar y si rinde sus cuentas a tiempo", detail: "Deuda, días de pago frente al límite legal de 30, caja, facturas pendientes y plazos de la Cuenta General." };
     case "sociedades":
@@ -3955,6 +3993,7 @@ async function sitemaps(env: Env): Promise<Record<string, SitemapUrl[]>> {
     section("/curiosidades", null, "weekly", 0.5),
     ...(I.bdns ? [section("/subvenciones", null, "weekly", 0.6)] : []),
     section("/deuda-y-pagos", null, "monthly", 0.6),
+    ...(hasVecinos(vecinosPresupuestos as unknown as VecinosPresupuestos) ? [section("/vecinos", null, "monthly", 0.6)] : []),
     section("/sociedades-municipales", null, "monthly", 0.5),
     section("/cifras", news, "weekly", 0.5),
     section("/datos", null, "monthly", 0.4),

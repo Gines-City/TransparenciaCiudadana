@@ -122,6 +122,12 @@ Then describe the town. Everything specific to one town lives in `instancias/<sl
       python3 -I tools/conprel/build.py /tmp/work/conprel_out instancias/<slug>/presupuesto.json \
         "Municipios de la provincia de Sevilla de 2.000 a 5.000 habitantes"
 
+- `vecinos/municipios.json` (optional, with `vecinos: true` in `instancia.ts`): the towns to compare
+  with on `/vecinos` (name, INE code, council NIF). Their figures come only from national sources,
+  without AI: CONPREL in the same pass as the town's own budget (`fetch_all.sh … <neighbour codes>`,
+  then `tools/vecinos/presupuestos.py`), debt and payment times with `tools/hacienda/build.py
+  … --vecinos`, and tenders and minor contracts from PLACSP with `tools/vecinos/contratos.py`. The
+  workflows keep the three JSON files next to it up to date.
 - `gobierno.json`: who governed each year (mayor and party), shown on the budget and fiestas pages:
 
       python3 -I tools/gobierno/wikipedia.py "<Spanish Wikipedia article>" instancias/<slug>/gobierno.json
@@ -465,7 +471,8 @@ contracts Mondays 05:00, Pleno Mondays 05:45. GitHub Actions: tenders daily
 summaries; ocr-junta.yml also reads the board's scanned notices, which the Worker's own AI OCR
 only retries after Tesseract has failed twice on them; tools/ocr/normativa.py also runs locally), open-data copy
 Mondays (datos.yml), budgets from CONPREL monthly (conprel.yml, with the yearly extracts in
-instancias/gines/conprel/), and keepalive.yml, which re-enables the scheduled workflows
+instancias/gines/conprel/, the neighbours' totals included), the neighbours' tenders and minor
+contracts weekly (vecinos.yml), and keepalive.yml, which re-enables the scheduled workflows
 every month (GitHub disables them after 60 days without activity).
 
 Health (src/health.ts): after the 06:00 run the Worker checks that every job ran recently and

@@ -1,0 +1,12 @@
+{
+ "_comentario": "Los municipios con los que se compara Gines en /vecinos. Para añadir uno: su nombre, su código INE (5 cifras, provincia + municipio) y el NIF del Ayuntamiento. Los datos se leen de fuentes nacionales (CONPREL, Hacienda, Plataforma de Contratación): no se descarga nada de sus sedes.",
+ "desde": 2018,
+ "contratosDesde": 2025,
+ "municipios": [
+  { "nombre": "Bormujos", "ine": "41017", "nif": "P4101700E" },
+  { "nombre": "Castilleja de la Cuesta", "ine": "41029", "nif": "P4102900J" },
+  { "nombre": "Espartinas", "ine": "41040", "nif": "P4104000G" },
+  { "nombre": "Tomares", "ine": "41093", "nif": "P4109300F" },
+  { "nombre": "Valencina de la Concepción", "ine": "41096", "nif": "P4109600I" }
+ ]
+}

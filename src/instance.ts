@@ -94,5 +94,8 @@ export type Instancia = {
   espejo: string | null;
   // false for test instances: every response says noindex, and pages show a banner.
   indexable: boolean;
+  // Compares the council with the towns listed in instancias/<slug>/vecinos/municipios.json
+  // (/vecinos, src/vecinos.ts): puts the page in the menu once their data is in that folder.
+  vecinos?: boolean;
   aviso?: string;
 };

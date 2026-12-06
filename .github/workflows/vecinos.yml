@@ -1,0 +1,56 @@
+# Tenders and minor contracts of Gines and its neighbours (/vecinos), from the Plataforma de
+# Contratación del Sector Público (tools/vecinos/contratos.py), weekly: this month's and last
+# month's files are read again, older periods once; a long backlog (a new neighbour, the first
+# run) is read a few files per run. The budget figures come with CONPREL (conprel.yml) and the
+# debt and payment times with Hacienda (hacienda.yml). Committed only if a contract changed; the
+# commit deploys the site.
+name: Vecinos (contratos)
+
+on:
+  schedule:
+    - cron: "10 5 * * TUE"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vecinos
+  cancel-in-progress: false
+
+jobs:
+  contratos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Leer los ficheros de la Plataforma
+        run: |
+          python3 -I tools/vecinos/contratos.py instancias/gines/vecinos/municipios.json "$RUNNER_TEMP/contratos.json" --propio 41047 P4104700B Gines \
+            --hoy "$(TZ=Europe/Madrid date +%F)"
+
+      - name: Guardar si ha cambiado
+        run: |
+          python3 -I - "$RUNNER_TEMP/contratos.json" instancias/gines/vecinos/contratos.json <<'PY'
+          import json, os, shutil, sys
+          new, old = sys.argv[1], sys.argv[2]
+          a = json.load(open(new))
+          b = json.load(open(old)) if os.path.exists(old) else {}
+          # What was read and whether it is final, not when: a run that found nothing new is not a change.
+          strip = lambda d: {k: v for k, v in d.items() if k not in ("generado", "leidos")}
+          read = lambda d: {ds: {p: s.get("final") for p, s in v.items()} for ds, v in d.get("leidos", {}).items()}
+          if strip(a) != strip(b) or read(a) != read(b):
+              shutil.copy(new, old)
+              print("vecinos/contratos.json actualizado")
+          PY
+          if git diff --quiet instancias/gines/vecinos/contratos.json; then
+            echo "Sin cambios"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add instancias/gines/vecinos/contratos.json
+          git commit -m "Vecinos: contratos desde la Plataforma de Contratación"
+          git pull --rebase
+          git push

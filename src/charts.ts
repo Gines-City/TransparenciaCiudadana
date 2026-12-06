@@ -13,7 +13,7 @@ function share(value: number, max: number): number {
   return Math.max(1, Math.min(100, Math.round((value / max) * 100)));
 }
 
-export type HBarRow = { label: string; value: number; peer?: number; tip?: string };
+export type HBarRow = { label: string; value: number; peer?: number; tip?: string; own?: boolean }; // own: this town, in a comparison with others
 
 export type HBarOptions = {
   format: (v: number) => string;
@@ -38,7 +38,7 @@ export function hbars(title: string, rows: HBarRow[], o: HBarOptions): string {
       const peerValue = compare
         ? `<span class="hbar-peer-value"><span class="sr-only">${escape(o.peerShort ?? "Media")}: </span>${(r.peer ?? 0) > 0 ? escape(o.format(r.peer!)) : "—"}</span>`
         : "";
-      return `<li class="hbar" data-tip="${escape(r.tip ?? `${r.label}: ${o.format(r.value)}`)}"><span class="hbar-label">${escape(r.label)}</span><span class="hbar-track" aria-hidden="true"><span class="hbar-fill w-${share(r.value, max)}"></span>${tick}</span><span class="hbar-value">${escape(o.format(r.value))}</span>${peerValue}</li>`;
+      return `<li class="hbar${r.own ? " hbar-own" : ""}" data-tip="${escape(r.tip ?? `${r.label}: ${o.format(r.value)}`)}"><span class="hbar-label">${escape(r.label)}</span><span class="hbar-track" aria-hidden="true"><span class="hbar-fill w-${share(r.value, max)}"></span>${tick}</span><span class="hbar-value">${escape(o.format(r.value))}</span>${peerValue}</li>`;
     })
     .join("");
   const legend = compare

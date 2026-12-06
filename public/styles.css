@@ -4056,3 +4056,35 @@ td:has(> .limit-flag) {
     box-shadow: none;
   }
 }
+
+/* /vecinos: the council's own row and bar stand out among its neighbours'. */
+.hbar-own .hbar-label,
+.hbar-own .hbar-value,
+.vecinos-table tr.own > *,
+.vecinos-table th.own {
+  font-weight: 700;
+}
+
+.hbar-own .hbar-fill {
+  background: var(--accent-strong);
+}
+
+.vecinos-table tr.own > * {
+  background-color: var(--accent-soft) !important;
+}
+
+.vecinos-table td.vecinos-max {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.vecinos-table td.vecinos-bad {
+  color: var(--danger);
+}
+
+.vecinos-tops,
+.vecinos-lista {
+  display: grid;
+  gap: 4px;
+  padding-left: 1.2rem;
+}

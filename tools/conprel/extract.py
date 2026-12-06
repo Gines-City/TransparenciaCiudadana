@@ -1,8 +1,13 @@
 """Extract one municipality and its peer group from one CONPREL Access database.
-Usage: extract.py <db.accdb> <year> <Liquidaciones|Presupuestos> <out.json> [<code> <min-max residents>]
+Usage: extract.py <db.accdb> <year> <Liquidaciones|Presupuestos> <out.json> [<code> <min-max residents> [<neighbour codes>]]
   code: the entity's CONPREL code (default 41047AA000, Gines); its first two digits are the province.
   Peers: main municipal entities (codbdgel ...AA000) of the same province with min-max residents
-  (default 10000-20000). Uses the consolidated tables (*_cons)."""
+  (default 10000-20000). Uses the consolidated tables (*_cons).
+  Neighbour codes (comma-separated CONPREL codes, e.g. 41017AA000,41093AA000): the towns the
+  council compares itself with on /vecinos. Of each, only totals are kept ("vecinos"): residents,
+  spending per policy (two digits) and on festivities (programme 338), and the economic
+  chapters, read in the same pass so the database is not downloaded twice. "vecinosPedidos"
+  records which codes were asked for, so a later neighbour makes the year be extracted again."""
 import json, sys, time
 from collections import defaultdict
 from access_parser import AccessParser
@@ -10,6 +15,7 @@ from access_parser import AccessParser
 db_path, year, kind, out = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
 GINES = sys.argv[5] if len(sys.argv) > 5 else "41047AA000"
 PEER_MIN, PEER_MAX = (map(float, sys.argv[6].split("-")) if len(sys.argv) > 6 else (10000, 20000))
+VECINOS = [c for c in (sys.argv[7].split(",") if len(sys.argv) > 7 else []) if c.strip()]
 PROVINCE = GINES[:2]
 db = AccessParser(db_path)
 t0 = time.time()
@@ -43,6 +49,19 @@ if gines_id is None:
     sys.exit(3)
 peers = {k for k, e in entities.items() if e["code"].startswith(PROVINCE) and e["code"].endswith("AA000") and not e["name"].lower().startswith(("o. aut", "o.aut", "organismo")) and PEER_MIN <= e["pop"] <= PEER_MAX and k != gines_id}
 print(year, kind, "gines", entities[gines_id], "peers", len(peers), file=sys.stderr)
+# The inventory has a row per body of each council (the council, its autonomous bodies), all
+# with the consolidated id the data tables use: a neighbour is found by its own row
+# (codente == codbdgel), and named after the council (nombreppal), not after its last body.
+by_code, principal = {}, {}
+for i in range(len(inv["id"])):
+    if strip(inv["codente"][i]) == strip(inv["codbdgel"][i]):
+        by_code[strip(inv["codbdgel"][i])] = inv["id"][i]
+        principal[inv["id"][i]] = strip(inv["nombreppal"][i])
+vecinos = {by_code[c]: c for c in VECINOS if c in by_code}
+for c in VECINOS:
+    if c not in by_code:
+        print(f"neighbour {c} not in this database ({year} {kind})", file=sys.stderr)
+vec = {k: {"politicas": defaultdict(float), "fiestas": 0.0, "capitulos": defaultdict(lambda: defaultdict(float))} for k in vecinos}
 
 tables = set(db.catalog.keys())
 fun_name = "tb_funcional_cons" if "tb_funcional_cons" in tables else "tb_funcional"
@@ -58,7 +77,13 @@ for i in range(len(fun["id"])):
     fid = fun["id"][i]
     if fid == gines_id:
         g_fun.append({"prog": strip(fun["cdfgr"][i]), "cap": strip(fun["cdcta"][i]), "importe": num(fun[amount_col][i])})
-    elif fid in peers:
+    if fid in vecinos:
+        prog = strip(fun["cdfgr"][i])
+        if len(prog) == 2:
+            vec[fid]["politicas"][prog] += num(fun[amount_col][i])
+        elif prog == "338":
+            vec[fid]["fiestas"] += num(fun[amount_col][i])
+    if fid in peers:
         peer_ids_seen.add(fid)
         prog = strip(fun["cdfgr"][i])
         if len(prog) == 3:  # programme group level only, avoid double counting across levels
@@ -72,6 +97,11 @@ g_eco, peer_eco = [], defaultdict(lambda: defaultdict(float))
 for i in range(len(eco["id"])):
     eid = eco["id"][i]
     row = None
+    if eid in vecinos:
+        code = strip(eco["cdcta"][i])
+        if len(code) == 1:
+            for c in eco_cols:
+                vec[eid]["capitulos"][f'{strip(eco["tipreig"][i])}{code}'][c] += num(eco[c][i])
     if eid == gines_id or eid in peers:
         code = strip(eco["cdcta"][i])
         row = {"tipo": strip(eco["tipreig"][i]), "cta": code, **{c: num(eco[c][i]) for c in eco_cols}}
@@ -97,6 +127,17 @@ def accounts(name, key_cols):
     return [{c: strip(t[c][i]) for c in cols} for i in range(len(t[cols[0]]))]
 
 result["gines"] = {"funcional": g_fun, "economica": g_eco}
+result["vecinosPedidos"] = VECINOS
+result["vecinos"] = {
+    code: {
+        "name": principal.get(k, entities[k]["name"]),
+        "pop": entities[k]["pop"],
+        "politicas": {p: round(v, 2) for p, v in sorted(vec[k]["politicas"].items())},
+        "fiestas": round(vec[k]["fiestas"], 2),
+        "capitulos": {ch: {c: round(v, 2) for c, v in cols.items()} for ch, cols in sorted(vec[k]["capitulos"].items())},
+    }
+    for k, code in vecinos.items()
+}
 peers_used = sorted(peer_ids_seen)
 result["peers"] = {
     "count": len(peers_used),

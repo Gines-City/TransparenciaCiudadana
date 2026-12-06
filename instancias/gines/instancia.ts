@@ -107,7 +107,8 @@ const instancia: Instancia = {
     "Los anuncios de contratos menores de 2024 a 2026 no publican el importe, y en la sede apenas hay anuncios de 2021 a 2023."
   ],
   espejo: "datos",
-  indexable: true
+  indexable: true,
+  vecinos: true
 };
 
 export default instancia;

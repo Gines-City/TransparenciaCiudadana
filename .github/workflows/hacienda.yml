@@ -33,7 +33,8 @@ jobs:
           "$T/venv/bin/pip" install -q openpyxl xlrd
           # Each source on its own: one site that does not answer must not stop the others (a file
           # that is not rebuilt keeps its committed version).
-          "$T/venv/bin/python" -I tools/hacienda/build.py 41 047 Gines instancias/gines/presupuesto.json "$T/hacienda.json" || echo "::warning::hacienda.json no se pudo generar"
+          # With the neighbours of /vecinos (instancias/gines/vecinos/municipios.json), from the same files.
+          "$T/venv/bin/python" -I tools/hacienda/build.py 41 047 Gines instancias/gines/presupuesto.json "$T/hacienda.json" --vecinos instancias/gines/vecinos/municipios.json "$T/vecinos-hacienda.json" || echo "::warning::hacienda.json no se pudo generar"
           python3 -I tools/cuentas/build.py 6098 P4104700B 1 41 Gines "$T/cuentas.json" || echo "::warning::cuentas.json no se pudo generar"
           # The companies come from two other sites: if they fail, the rest is still saved.
           # Start from the committed file: it holds the grants BDNS no longer lists.
@@ -60,10 +61,12 @@ jobs:
               companies = list(companies.values()) if isinstance(companies, dict) else companies
               years = d.get("años", []) + [y for s in companies for y in s.get("años", [])]
               acts = sum(len(s.get("actos", [])) + len(s.get("subvenciones", [])) for s in companies) + sum(len(v) for v in d.get("facturas", {}).values()) + len(d.get("revisadas", []))
-              return (len(d.get("deuda", [])), len(d.get("pmp", [])), sum(1 for y in years if y.get("cifras")), len(years), len(companies), acts)
+              # The neighbours' file: years of debt and quarters of payment times, all towns together.
+              towns = d.get("municipios", {}).values() if name == "vecinos-hacienda.json" else []
+              return (len(d.get("deuda", [])) + sum(len(t["deuda"]) for t in towns), len(d.get("pmp", [])) + sum(len(t["pmp"]) for t in towns), sum(1 for y in years if y.get("cifras")), len(years), len(companies), acts)
 
-          for name in ("hacienda.json", "cuentas.json", "sociedades.json", "borme.json", "facturas-sociedades.json"):
-              new, old = os.path.join(src, name), os.path.join(dst, name)
+          for name in ("hacienda.json", "cuentas.json", "sociedades.json", "borme.json", "facturas-sociedades.json", "vecinos-hacienda.json"):
+              new, old = os.path.join(src, name), os.path.join(dst, "vecinos/hacienda.json" if name == "vecinos-hacienda.json" else name)
               if not os.path.exists(new):
                   continue
               a = json.load(open(new))
@@ -80,13 +83,13 @@ jobs:
               else:
                   print(f"{name}: sin cambios en las cifras")
           PY
-          if git diff --quiet instancias/gines/hacienda.json instancias/gines/cuentas.json instancias/gines/sociedades.json instancias/gines/borme.json instancias/gines/facturas-sociedades.json; then
+          if git diff --quiet instancias/gines/hacienda.json instancias/gines/cuentas.json instancias/gines/sociedades.json instancias/gines/borme.json instancias/gines/facturas-sociedades.json instancias/gines/vecinos/hacienda.json; then
             echo "Sin cambios"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add instancias/gines/hacienda.json instancias/gines/cuentas.json instancias/gines/sociedades.json instancias/gines/borme.json instancias/gines/facturas-sociedades.json
+          git add instancias/gines/hacienda.json instancias/gines/cuentas.json instancias/gines/sociedades.json instancias/gines/borme.json instancias/gines/facturas-sociedades.json instancias/gines/vecinos/hacienda.json
           git commit -m "Deuda, pagos, cuentas anuales y sociedades: actualización desde Hacienda y rendiciondecuentas.es"
           git pull --rebase
           git push

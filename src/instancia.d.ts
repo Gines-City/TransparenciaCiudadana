@@ -48,3 +48,15 @@ declare module "@instancia/gobierno.json" {
   const data: unknown;
   export default data;
 }
+declare module "@instancia/vecinos/presupuestos.json" {
+  const data: unknown;
+  export default data;
+}
+declare module "@instancia/vecinos/hacienda.json" {
+  const data: unknown;
+  export default data;
+}
+declare module "@instancia/vecinos/contratos.json" {
+  const data: unknown;
+  export default data;
+}
