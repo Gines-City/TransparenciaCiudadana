@@ -38,6 +38,7 @@ import { fillFromTitle, listCategory, loadContracts, parseNotice, Session, syncC
 import { renderContractsPage } from "./contractsPage";
 import { contractFacets } from "./contractFacets";
 import { renderFiestasPage, type MinorContract } from "./fiestas";
+import { readQuery } from "./reviewShell";
 import { runTelegram, testTelegram, WHATSAPP_KEY } from "./telegram";
 import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
 import { buildIndex, search, type Kind } from "./search";
@@ -55,9 +56,9 @@ import { type Cambio, claveVersion, compararTextos, lineaAviso, porRevisar, sigu
 import { renderCambiosPage } from "./cambiosPage";
 import { AFIRMACIONES_MAX_NEURONS, fechaIso, loadAfirmaciones, runAfirmaciones } from "./afirmaciones";
 import { CRUCE_MAX_NEURONS, loadCruce, runCruce } from "./afirmacionesCruce";
-import { loadRevisiones, renderDijeronAdmin, renderDijeronPage, type Revisiones, vistas } from "./dijeron";
+import { DIJERON_FILTROS, dijeronPendientes, loadRevisiones, renderDijeronAdmin, renderDijeronPage, type Revisiones, vistas } from "./dijeron";
 import { contadores, renderContadores } from "./contadores";
-import { candidatas, type Curiosidad, externa, publicada, KV_AVISOS, KV_EXTERNAS, KV_REVISION, loadExternas, loadRevisiones as loadCuriosidadesRevision, mensajeAviso, novedades, renderCuriosidadesAdmin, renderCuriosidadesPage } from "./curiosidades";
+import { candidatas, CURIOSIDADES_FILTROS, curiosidadesPendientes, type Curiosidad, externa, publicada, KV_AVISOS, KV_EXTERNAS, KV_REVISION, loadExternas, loadRevisiones as loadCuriosidadesRevision, mensajeAviso, novedades, renderCuriosidadesAdmin, renderCuriosidadesPage } from "./curiosidades";
 import { buildHechos } from "./hechos";
 import { licitaciones } from "./tenders";
 import { alertText, checkHealth, shouldSend, signature, type Problem } from "./health";
@@ -723,18 +724,37 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
       if (!I.prensa) return withSecurityHeaders(new Response("Not found", { status: 404 }), "no-store");
       if (url.pathname === "/admin/dijeron") {
-        const { list } = await dijeronVistas(env);
-        return withSecurityHeaders(new Response(renderDijeronAdmin(list, url.searchParams.get("ver") ?? "pendientes"), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } }), "no-store");
+        const [{ list }, pendientes] = await Promise.all([dijeronVistas(env), loadPendientes(env.TRANSPARENCIA_KV)]);
+        await savePendientes(env.TRANSPARENCIA_KV, { dijeron: dijeronPendientes(list) });
+        const others = [{ href: "/admin/curiosidades", label: "Curiosidades", pending: pendientes.curiosidades ?? null }];
+        return withSecurityHeaders(new Response(renderDijeronAdmin(list, readQuery(url.searchParams, DIJERON_FILTROS), others), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } }), "no-store");
       }
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (url.pathname === "/admin/dijeron/cruzar") return withSecurityHeaders(jsonResponse(await runCruceJob(env, Math.min(10, Math.max(0, Number(url.searchParams.get("llamadas")) || 3)))), "no-store");
       const body = (await request.json().catch(() => null)) as { id?: unknown; estado?: unknown; confirmados?: unknown; nota?: unknown } | null;
       const estado = await loadAfirmaciones(env.TRANSPARENCIA_KV);
+      const bulk = (body as { ids?: unknown })?.ids;
+      if (Array.isArray(bulk) && body!.estado === "descartada") {
+        const all = new Set(Object.values(estado.publicaciones).flatMap((l) => l.afirmaciones.map((a) => a.id)));
+        const revisiones: Revisiones = await loadRevisiones(env.TRANSPARENCIA_KV);
+        const ids = bulk.filter((x): x is string => typeof x === "string" && all.has(x)).slice(0, 200);
+        const fecha = new Date().toISOString();
+        let fromPending = 0;
+        for (const i of ids) {
+          if (!revisiones[i]) fromPending++;
+          revisiones[i] = { estado: "descartada", confirmados: [], fecha };
+        }
+        await env.TRANSPARENCIA_KV.put("afirmaciones-revision", JSON.stringify(revisiones));
+        const n = (await loadPendientes(env.TRANSPARENCIA_KV)).dijeron;
+        if (n !== undefined) await savePendientes(env.TRANSPARENCIA_KV, { dijeron: Math.max(0, n - fromPending) });
+        return withSecurityHeaders(jsonResponse({ ok: true, descartadas: ids.length, deLasPendientes: fromPending }), "no-store");
+      }
       const known = typeof body?.id === "string" && Object.values(estado.publicaciones).some((l) => l.afirmaciones.some((a) => a.id === body.id));
       if (!known || (body!.estado !== "publicada" && body!.estado !== "descartada" && body!.estado !== "pendiente"))
         return withSecurityHeaders(new Response("Bad request", { status: 400 }), "no-store");
       const revisiones: Revisiones = await loadRevisiones(env.TRANSPARENCIA_KV);
       const id = body!.id as string;
+      const wasPending = !revisiones[id];
       if (body!.estado === "pendiente") delete revisiones[id];
       else
         revisiones[id] = {
@@ -744,6 +764,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
           fecha: new Date().toISOString()
         };
       await env.TRANSPARENCIA_KV.put("afirmaciones-revision", JSON.stringify(revisiones));
+      await adjustPendientes(env.TRANSPARENCIA_KV, "dijeron", wasPending, !revisiones[id]);
       return withSecurityHeaders(jsonResponse({ ok: true }), "no-store");
     }
 
@@ -753,8 +774,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
       const kv = env.TRANSPARENCIA_KV;
       if (url.pathname === "/admin/curiosidades") {
-        const [todas, revisiones] = await Promise.all([curiosidades(env), loadCuriosidadesRevision(kv)]);
-        return withSecurityHeaders(new Response(renderCuriosidadesAdmin(todas, revisiones, url.searchParams.get("ver") ?? "pendientes"), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } }), "no-store");
+        const [todas, revisiones, pendientes] = await Promise.all([curiosidades(env), loadCuriosidadesRevision(kv), loadPendientes(kv)]);
+        await savePendientes(kv, { curiosidades: curiosidadesPendientes(todas, revisiones) });
+        const others = I.prensa ? [{ href: "/admin/dijeron", label: "Lo que dijeron", pending: pendientes.dijeron ?? null }] : [];
+        return withSecurityHeaders(new Response(renderCuriosidadesAdmin(todas, revisiones, readQuery(url.searchParams, CURIOSIDADES_FILTROS), others), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } }), "no-store");
       }
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (url.pathname === "/admin/curiosidades/avisar") return withSecurityHeaders(jsonResponse(await avisarCuriosidades(env)), "no-store");
@@ -768,6 +791,20 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       if (url.pathname === "/admin/curiosidades/revisar") {
         const body = (await request.json().catch(() => null)) as { id?: unknown; estado?: unknown; nota?: unknown; partidas?: unknown } | null;
         const [todas, revisiones] = await Promise.all([curiosidades(env), loadCuriosidadesRevision(kv)]);
+        // Bulk discard (the review page's selection): one write for all of them.
+        if (Array.isArray((body as { ids?: unknown })?.ids) && body!.estado === "descartada") {
+          const known = new Set([...todas.map((c) => c.id), ...Object.keys(revisiones)]);
+          const ids = ((body as { ids: unknown[] }).ids).filter((x): x is string => typeof x === "string" && known.has(x)).slice(0, 200);
+          const fecha = new Date().toISOString();
+          let fromPending = 0;
+          for (const i of ids) {
+            if (!revisiones[i]) fromPending++;
+            revisiones[i] = { estado: "descartada", fecha };
+          }
+          await kv.put(KV_REVISION, JSON.stringify(revisiones));
+          await savePendientes(kv, { curiosidades: curiosidadesPendientes(todas, revisiones) });
+          return withSecurityHeaders(jsonResponse({ ok: true, descartadas: ids.length, deLasPendientes: fromPending }), "no-store");
+        }
         const id = typeof body?.id === "string" ? body.id : "";
         const item = todas.find((c) => c.id === id) ?? revisiones[id]?.item;
         if (!item || (body!.estado !== "publicada" && body!.estado !== "descartada" && body!.estado !== "pendiente")) return withSecurityHeaders(new Response("Bad request", { status: 400 }), "no-store");
@@ -781,6 +818,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
             ...(body!.estado === "publicada" ? { item: publicada(item, body!.partidas) } : {})
           };
         await kv.put(KV_REVISION, JSON.stringify(revisiones));
+        await savePendientes(kv, { curiosidades: curiosidadesPendientes(todas, revisiones) });
         return withSecurityHeaders(jsonResponse({ ok: true }), "no-store");
       }
       return withSecurityHeaders(new Response("Not found", { status: 404 }), "no-store");
@@ -2959,7 +2997,8 @@ async function adminState(env: Env) {
     curiosidades: await (async () => {
       const [revisiones, avisos] = await Promise.all([loadCuriosidadesRevision(env.TRANSPARENCIA_KV), env.TRANSPARENCIA_KV.get<{ avisados: string[]; enviado?: string }>(KV_AVISOS, "json")]);
       const r = Object.values(revisiones);
-      return { publicadas: r.filter((x) => x.estado === "publicada").length, descartadas: r.filter((x) => x.estado === "descartada").length, avisadas: avisos?.avisados.length ?? 0, ultimoAviso: avisos?.enviado ?? null };
+      const pend = await loadPendientes(env.TRANSPARENCIA_KV);
+      return { pendientes: pend.curiosidades ?? null, pendientesFecha: pend.fecha ?? null, publicadas: r.filter((x) => x.estado === "publicada").length, descartadas: r.filter((x) => x.estado === "descartada").length, avisadas: avisos?.avisados.length ?? 0, ultimoAviso: avisos?.enviado ?? null };
     })(),
     subvenciones: subvenciones
       ? {
@@ -3174,7 +3213,8 @@ async function avisarCuriosidades(env: Env) {
   const [todas, revisiones, avisos, chat] = await Promise.all([curiosidades(env), loadCuriosidadesRevision(kv), kv.get<{ avisados: string[] }>(KV_AVISOS, "json"), kv.get("telegramAdmin")]);
   const avisados = new Set(avisos?.avisados ?? []);
   const nuevas = novedades(todas, revisiones, avisados);
-  const pendientes = todas.filter((c) => !revisiones[c.id]).length;
+  const pendientes = curiosidadesPendientes(todas, revisiones);
+  await savePendientes(kv, { curiosidades: pendientes });
   if (!nuevas.length) return { nuevas: 0, pendientes };
   if (!chat || !env.TELEGRAM_BOT_TOKEN) return { nuevas: nuevas.length, pendientes, aviso: "sin chat de Telegram de administración" };
   const origin = (env.SITE_URL ?? I.sitio).replace(/\/$/, "");
@@ -3184,6 +3224,23 @@ async function avisarCuriosidades(env: Env) {
   const vigentes = new Set(todas.map((c) => c.id));
   await kv.put(KV_AVISOS, JSON.stringify({ avisados: [...avisados].filter((id) => vigentes.has(id)), enviado: new Date().toISOString() }));
   return { nuevas: nuevas.length, pendientes, aviso: "enviado" };
+}
+
+// How many items wait in each review queue, saved whenever a queue is computed (its page, the
+// daily curiosity notice), so /admin can show them without computing the candidates.
+type Pendientes = { dijeron?: number; curiosidades?: number; fecha?: string };
+async function loadPendientes(kv: KVNamespace): Promise<Pendientes> {
+  return (await kv.get<Pendientes>("revisionPendientes", "json")) ?? {};
+}
+async function savePendientes(kv: KVNamespace, change: Pendientes) {
+  const now = await loadPendientes(kv);
+  const next = { ...now, ...change, fecha: new Date().toISOString() };
+  if (next.dijeron !== now.dijeron || next.curiosidades !== now.curiosidades) await kv.put("revisionPendientes", JSON.stringify(next));
+}
+
+async function adjustPendientes(kv: KVNamespace, queue: "dijeron" | "curiosidades", was: boolean, now: boolean) {
+  const n = (await loadPendientes(kv))[queue];
+  if (n !== undefined && was !== now) await savePendientes(kv, { [queue]: Math.max(0, n + (now ? 1 : -1)) });
 }
 
 async function dijeronVistas(env: Env) {

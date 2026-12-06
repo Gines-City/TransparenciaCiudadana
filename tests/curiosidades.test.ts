@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readQuery } from "../src/reviewShell";
 import { candidatas, cita, externa, mensajeAviso, novedades, palabras, publicada, renderCuriosidadesAdmin, renderCuriosidadesPage, TEMA_SENALES, type Curiosidad } from "../src/curiosidades";
 import type { MajorContract } from "../src/companies";
 import type { MinorContract } from "../src/fiestas";
@@ -140,14 +141,14 @@ test("publishing keeps the rows the reviewer ticked, and the page adds them up",
 });
 
 test("the review page shows every priced row, none ticked until the reviewer picks", () => {
-  const html = renderCuriosidadesAdmin([desk], {}, "pendientes");
+  const html = renderCuriosidadesAdmin([desk], {}, readQuery(new URLSearchParams(), []), []);
   assert.equal((html.match(/name="p"/g) ?? []).length, 3);
   assert.doesNotMatch(html, /name="p" value="\d" checked/);
-  const after = renderCuriosidadesAdmin([desk], { [desk.id]: { estado: "publicada", fecha: "2026-12-06T00:00:00Z", item: publicada(desk, [1]) } }, "publicadas");
+  const after = renderCuriosidadesAdmin([desk], { [desk.id]: { estado: "publicada", fecha: "2026-12-06T00:00:00Z", item: publicada(desk, [1]) } }, readQuery(new URLSearchParams("ver=publicadas"), []), []);
   assert.match(after, /name="p" value="1" checked/);
 });
 
 test("a minor contract with no amount says so", () => {
   const item = candidatas({ ...none, contratos: [sweets] })[0];
-  assert.match(renderCuriosidadesAdmin([item], {}, "pendientes"), /importe no publicado/);
+  assert.match(renderCuriosidadesAdmin([item], {}, readQuery(new URLSearchParams(), []), []), /importe no publicado/);
 });

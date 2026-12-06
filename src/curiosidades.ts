@@ -21,6 +21,7 @@ import type { MinorContract } from "./fiestas";
 import type { SesionJunta } from "./junta";
 import { anchor } from "./juntaPages";
 import { esc, layout, tile } from "./pages";
+import { actionBar, type Estado, type Filter, PAGE_SIZE, type Query, reviewPage, searchMatch } from "./reviewShell";
 
 export const TEMAS = TEMAS_JSON as Record<string, string[]>;
 // Candidates with no words, only a signal from the figures.
@@ -289,9 +290,9 @@ function tarjeta(c: Curiosidad, revision: Revision | undefined, admin: boolean):
     : "";
   const actions = admin
     ? `<p class="muted">Palabras: ${c.palabras.map((w) => `<em>${esc(w)}</em>`).join(", ") || "—"}</p>
-      <div class="dh-acciones"><input type="text" name="nota" placeholder="Nota pública (opcional)" value="${esc(revision?.nota ?? "")}" /> <button type="button" data-estado="publicada">Publicar</button> <button type="button" data-estado="descartada" class="secondary">Descartar</button>${revision ? ` <button type="button" data-estado="pendiente" class="secondary">Volver a pendiente</button> <span class="muted">${revision.estado} el ${dmy(revision.fecha.slice(0, 10))}</span>` : ""}</div>`
+      ${actionBar({ estado: revision?.estado ?? null, fecha: revision?.fecha ?? null, nota: revision?.nota ?? "" })}`
     : "";
-  return `<article class="panel dh-card"${admin ? ` data-id="${esc(c.id)}"` : ` id="${esc(c.id.replace(/[^a-z0-9-]/gi, "-"))}"`}>
+  return `<article class="panel dh-card${admin ? " rv-card" : ""}"${admin ? ` data-id="${esc(c.id)}" data-open="${esc(c.enlace)}" tabindex="-1"` : ` id="${esc(c.id.replace(/[^a-z0-9-]/gi, "-"))}"`}>
       <p class="dh-meta"><span class="chip chip-tablon">${esc(c.temas[0])}</span> <span class="muted">${meta}</span></p>
       <h3><a href="${esc(c.enlace)}"${external ? ' rel="noopener"' : ""}>${esc(c.titulo)}</a></h3>
       ${c.cita && !(rows.length && !admin) ? `<blockquote class="dh-cita">«${esc(c.cita)}»</blockquote>` : ""}
@@ -345,27 +346,49 @@ export function renderCuriosidadesPage(origin: string, revisiones: Revisiones, c
   });
 }
 
-export function renderCuriosidadesAdmin(todas: Curiosidad[], revisiones: Revisiones, ver: string): string {
+export const CURIOSIDADES_FILTROS = ["tema", "fuente", "palabra"];
+
+/** Candidates not yet reviewed (also kept in KV for /admin, which doesn't compute them). */
+export const curiosidadesPendientes = (todas: Curiosidad[], revisiones: Revisiones) => todas.filter((c) => !revisiones[c.id]).length;
+
+export function renderCuriosidadesAdmin(todas: Curiosidad[], revisiones: Revisiones, q: Query, otherQueues: { href: string; label: string; pending: number | null }[]): string {
   // A published item whose candidate no longer comes up (a word removed from the list) still shows.
   const byId = new Map(todas.map((c) => [c.id, c]));
   for (const [id, r] of Object.entries(revisiones)) if (r.item && !byId.has(id)) byId.set(id, r.item);
-  const all = [...byId.values()];
-  const groups: Record<string, Curiosidad[]> = {
-    pendientes: all.filter((c) => !revisiones[c.id]),
-    publicadas: all.filter((c) => revisiones[c.id]?.estado === "publicada"),
-    descartadas: all.filter((c) => revisiones[c.id]?.estado === "descartada")
-  };
-  const current = groups[ver] ? ver : "pendientes";
-  const shown = groups[current];
-  const tab = (k: string, label: string) => `<a href="?ver=${k}"${current === k ? ' aria-current="page"' : ""}>${label} (${groups[k].length})</a>`;
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Revisar: curiosidades</title><link rel="stylesheet" href="/styles.css" /></head>
-<body><main class="wrap">
-  <p><a href="/admin">← Estado</a> · <a href="/curiosidades">Página pública</a></p>
-  <h1>Revisar curiosidades</h1>
-  <p>Abre el original antes de publicar. Descarta lo que sea ruido (una palabra en otro sentido, un nombre propio). Solo lo publicado aparece en la página pública, con una copia de lo que ves aquí.</p>
-  <nav class="dh-tabs">${tab("pendientes", "Pendientes")} · ${tab("publicadas", "Publicadas")} · ${tab("descartadas", "Descartadas")}</nav>
-  ${shown.slice(0, 150).map((c) => tarjeta(c, revisiones[c.id], true)).join("") || "<p>Nada aquí.</p>"}
-  ${shown.length > 150 ? `<p class="muted">Y ${shown.length - 150} más.</p>` : ""}
-</main>
-<script src="/curiosidades-admin.js" defer></script></body></html>`;
+  const all = [...byId.values()].sort((a, b) => (b.fecha ?? "").localeCompare(a.fecha ?? ""));
+  const estadoDe = (c: Curiosidad): Estado => (!revisiones[c.id] ? "pendientes" : revisiones[c.id].estado === "publicada" ? "publicadas" : "descartadas");
+  const counts = { pendientes: 0, publicadas: 0, descartadas: 0 } as Record<Estado, number>;
+  for (const c of all) counts[estadoDe(c)]++;
+  const inState = all.filter((c) => estadoDe(c) === q.ver);
+  const keysOf: Record<string, (c: Curiosidad) => string[]> = { tema: (c) => c.temas.slice(0, 1), fuente: (c) => [c.fuente], palabra: (c) => [...new Set(c.palabras.map((w) => w.toLowerCase()))] };
+  const labels: Record<string, string> = { tema: "Tema", fuente: "Fuente", palabra: "Palabra" };
+  const filters: Filter[] = CURIOSIDADES_FILTROS.map((name) => {
+    const seen = new Map<string, number>();
+    for (const c of inState) for (const k of keysOf[name](c)) seen.set(k, (seen.get(k) ?? 0) + 1);
+    const options = [...seen].map(([k, n]) => [k, k, n] as [string, string, number]);
+    // Words: the most frequent first, which is where the noise is; the rest by name.
+    options.sort((a, b) => (name === "palabra" ? b[2] - a[2] : 0) || a[1].localeCompare(b[1], "es"));
+    return { name, label: labels[name], options: options.slice(0, 80) };
+  });
+  let shown = inState.filter(
+    (c) =>
+      CURIOSIDADES_FILTROS.every((f) => !q.filtros[f] || keysOf[f](c).includes(q.filtros[f])) &&
+      (!q.q || searchMatch(q.q, [c.titulo, c.cita ?? "", c.empresa ?? "", c.fuente, ...c.palabras, ...(c.partidas ?? []).map((p) => p.texto)].join(" ")))
+  );
+  if (q.orden === "antiguas") shown = [...shown].reverse();
+  else if (q.orden === "importe") shown = [...shown].sort((a, b) => (b.importe ?? -1) - (a.importe ?? -1));
+  const page = shown.slice((q.pagina - 1) * PAGE_SIZE, q.pagina * PAGE_SIZE);
+  return reviewPage({
+    base: "/admin/curiosidades",
+    title: "Curiosidades",
+    publicUrl: "/curiosidades",
+    help: "Abre el original (o) antes de publicar. Descarta lo que sea ruido: una palabra en otro sentido, un nombre propio. Si una palabra solo trae ruido, fíltrala, selecciona todo (x) y descártalo de una vez.",
+    counts,
+    query: q,
+    filters,
+    orders: [["", "Más recientes"], ["antiguas", "Más antiguas"], ["importe", "Mayor importe"]],
+    total: shown.length,
+    cards: page.map((c) => tarjeta(c, revisiones[c.id], true)),
+    otherQueues
+  });
 }

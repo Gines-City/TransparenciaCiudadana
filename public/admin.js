@@ -548,6 +548,7 @@ function toast(text, ok) {
 // --- Tabs ---------------------------------------------------------------------------------
 const TABS = [
   ["resumen", "Resumen"],
+  ["revisar", "Revisar"],
   ["cola", "Cola de trabajo"],
   ["tareas", "Tareas"],
   ["fuentes", "Fuentes"],
@@ -564,6 +565,7 @@ function renderTabs() {
   const problems = (s.salud?.problemas ?? []).length;
   const badges = {
     cola: s.pendiente?.pendiente ? compact(s.pendiente.pendiente) : null,
+    revisar: reviewPending(s) ? compact(reviewPending(s)) : null,
     tareas: s.tareas?.enCurso?.length ? "●" : null,
     avisos: problems ? String(problems) : null
   };
@@ -633,7 +635,10 @@ function tabResumen(s) {
   const upcoming = section("Próximas ejecuciones", upcomingList(t, 5));
   const recent = section("Últimas ejecuciones", runList(t.recientes.slice(0, 6)));
 
-  return [hero, stats, el("div", "grid2", trend, queue), el("div", "grid2", upcoming, recent)];
+  const review = reviewPending(s);
+  const reviewNote = review ? el("p", "adm-msg", el("a", "", `${plural(review, "cosa espera", "cosas esperan")} revisión →`)) : null;
+  if (reviewNote) reviewNote.querySelector("a").href = "#revisar";
+  return [hero, reviewNote, stats, el("div", "grid2", trend, queue), el("div", "grid2", upcoming, recent)];
 }
 const CRON_LABEL = (j) => (j.trabajos[0]?.tarea ? j.trabajos.map((w) => w.tarea).filter((x) => x !== "avisos" && x !== "en pausa").slice(0, 2).join(" + ") : j.tareas.split(/[:(,]/)[0]);
 
@@ -991,7 +996,35 @@ function tabDatos(s) {
 }
 
 // --- Painting -------------------------------------------------------------------------------
-const VIEWS = { resumen: tabResumen, cola: tabCola, tareas: tabTareas, fuentes: tabFuentes, ia: tabIa, avisos: tabAvisos, datos: tabDatos };
+// --- Tab: Revisar (the review queues, src/reviewShell.ts) ----------------------------------
+function reviewQueues(s) {
+  const q = [];
+  const af = s.prensa?.afirmaciones;
+  if (af) q.push({ href: "/admin/dijeron", title: "Lo que dijeron", pending: af.sinRevisar ?? 0, help: "Afirmaciones del periódico municipal junto a los contratos y acuerdos que las respaldan.", meta: `${fmt(af.publicadas)} publicadas · ${fmt(af.leidas)} números leídos` });
+  const cu = s.curiosidades;
+  if (cu) q.push({ href: "/admin/curiosidades", title: "Curiosidades", pending: cu.pendientes, help: "Detalles llamativos de contratos, acuerdos y anuncios, encontrados por palabras.", meta: `${fmt(cu.publicadas)} publicadas · ${fmt(cu.descartadas)} descartadas${cu.pendientesFecha ? ` · contado ${rel(cu.pendientesFecha)}` : ""}` });
+  return q;
+}
+const reviewPending = (s) => reviewQueues(s).reduce((n, q) => n + (q.pending ?? 0), 0);
+function tabRevisar(s) {
+  const queues = reviewQueues(s);
+  if (!queues.length) return [el("p", "muted", "No hay colas de revisión en esta instancia.")];
+  return [
+    el("p", "adm-help muted", "Lo que se publica en la web después de que una persona lo revise. Atajos de teclado dentro: j/k para moverse, p publicar, d descartar, o abrir el documento."),
+    el("div", "rv-queues", ...queues.map((q) => {
+      const a = el("a", "panel rv-queue",
+        el("span", `rv-queue-n${q.pending ? "" : " is-zero"}`, q.pending === null || q.pending === undefined ? "—" : fmt(q.pending)),
+        el("h2", "", `${q.title}: ${q.pending === null || q.pending === undefined ? "sin contar todavía" : q.pending ? "por revisar" : "al día"}`),
+        el("p", "muted", q.help),
+        el("p", "muted", q.meta),
+        el("strong", "adm-more", "Revisar →"));
+      a.href = q.href;
+      return a;
+    }))
+  ];
+}
+
+const VIEWS = { resumen: tabResumen, revisar: tabRevisar, cola: tabCola, tareas: tabTareas, fuentes: tabFuentes, ia: tabIa, avisos: tabAvisos, datos: tabDatos };
 function paint() {
   if (!S) return;
   hideTip();

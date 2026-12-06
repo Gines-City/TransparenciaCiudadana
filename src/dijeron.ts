@@ -6,6 +6,7 @@ import I from "@instancia/instancia";
 import { type Afirmacion, type EstadoAfirmaciones, fechaIso, type TipoAfirmacion } from "./afirmaciones";
 import { type Candidato, type CruceGuardado, type Hecho, type Veredicto, VEREDICTOS, veredicto } from "./afirmacionesCruce";
 import { esc, layout, tile } from "./pages";
+import { actionBar, type Estado, type Filter, PAGE_SIZE, type Query, reviewPage, searchMatch } from "./reviewShell";
 import { TEMAS } from "./plenoTemas";
 import type { Publicacion } from "./prensa";
 
@@ -97,9 +98,9 @@ function tarjeta(v: Vista, admin: boolean): string {
           ? v.candidatos.map((c) => `<label><input type="checkbox" name="c" value="${esc(c.id)}"${c.confirmado ? " checked" : ""} /> <span class="muted">${c.puntos}${c.mismoImporte === "igual" ? " · importe igual" : c.mismoImporte === "distinto" ? " · importe distinto" : ""}</span> ${hechoItem(c).replace(/^<li>|<\/li>$/g, "")}</label>`).join("")
           : '<p class="muted">Ninguno.</p>'
       }</fieldset>
-      <div class="dh-acciones"><input type="text" name="nota" placeholder="Nota pública (opcional)" value="${esc(v.revision?.nota ?? "")}" /> <button type="button" data-estado="publicada">Publicar</button> <button type="button" data-estado="descartada" class="secondary">Descartar</button>${v.revision ? ` <span class="muted">${v.revision.estado} el ${dmy(v.revision.fecha)}</span>` : ""}${v.verificada ? "" : ' <span class="tag tag-pending">sin verificar por la IA</span>'}</div>`
+      ${actionBar({ estado: v.revision?.estado ?? null, fecha: v.revision?.fecha ?? null, nota: v.revision?.nota ?? "", extra: v.verificada ? "" : ' <span class="tag tag-pending">sin verificar por la IA</span>' })}`
     : "";
-  return `<article class="panel dh-card"${admin ? ` data-id="${esc(a.id)}"` : ` id="${esc(a.id.replace(/[^a-z0-9-]/gi, "-"))}"`}>
+  return `<article class="panel dh-card${admin ? " rv-card" : ""}"${admin ? ` data-id="${esc(a.id)}" data-open="${copy}" tabindex="-1"` : ` id="${esc(a.id.replace(/[^a-z0-9-]/gi, "-"))}"`}>
       <p class="dh-meta"><span class="chip chip-tablon">${esc(TIPOS[a.tipo])}</span> <span class="muted">${esc(TEMAS[a.tema])} · <a href="${copy}">${esc(numero(v.pub))}, página ${a.pagina}</a></span></p>
       <h3>${esc(a.que)}</h3>
       <blockquote class="dh-cita">«${esc(a.cita)}»</blockquote>
@@ -158,24 +159,57 @@ export function renderDijeronPage(origin: string, todas: Vista[], cobertura: str
 }
 
 // ---------------------------------------------------------------------------------------------
-// Review (/admin/dijeron): every claim, pending first, with its candidates to tick.
+// Review (/admin/dijeron): the claims of one state, filtered and paged (src/reviewShell.ts).
 
-export function renderDijeronAdmin(todas: Vista[], ver: string): string {
-  const groups: Record<string, Vista[]> = {
-    pendientes: todas.filter((v) => !v.revision),
-    publicadas: todas.filter((v) => v.revision?.estado === "publicada"),
-    descartadas: todas.filter((v) => v.revision?.estado === "descartada")
+export const DIJERON_FILTROS = ["numero", "tema", "veredicto", "tipo"];
+
+export function dijeronPendientes(todas: Vista[]): number {
+  return todas.filter((v) => !v.revision).length;
+}
+
+export function renderDijeronAdmin(todas: Vista[], q: Query, otherQueues: { href: string; label: string; pending: number | null }[]): string {
+  const estadoDe = (v: Vista): Estado => (!v.revision ? "pendientes" : v.revision.estado === "publicada" ? "publicadas" : "descartadas");
+  const counts = { pendientes: 0, publicadas: 0, descartadas: 0 } as Record<Estado, number>;
+  for (const v of todas) counts[estadoDe(v)]++;
+  const inState = todas.filter((v) => estadoDe(v) === q.ver);
+  const keyOf: Record<string, (v: Vista) => [string, string]> = {
+    numero: (v) => [v.pub.id, numero(v.pub)],
+    tema: (v) => [v.afirmacion.tema, TEMAS[v.afirmacion.tema] ?? v.afirmacion.tema],
+    veredicto: (v) => [v.veredicto, VEREDICTOS[v.veredicto].nombre],
+    tipo: (v) => [v.afirmacion.tipo, TIPOS[v.afirmacion.tipo]]
   };
-  const shown = groups[ver] ?? groups.pendientes;
-  const tab = (k: string, label: string) => `<a href="?ver=${k}"${(groups[ver] ? ver : "pendientes") === k ? ' aria-current="page"' : ""}>${label} (${groups[k].length})</a>`;
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Revisar: lo que dijeron</title><link rel="stylesheet" href="/styles.css" /></head>
-<body><main class="wrap">
-  <p><a href="/admin">← Estado</a> · <a href="/dijeron-hicieron">Página pública</a></p>
-  <h1>Revisar lo que dijeron</h1>
-  <p>Marca los documentos que son de esa misma actuación y publica la afirmación, o descártala si la IA la entendió mal o no es comprobable. Solo lo publicado aparece en la página pública.</p>
-  <nav class="dh-tabs">${tab("pendientes", "Pendientes")} · ${tab("publicadas", "Publicadas")} · ${tab("descartadas", "Descartadas")}</nav>
-  ${shown.slice(0, 150).map((v) => tarjeta(v, true)).join("") || "<p>Nada aquí.</p>"}
-  ${shown.length > 150 ? `<p class="muted">Y ${shown.length - 150} más.</p>` : ""}
-</main>
-<script src="/dijeron-admin.js" defer></script></body></html>`;
+  const labels: Record<string, string> = { numero: "Número", tema: "Tema", veredicto: "Resultado", tipo: "Tipo" };
+  const filters: Filter[] = DIJERON_FILTROS.map((name) => {
+    const seen = new Map<string, [string, number]>();
+    for (const v of inState) {
+      const [k, l] = keyOf[name](v);
+      seen.set(k, [l, (seen.get(k)?.[1] ?? 0) + 1]);
+    }
+    const options = [...seen].map(([k, [l, n]]) => [k, l, n] as [string, string, number]);
+    // Issues keep the newest first (the order they come in); the rest go by label.
+    if (name !== "numero") options.sort((a, b) => a[1].localeCompare(b[1], "es"));
+    return { name, label: labels[name], options };
+  });
+  let shown = inState.filter(
+    (v) =>
+      DIJERON_FILTROS.every((f) => !q.filtros[f] || keyOf[f](v)[0] === q.filtros[f]) &&
+      (!q.q || searchMatch(q.q, [v.afirmacion.que, v.afirmacion.cita, v.afirmacion.lugar ?? "", v.afirmacion.financiacion ?? "", ...v.candidatos.map((c) => c.titulo)].join(" ")))
+  );
+  if (q.orden === "antiguas") shown = [...shown].reverse();
+  else if (q.orden === "candidatos") shown = [...shown].sort((a, b) => b.candidatos.length - a.candidatos.length);
+  else if (q.orden === "sin-candidatos") shown = [...shown].sort((a, b) => a.candidatos.length - b.candidatos.length);
+  const page = shown.slice((q.pagina - 1) * PAGE_SIZE, q.pagina * PAGE_SIZE);
+  return reviewPage({
+    base: "/admin/dijeron",
+    title: "Lo que dijeron",
+    publicUrl: "/dijeron-hicieron",
+    help: "Marca los documentos que son de esa misma actuación y publica la afirmación, o descártala si la IA la entendió mal o no es comprobable. Solo lo publicado aparece en la página pública.",
+    counts,
+    query: q,
+    filters,
+    orders: [["", "Más recientes"], ["antiguas", "Más antiguas"], ["candidatos", "Más candidatos"], ["sin-candidatos", "Menos candidatos"]],
+    total: shown.length,
+    cards: page.map((v) => tarjeta(v, true)),
+    otherQueues
+  });
 }
