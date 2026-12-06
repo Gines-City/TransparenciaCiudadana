@@ -4,7 +4,7 @@
 // payment times against the 30-day legal limit and the median of the comparison towns.
 
 import I from "@instancia/instancia";
-import { type BudgetData } from "./budget";
+import { comparisonLink, type BudgetData } from "./budget";
 import { vcolumns } from "./charts";
 import { governmentBands, governmentSource, hasGovernment } from "./government";
 import { esc, fmt, layout, niceMax, tile } from "./pages";
@@ -217,7 +217,7 @@ export function renderHaciendaPage(origin: string, data: HaciendaData, budget: B
         <p>El periodo medio de pago dice cuántos días pasan, de media, desde que llega una factura hasta que se paga. La ley fija un máximo de ${LIMIT_DAYS} días. ${over.length ? `${I.municipio} lo superó en ${over.length} de los ${reported.length} trimestres que comunicó.` : `${I.municipio} no lo ha superado en ningún trimestre comunicado.`}</p>
         ${pmpChart(data, pmpYears)}
         ${missing.length ? `<p>En <strong>${missing.length} trimestres</strong> el Ayuntamiento no comunicó el dato al Ministerio, aunque es obligatorio: ${missing.map((q) => esc(q.trimestre.replace("-T", " T"))).join(", ")}. En el gráfico, esos años son la media de los trimestres que sí comunicó.</p>` : ""}
-        <p class="note">Para comparar: la mediana de ${esc(data.comparacion.charAt(0).toLowerCase() + data.comparacion.slice(1))}, trimestre a trimestre, en «Ver datos por trimestre».</p>
+        <p class="note">Para comparar: la mediana de ${comparisonLink(esc(data.comparacion.charAt(0).toLowerCase() + data.comparacion.slice(1).replace(/ con datos ese año$/, "")))}, trimestre a trimestre, en «Ver datos por trimestre».</p>
       </section>
 
       ${

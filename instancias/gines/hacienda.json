@@ -1,6 +1,6 @@
 {
  "entidad": "Gines",
- "generado": "2026-12-01",
+ "generado": "2026-12-06",
  "fuente": "Ministerio de Hacienda: deuda viva de las entidades locales y periodo medio de pago a proveedores",
  "enlaces": {
   "deuda": "https://www.hacienda.gob.es/es-ES/Areas%20Tematicas/Administracion%20Electronica/OVEELL/Paginas/DeudaViva.aspx",
@@ -77,392 +77,392 @@
    "trimestre": "2014-T3",
    "dias": 16.71,
    "comunicado": true,
-   "mediana": 45.09,
-   "municipios": 12,
+   "mediana": 41.96,
+   "municipios": 15,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2014-T4",
    "dias": null,
    "comunicado": false,
-   "mediana": 30.05,
-   "municipios": 11,
+   "mediana": 30.77,
+   "municipios": 14,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2015-T1",
    "dias": 20.25,
    "comunicado": true,
-   "mediana": 41.05,
-   "municipios": 13,
+   "mediana": 38.46,
+   "municipios": 15,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2015-T2",
    "dias": null,
    "comunicado": false,
-   "mediana": 42.32,
-   "municipios": 15,
+   "mediana": 42.05,
+   "municipios": 18,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2015-T3",
    "dias": null,
    "comunicado": false,
-   "mediana": 52.78,
-   "municipios": 16,
+   "mediana": 53.62,
+   "municipios": 19,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2015-T4",
    "dias": null,
    "comunicado": false,
-   "mediana": 53.19,
-   "municipios": 16,
+   "mediana": 57.34,
+   "municipios": 19,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2016-T1",
    "dias": 48.51,
    "comunicado": true,
-   "mediana": 47.86,
-   "municipios": 14,
+   "mediana": 65.75,
+   "municipios": 17,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2016-T2",
    "dias": 28.36,
    "comunicado": true,
-   "mediana": 52.24,
-   "municipios": 16,
+   "mediana": 52.2,
+   "municipios": 19,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2016-T3",
    "dias": 21.81,
    "comunicado": true,
-   "mediana": 54.52,
-   "municipios": 16,
+   "mediana": 58.19,
+   "municipios": 19,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2016-T4",
    "dias": 20.23,
    "comunicado": true,
-   "mediana": 45.7,
-   "municipios": 16,
+   "mediana": 47.1,
+   "municipios": 19,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2017-T1",
    "dias": 58.28,
    "comunicado": true,
-   "mediana": 50.39,
-   "municipios": 15,
+   "mediana": 46.44,
+   "municipios": 18,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2017-T2",
    "dias": 58.28,
    "comunicado": true,
-   "mediana": 49.14,
-   "municipios": 15,
+   "mediana": 46.75,
+   "municipios": 18,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2017-T3",
    "dias": 67.59,
    "comunicado": true,
-   "mediana": 55.53,
-   "municipios": 16,
+   "mediana": 53.98,
+   "municipios": 19,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2017-T4",
    "dias": 46.53,
    "comunicado": true,
-   "mediana": 42.33,
-   "municipios": 15,
+   "mediana": 43.38,
+   "municipios": 18,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2018-T1",
    "dias": 71.56,
    "comunicado": true,
-   "mediana": 53.06,
-   "municipios": 16,
+   "mediana": 51.51,
+   "municipios": 19,
    "metodo": "RD 635/2014 (+30 días)"
   },
   {
    "trimestre": "2018-T2",
    "dias": 29.73,
    "comunicado": true,
-   "mediana": 25.76,
-   "municipios": 15,
+   "mediana": 26.42,
+   "municipios": 18,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2018-T3",
    "dias": 49.95,
    "comunicado": true,
-   "mediana": 22.74,
-   "municipios": 15,
+   "mediana": 27.76,
+   "municipios": 18,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2018-T4",
    "dias": null,
    "comunicado": false,
-   "mediana": 18.31,
-   "municipios": 15,
+   "mediana": 19.05,
+   "municipios": 18,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2019-T1",
    "dias": null,
    "comunicado": false,
-   "mediana": 36.28,
-   "municipios": 13,
+   "mediana": 32.34,
+   "municipios": 16,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2019-T2",
    "dias": null,
    "comunicado": false,
-   "mediana": 23.08,
-   "municipios": 13,
+   "mediana": 25.65,
+   "municipios": 16,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2019-T3",
    "dias": 28.49,
    "comunicado": true,
-   "mediana": 22.45,
-   "municipios": 15,
+   "mediana": 23.22,
+   "municipios": 18,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2019-T4",
    "dias": null,
    "comunicado": false,
-   "mediana": 16.9,
-   "municipios": 15,
+   "mediana": 16.96,
+   "municipios": 18,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2020-T1",
    "dias": 44.56,
    "comunicado": true,
-   "mediana": 26.88,
-   "municipios": 13,
+   "mediana": 28.16,
+   "municipios": 16,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2020-T2",
    "dias": 54.34,
    "comunicado": true,
-   "mediana": 24.62,
-   "municipios": 14,
+   "mediana": 22.14,
+   "municipios": 17,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2020-T3",
    "dias": 62.16,
    "comunicado": true,
-   "mediana": 22.19,
-   "municipios": 14,
+   "mediana": 20.04,
+   "municipios": 17,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2020-T4",
    "dias": 14.29,
    "comunicado": true,
-   "mediana": 13.91,
-   "municipios": 14,
+   "mediana": 13.87,
+   "municipios": 17,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2021-T1",
    "dias": 22.16,
    "comunicado": true,
-   "mediana": 26.62,
-   "municipios": 13,
+   "mediana": 26.31,
+   "municipios": 16,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2021-T2",
    "dias": null,
    "comunicado": false,
-   "mediana": 17.45,
-   "municipios": 14,
+   "mediana": 14.89,
+   "municipios": 17,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2021-T3",
    "dias": null,
    "comunicado": false,
-   "mediana": 20.98,
-   "municipios": 15,
+   "mediana": 18.21,
+   "municipios": 18,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2021-T4",
    "dias": 12.35,
    "comunicado": true,
-   "mediana": 15.25,
-   "municipios": 16,
+   "mediana": 11.31,
+   "municipios": 19,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2022-T1",
    "dias": 20.83,
    "comunicado": true,
-   "mediana": 28.39,
-   "municipios": 16,
+   "mediana": 28.31,
+   "municipios": 19,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2022-T2",
    "dias": 20.87,
    "comunicado": true,
-   "mediana": 22.5,
-   "municipios": 16,
+   "mediana": 20.73,
+   "municipios": 19,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2022-T3",
    "dias": 26.36,
    "comunicado": true,
-   "mediana": 19.49,
-   "municipios": 15,
+   "mediana": 19.1,
+   "municipios": 18,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2022-T4",
    "dias": 16.1,
    "comunicado": true,
-   "mediana": 14.77,
-   "municipios": 16,
+   "mediana": 13.87,
+   "municipios": 19,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2023-T1",
    "dias": 22.63,
    "comunicado": true,
-   "mediana": 31.79,
-   "municipios": 15,
+   "mediana": 30.42,
+   "municipios": 18,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2023-T2",
    "dias": 23.06,
    "comunicado": true,
-   "mediana": 21.48,
-   "municipios": 14,
+   "mediana": 20.12,
+   "municipios": 17,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2023-T3",
    "dias": 23.66,
    "comunicado": true,
-   "mediana": 29.27,
-   "municipios": 16,
+   "mediana": 28.61,
+   "municipios": 19,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2023-T4",
    "dias": 24.96,
    "comunicado": true,
-   "mediana": 20.24,
-   "municipios": 16,
+   "mediana": 18.84,
+   "municipios": 19,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2024-T1",
    "dias": 53.71,
    "comunicado": true,
-   "mediana": 41.53,
-   "municipios": 16,
+   "mediana": 39.85,
+   "municipios": 19,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2024-T2",
    "dias": 29.63,
    "comunicado": true,
-   "mediana": 30.78,
-   "municipios": 16,
+   "mediana": 34.33,
+   "municipios": 19,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2024-T3",
    "dias": 10.49,
    "comunicado": true,
-   "mediana": 23.32,
-   "municipios": 15,
+   "mediana": 25.27,
+   "municipios": 18,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2024-T4",
    "dias": 7.07,
    "comunicado": true,
-   "mediana": 15.09,
-   "municipios": 16,
+   "mediana": 15.73,
+   "municipios": 19,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2025-T1",
    "dias": 20.64,
    "comunicado": true,
-   "mediana": 35.57,
-   "municipios": 15,
+   "mediana": 33.36,
+   "municipios": 18,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2025-T2",
    "dias": 4.81,
    "comunicado": true,
-   "mediana": 25.89,
-   "municipios": 16,
+   "mediana": 22.05,
+   "municipios": 19,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2025-T3",
    "dias": 7.27,
    "comunicado": true,
-   "mediana": 22.18,
-   "municipios": 15,
+   "mediana": 20.59,
+   "municipios": 18,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2025-T4",
    "dias": 4.16,
    "comunicado": true,
-   "mediana": 23.62,
-   "municipios": 16,
+   "mediana": 21.03,
+   "municipios": 19,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2026-T1",
    "dias": 18.93,
    "comunicado": true,
-   "mediana": 31.62,
-   "municipios": 16,
+   "mediana": 31.18,
+   "municipios": 19,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2026-T2",
    "dias": 7.15,
    "comunicado": true,
-   "mediana": 21.49,
-   "municipios": 16,
+   "mediana": 19.3,
+   "municipios": 19,
    "metodo": "RD 1040/2017"
   },
   {
    "trimestre": "2026-T3",
    "dias": 7.3,
    "comunicado": true,
-   "mediana": 21.0,
-   "municipios": 16,
+   "mediana": 19.7,
+   "municipios": 19,
    "metodo": "RD 1040/2017"
   }
  ],

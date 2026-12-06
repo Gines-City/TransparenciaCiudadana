@@ -97,6 +97,8 @@ for path in sorted(glob.glob(os.path.join(src, "*.json"))):
         "grupos": {k: rnd(v) for k, v in by_len[3].items()},
         "comparacion": {
             "municipios": peers["count"],
+            # Which towns, that year: the group changes as towns grow, shrink or stop reporting.
+            "nombres": peers["names"],
             "poblacion": peer_pop,
             "politicasPorHabitante": {k: rnd(v / peer_pop) for k, v in peer_pol.items()},
         },

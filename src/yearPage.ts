@@ -6,7 +6,7 @@
 
 import { INCOMPLETE_NOTE, INCOMPLETE_YEARS } from "./contractChecks";
 import I from "@instancia/instancia";
-import type { BudgetData } from "./budget";
+import { comparisonLink, type BudgetData } from "./budget";
 import { annexBlocks, plannedDebt } from "./annexes";
 import { companyKey, companySlug, majorContracts, majorPaid } from "./companies";
 import type { MinorContract } from "./fiestas";
@@ -160,7 +160,7 @@ function yearMoneyBlock(year: string, data: BudgetData): string {
           ${rem ? tile(eur(rem.importe), "de ahorro al cerrar el año", undefined, "remanente para gastos generales") : ""}
         </div>`);
     if (l.estado === "avance") parts.push(`<p class="note">Datos provisionales: el Ministerio publicó la liquidación de ${year} como avance.</p>`);
-    if (l.fiestas) parts.push(`<p>Fiestas: <strong>${eur(l.fiestas.total)}</strong> (${eur(l.fiestas.total / pop)} por habitante; media de municipios similares, ${eur(l.fiestas.comparacionPorHabitante)}). <a href="/fiestas">Ver las fiestas</a></p>`);
+    if (l.fiestas) parts.push(`<p>Fiestas: <strong>${eur(l.fiestas.total)}</strong> (${eur(l.fiestas.total / pop)} por habitante; media de ${comparisonLink("municipios similares")}, ${eur(l.fiestas.comparacionPorHabitante)}). <a href="/fiestas">Ver las fiestas</a></p>`);
     parts.push(`<p><a class="button secondary" href="/presupuesto/${year}">En qué se gastó en ${year}</a></p>`);
   } else if (y.presupuesto) {
     const total = sum(Object.values(y.presupuesto.gastos));

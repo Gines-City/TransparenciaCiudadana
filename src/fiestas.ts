@@ -3,7 +3,7 @@
 // breakdown by event comes from the minor contracts the council publishes on its e-office
 // (src/contracts.ts; the instance's festivities are in its instancia.ts).
 
-import { type BudgetData, budgetYears, compareBars, eur, eurShort, pairedColumnsNamed, pct, sum } from "./budget";
+import { type BudgetData, budgetYears, comparisonLink, compareBars, eur, eurShort, pairedColumnsNamed, pct, sum } from "./budget";
 import { esc, fmt, layout, tile } from "./pages";
 import I from "@instancia/instancia";
 import { governmentOf } from "./government";
@@ -120,7 +120,7 @@ export function renderFiestasPage(origin: string, data: BudgetData, contracts: M
 
       <section class="panel" aria-labelledby="f-peers">
         <h2 id="f-peers">Comparado con municipios similares</h2>
-        <p>Gasto en fiestas por habitante cada año. La marca negra es la media de los ${esc(peerGroup(data))}.</p>
+        <p>Gasto en fiestas por habitante cada año. La marca negra es la media de los ${comparisonLink(esc(peerGroup(data)))}.</p>
         ${compareBars("Gasto en fiestas por habitante", perResident, data.entidad.nombre, "Media de municipios similares")}
       </section>
 
@@ -197,7 +197,7 @@ function renderShares(shares: Share[], data: BudgetData): string {
         <h2 id="f-share-h">En proporción a todo el gasto</h2>
         <p>Si el presupuesto crece, el gasto en fiestas puede crecer sin pesar más. Por eso aquí se mide qué parte de todo lo que gastó el Ayuntamiento cada año fue a fiestas. En ${esc(first.year)} fue el ${share1(first.share)}; en ${esc(last.year)}, el ${share1(last.share)}${times >= 1.5 ? `, ${times.toLocaleString("es-ES", { maximumFractionDigits: 1 })} veces más` : ""}.${peerTimes !== null ? ` En los municipios similares pasó del ${share1(first.peer!)} al ${share1(last.peer!)}.` : ""}</p>
         ${chart}
-        <p class="note">Gasto total: obligaciones reconocidas de todo el presupuesto (cuentas enviadas al Ministerio de Hacienda). La tabla también da el porcentaje sobre los ingresos del año (derechos reconocidos). La marca negra es la media de los ${esc(peerGroup(data))}.${shares.some((s) => data.años[s.year].liquidacion?.estado === "avance") ? " * Datos provisionales." : ""}</p>
+        <p class="note">Gasto total: obligaciones reconocidas de todo el presupuesto (cuentas enviadas al Ministerio de Hacienda). La tabla también da el porcentaje sobre los ingresos del año (derechos reconocidos). La marca negra es la media de los ${comparisonLink(esc(peerGroup(data)))}.${shares.some((s) => data.años[s.year].liquidacion?.estado === "avance") ? " * Datos provisionales." : ""}</p>
       </section>`;
 }
 

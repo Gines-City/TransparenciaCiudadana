@@ -39,24 +39,34 @@ def num(v):
             print(f"warning: unreadable amount {v!r}, counted as 0", file=sys.stderr)
         return 0.0
 
+def entity_table(inv):
+    """{consolidated id: {code, name, pop}} from tb_inventario. The inventory has a row per body
+    of each council (the council and its autonomous bodies), all with the consolidated id the
+    data tables use: the council's own row (codente == codbdgel) gives the entity, named after
+    the council (nombreppal). Reading every row let the last body's name win ("O. Aut. Local
+    Espartinas"), and the peer group then left the council out. Databases without those
+    columns are read as before."""
+    has_own = "codente" in inv and "nombreppal" in inv
+    out = {}
+    for i in range(len(inv["id"])):
+        k = inv["id"][i]
+        own = has_own and strip(inv["codente"][i]) == strip(inv["codbdgel"][i])
+        row = {"code": strip(inv["codbdgel"][i]), "name": strip(inv["nombreppal"][i] if own else inv["nombreente"][i]), "pop": num(inv["poblacion"][i])}
+        # The council's own row wins; another body's row only stands in until it appears.
+        if own or not has_own or k not in out:
+            out[k] = row
+    return out
+
 inv = db.parse_table("tb_inventario")
-entities = {}
-for i in range(len(inv["id"])):
-    entities[inv["id"][i]] = {"code": strip(inv["codbdgel"][i]), "name": strip(inv["nombreente"][i]), "pop": num(inv["poblacion"][i])}
+entities = entity_table(inv)
 gines_id = next((k for k, e in entities.items() if e["code"] == GINES), None)
 if gines_id is None:
     print(f"{GINES} not in this database ({year} {kind})", file=sys.stderr)
     sys.exit(3)
 peers = {k for k, e in entities.items() if e["code"].startswith(PROVINCE) and e["code"].endswith("AA000") and not e["name"].lower().startswith(("o. aut", "o.aut", "organismo")) and PEER_MIN <= e["pop"] <= PEER_MAX and k != gines_id}
 print(year, kind, "gines", entities[gines_id], "peers", len(peers), file=sys.stderr)
-# The inventory has a row per body of each council (the council, its autonomous bodies), all
-# with the consolidated id the data tables use: a neighbour is found by its own row
-# (codente == codbdgel), and named after the council (nombreppal), not after its last body.
-by_code, principal = {}, {}
-for i in range(len(inv["id"])):
-    if strip(inv["codente"][i]) == strip(inv["codbdgel"][i]):
-        by_code[strip(inv["codbdgel"][i])] = inv["id"][i]
-        principal[inv["id"][i]] = strip(inv["nombreppal"][i])
+# Neighbours by code: councils only, not their autonomous bodies (entity_table).
+by_code = {e["code"]: k for k, e in entities.items() if not e["name"].lower().startswith(("o. aut", "o.aut", "organismo"))}
 vecinos = {by_code[c]: c for c in VECINOS if c in by_code}
 for c in VECINOS:
     if c not in by_code:
@@ -130,7 +140,7 @@ result["gines"] = {"funcional": g_fun, "economica": g_eco}
 result["vecinosPedidos"] = VECINOS
 result["vecinos"] = {
     code: {
-        "name": principal.get(k, entities[k]["name"]),
+        "name": entities[k]["name"],
         "pop": entities[k]["pop"],
         "politicas": {p: round(v, 2) for p, v in sorted(vec[k]["politicas"].items())},
         "fiestas": round(vec[k]["fiestas"], 2),

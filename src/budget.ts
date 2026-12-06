@@ -6,6 +6,8 @@ import { esc, fmt, layout, niceMax, tile } from "./pages";
 import { hbars, vcolumns } from "./charts";
 import { renderAnnexSection } from "./annexes";
 import { governmentBands, governmentHtml, governmentOf, governmentSource, hasGovernment } from "./government";
+import { COMMIT, REPO_URL } from "./version";
+import I from "@instancia/instancia";
 
 type Amounts = Record<string, number>;
 
@@ -20,6 +22,7 @@ type Section = {
   grupos: Amounts;
   comparacion: {
     municipios: number;
+    nombres?: string[]; // the towns of that year's group (tools/conprel/build.py)
     poblacion: number;
     politicasPorHabitante: Amounts;
     gastosPorHabitante?: Amounts;
@@ -56,6 +59,33 @@ export type BudgetData = {
 };
 
 const SOURCE_URL = "https://serviciostelematicosext.hacienda.gob.es/SGFAL/CONPREL/";
+// Ley 7/1985 de Bases del Régimen Local, art. 26: the services a council must provide, by population.
+const SERVICES_LAW_URL = "https://www.boe.es/buscar/act.php?id=BOE-A-1985-5392#a26";
+
+// Where the comparison towns are explained: every page that compares with them links here.
+export const COMPARISON_HREF = "/presupuesto#comparacion";
+export const comparisonLink = (text: string) => `<a href="${COMPARISON_HREF}">${text}</a>`;
+
+// Who the comparison towns are, why those, and how their average is made, for one year.
+function comparisonSection(data: BudgetData, year: string, liq: Section): string {
+  const c = liq.comparacion;
+  const names = c.nombres ?? data.comparacion.municipios;
+  const definition = data.comparacion.definicion.replace(/ con datos ese año$/, "");
+  const code = `${REPO_URL}/blob/${COMMIT ?? "main"}/tools/conprel/extract.py`;
+  return `
+      <section class="panel" aria-labelledby="comparacion">
+        <h2 id="comparacion">Con quién se compara</h2>
+        <p>Las cifras «por habitante» de esta web se comparan con la media de los <strong>${esc(definition.charAt(0).toLowerCase() + definition.slice(1))}</strong>. En ${year} eran ${fmt(c.municipios)}, con ${fmt(c.poblacion)} habitantes en total:</p>
+        <p>${esc(names.join(", "))}.</p>
+        <ul class="method">
+          <li><strong>Por qué estos.</strong> La ley fija los servicios que un ayuntamiento tiene que prestar según su población (<a href="${SERVICES_LAW_URL}" rel="noopener">Ley 7/1985, art. 26</a>): de 5.000 a 20.000 habitantes, los mismos para todos. Y en la misma provincia comparten Diputación y mancomunidades. Así se compara con pueblos que tienen que hacer lo mismo con un tamaño parecido.</li>
+          <li><strong>Cómo se calcula la media.</strong> Se suma lo que gastan (o ingresan) todos esos municipios y se divide entre la suma de sus habitantes. Así un pueblo grande pesa lo que le corresponde y uno pequeño no descuadra la media.</li>
+          <li><strong>De dónde salen sus cifras.</strong> De la misma fuente que las de ${esc(data.entidad.nombre)}: las cuentas que cada ayuntamiento envía al Ministerio de Hacienda (<a href="${SOURCE_URL}" rel="noopener noreferrer">CONPREL</a>), con sus organismos autónomos. Cualquiera puede descargarlas y repetir la cuenta; el código que elige los municipios <a href="${code}" rel="noopener">está publicado</a>.</li>
+          <li><strong>El grupo cambia cada año</strong>: entran o salen los municipios que pasan de un tramo de población a otro, y faltan los que ese año no enviaron sus cuentas.</li>
+        </ul>
+        ${I.vecinos ? `<p class="note">Para comparar con los pueblos de al lado, uno a uno: <a href="/vecinos">${esc(data.entidad.nombre)} y sus vecinos</a>.</p>` : ""}
+      </section>`;
+}
 // The official classification of local spending by programme (Anexo I).
 const CLASSIFICATION_URL = "https://www.boe.es/buscar/act.php?id=BOE-A-2008-19916";
 
@@ -254,7 +284,7 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
       <section class="intro">
         <p class="eyebrow">Ayuntamiento de ${esc(town)} · cuentas de ${year}</p>
         <h1>Presupuesto y gasto</h1>
-        <p class="lede">Lo que el Ayuntamiento presupuestó, lo que de verdad gastó y de dónde salió el dinero, según las cuentas que envía cada año al Ministerio de Hacienda. Para dar contexto, cada cifra por habitante se compara con la media de ${esc(String(liq.comparacion.municipios))} municipios parecidos de la provincia.</p>
+        <p class="lede">Lo que el Ayuntamiento presupuestó, lo que de verdad gastó y de dónde salió el dinero, según las cuentas que envía cada año al Ministerio de Hacienda. Para dar contexto, cada cifra por habitante se compara con la media de ${comparisonLink(`${esc(String(liq.comparacion.municipios))} municipios parecidos de la provincia`)}.</p>
         ${yearNav}
         ${hasGovernment && governmentOf(Number(year)) ? `<p class="government"><strong>Alcaldía en ${year}:</strong> ${governmentHtml(Number(year))}. <span class="muted">${governmentSource()}</span></p>` : ""}
         <p class="jump"><a href="/${year}">Todo ${year} en una página</a>: el Pleno, los contratos, el personal y las publicaciones de ese año.</p>
@@ -278,7 +308,7 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
 
       ${
         liq.fiestas
-          ? `<section class="panel" aria-labelledby="b-fiestas"><h2 id="b-fiestas">Fiestas</h2><p>En ${year} se gastaron <strong>${eur(liq.fiestas.total)}</strong> en fiestas populares y festejos (${eur(liq.fiestas.total / pop)} por habitante; media de municipios similares: ${eur(liq.fiestas.comparacionPorHabitante)}).</p><p><a class="button secondary" href="/fiestas">Ver el detalle de las fiestas</a></p></section>`
+          ? `<section class="panel" aria-labelledby="b-fiestas"><h2 id="b-fiestas">Fiestas</h2><p>En ${year} se gastaron <strong>${eur(liq.fiestas.total)}</strong> en fiestas populares y festejos (${eur(liq.fiestas.total / pop)} por habitante; media de ${comparisonLink("municipios similares")}: ${eur(liq.fiestas.comparacionPorHabitante)}).</p><p><a class="button secondary" href="/fiestas">Ver el detalle de las fiestas</a></p></section>`
           : ""
       }
 
@@ -325,6 +355,7 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
       ${renderAnnexSection(year)}
 
       ${extra}
+${comparisonSection(data, year, liq)}
 
       <section class="panel" aria-labelledby="b-method">
         <h2 id="b-method">De dónde salen estos datos</h2>
@@ -332,7 +363,7 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
           <li>Fuente: <a href="${SOURCE_URL}" rel="noopener noreferrer">${esc(data.fuente)}</a>. Son las cuentas que el propio Ayuntamiento remite al Ministerio, consolidadas con sus organismos autónomos.</li>
           <li><strong>Gastado</strong> son las obligaciones reconocidas: gasto comprometido y aprobado en el año, se haya pagado o no. <strong>Pagado</strong> es lo que salió de caja dentro del año.</li>
           <li><strong>Presupuesto final</strong> es el inicial más las modificaciones aprobadas durante el año (créditos definitivos).</li>
-          <li>Municipios de comparación: ${esc(data.comparacion.definicion.toLowerCase())}: ${esc(data.comparacion.municipios.join(", "))}.</li>
+          <li>Municipios de comparación: ${comparisonLink("quiénes son, por qué esos y cómo se calcula la media")}.</li>
           <li>Datos actualizados el ${esc(data.generado)}. La liquidación de cada año se publica en otoño del año siguiente.</li>
         </ul>
       </section>`;
