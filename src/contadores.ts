@@ -363,7 +363,7 @@ export function renderContadores(list: Contador[], hoy: string): string {
     </article>`;
   return `<section class="contadores-seccion" aria-labelledby="cu-contadores">
       <h2 id="cu-contadores">Contadores</h2>
-      <p>Como los carteles de «N días sin accidentes» de las fábricas, contados a ${dmy(hoy)} con lo que el Ayuntamiento ha publicado. Si algo se publica tarde, el contador lo refleja cuando aparece.</p>
+      <p>Contados a ${dmy(hoy)} con lo que el Ayuntamiento ha publicado. Si algo se publica tarde, el contador lo refleja cuando aparece.</p>
       <div class="contadores">${list.map(board).join("")}</div>
     </section>`;
 }
