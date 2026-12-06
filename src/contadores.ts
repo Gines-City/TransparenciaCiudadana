@@ -97,19 +97,26 @@ export function cercaDelLimite(contratos: MinorContract[], hoy: string): Contado
   const limit = (c: MinorContract) => (isWorks(c) ? LIMIT_WORKS : LIMIT_SERVICES);
   const near = priced.filter((c) => c.importe! >= limit(c) * NEAR);
   const last = near[near.length - 1];
-  const lastPriced = priced[priced.length - 1];
+  // Some notices give only the year: they still say when amounts stopped being published.
+  const lastPriced = contratos
+    .filter((c) => c.importe !== null && c.importe !== undefined)
+    .map((c) => c.fecha ?? c.año ?? "")
+    .filter(Boolean)
+    .sort()
+    .pop();
+  const lastPricedDay = lastPriced && lastPriced.length === 4 ? `${lastPriced}-12-31` : lastPriced;
   const base = { id: "limite", antes: "Llevamos", despues: "días sin un contrato menor junto al límite legal", enlace: { href: "/empresas/senales", texto: "Ver los importes" }, fuente: "Contratos menores con importe publicado." };
   // No amount published for a year: counting would measure the silence, not the contracts.
-  if (!lastPriced || daysBetween(lastPriced.fecha!, hoy) > 365) {
+  if (!lastPricedDay || daysBetween(lastPricedDay, hoy) > 365) {
     return {
       ...base,
       numero: null,
       estado: "sin-datos",
-      detalle: `<p><strong>No se puede contar.</strong> ${lastPriced ? `Desde ${mesAño(lastPriced.fecha!)}` : "Hasta ahora"}, los anuncios de contratos menores no dicen el importe, aunque la ley obliga a publicarlo (<a href="${LAW_CONTRACTS}" rel="noopener">Ley 9/2017, art. 63.4</a>).</p>
+      detalle: `<p><strong>No se puede contar.</strong> ${lastPriced ? `El último contrato menor con importe publicado es de ${lastPriced.length === 4 ? lastPriced : mesAño(lastPriced)}; desde entonces` : "Hasta ahora"}, los anuncios no dicen el importe, aunque la ley obliga a publicarlo (<a href="${LAW_CONTRACTS}" rel="noopener">Ley 9/2017, art. 63.4</a>).</p>
         ${last ? `<p>El último con importe a menos de un 10 % del límite, o por encima: ${dmy(last.fecha!)}, «${esc(short(last.titulo))}».</p>` : ""}`
     };
   }
-  if (!last) return { ...base, numero: daysBetween(priced[0].fecha!, hoy), estado: "ok", detalle: "<p>Ningún contrato con importe publicado ha quedado a menos de un 10 % del límite.</p>" };
+  if (!last) return { ...base, numero: priced.length ? daysBetween(priced[0].fecha!, hoy) : null, estado: "ok", detalle: "<p>Ningún contrato con importe publicado ha quedado a menos de un 10 % del límite.</p>" };
   return {
     ...base,
     numero: daysBetween(last.fecha!, hoy),

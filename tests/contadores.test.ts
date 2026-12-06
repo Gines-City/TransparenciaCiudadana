@@ -99,3 +99,9 @@ test("every board renders from the real data", () => {
   for (const c of list) assert.ok(html.includes(`id="contador-${c.id}"`));
   if (process.env.SHOW) for (const c of list) console.log(c.id, c.estado, c.antes, c.numero, c.despues, "\n  ", c.detalle.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").slice(0, 400));
 });
+
+test("near the limit: a notice with only the year still dates the last published amount", () => {
+  const c = cercaDelLimite([minor({ fecha: "2020-06-28", importe: 17000 }), minor({ fecha: null, año: "2024", importe: 300 })], "2026-12-06");
+  assert.equal(c.estado, "sin-datos");
+  assert.match(c.detalle, /El último contrato menor con importe publicado es de 2024; desde entonces/);
+});
