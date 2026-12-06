@@ -12,11 +12,12 @@ import { madridToday } from "./deadlines";
 import type { FeedItem } from "./feeds";
 import { api, clip, esc, lines, type TelegramEnv } from "./telegram";
 import type { Results } from "./search";
+import { follow, followHint, following, unfollow } from "./telegramAlertas";
 import channelPhoto from "../public/telegram/canal.jpg";
 import botPhoto from "../public/telegram/bot.jpg";
 
 // Bump to apply changes to the texts or the picture.
-const SETUP_VERSION = 3;
+const SETUP_VERSION = 4;
 const CONFIG_KEY = "telegramConfig";
 type Config = { version?: number; bienvenida?: number; errores?: string[]; actualizado?: string };
 
@@ -34,6 +35,7 @@ function welcomePost(origin: string, bot: string): string {
     `⏰ <b>Avisos de plazos</b> que están a punto de cerrar: ayudas, empleo, alegaciones, inscripciones.`,
     `🔗 Cada aviso enlaza a su explicación y al documento oficial, del que guardamos una copia.`,
     `🤖 Pregunta a @${esc(bot)}: /hoy para lo último, /plazos para los plazos abiertos, /buscar para buscar (por ejemplo, <code>/buscar piscina</code>).`,
+    `🔔 <b>Avisos a tu medida</b>: escribe a @${esc(bot)} <code>/seguir Calle Real</code> (o una empresa, o un tema) y te enviará un mensaje cuando se publique algo nuevo que lo mencione.`,
     `<i>Iniciativa ciudadana independiente: no es una web oficial del ${esc(I.ayuntamiento)}. Código abierto.</i>`,
     `🌐 ${esc(site(origin))}`
   ].join("\n\n");
@@ -43,11 +45,14 @@ const CHANNEL_DESCRIPTION = () =>
   `Lo que publica el ${I.ayuntamiento}, explicado y guardado. Resumen cada mañana y avisos de plazos. Iniciativa ciudadana independiente, no oficial. ${site(I.sitio)}`;
 const BOT_SHORT = () => `Lo que publica el ${I.ayuntamiento}, explicado. Iniciativa ciudadana, no oficial.`;
 const BOT_DESCRIPTION = () =>
-  `Te cuento lo que publica el ${I.ayuntamiento} en lenguaje claro: lo último del tablón de anuncios, del ${I.boletin.nombre} y los contratos, y los plazos abiertos para pedir ayudas, presentarte a un empleo o alegar.\n\nIniciativa ciudadana independiente, no es una web oficial.`;
+  `Te cuento lo que publica el ${I.ayuntamiento} en lenguaje claro: lo último del tablón de anuncios, del ${I.boletin.nombre} y los contratos, y los plazos abiertos para pedir ayudas, presentarte a un empleo o alegar. Con /seguir te aviso cuando salga algo sobre tu calle o lo que te interese.\n\nIniciativa ciudadana independiente, no es una web oficial.`;
 const COMMANDS = [
   { command: "hoy", description: "Lo último que se ha publicado" },
   { command: "plazos", description: "Plazos abiertos (ayudas, empleo, alegaciones…)" },
   { command: "buscar", description: "Buscar: /buscar piscina, /buscar 938/2026" },
+  { command: "seguir", description: "Avisos de lo nuevo: /seguir Calle Real" },
+  { command: "siguiendo", description: "Lo que sigues" },
+  { command: "dejar", description: "Dejar de seguir algo" },
   { command: "canal", description: "Únete al canal con el resumen diario" },
   { command: "ayuda", description: "Qué puedo hacer" }
 ];
@@ -170,7 +175,7 @@ function openDeadlines(items: FeedItem[], origin: string): string {
 function help(origin: string): string {
   return [
     `👋 Hola. Te cuento lo que publica el ${esc(I.ayuntamiento)}, en lenguaje claro.`,
-    "/hoy — lo último que se ha publicado\n/plazos — plazos abiertos para pedir ayudas, presentarte a un empleo o alegar\n/buscar <i>palabras</i> — busca anuncios, asuntos del Pleno, contratos y empresas (por ejemplo, /buscar piscina)\n/canal — el resumen de cada mañana",
+    "/hoy — lo último que se ha publicado\n/plazos — plazos abiertos para pedir ayudas, presentarte a un empleo o alegar\n/buscar <i>palabras</i> — busca anuncios, asuntos del Pleno, contratos y empresas (por ejemplo, /buscar piscina)\n/seguir <i>palabras</i> — te aviso cuando se publique algo nuevo que las mencione (una calle, una empresa, un tema)\n/siguiendo — lo que sigues; /dejar para dejarlo\n/canal — el resumen de cada mañana",
     `Todo está también en ${esc(site(origin))}. <i>Iniciativa ciudadana independiente, no es una web oficial.</i>`
   ].join("\n\n");
 }
@@ -186,7 +191,7 @@ function searchReply(query: string, results: Results | null, origin: string): st
     const meta = h.kind === "anuncio" ? h.meta : h.kind === "contrato" ? h.text.split(" · ").slice(0, 2).join(" · ") : h.meta;
     return `${KIND_ICON[h.kind]} <a href="${esc(url)}">${esc(clip(h.title, 140))}</a>${meta ? ` — ${esc(clip(meta, 90))}` : ""}`;
   });
-  return fit(`<b>🔎 ${results.total} resultado${results.total === 1 ? "" : "s"} para «${esc(clip(query, 60))}»</b>`, body, origin) + `\n\n<a href="${esc(more)}">Ver todos en la web</a>`;
+  return fit(`<b>🔎 ${results.total} resultado${results.total === 1 ? "" : "s"} para «${esc(clip(query, 60))}»</b>`, body, origin) + `\n\n<a href="${esc(more)}">Ver todos en la web</a>` + followHint(query);
 }
 
 export async function handleTelegramWebhook(
@@ -205,6 +210,7 @@ export async function handleTelegramWebhook(
   const match = message.text?.trim().match(/^\/([a-z]+)(?:@\w+)?\s*([\s\S]*)$/i);
   const command = match?.[1].toLowerCase();
   const argument = (match?.[2] ?? "").trim().slice(0, 200);
+  const nothingFound = (query: string) => `No he encontrado nada para «${esc(clip(query, 60))}».${followHint(query)}`;
   let text: string;
   // "/start adm_CODE" from the link on /admin: this chat receives the operator's alerts.
   const adminCode = command === "start" ? argument.match(/^adm_([A-Za-z0-9]{8,40})$/)?.[1] : undefined;
@@ -217,12 +223,15 @@ export async function handleTelegramWebhook(
     } else text = "Ese enlace ha caducado. Genera otro desde la página de administración.";
   } else if (command === "hoy") text = whatsNew(await loadItems(), origin);
   else if (command === "plazos") text = openDeadlines(await loadItems(), origin);
+  else if (command === "seguir") text = await follow(env.TRANSPARENCIA_KV, message.chat.id, argument);
+  else if (command === "dejar") text = await unfollow(env.TRANSPARENCIA_KV, message.chat.id, argument);
+  else if (command === "siguiendo") text = await following(env.TRANSPARENCIA_KV, message.chat.id);
   else if (command === "buscar") text = searchReply(argument, argument ? await find(argument) : null, origin);
   // Plain text without a command is taken as a search: it's what people will try first.
   else if (!command && message.text?.trim()) {
     const query = message.text.trim().slice(0, 200);
     const results = await find(query);
-    text = results.total ? searchReply(query, results, origin) : `No he encontrado nada para «${esc(clip(query, 60))}».\n\n${help(origin)}`;
+    text = results.total ? searchReply(query, results, origin) : `${nothingFound(query)}\n\n${help(origin)}`;
   }
   else if (command === "canal") text = `📢 Cada mañana, el resumen de lo publicado y los plazos que terminan pronto: https://t.me/${I.telegram}`;
   else text = help(origin);

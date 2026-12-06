@@ -317,6 +317,7 @@ export function renderFeedsPage(origin: string, items: FeedItem[]): string {
         <h2 id="f-telegram">En Telegram</h2>
         <p>Cada mañana, un resumen de lo publicado el día anterior y un aviso de los plazos que terminan en los próximos días: <a class="button" href="${esc(telegram)}" rel="noopener">Únete al canal ${esc(telegram.replace("https://t.me/", "@"))}</a></p>
         <p class="note">Es un canal: solo publica el sitio, nadie ve quién está suscrito.</p>
+        <p><strong>Avisos a tu medida.</strong> Escribe al bot del canal (lo tienes en el mensaje fijado) <code>/seguir Calle Real</code>, el nombre de una empresa o un tema, y te enviará un mensaje privado en cuanto se publique algo nuevo que lo mencione en el tablón, el boletín o los contratos. <code>/siguiendo</code> te dice lo que sigues y <code>/dejar</code> lo quita. Solo se guardan el número de tu chat y las palabras.</p>
       </section>` : ""}
       <section class="panel" aria-labelledby="f-topics">
         <h2 id="f-topics">Temas</h2>

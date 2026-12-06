@@ -8,6 +8,7 @@
 import I from "@instancia/instancia";
 import { madridToday } from "./deadlines";
 import type { FeedItem } from "./feeds";
+import { sendAlerts } from "./telegramAlertas";
 
 export type TelegramEnv = { TELEGRAM_BOT_TOKEN?: string; TRANSPARENCIA_KV: KVNamespace };
 
@@ -186,11 +187,14 @@ export async function runTelegram(env: TelegramEnv, origin: string, items: FeedI
   const firstRun = !state.vistos;
   const seen = new Set(state.vistos ?? []);
   const queue = state.cola ?? [];
+  const fresh: FeedItem[] = [];
   // The first run only records what exists, so the channel doesn't start with the whole archive.
   for (const item of items) {
     if (seen.has(item.id)) continue;
     seen.add(item.id);
-    if (!firstRun) queue.push({ id: item.id, url: item.url, title: item.title, summary: item.summary, source: item.source });
+    if (firstRun) continue;
+    queue.push({ id: item.id, url: item.url, title: item.title, summary: item.summary, source: item.source });
+    fresh.push(item);
   }
   const today = madridToday();
   const reminded = new Set(state.recordados ?? []);
@@ -222,6 +226,13 @@ export async function runTelegram(env: TelegramEnv, origin: string, items: FeedI
   state.cola = queue;
   state.recordados = [...reminded].slice(-MAX_SEEN);
   await env.TRANSPARENCIA_KV.put(KEY, JSON.stringify(state));
+  // Personal alerts (/seguir) go out as soon as an item is seen, not with the digest.
+  try {
+    const alertas = await sendAlerts(env, fresh);
+    if (alertas.enviados || alertas.olvidados) result = { ...result, alertas };
+  } catch (error) {
+    console.error("telegram alerts", error);
+  }
   return result;
 }
 

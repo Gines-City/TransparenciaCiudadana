@@ -1,0 +1,163 @@
+// Personal alerts in the Telegram bot: anyone can follow a word or phrase (a street, a company,
+// a topic) with /seguir, and gets a private message when something new that mentions it is
+// published (board notices, the provincial bulletin, minor contracts). /siguiendo lists what a
+// chat follows and /dejar stops it.
+//
+// Stored in KV "telegramSeguir" as { chatId: [term, …] }: only the chat number and the words,
+// nothing else about the person. A chat that blocks the bot is forgotten on the next alert.
+// New items are those runTelegram sees for the first time, so an alert goes out within the
+// hourly run that finds the item, not with the next morning's digest.
+
+import type { FeedItem } from "./feeds";
+import { api, clip, esc, lines, type TelegramEnv } from "./telegram";
+
+const KEY = "telegramSeguir";
+export const MAX_TERMS = 10;
+const MIN_LENGTH = 3;
+const MAX_LENGTH = 60;
+const MAX_MESSAGE = 3700;
+
+export type Follows = Record<string, string[]>;
+
+export const normalize = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9ñ]+/g, " ")
+    .trim();
+
+// The term as a phrase that starts at a word boundary; a plural ending is allowed ("obra"
+// finds "obras", "calle real" finds "Calle Real", "bar" does not find "barrio").
+function pattern(term: string): RegExp {
+  const words = normalize(term).split(" ").map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp(`(?:^| )${words.join(" ")}(?:s|es)?(?= |$)`);
+}
+
+function haystack(item: FeedItem): string {
+  return normalize(
+    [
+      item.title,
+      item.summary,
+      item.categoria,
+      item.procedimiento,
+      ...(item.datos ?? []).map((d) => d.valor),
+      ...(item.puntos ?? []).map((p) => p.texto),
+      ...(item.expedientes ?? [])
+    ]
+      .filter(Boolean)
+      .join(" ")
+  );
+}
+
+export function matches(term: string, item: FeedItem): boolean {
+  return pattern(term).test(haystack(item));
+}
+
+export async function loadFollows(kv: KVNamespace): Promise<Follows> {
+  try {
+    return JSON.parse((await kv.get(KEY)) ?? "{}") as Follows;
+  } catch {
+    return {};
+  }
+}
+
+const save = (kv: KVNamespace, follows: Follows) => kv.put(KEY, JSON.stringify(follows));
+
+// ---------------------------------------------------------------------------------------
+// Commands. Each returns the HTML answer for the chat.
+
+const EXAMPLES = "Por ejemplo:\n/seguir Calle Real\n/seguir piscina\n/seguir empleo";
+const PRIVACY = "<i>Solo guardamos el número de este chat y las palabras que sigues. /dejar todo lo borra.</i>";
+
+function list(terms: string[]): string {
+  return terms.map((t, i) => `${i + 1}. ${esc(t)}`).join("\n");
+}
+
+export async function follow(kv: KVNamespace, chat: number, term: string): Promise<string> {
+  const follows = await loadFollows(kv);
+  const mine = follows[chat] ?? [];
+  const clean = term.replace(/\s+/g, " ").trim();
+  if (!clean) {
+    const now = mine.length ? `\n\n<b>Ahora sigues:</b>\n${list(mine)}` : "";
+    return `🔔 Escribe después de /seguir una calle, una empresa o un tema, y te enviaré un mensaje cuando el Ayuntamiento publique algo nuevo que lo mencione.\n\n${EXAMPLES}${now}`;
+  }
+  if (normalize(clean).length < MIN_LENGTH) return `Escribe al menos ${MIN_LENGTH} letras: con menos saldrían avisos de casi todo.`;
+  if (clean.length > MAX_LENGTH) return `Es demasiado largo: escribe unas pocas palabras (como mucho ${MAX_LENGTH} letras).`;
+  if (mine.some((t) => normalize(t) === normalize(clean))) return `Ya sigues «${esc(clean)}».\n\n<b>Sigues:</b>\n${list(mine)}`;
+  if (mine.length >= MAX_TERMS) return `Puedes seguir hasta ${MAX_TERMS} cosas. Deja alguna con /dejar y vuelve a probar.\n\n<b>Sigues:</b>\n${list(mine)}`;
+  follows[chat] = [...mine, clean];
+  await save(kv, follows);
+  return `🔔 Hecho. Te escribiré cuando se publique algo nuevo que mencione «${esc(clean)}» en el tablón de anuncios, el boletín o los contratos.\n\n<b>Sigues:</b>\n${list(follows[chat])}\n\n${PRIVACY}`;
+}
+
+export async function unfollow(kv: KVNamespace, chat: number, argument: string): Promise<string> {
+  const follows = await loadFollows(kv);
+  const mine = follows[chat] ?? [];
+  if (!mine.length) return `No sigues nada todavía.\n\n${EXAMPLES}`;
+  const arg = argument.trim();
+  if (!arg) return `Escribe el número o las palabras que quieres dejar de seguir (por ejemplo, /dejar 1), o /dejar todo.\n\n<b>Sigues:</b>\n${list(mine)}`;
+  let remaining: string[];
+  if (/^todo$/i.test(arg)) remaining = [];
+  else if (/^\d+$/.test(arg) && Number(arg) >= 1 && Number(arg) <= mine.length) remaining = mine.filter((_, i) => i !== Number(arg) - 1);
+  else remaining = mine.filter((t) => normalize(t) !== normalize(arg));
+  if (remaining.length === mine.length) return `No sigues «${esc(arg)}».\n\n<b>Sigues:</b>\n${list(mine)}`;
+  if (remaining.length) follows[chat] = remaining;
+  else delete follows[chat];
+  await save(kv, follows);
+  return remaining.length ? `Hecho.\n\n<b>Sigues:</b>\n${list(remaining)}` : "Hecho: ya no sigues nada y hemos borrado este chat de la lista de avisos.";
+}
+
+export async function following(kv: KVNamespace, chat: number): Promise<string> {
+  const mine = (await loadFollows(kv))[chat] ?? [];
+  if (!mine.length) return `No sigues nada todavía. Con /seguir te aviso cuando se publique algo sobre lo que te interesa.\n\n${EXAMPLES}`;
+  return `<b>🔔 Sigues:</b>\n${list(mine)}\n\nPara dejar de seguir algo: /dejar y su número.`;
+}
+
+// ---------------------------------------------------------------------------------------
+// Sending. One message per chat with every new item that matches any of its terms.
+
+export function alertMessage(terms: string[], items: FeedItem[]): string | null {
+  const hits = items.filter((item) => terms.some((t) => matches(t, item)));
+  if (!hits.length) return null;
+  const found = terms.filter((t) => hits.some((item) => matches(t, item)));
+  let text = `<b>🔔 Nuevo sobre ${found.map((t) => `«${esc(t)}»`).join(", ")}</b>`;
+  const rows = lines(hits.map((i) => ({ id: i.id, url: i.url, title: i.title, summary: i.summary, source: i.source })));
+  for (const [n, row] of rows.entries()) {
+    if (text.length + row.length > MAX_MESSAGE) {
+      text += `\n… y ${rows.length - n} más.`;
+      break;
+    }
+    text += `\n${row}`;
+  }
+  return `${text}\n\n<i>/siguiendo para ver lo que sigues · /dejar para dejarlo</i>`;
+}
+
+export async function sendAlerts(env: TelegramEnv, items: FeedItem[]): Promise<{ chats: number; enviados: number; olvidados: number }> {
+  const result = { chats: 0, enviados: 0, olvidados: 0 };
+  if (!items.length || !env.TELEGRAM_BOT_TOKEN) return result;
+  const follows = await loadFollows(env.TRANSPARENCIA_KV);
+  const gone: string[] = [];
+  for (const [chat, terms] of Object.entries(follows)) {
+    result.chats++;
+    const text = alertMessage(terms, items);
+    if (!text) continue;
+    try {
+      await api(env, "sendMessage", { chat_id: Number(chat), text, parse_mode: "HTML", link_preview_options: { is_disabled: true } });
+      result.enviados++;
+    } catch (error) {
+      // Blocked the bot, deleted the account or the chat: stop writing to it.
+      if (/blocked|deactivated|chat not found|kicked/i.test(String(error))) gone.push(chat);
+      else console.error("telegram alert", chat, error);
+    }
+  }
+  if (gone.length) {
+    const fresh = await loadFollows(env.TRANSPARENCIA_KV);
+    for (const chat of gone) delete fresh[chat];
+    await save(env.TRANSPARENCIA_KV, fresh);
+    result.olvidados = gone.length;
+  }
+  return result;
+}
+
+export const followHint = (query: string) => `\n\n🔔 Para que te avise cuando salga algo nuevo: /seguir ${esc(clip(query, MAX_LENGTH))}`;
