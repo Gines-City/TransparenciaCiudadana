@@ -53,6 +53,7 @@ import { renderCambiosPage } from "./cambiosPage";
 import { AFIRMACIONES_MAX_NEURONS, fechaIso, loadAfirmaciones, runAfirmaciones } from "./afirmaciones";
 import { CRUCE_MAX_NEURONS, loadCruce, runCruce } from "./afirmacionesCruce";
 import { loadRevisiones, renderDijeronAdmin, renderDijeronPage, type Revisiones, vistas } from "./dijeron";
+import { contadores, renderContadores } from "./contadores";
 import { candidatas, type Curiosidad, externa, publicada, KV_AVISOS, KV_EXTERNAS, KV_REVISION, loadExternas, loadRevisiones as loadCuriosidadesRevision, mensajeAviso, novedades, renderCuriosidadesAdmin, renderCuriosidadesPage } from "./curiosidades";
 import { buildHechos } from "./hechos";
 import { licitaciones } from "./tenders";
@@ -286,9 +287,20 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     }
 
     // /curiosidades (src/curiosidades.ts): only what the operator published; not edge-cached, so a
-    // publication shows at once (one KV read).
+    // publication shows at once. The counters on top (src/contadores.ts) are computed from the
+    // contracts, the Pleno and the board, and the Ministry's files.
     if (url.pathname === "/curiosidades" || url.pathname === "/curiosidades/") {
-      return htmlPage(renderCuriosidadesPage(url.origin, await loadCuriosidadesRevision(env.TRANSPARENCIA_KV)));
+      const [revisiones, contratos, sesiones, anuncios] = await Promise.all([
+        loadCuriosidadesRevision(env.TRANSPARENCIA_KV),
+        loadPublicContracts(env),
+        I.actasPleno ? loadSessions(env.TRANSPARENCIA_KV).then(dedupe) : Promise.resolve([]),
+        loadPublicEntries(env)
+      ]);
+      const hoy = madridToday();
+      const budget = budgetData as unknown as BudgetData;
+      const poblacion = Object.keys(budget.años).sort().reverse().map((y) => budget.años[y].poblacion).find((n) => n > 0) ?? null;
+      const lista = contadores({ contratos, sesiones, anuncios, cuentas: cuentasData as unknown as CuentasData, hacienda: haciendaData as unknown as HaciendaData, poblacion, hoy });
+      return htmlPage(renderCuriosidadesPage(url.origin, revisiones, renderContadores(lista, hoy)));
     }
 
     if (url.pathname === "/cambios" || url.pathname === "/cambios/") {

@@ -302,7 +302,7 @@ function tarjeta(c: Curiosidad, revision: Revision | undefined, admin: boolean):
     </article>`;
 }
 
-export function renderCuriosidadesPage(origin: string, revisiones: Revisiones): string {
+export function renderCuriosidadesPage(origin: string, revisiones: Revisiones, contadores = ""): string {
   const list = Object.values(revisiones)
     .filter((r): r is Revision & { item: Curiosidad } => r.estado === "publicada" && Boolean(r.item))
     .sort((a, b) => (b.item.fecha ?? "").localeCompare(a.item.fecha ?? ""));
@@ -319,6 +319,7 @@ export function renderCuriosidadesPage(origin: string, revisiones: Revisiones): 
           ${temas.slice(0, 3).map((t) => tile(String(list.filter((r) => r.item.temas[0] === t).length), t.toLowerCase())).join("")}
         </div>
       </section>
+      ${contadores}
       ${
         list.length
           ? temas

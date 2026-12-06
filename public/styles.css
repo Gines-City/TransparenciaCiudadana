@@ -3918,3 +3918,141 @@ td:has(> .limit-flag) {
 .dh-tabs a[aria-current="page"] {
   font-weight: 700;
 }
+
+/* /curiosidades: the counters, like a factory's "N días sin accidentes" sign (src/contadores.ts).
+   Green while the count is good news, red when something is late, grey when it can't be counted. */
+.contadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+  margin: 12px 0 24px;
+}
+
+.contador {
+  --board: #14513d;
+  --board-edge: #0b3527;
+  --board-ink: #f3f1e8;
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px 14px;
+  background: var(--board);
+  color: var(--board-ink);
+  border: 3px solid var(--board-edge);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.contador::before {
+  content: "";
+  display: block;
+  height: 10px;
+  margin: 0 -16px 14px;
+  background: repeating-linear-gradient(135deg, #f4c95d 0 12px, #1e1b16 12px 24px);
+}
+
+.contador.ct-tarde {
+  --board: #7a2414;
+  --board-edge: #561709;
+}
+
+.contador.ct-sin-datos {
+  --board: #4a4640;
+  --board-edge: #33302b;
+}
+
+.ct-frase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+}
+
+.ct-numero {
+  min-width: 3ch;
+  margin: 8px 0;
+  padding: 6px 16px;
+  background: #ffffff;
+  color: #1e1b16;
+  border-radius: 6px;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.15);
+  font-size: 3.4rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-tarde .ct-numero {
+  color: #8a2b1a;
+}
+
+.ct-detalle {
+  flex: 1;
+  font-size: 0.92rem;
+}
+
+.ct-detalle p {
+  margin: 0.45em 0;
+}
+
+.contador a {
+  color: #fbe7a6;
+}
+
+.contador .muted,
+.ct-pie {
+  color: rgba(243, 241, 232, 0.78);
+}
+
+.ct-pie {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid rgba(243, 241, 232, 0.2);
+  font-size: 0.8rem;
+}
+
+.ct-historial {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0.5em 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ct-historial li {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.8rem;
+}
+
+.ct-historial .ct-mal {
+  background: rgba(244, 201, 93, 0.3);
+}
+
+@media print {
+  .contador {
+    background: none;
+    color: inherit;
+    border-color: #000;
+    break-inside: avoid;
+  }
+  .contador::before {
+    display: none;
+  }
+  .contador a,
+  .contador .muted,
+  .ct-pie {
+    color: inherit;
+  }
+  .ct-numero {
+    border: 2px solid #000;
+    box-shadow: none;
+  }
+}

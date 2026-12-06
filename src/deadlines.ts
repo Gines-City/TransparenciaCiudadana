@@ -129,9 +129,9 @@ export function daysBetween(fromIso: string, toIso: string): number {
   return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86400000);
 }
 
-// The latest Pleno call with a readable session date: upcoming if the date is today or later.
-export function nextPleno(entries: BoardEntry[], today = madridToday()): PlenoInfo | null {
-  const calls = entries
+// Every Pleno call on the board with a readable session date, newest session first.
+export function plenoCalls(entries: BoardEntry[], today = madridToday()): PlenoInfo[] {
+  return entries
     .filter((e) => /pleno/i.test(e.procedimiento) && /convocatoria/i.test(e.procedimiento))
     .map((entry) => {
       const datos = entry.detalles?.datos ?? [];
@@ -154,6 +154,11 @@ export function nextPleno(entries: BoardEntry[], today = madridToday()): PlenoIn
     })
     .filter((p): p is PlenoInfo => p !== null)
     .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+// The latest Pleno call with a readable session date: upcoming if the date is today or later.
+export function nextPleno(entries: BoardEntry[], today = madridToday()): PlenoInfo | null {
+  const calls = plenoCalls(entries, today);
   const soonest = calls.filter((p) => p.upcoming).sort((a, b) => a.date.localeCompare(b.date))[0];
   return soonest ?? calls[0] ?? null;
 }
