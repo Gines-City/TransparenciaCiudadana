@@ -10,17 +10,18 @@
     "875aafed-26ef-4ad8-88fc-26c19b701aa8",
     "969573fd-9a29-4012-858c-cd6bfbf3c533",
     "9dba6232-c478-4ecf-a0b1-e5f44fa745ef",
+    "bf2f71f1-912e-43bf-8504-b1c4c44322fc",
     "d4f40f44-aa48-4761-902e-916e0ec973d5",
     "ec830ef5-b9e6-42b3-b5a9-9aa3c4ed2c4f"
    ],
    "subcategorias": {
-    "1. INSTITUCIONAL": 935,
+    "1. INSTITUCIONAL": 940,
     "10. ENLACE AL PORTAL TRANSPARENCIA \"TRANSPARENCIA.GINES.ES\"": 2,
     "2. NORMATIVA": 84,
     "3. ECONÓMICA": 107,
     "4. AYUDAS Y SUBVENCIONES": 73,
     "5. PATRIMONIO": 6,
-    "6. INFORMACIÓN SOBRE CONTRATOS, CONVENIOS Y SUBVENCIONES": 1705,
+    "6. INFORMACIÓN SOBRE CONTRATOS, CONVENIOS Y SUBVENCIONES": 1712,
     "7. URBANISMO, OBRAS PÚBLICAS Y MEDIO AMBIENTE": 225,
     "8. INFORMACIÓN Y ATENCIÓN AL CIUDADANO": 11,
     "9. EMPLEO PÚBLICO": 75,
@@ -36,10 +37,10 @@
     "1.2. CURRÍCULUMS ALCALDE Y CONCEJALES": 0,
     "1.3. AGENDA INSTITUCIONAL": 0,
     "1.4. PLANES Y PROGRAMAS DE OBJETIVOS": 4,
-    "1.5. FUNCIONAMIENTO ÓRGANOS DE GOBIERNO": 571,
+    "1.5. FUNCIONAMIENTO ÓRGANOS DE GOBIERNO": 572,
     "1.6. ALTOS CARGOS": 0,
     "1.7. PERSONAL": 179,
-    "Órganos Colegiados": 150
+    "Órganos Colegiados": 154
    }
   },
   "1. INSTITUCIONAL › 1.1. ORGANIGRAMA Y FUNCIONES": {
@@ -90,7 +91,7 @@
    "documentos": [],
    "subcategorias": {
     "1.5.1. PLENO": 98,
-    "1.5.2. JGL": 473,
+    "1.5.2. JGL": 474,
     "1.5.3. NORMATIVA": 0,
     "1.5.4. VIDEOS GRABACIONES PLENO": 0
    }
@@ -217,7 +218,7 @@
    ],
    "subcategorias": {
     "1.5.2.1. ÓRDENES DEL DIA": 72,
-    "1.5.2.2. ACTAS": 399
+    "1.5.2.2. ACTAS": 400
    }
   },
   "1. INSTITUCIONAL › 1.5. FUNCIONAMIENTO ÓRGANOS DE GOBIERNO › 1.5.2. JGL › 1.5.2.1. ÓRDENES DEL DIA": {
@@ -614,6 +615,7 @@
     "ca5fda30-6c00-4ef1-ae0e-1484ea7508e5",
     "caf1bf25-412d-4e0f-b32f-60122732a9e6",
     "cb1c5cc7-6024-48c1-80d8-4ee08b480e1f",
+    "cb650bc7-5019-46be-be1d-1f1b15a566c4",
     "cb940808-9925-4169-ae12-2d395fd0997b",
     "cc4ce3d0-4912-4417-bc92-913c8e0d80a7",
     "cc576e09-d510-47b7-9328-4cfc6b2e5fd0",
@@ -914,7 +916,7 @@
     "f7b4c78f-6744-446d-8a5c-d68291e1418f"
    ],
    "subcategorias": {
-    "Plenos": 149
+    "Plenos": 153
    }
   },
   "1. INSTITUCIONAL › Órganos Colegiados › Plenos": {
@@ -937,6 +939,7 @@
     "PLENO EXTRAORDINARIO Y URGENTE 26 DICIEMBRE 2023": 5,
     "PLENO EXTRAORDINARIO Y URGENTE 26 FEBRERO 2025": 4,
     "PLENO EXTRAORDINARIO Y URGENTE 29 DE ABRIL 2026": 4,
+    "PLENO ORDINARIO 2 DE DICIEMBRE DE 2026": 4,
     "PLENO ORDINARIO 27 DE MARZO DE 2026": 4,
     "PLENO ORDINARIO 27 DE NOVIEMBRE DE 2025": 4,
     "PLENO ORDINARIO 27 SEPTIEMBRE DE 2024": 4,
@@ -1106,6 +1109,15 @@
     "5fcc9759-d4d4-4dc5-bf8c-9e1fcc26834c",
     "68422f11-c450-4cb3-86b6-29cdd80de09b",
     "7e99c1f8-44ac-412c-aff6-575e5dfa0de7"
+   ],
+   "subcategorias": {}
+  },
+  "1. INSTITUCIONAL › Órganos Colegiados › Plenos › PLENO ORDINARIO 2 DE DICIEMBRE DE 2026": {
+   "documentos": [
+    "00e93a72-a077-4c78-abe8-abf4181c0c09",
+    "4de063e7-0737-46f9-a22b-f59cf2e438df",
+    "5f69b861-398b-49bb-991f-5f1036fbf575",
+    "6e54257b-2fe0-407e-b031-cd93eef37f43"
    ],
    "subcategorias": {}
   },
@@ -1671,7 +1683,7 @@
    "subcategorias": {
     "6.1. MESAS DE CONTRATACIÓN": 0,
     "6.2. PRINCIPALES CONTRATISTAS": 0,
-    "6.3. CONTRATOS": 1592,
+    "6.3. CONTRATOS": 1599,
     "6.4. DATOS ESTADÍSTICOS": 0,
     "6.5. CONVENIOS Y ENCOMIENDAS DE GESTIÓN": 112
    }
@@ -1682,7 +1694,7 @@
     "53e39aad-a937-4fa4-8e68-033d642f774f"
    ],
    "subcategorias": {
-    "6.3.1. CONTRATOS MENORES": 1473,
+    "6.3.1. CONTRATOS MENORES": 1480,
     "6.3.2. CONTRATOS": 117
    }
   },
@@ -1973,6 +1985,7 @@
     "315f494a-d545-4d0e-870b-1bd4698e9afb",
     "317fe136-6962-4945-8238-e47e7b26f835",
     "319a10b0-9605-446a-89ff-5e85cff2cc9d",
+    "31abcbc4-cc32-4477-abb3-71d5ffebb6d1",
     "31c7db5f-28a7-46c0-a750-278c33764c57",
     "31c941d7-54f7-4633-b28d-dbed797ef060",
     "31cd6176-80fe-48f7-851f-886564bc9b13",
@@ -2110,6 +2123,7 @@
     "4a88b36b-6a0d-49dc-aa60-d05f61ac3e93",
     "4acc1dfc-7e15-4d1b-9a89-ab368ccafaf7",
     "4af9290a-fbff-4b06-94c2-68de3d667053",
+    "4b155be1-6aeb-4b51-9b5d-40d5fe36f47d",
     "4b4a38d6-1c56-4dc6-90e5-071b83821b2b",
     "4b686c0e-6204-4e39-99b9-b97e25e894a7",
     "4be19942-9a0c-47b7-8408-c9334d236505",
@@ -2148,6 +2162,7 @@
     "51dea387-648d-4643-91f2-23076d468464",
     "51ff8b96-1800-454a-9cff-2f347e6ea370",
     "522c03c1-09d9-41f9-a9df-bfb1aef8ad97",
+    "5231c54a-c485-47c0-abb3-d070006d5819",
     "524503e3-da30-4435-a70f-4f432a31c28e",
     "525a3388-6415-4f29-95a9-ddd8e1f79c40",
     "52a191f5-daee-4a88-a9a3-52d732b426b8",
@@ -2219,6 +2234,7 @@
     "5e5497e6-32e5-45b4-8721-37a9a7592aa1",
     "5e79f20a-e6ee-45d4-999c-c0e4cbc2c744",
     "5eac279d-5bc0-4046-901b-c73ce12a1f16",
+    "5eb1277f-c401-436c-932d-7acd3fb49d2e",
     "5f18138a-a64c-4404-9fbf-b77233f8c006",
     "5f3b4fe8-b2cc-447d-b37c-124cfd528902",
     "5f5fa9df-4390-4e9b-bb1d-c2d794421161",
@@ -2684,6 +2700,7 @@
     "ac6b4021-eb01-4a0f-888c-59a0b7c7656b",
     "ac992828-49b4-41a1-a420-e16c2949cb17",
     "acae53c4-a1a1-4780-818b-3bc99f8e5833",
+    "acba2ba4-37ee-42b0-808e-e7eef715e3b9",
     "aceb76da-222e-435f-a229-4fd5d7d9ffc5",
     "ad488e0c-1c58-4259-a799-cedc569d1cc0",
     "ad6ce48f-d2ee-4f6a-9eae-971b4ee3134b",
@@ -2832,6 +2849,7 @@
     "c6e8d336-32ae-4fb0-a07f-10fdf885f35c",
     "c6eb66b0-6f4c-4988-8a4f-2d14a7448c14",
     "c7526aa6-db9a-4485-a69e-09162cbdf066",
+    "c78a1e95-a1fc-43e3-a843-0aeba373da43",
     "c7aedc44-00e3-4429-b3ea-b1f1291bd50d",
     "c7d06bc5-1536-4e54-a940-9003f8117dcc",
     "c8273605-6b8c-46d3-bfd3-169bd4a3e8f7",
@@ -2991,6 +3009,7 @@
     "e2e9b334-1a9e-436f-9fb1-2be614999978",
     "e3a896ae-e54c-4895-993a-12fc7abb2720",
     "e4003218-ea1f-4210-bdf9-081420d1c21c",
+    "e4321e06-51de-435c-aa6d-8609e17e22ea",
     "e4348fac-3278-41bf-8e21-f20faf47a771",
     "e468b4af-6e22-4f8f-9a6f-587c84d01549",
     "e4c38f53-3eb0-4bfe-8c53-37cda70d1832",
@@ -4391,6 +4410,6 @@
    "subcategorias": {}
   }
  },
- "obtenido": "2026-12-01",
+ "obtenido": "2026-12-06",
  "sede": "https://ayuntamientodegines.sedelectronica.es"
 }
