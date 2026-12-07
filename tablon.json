@@ -1,5 +1,178 @@
 [
   {
+    "categoria": "Empleo Público",
+    "copiaUrl": "https://transparencia.gines.city/archivo/24bdb800-2724-49d8-809a-ee9c1d6a0f46.pdf",
+    "creadoEn": "2026-12-03T14:07:32.809Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
+    "expedientes": [
+      "5729/2026"
+    ],
+    "fechaPublicacion": "03/12/2026",
+    "ia": {
+      "generadoEn": "2026-12-03T14:07:45.560Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
+    "id": "24bdb800-2724-49d8-809a-ee9c1d6a0f46",
+    "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/24bdb800-2724-49d8-809a-ee9c1d6a0f46",
+    "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=2V5b7Up1omx8DKk0zlxuFf5zSnUnynWLDjXj-A0CIKTlY4*dXihEh9NEQBzjpViMMb2NHhMwM-DzPhoVLLZzFroBFZxqFy2W4*eh6AYpvQIdH2el5UoLqxfNyjQbYHMwOw-fmnfz7iVFGq*PUCOxMw",
+    "privacidad": {
+      "comprobadoEn": "2026-12-07T06:00:50.408Z",
+      "datosPersonales": true,
+      "motivos": [
+        "DNI enmascarados"
+      ],
+      "revisadoEn": "2026-12-03T14:07:45.560Z"
+    },
+    "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
+    "resoluciones": [
+      "2026-2852",
+      "2026-2319",
+      "2026-3062"
+    ],
+    "resumen": "Se ha realizado el primer ejercicio de la fase de oposición para la provisión de dos plazas de Oficial 1.ª de Parques y Jardines, personal laboral, en el Ayuntamiento de Gines. Los aspirantes han realizado un cuestionario tipo test y se han publicado los resultados.",
+    "revisadoEn": "2026-12-07T15:07:32.989Z",
+    "titulo": "Fase de oposición para Oficial de Parques y Jardines"
+  },
+  {
+    "categoria": "Ayudas y Subvenciones",
+    "copiaUrl": "https://transparencia.gines.city/archivo/25b1ed5c-80ca-4b2d-94ec-823b7a15027a.pdf",
+    "creadoEn": "2026-12-03T14:07:32.809Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
+    "expedientes": [
+      "7965/2026"
+    ],
+    "fechaPublicacion": "03/12/2026",
+    "ia": {
+      "generadoEn": "2026-12-03T14:07:54.731Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
+    "id": "25b1ed5c-80ca-4b2d-94ec-823b7a15027a",
+    "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/25b1ed5c-80ca-4b2d-94ec-823b7a15027a",
+    "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=-7Hbc0JBHC9NaLuZxC1bUGr83a*vafAjq4U4bnMCpCWdV10RuIvOuc3xmyub6ttgw1zhrtu12fSxiXSUMSOhH7tpkZH6XF6vHjhfBlu07SDZ0hu6J2R7bUEL5lzlEjwdmicX1C5k-875L8agTgOc9g",
+    "privacidad": {
+      "datosPersonales": false,
+      "motivos": [],
+      "revisadoEn": "2026-12-03T14:07:54.731Z"
+    },
+    "procedimiento": "Concesión de Subvenciones",
+    "resoluciones": [],
+    "resumen": "El Ayuntamiento de Gines ha recibido solicitudes para subvenciones a deportistas destacados y ha admitido a trámite las que cumplen con los requisitos. Las personas interesadas excluidas pueden presentar alegaciones en un plazo de 10 días hábiles.",
+    "revisadoEn": "2026-12-07T15:07:33.931Z",
+    "titulo": "Gines concede subvenciones a deportistas destacados"
+  },
+  {
+    "categoria": "Órganos de gobierno",
+    "copiaUrl": "https://transparencia.gines.city/archivo/e44325b0-a12a-4a0f-996c-22c2a4e7b3b1.pdf",
+    "creadoEn": "2026-12-02T11:07:32.006Z",
+    "detalles": {
+      "datos": [
+        {
+          "etiqueta": "Primera convocatoria",
+          "valor": "3 de diciembre de 2026 a las 12:00"
+        },
+        {
+          "etiqueta": "Segunda convocatoria",
+          "valor": "3 de diciembre de 2026 a las 13:00"
+        },
+        {
+          "etiqueta": "Lugar",
+          "valor": "CALLE CONDE DE OFALIA 2"
+        },
+        {
+          "etiqueta": "Participación a distancia",
+          "valor": "No admite participación a distancia"
+        }
+      ],
+      "puntos": [
+        {
+          "apartado": "Aprobación acta sesión anterior",
+          "numero": 1,
+          "texto": "Aprobación del acta de la sesión anterior"
+        },
+        {
+          "apartado": "Acuerdos a adoptar",
+          "expediente": "8090/2026",
+          "numero": 2,
+          "texto": "Programa extraordinario de gestión municipal de emergencia social (singular)"
+        },
+        {
+          "apartado": "Acuerdos a adoptar",
+          "expediente": "8418/2025",
+          "numero": 3,
+          "texto": "PRÓRROGA CONCESIÓN DEL USO PRIVATIVO DEL PABELLÓN CUBIERTO DE GINES PARA LA CELEBRACIÓN DE LA FIESTA DE NOCHEVIEJA 2026"
+        },
+        {
+          "apartado": "Acuerdos a adoptar",
+          "expediente": "8307/2024",
+          "numero": 4,
+          "texto": "PRÓRROGA CONTRATO DE SERVICIO DE ASISTENCIA TÉCNICA EN MATERIA DE BRANDING Y GESTIÓN DE REDES SOCIALES DEL AYUNTAMIENTO DE GINES"
+        }
+      ]
+    },
+    "expedientes": [
+      "8090/2026",
+      "8418/2025",
+      "8307/2024"
+    ],
+    "fechaPublicacion": "02/12/2026",
+    "ia": {
+      "generadoEn": "2026-12-02T11:07:57.313Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
+    "id": "e44325b0-a12a-4a0f-996c-22c2a4e7b3b1",
+    "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/e44325b0-a12a-4a0f-996c-22c2a4e7b3b1",
+    "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=bqUsyq2AQSMq*21lAz7BXKmQfxA-JjrP6TkSTM7LYLPleHSrAq4PkVg380A0TpxKDE0JjqM3byqmSLafVKLOXE08icOJYmYRKhnWqaTaLl27q5Qo162deKj3-D*bWKQvy5xGb-HTH0*GlHsFw*hH-A",
+    "privacidad": {
+      "datosPersonales": false,
+      "motivos": [],
+      "revisadoEn": "2026-12-02T11:07:57.313Z"
+    },
+    "procedimiento": "Convocatoria de La Junta de Gobierno Local",
+    "resoluciones": [],
+    "resumen": "Se convoca a la Junta de Gobierno Local para tratar varios asuntos, entre ellos la aprobación del acta de la sesión anterior y acuerdos sobre programas de emergencia social y contratos de servicios. Los vecinos pueden asistir presencialmente en el lugar indicado.",
+    "titulo": "Hoy Junta de Gobierno Local"
+  },
+  {
+    "categoria": "Ayudas y Subvenciones",
+    "copiaUrl": "https://transparencia.gines.city/archivo/8cacf982-3f10-441b-ba05-f7e7ca0e356c.pdf",
+    "creadoEn": "2026-12-01T14:07:31.889Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
+    "expedientes": [
+      "7964/2026"
+    ],
+    "fechaPublicacion": "01/12/2026",
+    "ia": {
+      "generadoEn": "2026-12-01T14:07:37.843Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
+    "id": "8cacf982-3f10-441b-ba05-f7e7ca0e356c",
+    "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/8cacf982-3f10-441b-ba05-f7e7ca0e356c",
+    "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=WmMiPx6WZVddcjKWRuaY8jzHUV8*-vZ-HyQHyy9WpBdxk3GxR-nBIjK3bTTD4VI-2ec6iR7Xrghe3MccNF2RIz7zOduL98qBZ3**KytzsZj4wzvDU2csA-9*LFGsfuLSUgYSFlGEGMw5KpYg2O*e5w",
+    "privacidad": {
+      "datosPersonales": false,
+      "motivos": [],
+      "revisadoEn": "2026-12-01T14:07:37.843Z"
+    },
+    "procedimiento": "Concesión de Subvenciones",
+    "resoluciones": [],
+    "resumen": "El Ayuntamiento ha recibido varias solicitudes de subvención para clubes deportivos locales sin ánimo de lucro y ha iniciado el proceso de verificación de requisitos y documentación. Las entidades que no cumplan con los requisitos deberán subsanar las deficiencias en un plazo de 10 días hábiles.",
+    "revisadoEn": "2026-12-07T16:07:32.914Z",
+    "titulo": "Habilitación de solicitudes de subvención a clubes deportivos"
+  },
+  {
     "categoria": "Anuncios",
     "copiaUrl": "https://transparencia.gines.city/archivo/eddd2ef0-0309-4aeb-8818-020ff745acf4.pdf",
     "creadoEn": "2026-11-28T06:00:45.629Z",
@@ -179,6 +352,7 @@
     "procedimiento": "Fiestas",
     "resoluciones": [],
     "resumen": "El Ayuntamiento de Gines convoca un concurso de fotografía para captar la esencia del Mercado Medieval y Navideño. Los participantes pueden enviar sus fotografías digitales durante el mercado, que se celebrará del 10 al 13 de diciembre de 2026.",
+    "revisadoEn": "2026-12-07T17:07:32.600Z",
     "titulo": "Concurso de Fotografía del Mercado Medieval y Navideño"
   },
   {
@@ -196,190 +370,346 @@
     "categoria": "Anuncios",
     "copiaUrl": "https://transparencia.gines.city/archivo/caa133c2-aa62-4a24-a5d1-b9657f379ee0.pdf",
     "creadoEn": "2026-11-26T06:00:47.920Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
     "expedientes": [],
     "fechaPublicacion": "25/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-04T04:43:08.222Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "ocr": {
+        "modelo": "Tesseract (spa)",
+        "paginas": 3
+      },
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "caa133c2-aa62-4a24-a5d1-b9657f379ee0",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/caa133c2-aa62-4a24-a5d1-b9657f379ee0",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=VosJfZaX9p8VmS6ygVg9USwxC0phpUaTOQUuZVYsqKT9MfCKfOsQjwJfE2ezwYAn4bLUqwXR*TzpIgF-R*ZZ4E*cf2fMHyZHHrO6-LJDsu9EGa7dEo3SnnDtxjweRyS0NYuGkM9PRv5gdL*hPVCX-g",
     "privacidad": {
-      "comprobadoEn": "2026-11-29T20:51:36.975Z",
+      "comprobadoEn": "2026-12-03T06:00:51.449Z",
       "datosPersonales": true,
       "motivos": [
         "tipo de anuncio con personas identificadas"
       ],
-      "revisadoEn": "2026-11-29T20:51:32.727Z"
+      "retiradoEnSede": "2026-12-03T06:00:51.449Z",
+      "revisadoEn": "2026-12-04T04:43:08.222Z"
     },
     "procedimiento": "Elecciones",
     "resoluciones": [],
-    "resumen": "Resumen no disponible: no se pudo leer el texto del documento."
+    "resumen": "Lista de electores residentes en Gines incluidos en el censo electoral cerrado el 1 de agosto de 2026 para las elecciones a Cortes Generales 2026. La lista se expone en el local para su verificación.",
+    "titulo": "Eleciones a Cortes Generales 2026"
   },
   {
     "categoria": "Anuncios",
     "copiaUrl": "https://transparencia.gines.city/archivo/80c5f2d2-989d-4712-bd25-50beab55be0b.pdf",
     "creadoEn": "2026-11-26T06:00:47.920Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
     "expedientes": [],
     "fechaPublicacion": "25/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-04T04:43:18.452Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "ocr": {
+        "modelo": "Tesseract (spa)",
+        "paginas": 3
+      },
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "80c5f2d2-989d-4712-bd25-50beab55be0b",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/80c5f2d2-989d-4712-bd25-50beab55be0b",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=xCfLVkRMaVJGRGTyeeRD4nC6GWC1Qr24MlW*jUHV*NIaesQ4WGh03CrmFwPbwv5xz4VM2YBGZwHghYkwuWX0-tOEl9OCzw4FL5l-00g8Se1pPJoJ7HlTFwPYpCuW2YJwm6eMZhHj*8PzH5Jdno1HYA",
     "privacidad": {
-      "comprobadoEn": "2026-11-29T20:51:37.395Z",
+      "comprobadoEn": "2026-12-03T06:00:51.862Z",
       "datosPersonales": true,
       "motivos": [
         "tipo de anuncio con personas identificadas"
       ],
-      "revisadoEn": "2026-11-29T20:51:32.875Z"
+      "retiradoEnSede": "2026-12-03T06:00:51.862Z",
+      "revisadoEn": "2026-12-04T04:43:18.452Z"
     },
     "procedimiento": "Elecciones",
     "resoluciones": [],
-    "resumen": "Resumen no disponible: no se pudo leer el texto del documento."
+    "resumen": "Lista de electores residentes en Gines incluidos en el censo electoral cerrado el 1 de agosto de 2026 para las elecciones a Cortes Generales 2026. La lista se divide en varias hojas y se organiza por calles y plazas del municipio.",
+    "titulo": "Eleccion de Cortes Generales 2026"
   },
   {
     "categoria": "Anuncios",
     "copiaUrl": "https://transparencia.gines.city/archivo/7fda0bc5-fcfc-485f-a985-acca5102ec41.pdf",
     "creadoEn": "2026-11-26T06:00:47.920Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
     "expedientes": [],
     "fechaPublicacion": "25/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-04T04:43:28.418Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "ocr": {
+        "modelo": "Tesseract (spa)",
+        "paginas": 3
+      },
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "7fda0bc5-fcfc-485f-a985-acca5102ec41",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/7fda0bc5-fcfc-485f-a985-acca5102ec41",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=zeEUxfPerQwy9LXLMueGda-ho*eJRF9SfWFe-UtbfLDzCRsTXhkJjYuKVJFsR9u5MRN22PJAOrWiieOIO66HL18YkuwIxrcePuvKSYpexKslDNAWyKALBphjK-eh0WL*rMWyAL75vngxDkgzBbfqCA",
     "privacidad": {
-      "comprobadoEn": "2026-11-29T20:51:37.770Z",
+      "comprobadoEn": "2026-12-03T06:00:52.266Z",
       "datosPersonales": true,
       "motivos": [
         "tipo de anuncio con personas identificadas"
       ],
-      "revisadoEn": "2026-11-29T20:51:32.981Z"
+      "retiradoEnSede": "2026-12-03T06:00:52.266Z",
+      "revisadoEn": "2026-12-04T04:43:28.418Z"
     },
     "procedimiento": "Elecciones",
     "resoluciones": [],
-    "resumen": "Resumen no disponible: no se pudo leer el texto del documento."
+    "resumen": "Lista de electores residentes en Gines incluidos en el censo electoral cerrado el 1 de agosto de 2026 para las elecciones a Cortes Generales 2026. La lista se expone en el local para que los electores puedan comprobar su inclusión en el censo.",
+    "titulo": "Eleciones a Cortes Generales 2026"
   },
   {
     "categoria": "Anuncios",
     "copiaUrl": "https://transparencia.gines.city/archivo/c86790b5-daba-4d7f-b48c-bf251961a0d7.pdf",
     "creadoEn": "2026-11-26T06:00:47.920Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
     "expedientes": [],
     "fechaPublicacion": "25/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-04T04:43:41.759Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "ocr": {
+        "modelo": "Tesseract (spa)",
+        "paginas": 3
+      },
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "c86790b5-daba-4d7f-b48c-bf251961a0d7",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/c86790b5-daba-4d7f-b48c-bf251961a0d7",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=Hi80SKEo-SGIxjexbxoWlgX*Isu*wffVahK2IL3XrJHLe6PGUFljzqb5ch8SIK9EBrjugRyYsRbsqfd9*mis94G1UfSZ7czuLitUbOlhvhqtX6QfNbzXL-0NRvumOF-Kl*vLT1TLd3DUjG-T5WUbpA",
     "privacidad": {
-      "comprobadoEn": "2026-11-29T21:02:40.634Z",
+      "comprobadoEn": "2026-12-03T06:00:52.750Z",
       "datosPersonales": true,
       "motivos": [
         "tipo de anuncio con personas identificadas"
       ],
-      "revisadoEn": "2026-11-29T20:51:33.097Z"
+      "retiradoEnSede": "2026-12-03T06:00:52.750Z",
+      "revisadoEn": "2026-12-04T04:43:41.759Z"
     },
     "procedimiento": "Elecciones",
     "resoluciones": [],
-    "resumen": "Resumen no disponible: no se pudo leer el texto del documento."
+    "resumen": "Se publica la lista de electores residentes en Gines incluidos en el censo electoral cerrado el 1 de agosto de 2026 para las elecciones a Cortes Generales 2026. La lista se expone en el local para su consulta.",
+    "titulo": "Eleciones a Cortes Generales 2026"
   },
   {
     "categoria": "Anuncios",
     "copiaUrl": "https://transparencia.gines.city/archivo/6fd737eb-3d16-463e-9279-4075bac517df.pdf",
     "creadoEn": "2026-11-26T06:00:47.920Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
     "expedientes": [],
     "fechaPublicacion": "25/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-04T04:43:51.932Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "ocr": {
+        "modelo": "Tesseract (spa)",
+        "paginas": 3
+      },
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "6fd737eb-3d16-463e-9279-4075bac517df",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/6fd737eb-3d16-463e-9279-4075bac517df",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=TyT22mNXdOttFMV-qBPDxfhDw0RZ7s4MXwAdE3LrS9r-hpVnKRv2KJqnvhpQ0ZYGauxnRziHRc4Lrt*dNUiziQTtVDxnlsrX1G-Vv5eDfTsPt*A2*F0tJ9TGvN0f*bU6dnbGYYKmonNrD8VNFRdZJw",
     "privacidad": {
-      "comprobadoEn": "2026-11-29T21:02:41.143Z",
+      "comprobadoEn": "2026-12-03T06:00:53.175Z",
       "datosPersonales": true,
       "motivos": [
         "tipo de anuncio con personas identificadas"
       ],
-      "revisadoEn": "2026-11-29T20:51:33.215Z"
+      "retiradoEnSede": "2026-12-03T06:00:53.175Z",
+      "revisadoEn": "2026-12-04T04:43:51.932Z"
     },
     "procedimiento": "Elecciones",
     "resoluciones": [],
-    "resumen": "Resumen no disponible: no se pudo leer el texto del documento."
+    "resumen": "Se publica la lista de electores residentes en España incluidos en el censo electoral cerrado el 1 de agosto de 2026 para las elecciones a Cortes Generales 2026. La lista se expone en el local designado para tal fin.",
+    "titulo": "Elecciones a Cortes Generales 2026"
   },
   {
     "categoria": "Anuncios",
     "copiaUrl": "https://transparencia.gines.city/archivo/9877bcaf-5682-42bb-9b9d-0f4738cc6738.pdf",
     "creadoEn": "2026-11-26T06:00:47.920Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
     "expedientes": [],
     "fechaPublicacion": "25/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-04T04:44:00.058Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "ocr": {
+        "modelo": "Tesseract (spa)",
+        "paginas": 2
+      },
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "9877bcaf-5682-42bb-9b9d-0f4738cc6738",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/9877bcaf-5682-42bb-9b9d-0f4738cc6738",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=OtRuzfUcDPR3UWwb-5YfcDGKu5mUcnw17hkyruAxva3H9-1BWGt-Knj0u5eRviTXcvXzG4KBOMTAWBw7pxUw5hG0nmT0TGmargKseuSlf6y2i*7qSByKh00hN2Wl0CWFj*EIDndK6zHSSM*AFPwCsQ",
     "privacidad": {
-      "comprobadoEn": "2026-11-29T21:02:41.638Z",
+      "comprobadoEn": "2026-12-03T06:00:53.576Z",
       "datosPersonales": true,
       "motivos": [
         "tipo de anuncio con personas identificadas"
       ],
-      "revisadoEn": "2026-11-29T20:51:33.354Z"
+      "retiradoEnSede": "2026-12-03T06:00:53.576Z",
+      "revisadoEn": "2026-12-04T04:44:00.058Z"
     },
     "procedimiento": "Elecciones",
     "resoluciones": [],
-    "resumen": "Resumen no disponible: no se pudo leer el texto del documento."
+    "resumen": "Se publica la lista de electores residentes en España incluidos en el censo electoral cerrado el día 1 de agosto de 2026 para las elecciones a Cortes Generales 2026. La lista está dividida por calles y numeración.",
+    "titulo": "Eleciones a Cortes Generales 2026"
   },
   {
     "categoria": "Anuncios",
     "copiaUrl": "https://transparencia.gines.city/archivo/aefc6ee6-467c-437b-8e44-c68814ee1e18.pdf",
     "creadoEn": "2026-11-26T06:00:47.920Z",
+    "detalles": {
+      "datos": [
+        {
+          "etiqueta": "Día de cierre del censo electoral",
+          "valor": "1 de agosto de 2026"
+        },
+        {
+          "etiqueta": "Municipio",
+          "valor": "Gines"
+        },
+        {
+          "etiqueta": "Sección",
+          "valor": "003"
+        },
+        {
+          "etiqueta": "Provincia",
+          "valor": "Sevilla"
+        },
+        {
+          "etiqueta": "Distrito",
+          "valor": "01"
+        }
+      ],
+      "puntos": []
+    },
     "expedientes": [],
     "fechaPublicacion": "25/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-04T04:44:09.505Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "ocr": {
+        "modelo": "Tesseract (spa)",
+        "paginas": 2
+      },
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "aefc6ee6-467c-437b-8e44-c68814ee1e18",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/aefc6ee6-467c-437b-8e44-c68814ee1e18",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=6gf3olIp9vIcWbN6BLZHMuDqgVmVwDw1FPwOpu6w76EIZ*5y-meuQ8ji9oa3v4RCN-S449I72mkXmlsLWMX*yBTIGMqYokwAY5FNqKQfTkM34eCZfpG4vZwDmQRcmS0WKVUZMQZA*0o*61tn712Wsw",
     "privacidad": {
-      "comprobadoEn": "2026-11-29T21:02:42.062Z",
+      "comprobadoEn": "2026-12-03T14:52:12.243Z",
       "datosPersonales": true,
       "motivos": [
         "tipo de anuncio con personas identificadas"
       ],
-      "revisadoEn": "2026-11-29T20:51:33.468Z"
+      "retiradoEnSede": "2026-12-03T14:52:12.243Z",
+      "revisadoEn": "2026-12-04T04:44:09.505Z"
     },
     "procedimiento": "Elecciones",
     "resoluciones": [],
-    "resumen": "Resumen no disponible: no se pudo leer el texto del documento."
+    "resumen": "Se publica la lista de electores residentes en Gines incluidos en el censo electoral cerrado el 1 de agosto de 2026 para las elecciones a Cortes Generales 2026. La lista está dividida por calles y numeración para facilitar su consulta.",
+    "titulo": "Eleciones a Cortes Generales 2026 en Gines"
   },
   {
     "categoria": "Anuncios",
     "copiaUrl": "https://transparencia.gines.city/archivo/f0441f86-ae35-400e-933f-357630b3caa3.pdf",
     "creadoEn": "2026-11-26T06:00:47.920Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
     "expedientes": [],
     "fechaPublicacion": "25/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-04T04:44:17.582Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "ocr": {
+        "modelo": "Tesseract (spa)",
+        "paginas": 2
+      },
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "f0441f86-ae35-400e-933f-357630b3caa3",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/f0441f86-ae35-400e-933f-357630b3caa3",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=wtBASSc4YjSSCgdJ5yNBVYt5dROT7NPLvwONgMiVPXfpSZkbLDnjbWtzjGTcyX09pdo2n4KtgRNxWFm0JqdI1oKPQoIlrfVLT-l*8cTNjlhlhZ0HSzm*pq41w*sdb9raxHS3pSAwX1Ez2W8BUaLUew",
     "privacidad": {
-      "comprobadoEn": "2026-11-29T21:02:42.463Z",
+      "comprobadoEn": "2026-12-03T14:52:12.681Z",
       "datosPersonales": true,
       "motivos": [
         "tipo de anuncio con personas identificadas"
       ],
-      "revisadoEn": "2026-11-29T20:51:33.560Z"
+      "retiradoEnSede": "2026-12-03T14:52:12.681Z",
+      "revisadoEn": "2026-12-04T04:44:17.582Z"
     },
     "procedimiento": "Elecciones",
     "resoluciones": [],
-    "resumen": "Resumen no disponible: no se pudo leer el texto del documento."
+    "resumen": "Se publica la lista de electores residentes en Gines incluidos en el censo electoral cerrado el 1 de agosto de 2026 para las elecciones a Cortes Generales 2026. La lista se expone en el local designado para la mesa electoral.",
+    "titulo": "Elecciones a Cortes Generales 2026"
   },
   {
     "categoria": "Anuncios",
     "copiaUrl": "https://transparencia.gines.city/archivo/904fe7cc-42ae-463b-88db-108cd288c280.pdf",
     "creadoEn": "2026-11-26T06:00:47.920Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
     "expedientes": [],
     "fechaPublicacion": "25/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-04T04:44:25.978Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "ocr": {
+        "modelo": "Tesseract (spa)",
+        "paginas": 2
+      },
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "904fe7cc-42ae-463b-88db-108cd288c280",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/904fe7cc-42ae-463b-88db-108cd288c280",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=xkFE07WsU9-d6B87o*QIRrvS-s1A06IPGSZEndBMBc66VuIMt365s5SowHBV5FmabwJsjsMZMvhwM8Fxe2s-KNBgxj7gr1MkxpoWSSlvPzrz1ElhS0V4X9qPAayYLJsr-McV-Cd5FDmqbCPxuMhnWA",
     "privacidad": {
-      "comprobadoEn": "2026-11-29T21:02:42.855Z",
+      "comprobadoEn": "2026-12-03T14:52:13.206Z",
       "datosPersonales": true,
       "motivos": [
         "tipo de anuncio con personas identificadas"
       ],
-      "revisadoEn": "2026-11-29T20:51:33.644Z"
+      "retiradoEnSede": "2026-12-03T14:52:13.206Z",
+      "revisadoEn": "2026-12-04T04:44:25.978Z"
     },
     "procedimiento": "Elecciones",
     "resoluciones": [],
-    "resumen": "Resumen no disponible: no se pudo leer el texto del documento."
+    "resumen": "Lista de electores residentes en Gines incluidos en el censo electoral cerrado el 1 de agosto de 2026 para las elecciones a Cortes Generales 2026. Esta lista se utiliza para la mesa electoral de la sección 003 del municipio de Gines.",
+    "titulo": "Eleccion a Cortes Generales 2026"
   },
   {
     "categoria": "Anuncios",
@@ -420,6 +750,7 @@
     "procedimiento": "Servicios Sociales",
     "resoluciones": [],
     "resumen": "El Ayuntamiento de Gines convoca un programa para prevenir la exclusión social a través del empleo temporal, dirigido a personas en situación de desempleo y con dificultades económicas. El programa ofrece contratos temporales para mejorar la calidad de vida de los participantes.",
+    "revisadoEn": "2026-12-07T17:07:33.753Z",
     "titulo": "Convocatoria del Programa para la Prevención de la Exclusión Social"
   },
   {
@@ -512,6 +843,7 @@
     "procedimiento": "Actividades o Cursos",
     "resoluciones": [],
     "resumen": "El Ayuntamiento de Gines organiza un concurso de decoración navideña para fomentar la creatividad y el espíritu navideño en el municipio. Los participantes pueden inscribirse en diferentes categorías, como viviendas particulares, conjuntos de viviendas, establecimientos comerciales y belenes.",
+    "revisadoEn": "2026-12-07T17:07:34.562Z",
     "titulo": "Concurso de Decoración Navideña de Gines"
   },
   {
@@ -550,7 +882,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/083959f3-c6b9-4ef9-a7a4-546d0e3eaebd",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=sgJ*c2IBPKy1posBLzSLJVU1f-ApCho9FfMLAMjFfmNIfy5-VdWT6kzAvQug5UpHyNNqBCusDJG4v5b6vqe8cygz2gqAKO2bV4MCv7l7WH2otVWOl1l6m5X*Nr-Pk9n621CUI-Z2J9xw6x2ov*wm7g",
     "privacidad": {
-      "comprobadoEn": "2026-11-29T20:51:35.038Z",
+      "comprobadoEn": "2026-12-07T06:00:48.314Z",
       "datosPersonales": true,
       "motivos": [
         "DNI enmascarados"
@@ -564,6 +896,7 @@
       "2026-3063"
     ],
     "resumen": "Se ha aprobado la lista definitiva de personas aspirantes admitidas y excluidas para la plaza de Técnico Auxiliar de Comunicación. La persona aspirante admitida será convocada para realizar el primer ejercicio de la fase de oposición.",
+    "revisadoEn": "2026-12-07T18:07:56.357Z",
     "titulo": "Lista definitiva para plaza de Técnico Auxiliar de Comunicación"
   },
   {
@@ -594,7 +927,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/140468c5-4dbf-472a-94eb-e5ec90e4f692",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=gN*V*rxRxdgd8iIAKEnvuYfNApiPlBehrXDwNAPaC89Ln-ZfdcI1RPE00BmRBnEEUUSvDCjem-a20F9yPlhrwTRtd5Dm-0g5X0P-JyTL2fMhpn2ZsKTvYqLycwESUkCmoQlbpxfIOUkGEKz42jTY*g",
     "privacidad": {
-      "comprobadoEn": "2026-11-29T20:51:35.601Z",
+      "comprobadoEn": "2026-12-07T06:00:48.876Z",
       "datosPersonales": true,
       "motivos": [
         "DNI enmascarados"
@@ -609,6 +942,7 @@
       "2026-3066"
     ],
     "resumen": "Se ha aprobado la lista definitiva de personas aspirantes admitidas y excluidas para la plaza de Administrativo de Comunicación Institucional. La persona aspirante admitida deberá realizar el primer ejercicio de la fase de oposición el 18 de enero de 2027.",
+    "revisadoEn": "2026-12-07T18:07:57.249Z",
     "titulo": "Lista definitiva de admitidos para Administrativo"
   },
   {
@@ -647,7 +981,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/09e62628-3b97-446b-b4e4-03cc0a1ac95c",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=-BYt9aFg-kt4yDt0a23*gK0J5n3nKEOCb8ImEnU87Pp7xJC7r88YkpiO3AXXSiFT-CVmed9sREPLeJBezQcrd*y6T3V4*oqg*OVjxPBtzJlngggaw1C5F7d0FtGGPXRAMhbQNXbtGDn4M6iv7eOoig",
     "privacidad": {
-      "comprobadoEn": "2026-11-29T20:51:36.099Z",
+      "comprobadoEn": "2026-12-07T06:00:49.361Z",
       "datosPersonales": true,
       "motivos": [
         "DNI enmascarados"
@@ -662,6 +996,7 @@
       "2026-3065"
     ],
     "resumen": "Se ha aprobado la lista definitiva de personas aspirantes admitidas y excluidas para la plaza de Administrativo. La persona aspirante admitida será convocada para la realización del primer ejercicio de la fase de oposición.",
+    "revisadoEn": "2026-12-07T18:08:17.968Z",
     "titulo": "Lista definitiva de admitidos para Administrativo"
   },
   {
@@ -692,11 +1027,12 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/7c0e576a-a876-4c28-abd9-f65e45651d27",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=vtls5xYob0hEVAOXyKItobJdIZQEC*I7xwsy5UO36f0ahiP*EGNYGOxT8BxZyKeLm9HG*rrBjYhgTU708yz0OkYYRVplYGb1M2d6p47jrKW0R46E8j4F6znkdYvTXOCSmNrrTscQHMpj*zbwm2ZnhQ",
     "privacidad": {
-      "comprobadoEn": "2026-11-29T20:51:36.520Z",
+      "comprobadoEn": "2026-12-07T06:00:49.857Z",
       "datosPersonales": true,
       "motivos": [
         "DNI enmascarados"
       ],
+      "retiradoEnSede": "2026-12-07T06:00:49.857Z",
       "revisadoEn": "2026-11-30T06:02:47.270Z"
     },
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
@@ -804,6 +1140,7 @@
       "2026-3369"
     ],
     "resumen": "Se convoca una plaza de Auxiliar Administrativo por concurso-oposición, para ser cubierta por personal funcionario de carrera. El proceso selectivo constará de una fase de oposición y una fase de concurso.",
+    "revisadoEn": "2026-12-07T19:07:32.725Z",
     "titulo": "Convocatoria plaza Auxiliar Administrativo"
   },
   {
@@ -897,24 +1234,30 @@
         },
         {
           "etiqueta": "Premios",
-          "valor": "diplomas y garrafas de aceite"
+          "valor": "diplomas y garrafas de aceite para los ganadores"
         }
       ],
       "puntos": []
     },
     "expedientes": [],
     "fechaPublicacion": "13/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-03T14:51:40.978Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "794540e0-b710-490e-9aec-9f3504d624de",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/794540e0-b710-490e-9aec-9f3504d624de",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=mcsXd8fH4ZWMchWwtFNqxeMzjSRlus6GHE8gr4VZ8yfoxXfr9WWg6-BqzfgIyvtIyMzR2a3YMrH1DMobboU7Aj7ubs9FMQOlv6BepBUS3-El2oLVWn6D*RDLlgFMZjqgl-n1dvB3xE-14wFS4HRg*g",
     "privacidad": {
       "datosPersonales": false,
       "motivos": [],
-      "revisadoEn": "2026-11-29T20:51:33.740Z"
+      "revisadoEn": "2026-12-03T14:51:34.252Z"
     },
     "procedimiento": "Actividades o Cursos",
     "resoluciones": [],
-    "resumen": "El Ayuntamiento de Gines convoca el XI Concurso de Postres y Dulces Tradicionales Gines 2026 para fomentar la gastronomía tradicional y casera. Los participantes podrán presentar dulces y postres en dos categorías: dulces y postres."
+    "resumen": "El Ayuntamiento de Gines organiza un concurso de postres y dulces tradicionales para fomentar la gastronomía casera y la convivencia en el marco de la celebración del Día de la Constitución. Los participantes pueden presentar sus elaboraciones en dos categorías: dulces y postres.",
+    "titulo": "Gines convoca concurso de postres tradicionales"
   },
   {
     "categoria": "Anuncios",
@@ -943,17 +1286,23 @@
     },
     "expedientes": [],
     "fechaPublicacion": "13/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-03T14:51:46.925Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "ed861793-f15a-4186-ac6f-1e8692456dfa",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/ed861793-f15a-4186-ac6f-1e8692456dfa",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=PYOiDojZFMWsdsRWRGRM795Bjd6hgZgqgZYX4zX2aVaOnryIQVug6AQiuPMZYD7PxJ7GrUpP1U84es0dTFOqSTNjKJ8KIqU8LDD3ALTsa5-CfJruEQczrm4HFnJh0TyWWtBzHJSj57r6aPhprPvYxQ",
     "privacidad": {
       "datosPersonales": false,
       "motivos": [],
-      "revisadoEn": "2026-11-29T20:51:33.843Z"
+      "revisadoEn": "2026-12-03T14:51:41.049Z"
     },
     "procedimiento": "Actividades o Cursos",
     "resoluciones": [],
-    "resumen": "El Ayuntamiento de Gines convoca el XVIII Concurso de Paellas, un evento de encuentro y convivencia que se celebrará el 6 de diciembre de 2026. Los participantes deberán elaborar su paella en un stand asignado en el Parque municipal Concejala Dolores Camino."
+    "resumen": "El Ayuntamiento de Gines organiza un concurso de paellas para fomentar la convivencia y la gastronomía tradicional. Los participantes deberán elaborar su paella en un stand asignado y presentarla ante un jurado experto.",
+    "titulo": "Hecho XVIII Concurso de Paellas de Gines"
   },
   {
     "categoria": "Empleo Público",
@@ -965,19 +1314,25 @@
     },
     "expedientes": [],
     "fechaPublicacion": "13/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-03T14:51:51.725Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "91300c20-1493-422c-a346-3ac8b54465d2",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/91300c20-1493-422c-a346-3ac8b54465d2",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=S0io4pw4kS1ZyOz0IxQJIUI17IVrP8XLrgEmEF62BF74iTmtMqxURU-vqadZ5QXYBthnMd8YXNLPa3VGo2jwHc1TP7qIANcl8LXokq1mwmfge7m*oawVjkWms4AXeul0DBX3xK4oqiDIGLCiRzmb0w",
     "privacidad": {
       "datosPersonales": false,
       "motivos": [],
-      "revisadoEn": "2026-11-29T20:51:33.932Z"
+      "revisadoEn": "2026-12-03T14:51:46.972Z"
     },
     "procedimiento": "Planificación y Ordenación de Personal",
     "resoluciones": [
       "2026-3369"
     ],
-    "resumen": "El Ayuntamiento de Gines ha aprobado la Oferta de Empleo Público para el año 2026, que incluye 6 plazas. Los vecinos pueden consultar la oferta en el tablón de anuncios de la Corporación o en la sede electrónica del Ayuntamiento."
+    "resumen": "El Ayuntamiento de Gines aprueba la Oferta de Empleo Público para el año 2026, que incluye 6 plazas. La persona aspirante puede presentar su solicitud dentro del plazo establecido.",
+    "titulo": "Cuarto Plan de Empleo Público"
   },
   {
     "categoria": "Ayudas y Subvenciones",
@@ -989,17 +1344,23 @@
     },
     "expedientes": [],
     "fechaPublicacion": "11/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-03T14:51:56.787Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "9f3d0066-6366-4fd1-b325-d07186685a63",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/9f3d0066-6366-4fd1-b325-d07186685a63",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=NPRrxk0gCkmU*6VwzKRX-P0TiLNKRtZSZ747WpHrP-PcyykWMC01iqc2fVQlbcUe2eSu0bhxDyru86zABCcle-0d6clNTrBkbzpk7jWdgiGMBVh1gsO6A2yXGPAE72y*67ZYJwaw1cfxf4kGw7WRqg",
     "privacidad": {
       "datosPersonales": false,
       "motivos": [],
-      "revisadoEn": "2026-11-29T20:51:34.031Z"
+      "revisadoEn": "2026-12-03T14:51:51.772Z"
     },
     "procedimiento": "Concesión de Subvenciones",
     "resoluciones": [],
-    "resumen": "El Ayuntamiento de Gines convoca subvenciones para deportistas destacados del municipio. Los solicitantes deben presentar varios anexos y documentos, incluyendo una solicitud, declaraciones responsables y justificantes de gastos."
+    "resumen": "El Ayuntamiento de Gines convoca una subvención para deportistas destacados del municipio. La persona aspirante debe presentar una solicitud y varios anexos con documentación que acredite su condición de deportista y sus gastos.",
+    "titulo": "Habilitación para subvenciones a deportistas destacados"
   },
   {
     "categoria": "Ayudas y Subvenciones",
@@ -1011,17 +1372,23 @@
     },
     "expedientes": [],
     "fechaPublicacion": "11/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-03T14:52:00.538Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "acf6122d-bb0d-4455-954f-bfb00dd74850",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/acf6122d-bb0d-4455-954f-bfb00dd74850",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=KT-nRI41XsvqvytuB0gYoFHdu8C7838OcgNduhMjVmcd0YH3Q9wN48dM*qLuNAaa0vXt1RL-SO6I0usgO6ehiHAIw-Z3RZLj9OEj317W3oNbZRzMJzfAS6I0CbNBcuBg-j5VYQdcnF2Xrc04mYq4yQ",
     "privacidad": {
       "datosPersonales": false,
       "motivos": [],
-      "revisadoEn": "2026-11-29T20:51:34.131Z"
+      "revisadoEn": "2026-12-03T14:51:56.867Z"
     },
     "procedimiento": "Concesión de Subvenciones",
     "resoluciones": [],
-    "resumen": "El Ayuntamiento de Gines convoca la concesión de subvenciones a clubes deportivos locales sin ánimo de lucro. Los clubes deben presentar una solicitud y varios anexos y documentos para optar a la subvención."
+    "resumen": "El Ayuntamiento de Gines ofrece subvenciones a clubes deportivos locales sin ánimo de lucro para apoyar sus actividades y competiciones. Los clubes deben presentar una solicitud y documentación específica para optar a estas subvenciones.",
+    "titulo": "Gines convoca subvenciones a clubes deportivos locales"
   },
   {
     "categoria": "Anuncios",
@@ -1039,74 +1406,56 @@
     "copiaUrl": "https://transparencia.gines.city/archivo/50db24d2-f0d2-4065-a612-957ab1f6b4db.pdf",
     "creadoEn": "2026-11-12T06:00:24.612Z",
     "detalles": {
-      "datos": [
-        {
-          "etiqueta": "Cuantía máxima de la subvención",
-          "valor": "39.500 euros"
-        },
-        {
-          "etiqueta": "Plazo de presentación de solicitudes",
-          "valor": "10 días hábiles"
-        },
-        {
-          "etiqueta": "Fecha de los gastos generados",
-          "valor": "Entre el 1 de julio de 2024 y el 30 de junio de 2025"
-        }
-      ],
+      "datos": [],
       "puntos": []
     },
     "expedientes": [],
     "fechaPublicacion": "10/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-03T14:52:05.949Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "50db24d2-f0d2-4065-a612-957ab1f6b4db",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/50db24d2-f0d2-4065-a612-957ab1f6b4db",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=XbOJGHjgQ74kBwDB0NgO8VxY7ibHGKUvTPeJnZoNIs*HO7HSRCvhm8dpelq0QS0Ce1*w8fQcQFIIqY7Kq1IjMSyKZ8e0FkYjRGaMAwnwgIoIxtQ0bP-IheUjNUD68i3CNXqAzApvQJdseGzZSYVIjA",
     "privacidad": {
       "datosPersonales": false,
       "motivos": [],
-      "revisadoEn": "2026-11-29T20:51:34.246Z"
+      "revisadoEn": "2026-12-03T14:52:00.596Z"
     },
     "procedimiento": "Concesión de Subvenciones",
     "resoluciones": [],
-    "resumen": "El Ayuntamiento de Gines convoca subvenciones para clubes deportivos locales sin ánimo de lucro y deportistas destacados del municipio, con un presupuesto total de 39.500 euros. Los clubes deben cumplir requisitos generales y específicos para optar a las subvenciones."
+    "resumen": "El Ayuntamiento de Gines ha convocado subvenciones para clubes deportivos locales sin ánimo de lucro y deportistas destacados. Los clubes pueden solicitar subvenciones para diferentes líneas de actuación, como la participación en competiciones federadas o no federadas, o la organización de eventos deportivos de carácter local.",
+    "titulo": "Gines convoca subvenciones a clubes deportivos locales"
   },
   {
     "categoria": "Ayudas y Subvenciones",
     "copiaUrl": "https://transparencia.gines.city/archivo/fec960d7-c7bf-4846-9013-74536fd91ce9.pdf",
     "creadoEn": "2026-11-12T06:00:24.612Z",
     "detalles": {
-      "datos": [
-        {
-          "etiqueta": "Cuantía máxima de la subvención",
-          "valor": "3.500 euros"
-        },
-        {
-          "etiqueta": "Plazo de presentación de solicitudes",
-          "valor": "10 días hábiles"
-        },
-        {
-          "etiqueta": "Fecha de los méritos y gastos",
-          "valor": "Entre el 1 de junio de 2024 y el 31 de mayo de 2025"
-        },
-        {
-          "etiqueta": "Plazo de resolución y notificación",
-          "valor": "6 meses"
-        }
-      ],
+      "datos": [],
       "puntos": []
     },
     "expedientes": [],
     "fechaPublicacion": "10/11/2026",
+    "ia": {
+      "generadoEn": "2026-12-03T14:52:11.849Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "fec960d7-c7bf-4846-9013-74536fd91ce9",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/fec960d7-c7bf-4846-9013-74536fd91ce9",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=8FstH3F5onVP2szB0j-9EKInIPkQzcZ-dOLxUvbamNG7cXmgA2tBYjFgXqlTGqim3TuVp5FcK-czWdTXAXiJXhPzElsd7WVPtwhS3HvzbItcSC7JaZKB6-HO7f76oVyqnlXnxj97*W4XzIxMUpIJuQ",
     "privacidad": {
       "datosPersonales": false,
       "motivos": [],
-      "revisadoEn": "2026-11-29T20:51:34.384Z"
+      "revisadoEn": "2026-12-03T14:52:06.025Z"
     },
     "procedimiento": "Concesión de Subvenciones",
     "resoluciones": [],
-    "resumen": "El Ayuntamiento de Gines convoca subvenciones para deportistas destacados del municipio, con un total de 3.500 euros disponibles. Los deportistas pueden solicitar subvenciones para compensar gastos relacionados con su actividad deportiva."
+    "resumen": "El Ayuntamiento de Gines convoca subvenciones para deportistas destacados del municipio, con el objetivo de potenciar e incentivar la mejora del nivel deportivo individual y la práctica deportiva en el municipio. Las subvenciones se concederán mediante un procedimiento de concurrencia competitiva.",
+    "titulo": "Habilitación de subvenciones para deportistas destacados"
   },
   {
     "categoria": "Anuncios",
@@ -1600,7 +1949,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/c14cd21f-02a1-4ace-8dd4-c8873249083d",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=S1ovVm*5vJiR7yAQt1x1EFXBk0YpV5A3jGSrhauSlNDLqvxS9CW62*GNeytuprFShNPQeZEweoEEbiksUYFbbU4cyYvVicSdCRrRvmnQfWchM6GC6ep8FS1TzBPlnowOOfsMKZqmv-wwZtVYY0RToQ",
     "procedimiento": "Autorizaciones de Venta Ambulante",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1611,7 +1960,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/12ee7557-f643-479b-aa4f-0769600b3b99",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=zm0mmY4YlZUUp85T5ZZauPwk8KH-cyo41jyiLZtKKhvAhvLroRogIIJ7lI866KGmDIzwcxmaEoxV09brWvZU4RDc2CV-UQY9H7ZfqtIlAaiPmOR0PrBPwmT5RKHtnd3HWkcDDqxXFkgqGYPl8Pwo-A",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1622,7 +1971,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/5d626284-5e26-4dc5-8c77-7693f1f1b3b4",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=U700*hTqorUaVmuaZ5q3hLj7uM3NeuvJAisKahDSDWGt*-3D3BNEjlZC5M*bVUtAE73NBSd7FuryVV2XYKx7f5oFbN6yV4T8fvlM6abOvoZQMSlBD*nFKnJ*jWrkgLXxWmp86RYCbDtVqeVdLwU*rQ",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1633,7 +1982,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/3637f72a-1928-4d72-8a43-bd65fcaa6506",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=iJR8Dbx*xSUPfcQQkBx8zf0L0er12MkahIWg5UZT88WvBJ0u5f9lurHHRMDjxTm32O5sH*wpq7f7T6gpYFKtBOAv0YTp06u8n5xOecGYwLkSQPpL7cnSvhhk*fs8ySEgd*QlpCjfxsA47Qs7KoFing",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1644,7 +1993,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/59ab1951-a046-4d1d-b115-87ab53cb9d29",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=0soY16FDU-6VmCsakdc2J1wP65mFMA*fLitSwUiueWUC*vkJqDr5zIZ8S1-UuPzNkgC*xNFK9reeF19EavvdgyGbJAZZ6DCGPr3PczvwRFMFyRZmLdt3S6Yn4tgXxbwYhXjk93mwf36d6omVdgakdg",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1655,7 +2004,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/ad2721bb-202f-4ec3-95b6-d95952f37536",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=1lLxyLLLqRsk5vNO*wRZKqkIQmWgmzgpEcF4HOkHU2MMk-cvARS4lujvzZzyQMvgiupfPvvwqweQRBHsMxH8flboZTZ5kiiXqXFP5kyA6jGFa24nN99PeEkDUyOYVIJAo9Kk1O6XQOo2qjidmHnI1w",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1666,7 +2015,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/b53ccf1a-7a98-4eb9-bd05-faaeca14be99",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=KFzGgPUnfy1Hq9Iy9gpRcjbtPtyJaBQcuiNBlWOWvDa0dB4pgKDdPDvPI780A8YMFoylEVYMLsUktfOAvwgq53QseBSFdT6QOGdP191b5f2gAuROAYNI2T*xbk0hJrYjadUf455T-aygAEwW0wNTaA",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1677,7 +2026,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/4a95594d-d791-4407-a681-40a47822c3a8",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=r0frxtp173EYnZSnJBeet*udy*9sZHpqQBqPs65DpX*BbScfgkJaQrh6mbsaRVTCk5d8TTeJgr7n8Rmy4AqGc7nAnbp3nw-Rx9hnR*ktIKpwjTLihJaJuHdgl0h2PAYQ*MIZcgwjZfDVdircqF0oFw",
     "procedimiento": "Propuesta de Gasto",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1688,7 +2037,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/f97ecc72-127f-470b-a219-ab0f49c487ac",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=g1ExD7qKusB5ZIsgTxvFOF4yRh0pXbbfkGbW5d4lTIsEhvV-qsMiuMIXXDw77cGF*iei3z1Rbpd9JEDBABvf-TuiQ71N9fJl-2LevN2EIjbTh9chBidMAenPX2WIyY6EBjQJJ4KIsJsqbGmN0yUqIw",
     "procedimiento": "Actividades o Cursos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1699,7 +2048,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/772b8ebc-f5f3-41f5-8c9c-19e88bea434b",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=VB9bhnElzmvc-A05sbOUdGpho7*RLfhkU-qZEJI7rv5n9EymfWJbjDiyAZyun-57ZGSka1piEtAAZhMXeMZ1w5aUUm0NUp0QIYK4PEgLpTRrYMh-sTCfycDvzVV8Zq0FebL1orcV-zht4L9nPgYcaw",
     "procedimiento": "Actividades o Cursos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1710,7 +2059,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/a226b9b2-428a-43c3-97df-abadbfbe32cf",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=pBXpyz3-iXybIh*ctdj0uXPPwzyq7x9ajDEMowJmGd3ZZ4CJ4OBTN1mrueeLIlUupIopC0nx*Lalf7RfUT42vg6t-uyfUre-MKdyBQv00IAoAc2UdZSxmrfTVEGzjP7w0iYngagEcoCIfa4y73Kqfw",
     "procedimiento": "Propuesta de Gasto",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1721,7 +2070,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/2e55a2f3-667e-4574-ad4f-c0b9bb12e653",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=SQxU5NFpM-ZqKelnIMTksMGNrL*OWYNFAeBPDD*JqwUEv-eTTUVkejGf-fN0B9Y6tTklW9jDo9rO1yyHo1J5Xmz75JV3gwJ28Ej-scMfzBFMR6hLBWknY3-Om0Nex2yszEURgBl7MdupHDG4v67IFQ",
     "procedimiento": "Actividades o Cursos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1732,7 +2081,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/c01793d5-9280-4c67-8ae0-146b41e71120",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=c42fFjRemnkugDYrpgGKQNq1ug-bnvnjXH5j4KW4zERZfNGwckXmA1EgZe0Z0wsIa5Wr0OPxtq8MdKEMuDP5aTJ*oup4MhCRcdWuvez1qmSiXqcdcLaXIGUGDHB7KXHJQ08jYh1cr2jaklhC3PuUGw",
     "procedimiento": "Actividades o Cursos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1743,7 +2092,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/0a7bc0e6-8d2a-456f-b403-ab491b6581d2",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=iAmYM43lhX8mUo31UBppb*gCWS*LljH6zPtOcNdVqBalPO0GyFaXGBxLKpTrTUYYttj2swBgTNBDBMM1sy1Cq1I6Rz333fJAZ01eFGYJRKdqRcfh6SAFumLAe0wdFIcwqal4jCRVYYlieKl75Qgm3g",
     "procedimiento": "Propuesta de Gasto",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1754,7 +2103,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/4122d04c-40b8-4cc8-b0cb-48a0779e76f3",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=LcwlzIlY*fiGEiNBmEx6PSVq1SyL*9iWKNW2eaaK8doe9XK-Or3Kzk4rVF0mzNrDMa-B*GccqQA77zaAdggvu5UgnEz3BYXuUSPAyiHruHHqyin9YvBpkbcz6jmJg43g82bMCBlaBPfhYr8D3SZUUg",
     "procedimiento": "Propuesta de Gasto",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1765,7 +2114,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/5708f1a0-a4aa-4df5-bdb8-803f939738fd",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=VIVZhXTSBc8S2-ta0K*c1cPe3CFomw0NP1PQwn9l9Dg-lhkqjLODoufNIUpR8cVoejmfvEcKeYLnm-P2*AduCbIIT1KXP7YR9nVxKpDwHnT4uTPtNxCNkqGxWyA51Xw2U6QN81d0ysXJ2mspNqpVmg",
     "procedimiento": "Actividades o Cursos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1776,7 +2125,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/265e5c15-bd7c-4660-ade9-49e586624c29",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=LvGh0cQlcDywolvSSUnhlOKXtaTfwjPxxvtQIudgTNyqDLeLfFToJh4-zHb1UDu9C9o2Q6jK1GsnnDRKUyJTTv4doqyoENOluXyuqzjNpwWn7l-Ss*28IlKls9hpRFnyMnBLuEwWTBKgw-xAYXDXmQ",
     "procedimiento": "Propuesta de Gasto",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1787,7 +2136,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/da75b04f-0b88-40a1-ad4a-95b907a642c2",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ZRdvgVueHfnlx*b0MeNacabapaSaDH30XmglXwn*y8-ioTo98xvKSq2ouTl26QJ1Vu00kVKDSy*MIzBXsUZtoiyuK*CchCu2AKVV9VDWTNIIUXN2PPSmBO7tjDQlPOxOftVTkSHvagQppeiaIzeP6w",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1798,7 +2147,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/7ed19f9d-53e9-4acb-8bc8-2d06bbdae454",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=n23dx004Nb8W4M7o5neTDBH1GgGSTUjPaOAypdlnIsulLj6xH34u8SpNxo4Toh*fEvJfY9auElaTyRiopnkyj3QvlGLczh5KpmYM-v7nA62wsIPppq3T*o6*V*jNEiWPG3iL7YseT2dWBpzbX4xNqA",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1809,7 +2158,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/55121497-6bf6-4d72-9b8d-a4cc04f6989f",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=xlXq6fwVgpF3rrosb40DBiy*QHPu113M*djxh1V4Ptdr1xKLAwT419OOiWRFaXCW7jrRToVMVZePzwzuLNP7UPb2mn*Bl*PgeFrD84UFQi8vOVzGqQz9hys2bxWtzZmauXlKO*6zfj*X5eWklcb0XQ",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1820,7 +2169,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/d4a95c84-1f66-4a53-ad3a-1453b900cd1c",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=9CUHffAAvNx9WP8jtDK*uaNQmrJuPh*MNHsOX0B77djlDmiofWLYBKJgcKe1Ap2tuTzN0wu1X-C63uE7HP-igOVziR6nAh7BKRxFyBVzLau8rAO*WDRv3Op4RX5fbg4LFMH-MLRaJvNTd1kS6IOfiQ",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1831,7 +2180,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/0d925a60-c017-444a-af77-39e9b913e819",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=mK1-QR9C6Tra1qDzlq1p-7-IBt6spLoF8blI1bj05GrY7ixKYQFY5zmAJjZqX-UG0-3HnF1E31ue-rcv1*QJqRq8*yWtMs0vVz8urWmmdCDbwCAf-RpPawx1jyTT7TQvczLJRjsZOP1dUN-kejyEKw",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1842,7 +2191,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/e8967ec7-b9f5-4db1-ab1f-f2948da0a80e",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=bmXx2hP7GYauiPVCiH4XRQyW2Crpp2hWmzXUrSI0sTqUrd1sEiLPFSN4tckioD1B0O*OMFFy9NFWbu-s-6vtPw0uYVO9O45efilpj45*hQpBGsfqWKAfNSK4PR6JMvZBHmU5mmia*KE3FpVTfyK3Dw",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1853,7 +2202,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/ed257e8c-94fd-4880-9ca6-41eb9fe92edd",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=e3b2-QmgUmNLDdds1pZMfK4Bdb-3Hl*TJPguXuRK8Gv*BNRyWHh1ZYSKGAePKZUmZ4oYcmiOhaTgcw6wUDxsPEXa-QA2HbfFKTFxLdOsrQ6rPW9alsNZ56cW-yCqQie3U*SQvPt5jpbRrAKqObF6Og",
     "procedimiento": "Autorizaciones de Venta Ambulante",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1864,7 +2213,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/00c05e4b-204b-46a4-9ae7-9e42e2cc885c",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=DXZ7jMP9EoFlcCiydzdKKaUbDZqANDEqyTYjnTcsTiZduleIgPh3T-gcSk-YOfpSGMzEx9KlMEYSzjkOYSpmRojSoKu3e9e*v46BXvop0L3ntLi*DoZV8CzUfDRsLS6ZKWCQZiIeGYcJabK2pw8*xg",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1875,7 +2224,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/b0c8ebc1-cfa6-49fe-aff5-4da48e7948dd",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=o4rcXs00-qDbO-pbdxOaiI3xGADIGCeZC-cuaerJSP5a58ThwuuupSOE9M69u0KKXIFMfJ-xv0zwzN2U74I2mAujD*K-QqQKNKzSr*Kd5UTUdTo330AEliy2COcEdHaUKShJ6blThMdddC5Hp79b5w",
     "procedimiento": "Convocatoria de El Pleno",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1886,7 +2235,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/4e098f69-f5e9-4ca7-a91f-a60c8b93e089",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=DL5v8y9sDAQkJxYxnFSvuLis6vRv9flvqVykpriKqXUNo3vqT5mDxFjSihjsZj8UzJJPUGqNdPTK6vLr5gcPI6GFeQBKJU5xZGo30p2HNZuRkirchC3K*owcf*TRwLhX0cHmMiXB8CxfiEnExVWOSQ",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1897,7 +2246,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/d9dbdd36-e9a2-49ae-b575-961a7f4fe231",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=Pl3fgfNhon0NrhIQcRhpwQkDYGDSEEn1AJkWPL2q41E3*4nCuiMOeLtf6jPVtu9GnBUvQfsoOAusUJYNdXclqiRpwDnJcXzKTr88dsyzcOJaUf6haGhGIbYjM*CnnwpgkfNYCjnqWQv2sXdoylyb8g",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1908,7 +2257,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/5f6890ac-9c8e-4504-a3f6-eb0ad21313da",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=eBL*OZA3GSdU7BLvUESJooZgXdThY94B3BV4KY6N2qyuE1npoKwM8h8gyoC2Ax1VqbzHlONGgmIrCkVzF0olEJ3-23u9p9bjgtXM9Ylw6PtoiSODoO3dWQRWcEFPUZy7TLenTwnJdsWgMGAdSWt4dg",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1919,7 +2268,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/1a97bf8b-5c4d-4d63-bd8b-29169faa0689",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=QqGoyyJTK3Q8pLZZd7*2d7iMJ*i8wbge*wwlqiETYGsjow6asEBboVzDTgN79yRPRlyIOjLzq7ZrANoyxkmn5So1mb3h7a7ZHXbUHezhA6tXlON9b*1OQ4E*tCHuCOcSCJfNSr3BV0n121i*rjM2mg",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1930,7 +2279,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/bb1229d2-71a6-4983-80da-ae03008d8e1e",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=tqC1K11D*7CPT0eHmZfkgtmObqVlw2K-jFqumKPiPGj9LB8KiydCOsH-vjMRkgRTwFVwmq33e2PZ0gtKM6U7lscvT9A-7sgpp2PHX3OWSzoAberBDPwNan1txJRTC8EcBsiop6OjKcVJiGho24*COA",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1941,7 +2290,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/ff45f57c-d8a6-4f23-a564-2277b6a5db09",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=o4goYjvBrCyK4rSVr0cqLNqbM4raDdheEgQ2OGvqacIzmq2CPJ70eW8ANCPNdmQmRtMo9CWuKHFFWAcmDX8*909Kt-5IVBhBUnyKdZrJjJ4n3IImOFEsCmTa4pKBOYudWrLUMAz1EvdH5yBid0YHIQ",
     "procedimiento": "Procedimiento Genérico",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1952,7 +2301,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/46656112-788f-4bd3-bf33-5ec671610413",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=A-tCFuEs1VFmoJ3F-MeTdLceXc4ZUUcsOYVq-tdiQPLuJygjjrKDS9n1YdQxueAol-sf1KQxs7XmmNclAhnpVUnawMzMq7xkooIouBZSecSCgx0RE-ZWm7DJjkDf-ew270TaqkgG7GaCtiFn*bOzsQ",
     "procedimiento": "Convocatoria de Comisión Informativa de Hacienda y Especial de Cuentas",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1963,7 +2312,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/eb36a5bf-1c15-4832-ada6-2a7a5b37ddbb",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=aj6bBGkNwAwGv9O8kdIqHCWPVLIJQopMWP0v4ewmGqkHilfE9dOgQh92kggeyg7pBYqBWWmhs3FkGTHCCYGfK*kfMjZjqwDVbr1qfgDrBejwHsHBz-wLsX99FrVatj*C0tuNSLlrRtALXkeSNRjG-A",
     "procedimiento": "Convocatoria de Comisión Informativa de Servicios a la Ciudadanía",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1974,7 +2323,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/e6b57741-d6dd-46f7-97d5-c5e1dd62330e",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=Nl9HtCUPTsm-yKvOpp76O36mhA2vAt5fvKpPhfDjyUpWOekzzC1Dy4Hvb20fFXusfPbQ-2Z7u1BKvPe4KEpooIVuc5se7bKgNIBqN87Y6bRoq*7J9Gf5VsRbd*1wbYlntZ1RDm4MyPEDhMp7vtOahA",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1985,7 +2334,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/31eba8e8-59b5-4553-a6ec-87fa5fa3f2e9",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ULfR4UXeFlgfPmv*S2k0w7wRjspQJkmHwRs1pHNzF5DyXM2Z8x02GDvwtfppqZ5ZYqEj8hmcbZi1kAgNCE*QoKpfMVNNyRmKJLzUP8fboWeWouR5AGeRG-qNW4GBi-0NbCVDph2sei*4bELyIwk6kQ",
     "procedimiento": "Autorizaciones de Venta Ambulante",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -1996,7 +2345,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/2366a9fe-8126-4f37-9382-785084d14b02",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=2pU1qMKNeh61TN8zP8ZaONP5KnDKhkv8k*w3O3JHhBa1XPkFt9JkuuK6A6zt6Qt0wVDYc9mTbYntl*2tEEzh9aSZaCVoK*Pq*D07lJ1Kp*oF3kUbwbo7o4iGUJ8-97FLVt3iRL2qa5jvDIsbjP5vDQ",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2007,7 +2356,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/b2499330-59d0-49eb-8050-d1bc701207aa",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=6eklraJJO-Vz8xelWxOvY6iKQTzCwV1cCxm*l7UhKJn9uWwQteOaW5uFzGHjbYnQvVJ1FvkaHstyXSTHitBaETPm4ygdobV33R7msi7CQ4LqPTB1pD6cvf0DmocfYQ*zJ2P8hPFQAAT646jlL4WE1Q",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2018,7 +2367,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/15b6d275-4396-4ff2-87f4-64c247a1bea3",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=jNh8kw3UmA6aZdQGoPEjR*uaHykDH0djhIHOCi2vOd-yxDIVc4lgZSH*STUZ4bT*nHEorp7I-PQRJYfjtYjdquGPZ8aIkxvj3FyXZ4I5Z5rEaDS9A2yJu4rMJyy9OFcLA79PgJc55gGESCSPDztaVQ",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2029,7 +2378,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/0db6a1e0-8c48-4b3c-9e28-4d639275e914",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=6QfOwlEzIMC28*4ANTqd3Le6puZwWQO72cXDy-C8Rr3JWVkV*qASNg4eTDJi-7QUvApiSoQ*Ii*R0m9CqDqZpTreuRqsBv*XR10Aw-mgvDmFiI3OLAy9b4p6Sjcz6*m1aK9RxDkHxTL7FoPRQ7Kb-g",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2040,7 +2389,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/2005ad11-7903-43f4-87bd-b96e3374b209",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=h4BSsUV5yjir-a11QWuM3IwWliJbtqmdy0-lye-z2Os*qVBHoWdHb-gKQ-ReMFJHJKhciVb48gja4BQpFvo21dtCgdoJk5T4F9lZ7IbX*1XrIhoP4YIzfpUqtbKZ2r1sytTTipCxdWaJJ3iKUL*jew",
     "procedimiento": "Convenios",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2051,7 +2400,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/9b581018-593b-4a7b-b67e-f1f20ad56a32",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=IBavfCC7-eVqdeSp7nor*k0QdwpRYu*h8MoDfdht8NVowzLnOrpBJoe44eVg7pblnpfJ5jt2SFOp8WZnL*Y67eLLhP5Fg1Y0Pc5uO6zKwtJIj8*L1m3*DpxYjhDlNuGRVzGfMjV55ijPB1Snr9eGqw",
     "procedimiento": "Procedimiento Genérico",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2062,7 +2411,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/f4bcb414-2fd7-452e-8e86-d1d4ae67790e",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=iDuuLxEQWk09-b1oTHcN55-VqyFcYKNAoXNoiDxmHgM7XP3cU9Z75ZY44l5ghXkevTABANjJ4I-sMiJuZMpkHtjAqCE3YijC*2WPZcbYbxh-na6I-rojSrzvzfl*huJay-lGT4bqKaiE2Yy8jBDz-Q",
     "procedimiento": "Actividades o Cursos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2073,7 +2422,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/aa99f319-4988-41fa-8f3f-2ea7e0959a6e",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ix11vjVOCLVIfMukZhMoG5h2RopOAwNExZJxRNAmivjyQ5TrK0APUzR-HzZUU4AIBbZcSmOcVvB7ysKcDn*MZQEGz*ssEfVK9YUazMccUZEYgJUiHgymIBnERHfdLwLPQaNHcMkAQQBK93LrHD64Vg",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2084,7 +2433,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/d3988518-65c2-4dcb-882f-4d1545999f78",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=T04ebDWfxPtH6WRAW6*ohxSWsSgZU1dnI8xnjbnhutWYNULD4qu5iJEjOMDsB*T13Km7HLNpMhD8OmIiKDzFQ8uX8qirvZGJ6KoAQq4DZJxENB-LKq1uRidYEMnSug6MMbUuHgSMounnYqXSXWaSCg",
     "procedimiento": "Recursos Administrativos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2095,7 +2444,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/5b2dd658-95b5-42ad-b192-7d6cda0297bb",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=9ZAbvZPWHVMJLNG0xC403jtXc2AvGWiUay85I5Yt*Mca5LR1QcRUmTgn615CHKFBIrqSsWvmRWoOrCyjb3LjKemHhbBjP-pWaOX24oQhRU04FUu-t8nAKVt09BivvSRlMnxtfLzedgPifcyaVXHWSA",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2106,7 +2455,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/d4e81b63-5a8d-44ca-bbd1-2741be5c05af",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ays2zWvYkEwEixmZOWd-F6aSjSaB4EkDq-tOeWWwCMl*VOPYWiB14weUl6AXOlNlhABzB0e3s8221Y6f*690m1y6KAs54sNRfg-OhWr74UwRPMVeI8UQNrikn3ZZMdbm6oc7rbbKr9hwocYDLfiZcA",
     "procedimiento": "Licencias de Ocupación",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2117,7 +2466,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/20f106fb-1e5f-4684-80ac-6f498b76e925",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=JuhnPrUQAs2PCHxwojUNxRGEyF5V-H7vqzV8tJQC8uaS8ocM*OCpu658gMttkHnPCvrC3hAozJCwCD57KTFuPha-*-PW69r3tBH5ftvu0iFXCPDjC4Xeb8ZexUjS3efma4IYG6DatK-h844c6MNhag",
     "procedimiento": "Procedimiento Genérico",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2128,7 +2477,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/872035cb-a074-488e-b32d-d41a513ce15b",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=LtuRS5EqRZ*UZiphG8J3UXf7yEoOkuqklGVSP6KAQMwSDChE4umdZ3PbjMJKDBF8loHVJRN3gTk3hyQLH4uKbtMA6T0yuY2NsjBla9VprFm5KzPe6LgtOyXqloeK2nV0Elq8z4V3yNiUjWFg3KXbNQ",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2139,7 +2488,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/bb7a761e-a2d7-44dd-baa7-067c5d839c58",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=pfBRMXMGCXQo5U97UgYReg1hTCZrR3gMS15Tt4XkcYSH659eU**PmPhf4hvRiClIK8fLDr074DPAmZAvK1RsvrfBx*nKQtiOn9B8ezmBXgQPuLTkibsFxZv3igd8-vZzf3eUAVNn2RiwW3HEcavWxg",
     "procedimiento": "Información Económico-Financiera",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2150,7 +2499,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/1acd1271-bc37-480d-9333-fa3127ca1176",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ewHmWKdS143AZkyXqYHVYcVaAAHTAPjqobkGHmg3R*UzTeMSMV8JFQ-i-9Z0F-KCRAMdsf4cEA*89UmxTmBFCe05sq6y7A5Sjb4k5RhQIw90UBH79u7hn*6PxQaN7fYHPsarY8CyG1LtIFufy5k78w",
     "procedimiento": "Autorizaciones de Venta Ambulante",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2161,7 +2510,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/123ba425-9f20-4435-a0f9-ba0140ec6d70",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=D8nHdRGuTEV-4L1TUPEA7kOOSeHZjUdMvuS*2x-FQplCUEmJKJTIrz9FSEJQAQBk62d1-vU2YgRxp*npeDKwRuckxM-*5iXXCmtanvMQc2FNAurdEUBA8KZ7DWG8GrGFAqaQQCpqhc5zHQZ9Xt7SLg",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2172,7 +2521,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/4f60a91a-d1a9-4772-8568-03b86991f1d8",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=GKInsaT7o4EiTAikFDPvxcg-uh-GE5OcBAx8go4B0Ceyhof0muMYtBDPid*nyZfALxK5NjewezsRB6HaDyVt6w7N3iMgYHrUNEGZTrHyqH*lwQGmc8NaA4bgGONPStiBLc1oiFZf-ZRR*I3yy*CL0A",
     "procedimiento": "Subvenciones Solicitadas a Otra Administración",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2183,7 +2532,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/4514a785-0f01-4faf-ac12-3634e39b9bd1",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=6qkoKh4UDNGoVX*o8oEg9isjDg7MzuESWlamdcl9tPLIBaUtOrEjAfhVpWDH9AT0BZ87kXCNkzGqHUpkV6Vx5eyV*OwLzTQ8EDTyr-McaWvPNP-CLoyi2aWy1Uz-iCX4esihjpuDgwR-t*LG3G7o2w",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2194,7 +2543,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/e45df79f-3738-4052-861e-173df1be3ffe",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ApkId03AnNKbqNGcllHXlM0CddIBT61yzxevBA2XdSR*QUZAGU*PbxAr4kLNGHCYOD*7OH285bd8r1dtsoL3LfOeKtxNOdoWxAftVwdLeMvA0ljT94wZXT-qH*D5sdnSX2O31MYtpy5mmC8QJaYWuw",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2205,7 +2554,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/1f74631d-5c88-42b4-904d-3e3f7a71ae7b",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ncQ-6PXtp-tbUPIpVMqYZ3kva9pV814gEDlt8j9XLMJHJAx*pl4WGj5GVMSJMk0H1LxRWgsDHb7Veh5h3RGv7ji9AwKT2wqxW9osGNvlOSV-8Kk*KrWpY7vOf1sIso-K2dVSwCYStgTQ4dr9h7peKg",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2216,7 +2565,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/df8be265-42bc-403e-8bbc-09046d93cfbd",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=3SJvk9E9abt6lQbOz5cm3u9-fgBCT8o-DxiyVv7irnm69T5*RjRUnNoUT-LFDIOuV7NUfCQLD2P7FDQgto4hRVarHd7RGziFf6tON2tQL-xcBtcroSYTbKNY7T4g92SJPSfe1VznxzvxhX6GXbuBDA",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2227,7 +2576,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/7a6ac088-ecf0-4250-bcba-c0c19c4a929b",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=RZNnyFvDOAru9-45uq3liu00Dob8BcwquBXNWV-*P9bUUNY*0bKxkwuoE*j9YyzPrQlmuPKROKmsy-zxyH3QPICbCsB-eKeOdFg7WpEJywKfNJqde1OpfXnXuI9TD8fKbDznxLiXUGLA8myWlMkh3Q",
     "procedimiento": "Regularizaciones de Cementerio",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2238,7 +2587,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/387e3ab3-b01c-4bc6-8534-774c3e476df9",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=qBmIf2NLkQPRsthKaC*hZY0NpMguys4iNUDFTevrE17Uomf3ZlIj5ecth14YxvekijQhd4wy*rjFYFHdoHwijzsfYTTYfCErUcKgn0S8v-RyV2EhskQ94qjIr3ihMWBq-W-g2pkSQDYPicPhdAngrQ",
     "procedimiento": "Licencias de Actividad",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2249,7 +2598,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/3c3cdef8-77e3-4b65-8779-480afcb88957",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=hQAhXyDLRhkUGrQedO313l1zkFmEtx3TlgC3KfpgDiLKbFNK*HcTCMUlET9p8i10s63U93NCIU8aHHv*jV4xmgWdETEizSRvhqUgNOs1YL0OIpABq5PV26v-HZAfkB2oIjomv7yB0m6Nc0hAv0omTA",
     "procedimiento": "Procedimiento Genérico",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2260,7 +2609,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/19cc8ab1-b413-41c6-8f24-4f0d27061a8d",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=wWltH4nxdDzci43H1h1xULnzQPQb-t-61kVn2T-ZmZBPpurDJus*NDdGAMTAwjDIzsrdAwL8N4UQNujW0tkzGG6epuNa33bhX9JKTjv8thx2*VaPCPd5ywFjDCaaC61alnQnlsJ3gYj7zEAFZ-cstA",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2271,7 +2620,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/c306dcae-a412-4596-87b6-2f35e0d1b69c",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ujmNk-elmUagEJsqvJ6ls2D9IEh6WNTad2tE-pXC11DmhsRHrHYLPyS-Y22V7t7A7OCYgBSmzaiArdBa-kFbXtTipZ9QIYkMpyNLjbJWOharjLAg9oJbAdKSgum7vICwxoXjThiCSqMDz2rqYPR6bg",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2282,7 +2631,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/846664c4-1b9e-4fde-a1b2-721e19f0cace",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=d0G-z-Ir3hhswggWmYWY4ARhsxFep5-cck5WA72GoHzoF8TZBvhS*-66pLbBLzHc5FZNrClo0Yw*v6TaqRFM51er44y-Cv8e5IQCqbxAUteHFjcHs62K**I0h22cB2squiwnPr486oQe9H34dLcHvQ",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2293,7 +2642,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/67a7382d-1334-4e69-b767-afb55132d7d8",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=UltkplH9Non5u6eAedZFGBlOyvNgOajgRkkzBrpx5Nr4dRPu0JvNGbdiN9qmgtoo4xQS*N3wh3eGknJ-MMHLbEfs2I88nFZsBTlkQ8VIwA**ER-wVjGgcErtdK6Z7TCJp1eSYdOtzg5twiBBIh6tdA",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2304,7 +2653,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/20cf0ef9-cf97-4076-b37a-f7d070c352ef",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ks8iTBctkwqc08XUKQxHE1VQA1L283gelGTfGBLbsd6EUTS4bf7kh2uIMpoEqKRgeaRkv*6xS3IjszFiY0rAmEfLhpLjat3lKv5*-FKa2vf-FGH1*RqJ9scsiGGdhNNtF6sKDW94V0ov4wjF*CcJyA",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2315,7 +2664,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/41860b98-6d05-48bd-9eef-b38d8bd2594d",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=KT1Uep63ZFXKQUt2*q68TFiir9tPbUf1dMU4UTcNPAGqUM2L0XKj4UGxDr3pm8i2vTVKDXXP6upuJkk1sQCncWKkw7YBj89SqK7GLXxUUZCfPxjhC4UwjjZMvue-GUff2Aof1dNm7bmkY8*iCT4TqQ",
     "procedimiento": "Gestión de Tesorería",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2326,7 +2675,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/e7bb5f08-dc16-44a3-a5c1-f13cb78cacaa",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=SjxpVHSueSlGm9s4A0Psy4W9aIPKQ1IcFT1jp6P8z0s3EjvTvcKeeA4Uog2pVIf8J2AueFohttZe*tKQy*-pg0JYoGMUolUn8DiOZ9kKdAnjtObxIIpWd9*960vcR26sdUqnDiPuMabEFHRJG5iYSw",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2337,7 +2686,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/246627f6-de4a-47c0-90b5-532f61f1ba8b",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=rzyohMtadnhSCWaa0tluo41vD5YGNgbwoaDHwpj1CyEeOnl2WbFCUe144uzsIBa5x*OzwXvgPPArZx1TqKAbkd4mnEZ74WlOqmhgBJt*Dn3dHA5OF68plFyJxilaowtikQBvKs*nQ1vNA1Vj9CXwRA",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2348,7 +2697,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/53286c55-4674-40e3-8ce1-be25bdc380e4",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=yhkOuU6Cicw3kLcVeqeJB3RY8fdZLxqur49XeHcVCGW9-wmOhYs92IWgSY*yCIts0M9CWz6ZxoqMmK6teCO5ikxghpA3hOehKtcNncb*MUzV9REIrEXchrw0ANpILhanl1QHJljDo7zECWUVOtvjzw",
     "procedimiento": "Subvenciones Solicitadas a Otra Administración",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2359,7 +2708,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/b909f863-1945-46c2-a3be-7e0be3fa94ab",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=-lKpUUuQAEzqkjmZBXina0Y0WebbX5ZdNLpNldVyHOxHmv8UT4AkdyZHr8EhKaJOFZc*nFJFYZgGmXyIF7a0mz9AM2ikWF4IRfULLKQ*wmVtWT3yAELxkDMjRISfeHzkuP1nMihT73VpI*PffHk6dQ",
     "procedimiento": "Cierre y Liquidación del Presupuesto",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2370,7 +2719,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/7e0da87a-67a1-4802-bcaf-58047950234e",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=BBqvpnWH5oD1AsctKK-1tyDCWyg44PzO-*lVKS9wZMQ62btVPp19K04WGFAANwPdkyl8A01ugF6G6LwKVR29M7-WCSDNOeE7M2pXXkpaq93WwslsfYDHKMwqgNJ2yKkRLkd00KqUFq-KjedSKSVz3A",
     "procedimiento": "Cierre y Liquidación del Presupuesto",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2381,7 +2730,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/9dabb5a8-b8ee-4e81-9f9f-e5cbdec408bf",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=gTetZxrROKQILH2t*tLFu5abZ0GJTdxNIjDo-j0S9eYWA2Yh1g2DbLYzpNBhpfaAR4v4EkVRwVT3V-ngM2xhbyQFb-3xEB1sn3pNfErY3HcvUZzJWT-IeY9TePWWsM6r5imrIv5lqaqWdBCl4YpkZQ",
     "procedimiento": "Cierre y Liquidación del Presupuesto",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2392,7 +2741,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/e772ab02-102d-4a51-b641-9af58f5ea01e",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=Tg8LU*3jfvnSJuOokIFGfuFs70VZ*s5vs5KkdyOuuoMn2aZCXNU6dtsjnqudx*g2IOlphJrmoOEQR2xCVgUtSs2sU6DnJSyfTrslk-NQbp3qtfuSwJJod8eKzep4IYJrGQDDpScfA8SV85aEVmKx8w",
     "procedimiento": "Cierre y Liquidación del Presupuesto",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2403,7 +2752,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/7553fc2d-4850-4ac2-aa89-3faeb16be15d",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=pY3wabljYpbcbVa1Go*jPAEjRu8nANjvclNTLoXIHBsOvq3OEWXztm36CxQ43IKk48lRiD*Eamgra5yEDxIgsDlqUlE1vK2JfUfbp1c44CvOu7Ylqs962nMMCQ6xmYDuw-Y5oPigHjpjhJX8GbhGLQ",
     "procedimiento": "Cierre y Liquidación del Presupuesto",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2414,7 +2763,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/7bbbc7d0-0ab6-4eaa-ad68-2fc8eb6616f1",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=RxqzFfK3BkNUWt9XOhGu8pVlgOXyioA7JoLrPuysmZ2Nx8nA3-Xiwn5xIT0ZweZYq7qoL06ocwUnXmxo54U9qVF4agElkyM8rqRkRcZAd2MZRS0Ql6aephC*wZU5On960Jmginoc5AMQxvShAEsPIQ",
     "procedimiento": "Cierre y Liquidación del Presupuesto",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2425,7 +2774,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/083633e5-4c67-4075-811b-9977237484ed",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=nkfszznRe3cUYN*9Ta4WfRh9cudRPb8Ay2DjGHf2puorgg-HMtJNy-8jxKz4LhWtV6*rFp-TyjlWcyZWEOCFy6VFsgo-z0ll5Y*AHKR2jh6ZwrHiV2EayFpe0cw1weQkKSq75hW3TaMY*dGaOM1dJA",
     "procedimiento": "Cierre y Liquidación del Presupuesto",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2436,7 +2785,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/d2307165-3a8a-468a-b475-065f140def89",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=4xSPgYkk3Gd*Rw6*EoouMDXCxg*LP76oWDrOqwpFzWAKeUEk2oagRNwah-fmMid5VhIRuTKdbui5hU9rbkDH5uiewFMAvOGqZB*ZtfXKjx-4Yb*fgVQ1Svtt9*MA5ldRw3Svx8wp3uewpEaKmiohTA",
     "procedimiento": "Subvenciones Solicitadas a Otra Administración",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2447,7 +2796,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/0e8df149-223d-4040-b465-13bdfdb21940",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=Le4dDV3uR9xf-qY7jFAkePmBh8tPtqAgsx0R3n94XMmXPhS1G2xRdON5vFpizwnz4eTnYtXuKJ16xX4-Otue57XsFAIy3VPm4KwH4wDRXTFirPW-WvlV5jGRyO2Ea-BWA03DVaequ2Pk9XFnV1Srxw",
     "procedimiento": "Subvenciones Solicitadas a Otra Administración",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2458,7 +2807,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/5f9d00d5-1f4e-4d17-949e-0bd8389b92e6",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=XKfMn*BTkuWAUnHuj5yOa1iKWuiDlHdB6luA1ZWYLpj8mxqB3kI1ztWn9VeKW-Dm*D3dqNkEeVHb7FVDBn9dP3F*IautPwE60n*oKnkI4TT0YmoINztoGbFgI0Py5a1D1scr4Plp3XowyT1I36FSTg",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2469,7 +2818,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/336d7e3e-3e3a-41e3-9778-30cef56589df",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=E9-ie6i4ZLcDuP0nSdh5aJNQcQchlgCx-HDly5NaPqKOeE5Gx-V2KQqG4BLXkmCDKu1vdi6JuCfpJ2bwo-JQjmZAfDv7XiTusl8jh5YuNj2BTfSJDUZSEC5-hHDJIS*tmeqpQGuGyg418*6oGKQbxw",
     "procedimiento": "Convocatoria de Comisión Informativa de Hacienda y Especial de Cuentas",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2480,7 +2829,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/84318237-f3ea-499b-bfa5-2027b609e8b9",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=lti3TRcNgKFrMZd*mtyYbzttIvl30wn6LvOnMmO0uNHfpENODrk47e2Us4rzYH4gVCNi-ce0kay5PFXqR-achpsryNmxl-WtlLI0NE5s1f0-z78w6Bem7D*puSjajMM2h48wc-CkSAKZN3KJQsZL7Q",
     "procedimiento": "Convocatoria de Comisión Informativa de Servicios a la Ciudadanía",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2491,7 +2840,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/4ef675e7-66d4-4f6e-8fc7-9281d1f5dc42",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ui*IZwVj-7NB-FI-26nJ1BrwG4RvOyuomi6p9RcREmwL9c2WSCQVa821MsInwouS6Z*bo2IXvTGzMDeab1745upra9afwazrFM1nmhNsiukRQlvndQ7shPvbqkABGvYX66N2OEKoa7rdk-t3cIyBEQ",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2502,7 +2851,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/8bd0f89a-835d-4361-916c-21840f30db0f",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=nub*D3xnFaT68DJW*1QrFXGzniEowQcMNFm4kTs5yRcEXfXNxgUFNTgvHCEooNMvNy94UgcVO-L2Ava0HfOv10WpkdpOWZ5IOJ1Ive9SpqzrQ1brWzQMcTUs9B-4gJKqtyjwFhDSzFthM*U2OnUtew",
     "procedimiento": "Procedimiento Genérico",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2513,7 +2862,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/2f16d4d0-84dd-4d9d-970d-8181d5bb5bf8",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=a7x73DMaBKYuS9hKhuUmF71ifUiSclc9c9iurE2W8FFjm41MC3-R5GWi1TJ46wCWL39iRWPajBGQzSzfKWNahfiQ7BccvQUtlPR4P4kacXPcVU3gGMVVauVSdAy8mEwAWudXbD-DwQ4THrTXnDyrUg",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2524,7 +2873,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/c123fa30-9d18-44d9-a833-079f39c81b7d",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=6fwQuv-alsNulvwKQhcNNby8R20nHOPIwfx7vVMxP6iVGw46C-txlcc7uJi7l4kKZeTtAJcl8UfDRMniOKC1*L7I7blKktYpbBYc0stk6gNWZo9RrEN414V92kbFnGPvUQqcaTIy8FanJ363EKKwJw",
     "procedimiento": "Juzgado de Paz",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2535,7 +2884,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/884ec730-460c-4a25-933c-77854e9b82e3",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=p4-5YrS3OJ*TntFRe6fKbLS1hB71SULhITblrVYd5yaZkvmvWbMypP9mDFeztVS3pM291KOm39uuGyzgGEr8ZNHmhpwvhGva*BOxzzJ3oA-ocND3kFePpLwAuwvNmNHpzTXC7GKxPtuuiT0SPRugLg",
     "procedimiento": "Peticiones de Espacios y Recursos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2546,7 +2895,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/d2abce19-b586-4175-8679-428c0ef22e87",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=aqIoaXy*E3-NDC9q-imGNmDUh4bTE4Y0AimKJ2TAPqz6ITmpCpAnUb9FllHkxXFaFhRa8aI8Fm1eD04TQR-P9pyicqYsTuBolqwM3-Zb4H8XMR-Cm5q85Wcr3n5T9Kbx4yDI7AXfOJY53uLbrD262g",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2557,7 +2906,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/2356ea21-fc30-4852-bc4e-3a28f9753dc6",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=veLS73eYxWXHO7m0jW1sNqhm-di0fM3*Cq7htWEcur2e4KYb4DDYx4FMp1Rpwr4GxXy04PDfrsbEslejk-MPYnENhE9H95xLI78EDyJloPjaLJSj6C1o4nKYPRgmc7NI4folsA2FSUr5YdDduF1i3Q",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2568,7 +2917,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/97a73356-32a3-46bc-a80c-376220e7342e",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=aRcPODfwRi34MATtUrcjG3P7aOrjOk77eEi7OQuKODrkyTar5iv1L8Psa55KiBKZNAmDMeaxhSGwnnG2vLWAN1903boz3IS-E5vtXbgm*6dSiJjsOE02cABqdPklV8*qE3XQkgB7u3N5UcN-4X9ouw",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2579,7 +2928,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/727c6b7b-ea47-4ff5-9f2a-2b4e2ee06ea4",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=TyWoAGjy7LkR1KtRqyYEFc0XaloWyNy3sLCWLTtvkW-CGL8WAIavqXyY783e7T5yv1wC-Q7y2r2Ot0ibn4QSt8mKvotNg5HBsN81o9iNEFL4pVnWDImS5QBV3Vag1Z*-UstKCwuupsZOkXwssVSW1A",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2590,7 +2939,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/2cac6760-ad22-46a1-a156-f27e82fb4e7f",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=crMLNXQCtlmjKbCpNz30-VJN7XjHHmFwqbYhKmPNH61RKOwL7iu1E*w1mP1IoxqGkgC9WBmU1xYSrB6mMZy-ueLDGtthOJqM3Qi13EzBYxnPKRBKlX23ccb9ku4n6dBpse2oms8h*z-tm198wjjkOw",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2601,7 +2950,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/e1984afe-b5c1-481c-a818-37c405a9d32a",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=Am0kykEAknP5h54lEFQWaf0zjFeUMEcaL4VuJvYgP*RF9FajLcGL7NmcS4THWYx9d4u0Z3V9mxi3X7ds4PUtDZgXlNfka0Ql43fNbBodaGeLCUUHk40WNfg0eAvYlk1MIqAOH1dQRF2h*cV*UTw8wg",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2612,7 +2961,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/8863b1b0-cad6-4d2b-b47f-3d7ed0a5ae2c",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ooc5SVD5Glt1R*a*qCrxSOdiUfGfmJQgZKdRKhdSuGX4wTeR1icrm*EkWgW0SbxkW6ga5I6p-G8OkiR6asu7k60J8DgoMxZgHsLGQPb*x8mVNUeXVl3MOOa*m8V5gl8Eu9Xag1*jH53itStIniO0uw",
     "procedimiento": "Licencias de Ocupación",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2623,7 +2972,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/e94fac5c-c007-4737-aadc-9eebef402450",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=80KkI9r2ukMRNfQQtGw6LkV60D7c8b-Qry1QdhohkMFlEoriVhr5WsTKwv1eSoPhA9KaUbDvCBi4VZDwjuY6yDofddyOBIzwzH-cohdfA3uMsFw8Kwm-me-B3yTet4sK*DtroMggfMozPPTUFiUobA",
     "procedimiento": "Grupos Políticos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2634,7 +2983,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/d2a61044-add5-4a1a-9283-c8a9f992a798",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=A74-GbpvGWUihM-T3uTXqDJFwtJK7VvN3rHUUFZdmhmMeJQ*qjTPkTu-KnBNNaPuLeVmivzM8dpbN6k7ObgUsU1ehn49rSjfcZMdjjd84qaYuSS5oWOi6iwvMJF7vIEXe1ilENq9lyf18ENt1cLqjw",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2645,7 +2994,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/8fc9148d-6a1b-42a2-a6d2-b6249566cb1d",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=DF7WVZ09V4B8VspiM2Ay9jemvk4x30cBwFJEpa*WHdKw8FVCoE0QQx88HOSeuzqp7BmScw6w6K4QBBFEyQ1*eH7ue*eog7AYVNN*e1rnqCC9fQkIyqBSy*DAARx0Zg-qIk4xsrTosJI0e65tlZ83-g",
     "procedimiento": "Licencias de Ocupación",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2656,7 +3005,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/d05c5b35-f15e-4c44-acb7-a24b1e06e718",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=3cSwNzXvQs*qjgJUrOeFdr9Y71HAhTAAbiD5pE*mKBj8EIwY2E7HHuvbZulVT9-EBxGpVNEFZ4QUhHhvUIisBR7XHH7GpUOmjFX3DOnkLO1aYim7chEZ1MBkdo2ttiCk9JGJJgbLGKmbzIWIpPgiGA",
     "procedimiento": "Aprobación o Modificación de Ordenanza Fiscal Reguladora",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2667,7 +3016,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/95d42948-1535-4926-9b6c-92034b5c1993",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=zZmA4jASD4B-1-ToOycDDBn8D*eF7WYXVMpkw1UvvxGH8PWyHm5moYW6Yy43CUM2Nbn4-JmxRmg*xakyaw63sIFNSKjiO2o*mGKhTHvfhc8P0d2nA0Lzyv3M1pgTkSR5AThD29xv5*MTy0ZBpbk1-g",
     "procedimiento": "Licencias de Ocupación",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2678,7 +3027,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/64a4b036-cfec-4e8e-b4a9-ea735fb8cc26",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=AoFCnPRIZILxFqJEeJR8Nm254dBFA5Oo9YWDZdPnQChV0a7EcNO8oidMhVd7tzHDblSOKEqieQlgikz4ljsIhp7nHAcJ0D-ZVaW24hPrDHodGQgy6Amxmgx9Z-j*2zpPA9Vy4--20uCa33NkhnlCZA",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2689,7 +3038,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/4821662d-1b7b-4d90-b4c9-faade304e97e",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ZBiEeUstOyviCuf*3eqE42eINLUKKAhZ6TAZnfosvnv7pBjFvNNedWiQpQfNxCovKo3ij7KlMZKiKu6kVPSWVAV0ei7u71IifpWWK6B49SFweQmlkD07OMbpq5BLTdf8VWeh7SZXUES4Z7t4M5Ms5g",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2700,7 +3049,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/46418741-db35-464c-9032-e7980cbbf15a",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=kZ6HyCdALd*D8IDzmZJYAx-FUuMs0QdBN52ZGYYYu4pLLjFQOE*pxJFiDwRdJZ4WCw4AL9Oifd2dopMANfV*EbuzmMkBJ00S-xuKiv95vZFpX9l0EWXG0FLk6bHzsyr9feNO0N47SZM1-fF7DVb9bg",
     "procedimiento": "Convocatoria de El Pleno",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2711,7 +3060,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/c0d5c023-1028-4cae-a97b-0c22f8830897",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=TypPhJShQbXTj6DyYW6eWQexaWg8laasuDprrc3xJOWDC9t2jTX1SDkm-jzIXIa1fI42uWdyUg*Ei1*ThiHmXLfiv*3QbTnM-qsMwt7FhLcFwdZW8Zmf4W7NJTlKu06Os3j3Qiy9BD-T9j-zP*H*Pg",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2722,7 +3071,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/7393a6e4-9471-40c7-a2e2-7054cc83152a",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=T2SYO6E2Gvk1ZZXfCBbteLYQcil04WyFOohpiETgnjJq-xSYN7IBTeBoicL6Ojb1m1ABw1MKLbsWhqypD4Ja0zwdSEGtmQanydk-Z46LB1PRgzKJ0urYBSTiaOAMheJUDJnT9OCwQOEX8shLpY1mpQ",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2733,7 +3082,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/aa7fa9b5-4064-45a4-ab69-d86a947c45fa",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=BRp6lA4o3L2ssJUCiHELRrYeHbq9W7ZyApxJHBcF*AdRKO6UCorQhxL53HB7v7rrr-t9zLL2p7d1ilEtMQ0UvRJ27U1K1mEe-eCLbNzR3ZVW2G2LUP0xrYMcky7qE0GiixdrViRGX3j9BKB06hoDKg",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2744,7 +3093,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/b159d511-c244-4512-934b-5e793ab51791",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=Y3gmbAZKnYHBIWV-88mLS0RKYcMUWF3VoyP6M3eHwvR0ipZoI70322qjVv0ZULd3MoUdl*6mu6Z9SvZgig536EBamzMwspiadTYklkxRxEj00tzFApTXmg8bK2qaCZjctpxBTPPrnMazFV2UUmH9JQ",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2755,7 +3104,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/f915b5f4-013d-4d60-88d9-6e4933f36cd2",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=m7u-dk*IgMkWjVOuqW6c-TPf5frT5preARHfiRVYDxNt0SgHKbI0aNQgWoVuR67tOfqiDjKPZXBIKoAIYLZ3WMa1GduPvmFduVYqeHwTvtBAvYo*6pPQeh5UPeuw6byzyb8frSNJrTxEz6U*Brn54A",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2766,7 +3115,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/e699d93f-41a7-4636-956e-e7d4bb1da043",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=cie5KDij*bJPhiWzZLKvr2VdTEX2Yo8RHYeAsiND3e*Jdbkpuy-nS4UP863miRLIKyLSX1ZH2eXzSXw20aGbWlkt-xoPu*rFjQ95NU9shY5bLrqbDXmhVSDy6ypW0yvA7*565YD56AZNcjIbnEx9eA",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2777,7 +3126,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/efedf5be-5e46-40e2-a6a2-13269377e11f",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ErIGWEI0SBbpXdy309sYmjBQ8Q8JH2k2PEwIrL*3zL64N0IiHMS9576rA-xaHJsdAWyf*9r2-2xWUPBXzWhSfrRTKtkK2M-hkQVEO2vgLE26jkndsdNMazDFCBcfg05NuR*czoXKmFzpTAwqaL*6ww",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2788,7 +3137,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/05aa694d-51ee-4987-a06c-231d6eb80f89",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=KuetIGd24ZJ*1cIl0a6g6fFFsCvwTLVvTD7ggBNPKoBeXElPtKLie1CcLZ9N0NK0Vcx*5vcgO94fhPt*IBHZ6Qh03h8jH8Y44HZoJBJ-MQR99D-r1RnTk6fgUUy5skM5M1OWRWwrxZx8mX1bI4ipCw",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2799,7 +3148,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/99d2b9a4-ecc9-4638-9823-a7c326047cb2",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=KuHkl8dqRGe6938FGRAOIQN7DEqmIJZKaw*xYZvwRhp35hZx*AXOMTLEBCJ9Q3eCLXr7*sRL6ljAOxktwp3paI2Xh8KhcsbKIuT2HpxJC9LYoMVf-VkEv3-C-wRTUYWPS0bxqjI*fDwH7sgyGmGeTQ",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2810,7 +3159,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/36a57ae7-e4fe-452f-9287-21363b0eda2d",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=E3H23I2aMpB86cyPQDAREghDFawoqbHhjkkUqDQY8qeKFerLzkdOdstSAdO2kwHJS9gHcSEMTptmRPnSgQenInDjUg1rdHUwwC9AnOzeEzWXukEvvql9*9MEZDc*LGxmwr1WCdq3EeP8RvS4PEtPSQ",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2821,7 +3170,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/18b1190e-8b9a-4700-982d-5619629cac87",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=h7*nfTvmyEAyt3Q6C7zqgja0LnoUelRiJ47NBlWEPGRL6-kiHEl36NBHw4Qx8zlsjiKIiExy0Ae16EdJgctw3g4Urav562va-*8p17O3T9i6RYeYABMIkGjywBmkjY-3pDBPjDKVdCWLp4ddfZZygw",
     "procedimiento": "Regularizaciones de Cementerio",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2832,7 +3181,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/2abf486d-a598-474a-831a-6fd52ab34c65",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=NZqU4azZZTQGqx39pNa4afxouJ5IbOCqrGPuaCmgNQYAPY9P-GFzZPvOnaPwBvcpCwGzA2vhxYCGfDLOY3mF7QBkPXD699FP-GvyqVP4iIjugLVJMY0kjD-5gVBLITQcbuQhs0iTOPvfr0eMA1qiYg",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2843,7 +3192,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/b4b7d7cd-5df7-48f9-88a2-4a4a4fc2fd2e",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=KM5hDtXQuL7vsV4c5QCHz2HYN6I7m-u3X64LOwcyaYApk9K-*LVg01XZ2s9frgllakuEdXNF3*EPUtyVF3HaB5wfS1Dvr-N-smkK8P*2dRSxGP7DcQI9xvNb7TnwTyi0b5OMmAEs2RI9EONTPiFtrg",
     "procedimiento": "Regularizaciones de Cementerio",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2854,7 +3203,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/651f99e5-1510-4eb3-b3d0-9d8f18534509",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=c7SG0m-v0lVFqcQMMFoHE2lD*1BVW9KdZIvYEq19yN2fIE-3ipO0ASHDpQX1VuWmGLZ4kfNyNXarLmdhi2xV1Hz7c5j4ltVJoFFlkoy0Vx6b*5YqBX*XXe4TCJjlAHaIodsWCWSuGLysRa6q0YDt4g",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2865,44 +3214,71 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/e7eb3bd5-2f43-4870-b5fb-8f2b2ed31733",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=RmWbG46iUtqliuYeKTwcrEShPu-f*LXwdblfsybDSDx5hxPGhPH6P126q0xHuUUWqf2bkXnothSK*9XW1M5Ugfpr3CLOvOwAA9I*Gn3SCM2HSGhxNTR-Wp7RIpSTAcOZ5j9ifWIpDcEEHmNc*UtHTg",
     "procedimiento": "Procedimiento Genérico",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
     "categoria": "Anuncios",
     "copiaUrl": "https://transparencia.gines.city/archivo/a28918cd-14a9-4a92-bc7c-c5d7464629a2.pdf",
     "creadoEn": "2026-06-16T06:00:11.152Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
     "expedientes": [],
     "fechaPublicacion": "05/12/2025",
+    "ia": {
+      "generadoEn": "2026-12-01T08:36:14.301Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "a28918cd-14a9-4a92-bc7c-c5d7464629a2",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/a28918cd-14a9-4a92-bc7c-c5d7464629a2",
-    "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=hT4FOmmLFwDdpfPs2IRZNU3dxznblnT*jC-YSOl2UTIhl-WQjf5z2iCunvpZqTPPLChTxTydM0mW2QMOAcp-0-DJlarxqFeatIdzHrCncSgsL9QXGJwh3FGGQgtukE*di4pnf8cWHM71N84h7flvQQ",
+    "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=mQVLmpj7bTRdi3NlX-0yoIBiN6kgOOsK1DRTvwa1tncJ-bDjzBVrNOf6z64H*8CkB4J1igw1agfS*I4FU36dvZFQ*h4Tl3P2AXriyvuLUB3fKd1xglovgDE2sjBJCF5Y8EvgqJSEBHM9Tm70j3O4gQ",
     "privacidad": {
       "datosPersonales": false,
       "motivos": [],
-      "revisadoEn": "2026-11-29T21:02:36.641Z"
+      "revisadoEn": "2026-12-01T08:36:14.301Z"
     },
     "procedimiento": "Servicios Sociales",
     "resoluciones": [],
-    "resumen": "Resumen no disponible por un error al procesar el documento."
+    "resumen": "El Ayuntamiento ha publicado la lista de personas admitidas y excluidas del programa para la prevención de la exclusión social a través del empleo temporal 2025. Las personas aspirantes pueden comprobar su situación en el listado.",
+    "titulo": "Listado definitivo de personas admitidas y excluidas del programa de empleo temporal"
   },
   {
     "categoria": "Anuncios",
     "copiaUrl": "https://transparencia.gines.city/archivo/c6f9fac6-00ce-44ae-8629-c603d1a35911.pdf",
     "creadoEn": "2026-06-16T06:00:11.152Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
     "expedientes": [],
     "fechaPublicacion": "08/01/2025",
+    "ia": {
+      "generadoEn": "2026-12-04T04:44:30.648Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "ocr": {
+        "modelo": "Tesseract (spa)",
+        "paginas": 1
+      },
+      "prompt": "1d8f7ee4657c"
+    },
     "id": "c6f9fac6-00ce-44ae-8629-c603d1a35911",
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/c6f9fac6-00ce-44ae-8629-c603d1a35911",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ejSsWrLfEuBnl4vV9YbNSO8GplqLOeVB4LEJn7QaPdkB5njN4508nvwKAxIHt*3-JXPqukK*Zzma33un5BscnjTKTwPIF*1CBCsteZgLnnWY7i37oYLrXq3kSNVsDwucnF0sjj-5pAzDTfZ-wb9OXQ",
     "privacidad": {
-      "datosPersonales": false,
-      "motivos": [],
-      "revisadoEn": "2026-11-29T21:02:37.835Z"
+      "comprobadoEn": "2026-12-04T06:00:48.230Z",
+      "datosPersonales": true,
+      "motivos": [
+        "DNI enmascarados"
+      ],
+      "revisadoEn": "2026-12-04T04:44:30.648Z"
     },
     "procedimiento": "Procedimiento Genérico",
     "resoluciones": [],
-    "resumen": "Resumen no disponible por un error al procesar el documento."
+    "resumen": "Lista definitiva de candidatos a jurado en Gines, con un total de 10 personas incluidas.",
+    "titulo": "Falta de título en el texto"
   },
   {
     "categoria": "Empleo Público",
@@ -2912,7 +3288,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/ac43abd5-6502-49ce-9697-cc53ca4dcb55",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=rwIk1Fev8eekGNFBfhMZ-jvax4B73NOzOYUSOeOnXPBbCeTSHVqYcJO7Yz2L*CTht3NaxY2SWUy2qpPq4wWlEx2rZJTQX11ZRhNW73Z9vEPTQQy7Itlb85hvFdnUx550*rxe6NFwd46ij4JYB0Z7iA",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2923,7 +3299,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/31643395-aaf9-4f6c-b08c-52fb57c8b9d4",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=pl1iJ-VgGX8LOjFQg43gB9MY1pmLwzjhsKBV*pLYvjmNAkEW3gUzt756aE5LhHA8WqQit2R7QxP-lxlfXfkkUMbvEcrSlnMs9QCZE0tA0qBHK1Q94u3fQ61OdqEEvUI9gtAZ-sdBocNn3Ei4h4yD8g",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2934,7 +3310,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/a44b8fea-ef19-4319-902c-264499892535",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=jQprY99tYlvOl9vLDqY1QUyncewYMA3ymcBxvQLiapohg2qRc4eLWcLqOBxS8l*l01PbfS2ADa8nQzYmiGGWm-HCAsA1RPyqqNFuLKsIn25gVqD05vQSOBCuwnignvNBHJJ5Mo2mHMBNhHZBc24Ehw",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2945,7 +3321,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/b9cc13ec-27a7-4250-bc36-55c089898748",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=SeIfo4XYro4dFcs7bYTwuNaoiRlnDfnMxTW64rBIDFB58hhmVZRG57JsZSoyMEg-f855QusOuXomlLAtomzp1ZacI9xux*4dzMAEgQOlQcgHBDwRxpz2nZbGTHViKoDpSvtTyd8L05aRiIjpPOag-A",
     "procedimiento": "Certificados o Informes Urbanísticos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2956,7 +3332,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/2a2b4687-cad1-4b35-9ec1-daaab44bba85",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=TsfOklssDAes1eBNC0G6F*WVf10ftgW3YRiG8OWg615wTBNeFJbIBoXMw00y2ihQxyS4IkW7KmffGCUcQvvuYaUvYDf0gBOCDXX7NM*nYsk7WkyPTxJoK6cLM6UsMyRI*SI*cO4lyqt9xWko1N4qyA",
     "procedimiento": "Convocatoria de La Junta de Gobierno Local",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   },
   {
@@ -2967,7 +3343,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/a2f2a610-0921-4660-9f05-2e9822a6ccc7",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=fiXmjkUSRGRU5llA*ND3eD3EBiugsz4Y8I*Mh04hjRulOMlLaXrbR2WSIYaXA*Z1pycYynPlJxjDz0B0keSU8ZDhnEeDAol-3O9h0hyzaqS*wATGJ4qs5kj4odbSdfIN20kezHOsYSiG2g-LO8Vb9w",
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-    "resumen": "Resumen no disponible por un error al procesar el documento.",
+    "resumen": "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.",
     "retirado": true
   }
 ]
