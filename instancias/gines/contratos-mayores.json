@@ -1,6 +1,6 @@
 {
  "fuente": "https://ayuntamientodegines.sedelectronica.es/transparency/ (6.3.2. CONTRATOS)",
- "descripcion": "Contratos formalizados por el Ayuntamiento, leídos uno a uno: adjudicatario, NIF, importe de adjudicación y si el Ayuntamiento paga (gasto) o cobra un canon (ingreso). Cada importe figura literalmente en el documento (textoImporte); los escaneados se leyeron con OCR («lectura»: «ocr») y lo que se comprobó mirando la página se marca en comprobadoEnImagen. Las personas físicas no se nombran.",
+ "descripcion": "Contratos formalizados por el Ayuntamiento, leídos uno a uno: adjudicatario, NIF, importe de adjudicación y si el Ayuntamiento paga (gasto) o cobra un canon (ingreso). Cada importe figura literalmente en el documento (textoImporte); los escaneados se leyeron con OCR («lectura»: «ocr») y lo que se comprobó mirando la página se marca en comprobadoEnImagen. Las personas físicas no se nombran. Lo que la sección publica y no es un contrato nuevo (copias, anuncios, certificados de un acuerdo ya contado) va en «descartados», con el motivo.",
  "contratos": [
   {
    "id": "b7b6a606-20f7-44d3-95a8-4c5ef58b2769",
@@ -122,6 +122,22 @@
    "lectura": "ocr"
   },
   {
+   "id": "f13a2db9-8cb1-45a4-8de9-0607b6b9a850",
+   "documento": "CONMTRATO ADMINISTRATIVO PAVIMENTACIÓN PISTA PABELLÓN CUBIERTA",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/f13a2db9-8cb1-45a4-8de9-0607b6b9a850",
+   "objeto": "Pavimentación de la pista del pabellón cubierto",
+   "fecha": "2019-05-24",
+   "tipo": "gasto",
+   "adjudicatario": "SPORT EQUIPALIA, S.L.",
+   "nif": "B83179416",
+   "personaFisica": false,
+   "importe": 54393.0,
+   "importeConIva": 65815.53,
+   "textoImporte": "54.393",
+   "textoImporteConIva": "65.815,53",
+   "lectura": "ocr"
+  },
+  {
    "id": "a0c87285-1bfa-4912-82d6-c27fbcd34c33",
    "documento": "CONTRATO ADMINISTRATIVO PLACAS FOTOVOLTAICASS",
    "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/a0c87285-1bfa-4912-82d6-c27fbcd34c33",
@@ -137,6 +153,24 @@
    "textoImporteConIva": null,
    "periodo": "año",
    "nota": "Canon anual del 6 % del valor catastral del suelo cedido; el contrato no da la cifra.",
+   "lectura": "ocr"
+  },
+  {
+   "id": "e283bb58-9683-43b8-8037-ab4a35ca4f6e",
+   "documento": "CONTRATO ADMINISTRATIVO CONCESIÓN QUIOSCO-BAR PASEO DE JUAN DE DIOS SOTO",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/e283bb58-9683-43b8-8037-ab4a35ca4f6e",
+   "objeto": "Concesión del quiosco-bar del paseo Juan de Dios Soto (2 años)",
+   "fecha": "2019-08-02",
+   "tipo": "ingreso",
+   "adjudicatario": "BLISS GROUP RESTAURACION S.L.",
+   "nif": "B90363995",
+   "personaFisica": false,
+   "importe": 2875.0,
+   "importeConIva": null,
+   "textoImporte": "2.875",
+   "textoImporteConIva": null,
+   "periodo": "año",
+   "nota": "Canon anual que paga al Ayuntamiento; el documento escribe «Blis Gruop Restauración».",
    "lectura": "ocr"
   },
   {
@@ -210,6 +244,39 @@
    "lectura": "ocr"
   },
   {
+   "id": "99445506-d076-4c99-aad5-b6312d8ce57a",
+   "documento": "CONTRATO ADMINISTRATIVO TELEFONÍA",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/99445506-d076-4c99-aad5-b6312d8ce57a",
+   "objeto": "Telefonía fija, móvil e internet (2 años)",
+   "fecha": "2020-01-08",
+   "tipo": "gasto",
+   "adjudicatario": "VODAFONE ESPAÑA, S.A.U.",
+   "nif": "A80907397",
+   "personaFisica": false,
+   "importe": 89724.48,
+   "importeConIva": 108566.62,
+   "textoImporte": "89.724,48",
+   "textoImporteConIva": "108.566,62",
+   "lectura": "ocr"
+  },
+  {
+   "id": "9f29d474-3d3c-4680-a1f3-cd19fa865621",
+   "documento": "CONTRATO ADMINISTRATIVO REMODELACIÓN ESTADIO SAN JOSÉ. PUBLICACIÓN",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/9f29d474-3d3c-4680-a1f3-cd19fa865621",
+   "objeto": "Remodelación del estadio San José (Plan Supera VII)",
+   "fecha": "2020-03-10",
+   "tipo": "gasto",
+   "adjudicatario": "FIELDTURF POLIGRÁS, S.A.",
+   "nif": "A58653676",
+   "personaFisica": false,
+   "importe": 231237.56,
+   "importeConIva": 279797.45,
+   "textoImporte": "231.237,56",
+   "textoImporteConIva": "279.797,45",
+   "nota": "La mejor oferta fue de Badosport y Contratas, S.L., que no presentó la documentación exigida; se adjudicó a la siguiente.",
+   "lectura": "ocr"
+  },
+  {
    "id": "b7dbd97d-e538-465c-9a1c-fef934917d12",
    "documento": "CONTRATO ADMINISTRATIVO GESTOR DOCUMENTAL ADMINISTRACION ELECTRÓNICA. PUBLICACIÓN",
    "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/b7dbd97d-e538-465c-9a1c-fef934917d12",
@@ -256,6 +323,24 @@
    "importeConIva": 43547.9,
    "textoImporte": "35.990,00",
    "textoImporteConIva": "43.547,90",
+   "lectura": "ocr"
+  },
+  {
+   "id": "1a3d9592-85d6-47e6-a170-0189b8d9367d",
+   "documento": "CERTIFICADO JUNTA GOBIERNO ADJUDICACIÓN CONTRATO",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/1a3d9592-85d6-47e6-a170-0189b8d9367d",
+   "objeto": "Suministro de electricidad (acuerdo marco de la FEMP, hasta 3 años)",
+   "fecha": "2020-09-11",
+   "tipo": "gasto",
+   "adjudicatario": "GAS NATURAL COMERCIALIZADORA, S.A.",
+   "nif": null,
+   "personaFisica": false,
+   "importe": null,
+   "importeConIva": null,
+   "textoImporte": null,
+   "textoImporteConIva": null,
+   "fechaNota": "Fecha del acuerdo de la Junta de Gobierno: es el certificado de la adjudicación, no un contrato firmado.",
+   "nota": "Contrato basado en el acuerdo marco de la FEMP; presupuesto anual de licitación 342.975,21 € sin IVA. La oferta ganadora se valoró en 178.394,17 € al año solo por la energía consumida (sin peajes, potencia, alquiler de contadores ni impuestos), así que el documento no da un importe del contrato.",
    "lectura": "ocr"
   },
   {
@@ -366,6 +451,38 @@
    "importeConIva": 494431.22,
    "textoImporte": "408,620,84",
    "textoImporteConIva": "494.431,22",
+   "lectura": "ocr"
+  },
+  {
+   "id": "f05fb3f9-06de-4b95-8fc6-b65146116f28",
+   "documento": "Contrato Administrativo ascensores editado",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/f05fb3f9-06de-4b95-8fc6-b65146116f28",
+   "objeto": "Mantenimiento de ascensores (2 años)",
+   "fecha": "2021-03-09",
+   "tipo": "gasto",
+   "adjudicatario": "ORONA SOCIEDAD COOPERATIVA",
+   "nif": "F20025318",
+   "personaFisica": false,
+   "importe": 12447.6,
+   "importeConIva": 15061.59,
+   "textoImporte": "12.447,60",
+   "textoImporteConIva": "15.061,59",
+   "lectura": "ocr"
+  },
+  {
+   "id": "25f8b910-7416-49bf-808b-2606997c6217",
+   "documento": "CONTRATO ADMINISTRATIVO. SERVICIO DE ALOJAMIENTO WEB DEL AYUNTAMIENTO DE GINES.",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/25f8b910-7416-49bf-808b-2606997c6217",
+   "objeto": "Alojamiento de la web del Ayuntamiento (2 años)",
+   "fecha": "2021-06-16",
+   "tipo": "gasto",
+   "adjudicatario": "CIRCUITOS ALJARAFE, S.L.U.",
+   "nif": "B91543249",
+   "personaFisica": false,
+   "importe": 3600.0,
+   "importeConIva": 4356.0,
+   "textoImporte": "3.600",
+   "textoImporteConIva": "4.356",
    "lectura": "ocr"
   },
   {
@@ -742,6 +859,23 @@
    "lectura": "ocr"
   },
   {
+   "id": "60dc5fa9-568c-494f-8d66-7ce41722a10a",
+   "documento": "CONTRATO DE SERVICIO DE GRUA PARA LA RETIRADA Y DEPÓSITO DE VEHÍCULOS DE LA VÍA PÚBLICA EN EL MUNICIPIO DE GINES",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/60dc5fa9-568c-494f-8d66-7ce41722a10a",
+   "objeto": "Grúa para retirar vehículos de la vía pública (2 años)",
+   "fecha": "2022-06-15",
+   "tipo": "gasto",
+   "adjudicatario": "GRÚAS CASTILLEJA, S.L.",
+   "nif": "B91131748",
+   "personaFisica": false,
+   "importe": 36000.0,
+   "importeConIva": 43560.0,
+   "textoImporte": "36.000",
+   "textoImporteConIva": "43.560",
+   "nota": "El documento da dos CIF: B-91131748 tres veces y B56012446 una.",
+   "lectura": "ocr"
+  },
+  {
    "id": "ceb5b35b-2ff8-48e7-b5ca-33d7453ba81f",
    "documento": "CONTRATO DE SERVICIO PARA EL REFUERZO DE LA LIMPIEZA VIARIA URBANA EN EL MUNICIPIO DE GINES",
    "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/ceb5b35b-2ff8-48e7-b5ca-33d7453ba81f",
@@ -958,6 +1092,22 @@
    "lectura": "ocr"
   },
   {
+   "id": "95a2dc42-5c57-48ca-9324-83839df93b49",
+   "documento": "CONTRATO DE SUMINISTRO MEDIANTE LA MODALIDAD DE RENTING DE VEHÍCULO PARA LA POLICÍA LOCAL DE GINES",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/95a2dc42-5c57-48ca-9324-83839df93b49",
+   "objeto": "Renting de un vehículo para la Policía Local",
+   "fecha": "2023-04-04",
+   "tipo": "gasto",
+   "adjudicatario": "ANDACAR 2000, S.A.",
+   "nif": "A12363529",
+   "personaFisica": false,
+   "importe": 42480.0,
+   "importeConIva": 51400.8,
+   "textoImporte": "42.480,00",
+   "textoImporteConIva": "51.400,80",
+   "lectura": "ocr"
+  },
+  {
    "id": "2b78e97f-2486-49b6-895b-1a321fcf65fb",
    "documento": "CONTRATO DE SERVICIOS DE ELABORACIÓN DE DOCUMENTOS PARA LA TRAMITACIÓN DE EXPEDIENTES DE CONTRATACIÓN DEL AYUNTAMIENTO DE GINES, CONSULTORÍA Y ASESORÍA JURÍDICA EN MATERIA DE CONTRATACIÓN",
    "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/2b78e97f-2486-49b6-895b-1a321fcf65fb",
@@ -1077,6 +1227,23 @@
    "lectura": "texto",
    "ivaParcial": true,
    "nota": "Parte del servicio está exenta de IVA: 4.945,50 € de IVA sobre 32.415,00 €."
+  },
+  {
+   "id": "a9dab2d0-c327-4681-bd69-38a7b9c0c9d6",
+   "documento": "Contrato de Suministro de Equipamiento para el Centro de Formación Profesional. Lote 1",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/a9dab2d0-c327-4681-bd69-38a7b9c0c9d6",
+   "objeto": "Equipos informáticos para el Centro de Formación Profesional (lote 1)",
+   "fecha": "2023-10-30",
+   "tipo": "gasto",
+   "adjudicatario": "TEKNOSERVICE, S.L.",
+   "nif": "B41485228",
+   "personaFisica": false,
+   "importe": 19572.97,
+   "importeConIva": 23683.29,
+   "textoImporte": "19.572,97",
+   "textoImporteConIva": "23.683,29",
+   "lote": 1,
+   "lectura": "ocr"
   },
   {
    "id": "51229c5a-7bb9-4faf-87f5-5d2237a168f0",
@@ -1394,6 +1561,22 @@
    "lectura": "texto"
   },
   {
+   "id": "dd577349-4e89-4907-abed-5967b65483bf",
+   "documento": "CONTRATO DE OBRA DE REFORMA DEL PATIO DE LA HACIENDA EL SANTO ÁNGEL EN GINES (SEVILLA) - PLAN MAS SEVILLA",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/dd577349-4e89-4907-abed-5967b65483bf",
+   "objeto": "Reforma del patio de la Hacienda El Santo Ángel (Plan Más Sevilla)",
+   "fecha": "2025-02-14",
+   "tipo": "gasto",
+   "adjudicatario": "KUKUN 23 S.L.",
+   "nif": "B10546869",
+   "personaFisica": false,
+   "importe": 295555.81,
+   "importeConIva": 357622.53,
+   "textoImporte": "295.555,81",
+   "textoImporteConIva": "357.622,53",
+   "lectura": "ocr"
+  },
+  {
    "id": "6a85ff66-577a-4d34-b163-06c4abd00aca",
    "documento": "CONTRATO DE OBRA DE CARPA CUBIERTA FIJA PARA ESPACIO MULTIFUNCIONAL \"LA PARA\", S.A.U.-1. AVENIDA DEL TORREJÓN S/N. GINES (SEVILLA).",
    "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/6a85ff66-577a-4d34-b163-06c4abd00aca",
@@ -1408,6 +1591,39 @@
    "textoImporte": "259.660,17",
    "textoImporteConIva": "314.188,81",
    "lectura": "texto"
+  },
+  {
+   "id": "3d9c6b95-057a-40f3-937c-3e7c49083e77",
+   "documento": "CONTRATO DE SERVICIO DE AMBULANCIAS PARA EVENTOS ORGANIZADOS POR EL AYUNTAMIENTO DE GINES",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/3d9c6b95-057a-40f3-937c-3e7c49083e77",
+   "objeto": "Ambulancias para los eventos municipales (2 años)",
+   "fecha": "2025-03-21",
+   "tipo": "gasto",
+   "adjudicatario": "AMBULANCIAS ANDALUCIA S.C.A.",
+   "nif": "F93358711",
+   "personaFisica": false,
+   "importe": 16160.0,
+   "importeConIva": null,
+   "textoImporte": "16.160,00",
+   "textoImporteConIva": null,
+   "nota": "Exento de IVA.",
+   "lectura": "ocr"
+  },
+  {
+   "id": "a60ebe30-d34a-44a7-88c9-d0e7c55361ba",
+   "documento": "CONTRATO DE SUMINISTRO E INSTALACIÓN DE EQUIPAMIENTO DEPORTIVO PARA EL PARQUE LAS BRISAS SITUADO EN CALLE OLIVAR",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/a60ebe30-d34a-44a7-88c9-d0e7c55361ba",
+   "objeto": "Equipamiento deportivo para el parque Las Brisas",
+   "fecha": "2025-05-06",
+   "tipo": "gasto",
+   "adjudicatario": "JUEGOS KOMPAN S.A.",
+   "nif": "A58178161",
+   "personaFisica": false,
+   "importe": 128900.0,
+   "importeConIva": 155969.0,
+   "textoImporte": "128.900,00",
+   "textoImporteConIva": "155.969,00",
+   "lectura": "ocr"
   },
   {
    "id": "1e0803bb-54be-4a0f-aad0-3241e38af684",
@@ -1557,6 +1773,86 @@
    "textoImporteConIva": null,
    "nota": "Exento de IVA.",
    "lectura": "texto"
+  }
+ ],
+ "descartados": [
+  {
+   "id": "5d81cb27-541f-407e-9457-9ae66f30c078",
+   "documento": "ANUNCIO BOP 12 ABRIL 2019",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/5d81cb27-541f-407e-9457-9ae66f30c078",
+   "motivo": "No es un contrato: anuncio del BOP que abre el expediente de la concesión de la planta fotovoltaica (a0c87285)."
+  },
+  {
+   "id": "37a94041-a927-4a57-b416-63121d83e084",
+   "documento": "CERTIFICADO JUNTA GOBIERNO MODIFICACIÓN CONTRATO TERMINACIÓN DEL SANTO ÁNGEL PARA CASA CONSISTORIAL",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/37a94041-a927-4a57-b416-63121d83e084",
+   "motivo": "Modificación de una obra cuyo contrato no está en la sede: aprueba 15.199,25 € (IVA incluido) antes de aplicar la baja de la adjudicataria, sin dar el importe final ni nombrarla."
+  },
+  {
+   "id": "035b9971-4f93-4040-bb5e-78b022a53b44",
+   "documento": "CONTRATO ADMINISTRATIVO REMODELACIÓN ESTADIO SAN JOSÉ. PUBLICACIÓN",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/035b9971-4f93-4040-bb5e-78b022a53b44",
+   "motivo": "El mismo contrato que 9f29d474, publicado dos veces."
+  },
+  {
+   "id": "869115fc-7acf-463e-9e50-a2d09604859d",
+   "documento": "CONTRATO DE CONCESIÓN DE SERVICIO PARA LA GESTIÓN DE LA ESCUELA INFANTIL MUNICIPAL “LAS CARMELAS” DE GINES",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/869115fc-7acf-463e-9e50-a2d09604859d",
+   "motivo": "El mismo contrato que 060c5469 (Macrosad, 2020), publicado otra vez."
+  },
+  {
+   "id": "6890df8f-5212-404c-9174-134734bcf05a",
+   "documento": "CONTRATO DE CONCESIÓN DE SERVICIO PARA LA GESTIÓN DE LA ESCUELA INFANTIL MUNICIPAL “LAS CARMELAS” DE GINES",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/6890df8f-5212-404c-9174-134734bcf05a",
+   "motivo": "El mismo contrato que 060c5469 (Macrosad, 2020), publicado otra vez."
+  },
+  {
+   "id": "64fca77f-ede0-4b3d-9a0e-df56f2c9ac1a",
+   "documento": "CONTRATO ADMINISTRATIVO SUMINISTRO MAQUINARIA. SUPERA VII",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/64fca77f-ede0-4b3d-9a0e-df56f2c9ac1a",
+   "motivo": "El mismo contrato que 1c9b66dd (José Cabrera, 2020), publicado otra vez."
+  },
+  {
+   "id": "f751311f-233e-40d1-aaa8-0cffb1e87f4b",
+   "documento": "Contrato Administrativo camión grúa",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/f751311f-233e-40d1-aaa8-0cffb1e87f4b",
+   "motivo": "El mismo contrato que a6651fc2 (renting del camión grúa, 2020), publicado otra vez."
+  },
+  {
+   "id": "ea07daa8-7540-4cba-8da5-ccb4881912b7",
+   "documento": "Contrato Administrativo editado responsabilidad civil del Ayuntamiento de Gines",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/ea07daa8-7540-4cba-8da5-ccb4881912b7",
+   "motivo": "El mismo contrato que 0592e2a0 (SegurCaixa Adeslas, 2020), publicado otra vez."
+  },
+  {
+   "id": "4f967223-bf27-499f-9dec-22842b9a44fd",
+   "documento": "CONTRATO ADMINISTRATIVO MOBILIARIO HACIENDA SANTO ÁNGEL",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/4f967223-bf27-499f-9dec-22842b9a44fd",
+   "motivo": "El mismo contrato que ae4fa262 (El Patio de Antigüedades, 2021), publicado otra vez."
+  },
+  {
+   "id": "1ad8c175-038b-4d3e-b954-a0b38cf03393",
+   "documento": "DECRETO AMPLIACIÓN PLAZO ONTRATO DE SUMINISTRO DE UN VEHÍCULO ELÉCTRICO PARA LA DELEGACIÓN DE SOSTENIBILIDAD",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/1ad8c175-038b-4d3e-b954-a0b38cf03393",
+   "motivo": "No es un contrato: amplía el plazo de entrega del vehículo eléctrico (d8f52849), sin cambiar el precio."
+  },
+  {
+   "id": "3a0ace6b-8171-4109-bd0c-cfa608ea0eda",
+   "documento": "CERTIFICADO MOFICACIÓN CONTRATO AYUDA A DOMICILIO",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/3a0ace6b-8171-4109-bd0c-cfa608ea0eda",
+   "motivo": "La misma modificación que 11a129e2 (383.897,80 € más para Arquisocial), en el certificado de la Junta de Gobierno."
+  },
+  {
+   "id": "2dca9751-fcd5-489f-bb09-8031007b9c00",
+   "documento": "CONTRATO DE SERVICIO DE AMBULANCIAS PARA EVENTOS ORGANIZADOS POR EL AYUNTAMIENTO DE GINES",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/2dca9751-fcd5-489f-bb09-8031007b9c00",
+   "motivo": "El mismo documento que 3d9c6b95, publicado dos veces."
+  },
+  {
+   "id": "9fba30dc-3965-4fad-a442-74c5961821b0",
+   "documento": "CONTRATO DE OBRA DE REFORMA DEL PATIO DE LA HACIENDA EL SANTO ÁNGEL EN GINES (SEVILLA)",
+   "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/9fba30dc-3965-4fad-a442-74c5961821b0",
+   "motivo": "El mismo contrato que dd577349, publicado dos veces."
   }
  ]
 }

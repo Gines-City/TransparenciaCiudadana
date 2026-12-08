@@ -65,6 +65,9 @@ export type MajorContract = {
   ivaParcial?: boolean;
 };
 export const majorContracts: MajorContract[] = ((mayores as { contratos?: MajorContract[] })?.contratos ?? []).slice().sort((a, b) => b.fecha.localeCompare(a.fecha));
+// Documents of the contracts category already dealt with: read into majorContracts, or set aside
+// in "descartados" (copies, notices, a certificate of an agreement already counted), with why.
+export const majorDone = new Set([...majorContracts, ...((mayores as { descartados?: { id: string }[] })?.descartados ?? [])].map((m) => m.id));
 // One company may be written differently in two contracts: the NIF joins them (the newest
 // contract's spelling names the group).
 const nifKey = new Map<string, string>();
@@ -265,6 +268,9 @@ function majorTable(list: MajorContract[], label: string, withCompany = true): s
 }
 
 export type PendingMajor = { id: string; titulo: string; enlace: string; detectado: string; copia?: string };
+// The new major contracts still to read: what the weekly check found, minus what has been dealt
+// with since (the KV list is only pruned at the next check).
+export const unreadMajor = (state: unknown): PendingMajor[] => ((state as { pendientes?: PendingMajor[] } | null)?.pendientes ?? []).filter((p) => !majorDone.has(p.id));
 
 export function renderCompaniesPage(origin: string, all: MinorContract[], pending: PendingMajor[] = []): string {
   const { companies, others, years } = buildCompanies(all);

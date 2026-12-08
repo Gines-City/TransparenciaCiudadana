@@ -50,7 +50,7 @@ import { checkContracts, tipoInferido, vatOf } from "./contractChecks";
 import { handleMcp, renderMcpPage } from "./mcp";
 import { loadJunta, saveJunta, syncJunta, dedupeJunta, JUNTA_COPY_MAX_FAILURES } from "./juntaSync";
 import { renderJuntaIndex, renderJuntaSession, renderJuntaYear } from "./juntaPages";
-import { companySlug, buildCompanies, majorContracts, type JuntaMention, type PendingMajor } from "./companies";
+import { companySlug, buildCompanies, majorContracts, majorDone, unreadMajor, type JuntaMention } from "./companies";
 import { SENALES, sessionDateIssues } from "./junta";
 import { type Cambio, claveVersion, compararTextos, lineaAviso, porRevisar, siguienteVersion, ultimaHuella, type Vigilado } from "./cambios";
 import { renderCambiosPage } from "./cambiosPage";
@@ -364,7 +364,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       // A spelling joined to another (src/companies.ts, joinKeys): its old URL moves there.
       const moved = companyMatch[1] ? companyRedirect(contracts, companyMatch[1]) : null;
       if (moved) return withSecurityHeaders(Response.redirect(`${url.origin}/empresas/${moved}`, 301), "public, max-age=3600");
-      const html = companyMatch[1] ? renderCompanyPage(url.origin, contracts, companyMatch[1], I.actasJunta ? juntaMentions(await loadJunta(env.TRANSPARENCIA_KV), companyMatch[1]) : []) : renderCompaniesPage(url.origin, contracts, ((JSON.parse((await env.TRANSPARENCIA_KV.get("mayoresNuevos")) ?? "null") as { pendientes?: PendingMajor[] } | null)?.pendientes ?? []));
+      const html = companyMatch[1] ? renderCompanyPage(url.origin, contracts, companyMatch[1], I.actasJunta ? juntaMentions(await loadJunta(env.TRANSPARENCIA_KV), companyMatch[1]) : []) : renderCompaniesPage(url.origin, contracts, unreadMajor(JSON.parse((await env.TRANSPARENCIA_KV.get("mayoresNuevos")) ?? "null")));
       return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/empresas`), 404);
     }
 
@@ -2317,7 +2317,7 @@ async function healthProblems(env: Env): Promise<Problem[]> {
   const max = (dates: (string | null | undefined)[]) => dates.filter((d): d is string => Boolean(d)).sort().pop() ?? null;
   const budget = /neuron budget|presupuesto diario/i;
   const extra: Problem[] = [...(await workflowProblems(now, env.GITHUB_TOKEN))];
-  const pending = ((nuevos as { pendientes?: unknown[] } | null)?.pendientes ?? []).length;
+  const pending = unreadMajor(nuevos).length;
   if (pending) extra.push({ fuente: "Contratos mayores", detalle: `${pending} ${pending === 1 ? "contrato nuevo publicado" : "contratos nuevos publicados"} en la sede, pendientes de leer (están en /empresas)` });
   return checkHealth({
     now,
@@ -2372,8 +2372,8 @@ async function detectMajorContracts(env: Env) {
   if (!I.contratosMayores || !env.ARCHIVE) return { skipped: true };
   const kv = env.TRANSPARENCIA_KV;
   const state = (JSON.parse((await kv.get("mayoresNuevos")) ?? "null") ?? { pendientes: [] }) as { pendientes: { id: string; titulo: string; enlace: string; detectado: string; copia?: string }[]; revisado?: string };
-  const known = new Set(majorContracts.map((m) => m.id));
-  state.pendientes = state.pendientes.filter((p) => !known.has(p.id));
+  const known = majorDone;
+  state.pendientes = unreadMajor(state);
   const listing = await listCategory(new Session(USER_AGENT), I.contratosMayores, {});
   let added = 0;
   for (const link of listing.links) {
@@ -2964,7 +2964,7 @@ async function adminState(env: Env) {
     webhooks: hooks.map((h) => ({ url: h.url.replace(/^(https?:\/\/[^/]+).*/, "$1/…"), temas: h.temas, ultimoEstado: h.ultimoEstado ?? null, fallos: h.fallos })),
     salud: { ...(salud ?? {}), alertasTelegram: Boolean(alertChat), alertasEmail: Boolean(env.NOTIFY_EMAIL) },
     junta: juntaStatus,
-    contratosMayoresNuevos: mayoresNuevos,
+    contratosMayoresNuevos: mayoresNuevos ? { ...mayoresNuevos, pendientes: unreadMajor(mayoresNuevos) } : mayoresNuevos,
     prensa: prensa
       ? {
           ultimaEjecucion: prensa.ultimaEjecucion ?? null,
@@ -3105,7 +3105,7 @@ async function pendingWork(env: Env) {
     // Notices the contracts reader could not read: known only by their e-office document id.
     failed("Contratos", ((contratosSync?.noText ?? []) as string[]).map((id) => ({ titulo: `Anuncio de contrato ${id.slice(0, 8)}`, enlace: `${I.sede}/preview-document/${id}` })), "contrato sin texto legible", "contratos sin texto legible");
   }
-  pending("mayores-revisar", "Contratos mayores", (nuevos?.pendientes ?? []).length, "contrato mayor nuevo por revisar", "contratos mayores nuevos por revisar");
+  pending("mayores-revisar", "Contratos mayores", unreadMajor(nuevos).length, "contrato mayor nuevo por revisar", "contratos mayores nuevos por revisar");
   if (I.actasPleno) pending("pleno-releer", "Pleno", plenosStatus?.porReleer, "acta del Pleno por releer", "actas del Pleno por releer");
   if (I.actasJunta) {
     pending("junta-ocr", "Junta de Gobierno", juntaStatus?.scans, "acta escaneada de la Junta por leer", "actas escaneadas de la Junta por leer");

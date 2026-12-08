@@ -336,6 +336,9 @@ and the API but aren't singled out.
   `LD_LIBRARY_PATH` and `TESSDATA_PREFIX` pointing inside it, on pages rendered with
   `pdftoppm -r 300 -gray -png`. Save the text as `<id>.ocr.txt` and mark those contracts
   `"lectura": "ocr"`.
+  Documents of that category that are not a new contract (a second copy of one, a BOP notice, the
+  certificate of an agreement already counted) go in its `descartados` list with the reason, so
+  the weekly check for new contracts (and the alert in /admin) stops listing them.
 - `/publicaciones`: board entries and BOP notices in one feed (`public/app.js`), with search and filters.
 - `/p/<id>` board entry and `/bop/<CVE>` BOP notice: summary, key facts, agenda, and the procedures it belongs to.
 - `/procedimientos`: documents grouped by shared expediente / resolution numbers, with elapsed days.
