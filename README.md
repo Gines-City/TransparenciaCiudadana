@@ -177,7 +177,11 @@ public only as long as the official source publishes it.*
   not deleted; its SHA-256 stays in the record, the page and `/datos/manifiesto.json`.
 - BOP notices are not locked automatically (the bulletin keeps them online), nor are contracts
   (the awardee must be published by law); both can be removed on request.
-- Requests: the form at `/retirada` (rate-limited, deleted once resolved). The operator reads them
+- Requests: the form at `/retirada` (honeypot, Cloudflare Turnstile when configured, rate-limited,
+  deleted once resolved). Turnstile also guards the contact form (`/contacto`): create a widget for
+  the site's hostname in the Cloudflare dashboard, put its site key in `TURNSTILE_SITE_KEY`
+  (`[vars]`) and its secret with `npx wrangler secret put TURNSTILE_SECRET`; without both, the forms
+  work without it. The operator reads them
   at `GET /admin/solicitudes` and acts with `POST /admin/retirar {tipo, id, alcance: "copia"|"todo",
   solicitud}`, `POST /admin/restaurar {tipo, id}` or `POST /admin/descartar {id}` (Bearer `ADMIN_TOKEN`).
 - Every lock is in KV `bloqueos` with a version stamp: archive requests check it before the edge

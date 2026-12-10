@@ -1,6 +1,7 @@
 // Removal pages: the request form (/retirada), the public log of removals (/retiradas) and
 // the notice shown instead of a copy that is no longer public.
 
+import { turnstileWidget } from "./turnstile";
 import { esc, layout } from "./pages";
 import { type Bloqueo, GRACE_DAYS } from "./privacy";
 
@@ -9,7 +10,7 @@ const day = (iso: string) => (Number.isNaN(Date.parse(iso)) ? iso : dateFormat.f
 
 const policy = `<p>Los anuncios del tablón que nombran a personas (listas de admitidos, nombramientos, notificaciones…) se pueden consultar aquí mientras el Ayuntamiento los publica en su sede. ${GRACE_DAYS} días después de que los retire, su copia deja de estar disponible: se conserva sin publicar y su huella SHA-256 sigue siendo pública, para que se pueda comprobar que no se ha alterado. Los anuncios del BOP siguen publicados porque el boletín los mantiene en línea.</p>`;
 
-export function renderRemovalRequestPage(origin: string, o: { pagina?: string; mensaje?: string; error?: string } = {}): string {
+export function renderRemovalRequestPage(origin: string, o: { pagina?: string; mensaje?: string; error?: string; turnstileSiteKey?: string } = {}): string {
   const form = `
         <form class="removal-form" method="post" action="/retirada">
           <label for="r-pagina">Dirección de la página o del documento</label>
@@ -25,6 +26,7 @@ export function renderRemovalRequestPage(origin: string, o: { pagina?: string; m
           <label for="r-contacto">Correo electrónico para responderte</label>
           <input id="r-contacto" name="contacto" type="email" required maxlength="200" autocomplete="email" />
           <div class="hp" aria-hidden="true"><label for="r-web">No rellenes este campo</label><input id="r-web" name="web" tabindex="-1" autocomplete="off" /></div>
+          ${turnstileWidget(o.turnstileSiteKey)}
           <button class="button" type="submit">Enviar solicitud</button>
         </form>`;
   const body = `

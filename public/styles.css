@@ -1684,6 +1684,11 @@ code.hash {
   margin-top: 12px;
 }
 
+.removal-form .cf-turnstile {
+  margin-top: 12px;
+  min-height: 65px;
+}
+
 .removal-form .hp {
   position: absolute;
   left: -10000px;

@@ -34,6 +34,7 @@ import { contactNotice, loadMessages, type Mensaje, parseContact, renderAboutPag
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
 import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
+import { TURNSTILE_ORIGIN, turnstileSiteKey, verifyTurnstile } from "./turnstile";
 import { fillFromTitle, listCategory, loadContracts, parseNotice, Session, syncContracts } from "./contracts";
 import { renderContractsPage } from "./contractsPage";
 import { contractFacets } from "./contractFacets";
@@ -182,6 +183,9 @@ type Env = EnvAccess & {
   OCR_TOKEN?: string;
   // Callejero's /admin searches the press text with it (src/prensaTexto.ts): search only.
   PRENSA_TOKEN?: string;
+  // Cloudflare Turnstile on /contacto and /retirada (src/turnstile.ts): public site key (var) and secret.
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET?: string;
 };
 
 const BOARD_URL = `${I.sede}/board/`;
@@ -993,9 +997,13 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (url.pathname === "/contacto") {
     if (request.method === "POST") return handleContact(request, env, url);
     const pagina = url.searchParams.get("pagina") ?? "";
+    const siteKey = turnstileSiteKey(env);
     return withSecurityHeaders(
-      new Response(renderContactPage(url.origin, { pagina: pagina.startsWith(url.origin) ? pagina : "" }), { headers: { "content-type": "text/html; charset=utf-8" } }),
-      "no-store"
+      new Response(renderContactPage(url.origin, { pagina: pagina.startsWith(url.origin) ? pagina : "", turnstileSiteKey: siteKey }), {
+        headers: { "content-type": "text/html; charset=utf-8" }
+      }),
+      "no-store",
+      Boolean(siteKey)
     );
   }
   // GET /admin/mensajes: contact messages; POST /admin/mensajes/borrar {id}. GET /admin/whatsapp:
@@ -1060,9 +1068,13 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   if (url.pathname === "/retirada") {
     if (request.method === "POST") return handleRemovalRequest(request, env, url);
     const pagina = url.searchParams.get("pagina") ?? "";
+    const siteKey = turnstileSiteKey(env);
     return withSecurityHeaders(
-      new Response(renderRemovalRequestPage(url.origin, { pagina: pagina.startsWith(url.origin) ? pagina : "" }), { headers: { "content-type": "text/html; charset=utf-8" } }),
-      "no-store"
+      new Response(renderRemovalRequestPage(url.origin, { pagina: pagina.startsWith(url.origin) ? pagina : "", turnstileSiteKey: siteKey }), {
+        headers: { "content-type": "text/html; charset=utf-8" }
+      }),
+      "no-store",
+      Boolean(siteKey)
     );
   }
   if (url.pathname === "/retiradas") {
@@ -3556,7 +3568,8 @@ function jsonResponse(data: unknown, status = 200): Response {
   });
 }
 
-function withSecurityHeaders(response: Response, cacheControl?: string): Response {
+// allowTurnstile: also let the page load the Turnstile script and its iframe (the two forms only).
+function withSecurityHeaders(response: Response, cacheControl?: string, allowTurnstile = false): Response {
   const headers = new Headers(response.headers);
   headers.set("strict-transport-security", "max-age=31536000; includeSubDomains; preload");
   headers.set("x-content-type-options", "nosniff");
@@ -3566,7 +3579,7 @@ function withSecurityHeaders(response: Response, cacheControl?: string): Respons
   headers.set(
     "content-security-policy",
     // Cloudflare Web Analytics (I.analitica): its beacon script and where it reports.
-    `default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'${I.analitica ? " https://static.cloudflareinsights.com" : ""}; connect-src 'self'${I.analitica ? " https://cloudflareinsights.com" : ""}`
+    `default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'${I.analitica ? " https://static.cloudflareinsights.com" : ""}${allowTurnstile ? ` ${TURNSTILE_ORIGIN}; frame-src ${TURNSTILE_ORIGIN}` : ""}; connect-src 'self'${I.analitica ? " https://cloudflareinsights.com" : ""}`
   );
   if (cacheControl) {
     headers.set("cache-control", cacheControl);
@@ -3908,15 +3921,27 @@ async function lockedArchiveResponse(env: Env, url: URL): Promise<Response | nul
   return withSecurityHeaders(response, "no-store");
 }
 
+const TURNSTILE_FAILED = "No hemos podido comprobar que no eres un robot. Vuelve a intentarlo.";
+
 async function handleContact(request: Request, env: Env, url: URL): Promise<Response> {
-  const page = (html: string, status: number) =>
-    withSecurityHeaders(new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } }), "no-store");
-  const parsed = parseContact(await request.formData().catch(() => null));
+  const siteKey = turnstileSiteKey(env);
+  const page = (o: Parameters<typeof renderContactPage>[1], status: number) =>
+    withSecurityHeaders(
+      new Response(renderContactPage(url.origin, { ...o, turnstileSiteKey: siteKey }), { status, headers: { "content-type": "text/html; charset=utf-8" } }),
+      "no-store",
+      Boolean(siteKey)
+    );
+  const form = await request.formData().catch(() => null);
+  const parsed = parseContact(form);
   const thanks = "Mensaje recibido. Gracias.";
-  if ("spam" in parsed) return page(renderContactPage(url.origin, { mensaje: thanks }), 200);
-  if ("error" in parsed) return page(renderContactPage(url.origin, { error: parsed.error }), 400);
-  if (!(await allowRequest(env.TRANSPARENCIA_KV, request.headers.get("cf-connecting-ip") ?? "unknown", "Contacto"))) {
-    return page(renderContactPage(url.origin, { error: "Has enviado varios mensajes hoy. Inténtalo mañana." }), 429);
+  if ("spam" in parsed) return page({ mensaje: thanks }, 200);
+  if ("error" in parsed) return page({ error: parsed.error }, 400);
+  const ip = request.headers.get("cf-connecting-ip");
+  if (!(await verifyTurnstile(env, String(form?.get("cf-turnstile-response") ?? "").slice(0, 2048), ip))) {
+    return page({ pagina: parsed.mensaje.pagina, error: TURNSTILE_FAILED }, 400);
+  }
+  if (!(await allowRequest(env.TRANSPARENCIA_KV, ip ?? "unknown", "Contacto"))) {
+    return page({ error: "Has enviado varios mensajes hoy. Inténtalo mañana." }, 429);
   }
   const m: Mensaje = { id: crypto.randomUUID(), fecha: new Date().toISOString(), ...parsed.mensaje };
   await saveMessages(env.TRANSPARENCIA_KV, [m, ...(await loadMessages(env.TRANSPARENCIA_KV))]);
@@ -3926,23 +3951,32 @@ async function handleContact(request: Request, env: Env, url: URL): Promise<Resp
   if (chat && env.TELEGRAM_BOT_TOKEN) {
     try { await tgApi(env, "sendMessage", { chat_id: Number(chat), text: `${notice.subject}\n\n${m.mensaje.slice(0, 3000)}${m.contacto ? `\n\nResponder a: ${m.contacto}` : ""}`, link_preview_options: { is_disabled: true } }); } catch (e) { console.error("contact telegram", e); }
   }
-  return page(renderContactPage(url.origin, { mensaje: m.contacto ? `${thanks} Te responderemos por correo.` : thanks }), 200);
+  return page({ mensaje: m.contacto ? `${thanks} Te responderemos por correo.` : thanks }, 200);
 }
 
 async function handleRemovalRequest(request: Request, env: Env, url: URL): Promise<Response> {
-  const page = (html: string, status: number) =>
-    withSecurityHeaders(new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } }), "no-store");
+  const siteKey = turnstileSiteKey(env);
+  const page = (o: Parameters<typeof renderRemovalRequestPage>[1], status: number) =>
+    withSecurityHeaders(
+      new Response(renderRemovalRequestPage(url.origin, { ...o, turnstileSiteKey: siteKey }), { status, headers: { "content-type": "text/html; charset=utf-8" } }),
+      "no-store",
+      Boolean(siteKey)
+    );
   const form = await request.formData().catch(() => null);
   const field = (name: string, max: number) => String(form?.get(name) ?? "").trim().slice(0, max);
   const pagina = field("pagina", 300);
-  if (field("web", 200)) return page(renderRemovalRequestPage(url.origin, { mensaje: "Solicitud recibida." }), 200); // honeypot
+  if (field("web", 200)) return page({ mensaje: "Solicitud recibida." }, 200); // honeypot
   const contacto = field("contacto", 200);
   const explicacion = field("explicacion", 2000);
   if (!pagina || !explicacion || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contacto)) {
-    return page(renderRemovalRequestPage(url.origin, { pagina, error: "Faltan datos: indica la página, explica el motivo y deja un correo válido." }), 400);
+    return page({ pagina, error: "Faltan datos: indica la página, explica el motivo y deja un correo válido." }, 400);
   }
-  if (!(await allowRequest(env.TRANSPARENCIA_KV, request.headers.get("cf-connecting-ip") ?? "unknown"))) {
-    return page(renderRemovalRequestPage(url.origin, { pagina, error: "Has enviado varias solicitudes hoy. Inténtalo mañana." }), 429);
+  const ip = request.headers.get("cf-connecting-ip");
+  if (!(await verifyTurnstile(env, field("cf-turnstile-response", 2048), ip))) {
+    return page({ pagina, error: TURNSTILE_FAILED }, 400);
+  }
+  if (!(await allowRequest(env.TRANSPARENCIA_KV, ip ?? "unknown"))) {
+    return page({ pagina, error: "Has enviado varias solicitudes hoy. Inténtalo mañana." }, 429);
   }
   const list = await loadRequests(env.TRANSPARENCIA_KV);
   const solicitud: Solicitud = {
@@ -3957,7 +3991,7 @@ async function handleRemovalRequest(request: Request, env: Env, url: URL): Promi
   await saveRequests(env.TRANSPARENCIA_KV, [solicitud, ...list]);
   const mail = removalRequestEmail(url.origin, solicitud);
   await sendOperatorEmail(env, mail.subject, mail.text, contacto);
-  return page(renderRemovalRequestPage(url.origin, { mensaje: "Solicitud recibida. Te responderemos por correo en un plazo máximo de un mes." }), 200);
+  return page({ mensaje: "Solicitud recibida. Te responderemos por correo en un plazo máximo de un mes." }, 200);
 }
 
 // POST /admin/retirar {tipo, id, alcance?, nota?, solicitud?}: remove a copy (or the whole page)

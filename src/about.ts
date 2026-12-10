@@ -2,6 +2,7 @@
 // kept in KV until the operator deletes them (GET /admin/mensajes), and each one is also sent to
 // the operator by email and, if linked, to their Telegram chat. No public email address.
 
+import { turnstileWidget } from "./turnstile";
 import I from "@instancia/instancia";
 import { esc, layout, SITE_NAME } from "./pages";
 
@@ -95,7 +96,7 @@ export function renderAboutPage(origin: string): string {
   });
 }
 
-export function renderContactPage(origin: string, o: { pagina?: string; mensaje?: string; error?: string } = {}): string {
+export function renderContactPage(origin: string, o: { pagina?: string; mensaje?: string; error?: string; turnstileSiteKey?: string } = {}): string {
   const form = `
         <form class="removal-form" method="post" action="/contacto">
           <label for="c-motivo">Sobre qué</label>
@@ -107,6 +108,7 @@ export function renderContactPage(origin: string, o: { pagina?: string; mensaje?
           <label for="c-contacto">Tu correo, si quieres respuesta</label>
           <input id="c-contacto" name="contacto" type="email" maxlength="200" autocomplete="email" />
           <div class="hp" aria-hidden="true"><label for="c-web">No rellenes este campo</label><input id="c-web" name="web" tabindex="-1" autocomplete="off" /></div>
+          ${turnstileWidget(o.turnstileSiteKey)}
           <button class="button" type="submit">Enviar</button>
         </form>`;
   const body = `
