@@ -5,8 +5,30 @@
   "dir3": "L01410476",
   "nif": "P4104700B"
  },
- "leidoHasta": "2026-11-30T20:15:26.312+01:00",
+ "leidoHasta": "2026-12-10T20:30:24.746+01:00",
  "licitaciones": [
+  {
+   "id": "20906241",
+   "expediente": "8506/2026",
+   "titulo": "Suministro e implantación del sistema municipal de cartelería digital del Ayuntamiento de Gines mediante dos tótems exteriores LCD de 75 pulgadas y plataforma común de gestión remota",
+   "estado": "Pendiente de adjudicación",
+   "codigoEstado": "EV",
+   "tipo": "Suministros",
+   "procedimiento": "Abierto simplificado",
+   "tramitacion": "Ordinaria",
+   "duracion": {
+    "valor": 2,
+    "unidad": "meses"
+   },
+   "presupuesto": 32519.01,
+   "presupuestoConIva": 39348.0,
+   "valorEstimado": 32519.01,
+   "cpv": "30231300",
+   "plazo": "2026-11-27T14:00:00",
+   "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=bT9pRLXyXUqdkQsA7ROvsg%3D%3D",
+   "resultados": [],
+   "actualizado": "2026-12-10T12:32:16.033+01:00"
+  },
   {
    "id": "20705434",
    "expediente": "3451/2026",
@@ -28,28 +50,6 @@
    "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=nLT2NbsH2ZV4zIRvjBVCSw%3D%3D",
    "resultados": [],
    "actualizado": "2026-11-13T14:01:57.236+01:00"
-  },
-  {
-   "id": "20906241",
-   "expediente": "8506/2026",
-   "titulo": "Suministro e implantación del sistema municipal de cartelería digital del Ayuntamiento de Gines mediante dos tótems exteriores LCD de 75 pulgadas y plataforma común de gestión remota",
-   "estado": "En plazo",
-   "codigoEstado": "PUB",
-   "tipo": "Suministros",
-   "procedimiento": "Abierto simplificado",
-   "tramitacion": "Ordinaria",
-   "duracion": {
-    "valor": 2,
-    "unidad": "meses"
-   },
-   "presupuesto": 32519.01,
-   "presupuestoConIva": 39348.0,
-   "valorEstimado": 32519.01,
-   "cpv": "30231300",
-   "plazo": "2026-11-27T14:00:00",
-   "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=bT9pRLXyXUqdkQsA7ROvsg%3D%3D",
-   "resultados": [],
-   "actualizado": "2026-11-13T12:32:54.721+01:00"
   },
   {
    "id": "20287475",
