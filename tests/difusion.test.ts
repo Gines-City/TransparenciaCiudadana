@@ -4,7 +4,7 @@
 
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { parseContact } from "../src/about";
+import { checkStamp, contactStamp, parseContact } from "../src/about";
 import { shareLinks } from "../src/pages";
 import { type QueuedItem, whatsappDigest } from "../src/telegram";
 
@@ -32,17 +32,33 @@ test("whatsapp digest: long days are split into several messages", () => {
   assert.equal(parts.join("\n").match(/^• /gm)?.length, 80);
 });
 
-test("contact form: message required, email optional but valid, honeypot", () => {
+test("contact form: message required, email optional but valid, honeypot, page on this site", () => {
   const form = (o: Record<string, string>) => {
     const f = new FormData();
     for (const [k, v] of Object.entries(o)) f.set(k, v);
     return f;
   };
-  assert.deepEqual(parseContact(form({ mensaje: "  " })), { error: "Escribe tu mensaje." });
-  assert.ok("error" in parseContact(form({ mensaje: "Hola", contacto: "no-es-un-correo" })));
-  assert.deepEqual(parseContact(form({ mensaje: "Hola", web: "http://spam" })), { spam: true });
-  const ok = parseContact(form({ mensaje: "Hay un error", motivo: "inventado", contacto: "" }));
+  assert.deepEqual(parseContact(form({ mensaje: "  " }), origin), { error: "Escribe tu mensaje." });
+  assert.ok("error" in parseContact(form({ mensaje: "Hola", contacto: "no-es-un-correo" }), origin));
+  assert.deepEqual(parseContact(form({ mensaje: "Hola", web: "http://spam" }), origin), { spam: true });
+  const ok = parseContact(form({ mensaje: "Hay un error", motivo: "inventado", contacto: "" }), origin);
   assert.ok("mensaje" in ok && ok.mensaje.motivo === "Otro" && ok.mensaje.contacto === "");
+  // What the lead-generation bots send: a town name where the page goes.
+  assert.ok("error" in parseContact(form({ mensaje: "Hello team", pagina: "Honefoss", contacto: "hello@boostleadgen.com" }), origin));
+  assert.ok("error" in parseContact(form({ mensaje: "Hola", pagina: `${origin}.evil.example/x` }), origin));
+  const page = parseContact(form({ mensaje: "Hola", pagina: `${origin}/p/abc` }), origin);
+  assert.ok("mensaje" in page && page.mensaje.pagina === `${origin}/p/abc`);
+});
+
+test("contact form stamp: signed, not too fast, not too old", async () => {
+  const t0 = Date.UTC(2026, 11, 13, 10);
+  const stamp = await contactStamp("secreto", t0);
+  assert.equal(await checkStamp("secreto", stamp, t0 + 60_000), "ok");
+  assert.equal(await checkStamp("secreto", stamp, t0 + 1_000), "spam");
+  assert.equal(await checkStamp("secreto", stamp, t0 + 2 * 86400_000), "expired");
+  assert.equal(await checkStamp("otro", stamp, t0 + 60_000), "spam");
+  assert.equal(await checkStamp("secreto", "", t0), "spam");
+  assert.equal(await checkStamp("secreto", `${t0 - 60_000}.${stamp.split(".")[1]}`, t0), "spam");
 });
 
 test("share links encode the title and the address", () => {

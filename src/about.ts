@@ -30,16 +30,44 @@ export async function saveMessages(kv: KVNamespace, list: Mensaje[]): Promise<vo
   await kv.put(MESSAGES_KEY, JSON.stringify(list.slice(0, MAX_MESSAGES)));
 }
 
-// Reads a submitted form: the message, or what is missing. `web` is a honeypot.
-export function parseContact(form: FormData | null): { mensaje: Omit<Mensaje, "id" | "fecha"> } | { error: string } | { spam: true } {
+// The form carries a stamp: when it was served, signed with the site's secret. A post without a
+// valid one never loaded the form (bots post straight to /contacto); one sent within seconds was
+// not typed by a person. Expired ones (a tab left open for days) ask to send again.
+const STAMP_MIN_MS = 3_000;
+const STAMP_MAX_MS = 24 * 3600_000;
+
+async function stampMac(secret: string, t: string): Promise<string> {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode(`contacto:${t}`)));
+  return [...mac.slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export async function contactStamp(secret: string, now = Date.now()): Promise<string> {
+  const t = String(now);
+  return `${t}.${await stampMac(secret, t)}`;
+}
+
+export async function checkStamp(secret: string, stamp: string, now = Date.now()): Promise<"ok" | "spam" | "expired"> {
+  const [t, mac] = stamp.split(".");
+  if (!/^\d{13}$/.test(t ?? "") || !mac || mac !== (await stampMac(secret, t))) return "spam";
+  const age = now - Number(t);
+  if (age < STAMP_MIN_MS) return "spam";
+  return age > STAMP_MAX_MS ? "expired" : "ok";
+}
+
+// Reads a submitted form: the message, or what is missing. `web` is a honeypot. `pagina` is an
+// address on this site or nothing; spam bots fill it with a town name and get the error.
+export function parseContact(form: FormData | null, origin: string): { mensaje: Omit<Mensaje, "id" | "fecha"> } | { error: string } | { spam: true } {
   const field = (name: string, max: number) => String(form?.get(name) ?? "").trim().slice(0, max);
   if (field("web", 200)) return { spam: true };
+  const pagina = field("pagina", 300);
   const motivo = MOTIVOS.includes(field("motivo", 80)) ? field("motivo", 80) : "Otro";
   const mensaje = field("mensaje", 4000);
   const contacto = field("contacto", 200);
   if (!mensaje) return { error: "Escribe tu mensaje." };
+  if (pagina && pagina !== origin && !pagina.startsWith(`${origin}/`)) return { error: `La página tiene que ser una dirección de esta web (empieza por ${origin}/). Déjala vacía si no hace falta.` };
   if (contacto && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contacto)) return { error: "El correo no parece válido. Déjalo vacío si no quieres respuesta." };
-  return { mensaje: { motivo, mensaje, pagina: field("pagina", 300), contacto } };
+  return { mensaje: { motivo, mensaje, pagina, contacto } };
 }
 
 export function contactNotice(origin: string, m: Mensaje): { subject: string; text: string } {
@@ -95,7 +123,7 @@ export function renderAboutPage(origin: string): string {
   });
 }
 
-export function renderContactPage(origin: string, o: { pagina?: string; mensaje?: string; error?: string } = {}): string {
+export function renderContactPage(origin: string, o: { pagina?: string; mensaje?: string; error?: string; stamp?: string } = {}): string {
   const form = `
         <form class="removal-form" method="post" action="/contacto">
           <label for="c-motivo">Sobre qué</label>
@@ -106,6 +134,7 @@ export function renderContactPage(origin: string, o: { pagina?: string; mensaje?
           <input id="c-pagina" name="pagina" type="url" maxlength="300" value="${esc(o.pagina ?? "")}" placeholder="${origin}/p/…" />
           <label for="c-contacto">Tu correo, si quieres respuesta</label>
           <input id="c-contacto" name="contacto" type="email" maxlength="200" autocomplete="email" />
+          ${o.stamp ? `<input type="hidden" name="sello" value="${esc(o.stamp)}" />` : ""}
           <div class="hp" aria-hidden="true"><label for="c-web">No rellenes este campo</label><input id="c-web" name="web" tabindex="-1" autocomplete="off" /></div>
           <button class="button" type="submit">Enviar</button>
         </form>`;

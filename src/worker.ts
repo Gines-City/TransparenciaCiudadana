@@ -30,7 +30,7 @@ import { loadTemas, runTemas, TEMAS_MAX_NEURONS } from "./plenoTemas";
 import { compactRuns, countNeurons, etaHours, loadBacklog, loadPauses, loadRuns, logSkipped, nextRun, recordBacklog, RunLog, runsLeftToday, setPause } from "./runs";
 import { renderTemasPage } from "./plenoTemasPage";
 import { puntoAnchor } from "./pleno";
-import { contactNotice, loadMessages, type Mensaje, parseContact, renderAboutPage, renderContactPage, saveMessages } from "./about";
+import { checkStamp, contactNotice, contactStamp, loadMessages, type Mensaje, parseContact, renderAboutPage, renderContactPage, saveMessages } from "./about";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
 import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
@@ -994,7 +994,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (request.method === "POST") return handleContact(request, env, url);
     const pagina = url.searchParams.get("pagina") ?? "";
     return withSecurityHeaders(
-      new Response(renderContactPage(url.origin, { pagina: pagina.startsWith(url.origin) ? pagina : "" }), { headers: { "content-type": "text/html; charset=utf-8" } }),
+      new Response(renderContactPage(url.origin, { pagina: pagina.startsWith(url.origin) ? pagina : "", stamp: env.ADMIN_TOKEN ? await contactStamp(env.ADMIN_TOKEN) : undefined }), { headers: { "content-type": "text/html; charset=utf-8" } }),
       "no-store"
     );
   }
@@ -3911,12 +3911,21 @@ async function lockedArchiveResponse(env: Env, url: URL): Promise<Response | nul
 async function handleContact(request: Request, env: Env, url: URL): Promise<Response> {
   const page = (html: string, status: number) =>
     withSecurityHeaders(new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } }), "no-store");
-  const parsed = parseContact(await request.formData().catch(() => null));
+  // Every form shown again carries a fresh stamp (src/about.ts, checkStamp).
+  const render = async (o: { mensaje?: string; error?: string; pagina?: string }) =>
+    renderContactPage(url.origin, { ...o, stamp: env.ADMIN_TOKEN ? await contactStamp(env.ADMIN_TOKEN) : undefined });
+  const form = await request.formData().catch(() => null);
   const thanks = "Mensaje recibido. Gracias.";
-  if ("spam" in parsed) return page(renderContactPage(url.origin, { mensaje: thanks }), 200);
-  if ("error" in parsed) return page(renderContactPage(url.origin, { error: parsed.error }), 400);
+  const stamp = env.ADMIN_TOKEN ? await checkStamp(env.ADMIN_TOKEN, String(form?.get("sello") ?? "")) : "ok";
+  const parsed = parseContact(form, url.origin);
+  if (stamp === "spam" || "spam" in parsed) {
+    console.log("contacto: descartado", stamp === "spam" ? "sello" : "honeypot");
+    return page(await render({ mensaje: thanks }), 200);
+  }
+  if ("error" in parsed) return page(await render({ error: parsed.error }), 400);
+  if (stamp === "expired") return page(await render({ error: "El formulario llevaba demasiado tiempo abierto. Vuelve a escribir el mensaje y envíalo." }), 400);
   if (!(await allowRequest(env.TRANSPARENCIA_KV, request.headers.get("cf-connecting-ip") ?? "unknown", "Contacto"))) {
-    return page(renderContactPage(url.origin, { error: "Has enviado varios mensajes hoy. Inténtalo mañana." }), 429);
+    return page(await render({ error: "Has enviado varios mensajes hoy. Inténtalo mañana." }), 429);
   }
   const m: Mensaje = { id: crypto.randomUUID(), fecha: new Date().toISOString(), ...parsed.mensaje };
   await saveMessages(env.TRANSPARENCIA_KV, [m, ...(await loadMessages(env.TRANSPARENCIA_KV))]);
@@ -3926,7 +3935,7 @@ async function handleContact(request: Request, env: Env, url: URL): Promise<Resp
   if (chat && env.TELEGRAM_BOT_TOKEN) {
     try { await tgApi(env, "sendMessage", { chat_id: Number(chat), text: `${notice.subject}\n\n${m.mensaje.slice(0, 3000)}${m.contacto ? `\n\nResponder a: ${m.contacto}` : ""}`, link_preview_options: { is_disabled: true } }); } catch (e) { console.error("contact telegram", e); }
   }
-  return page(renderContactPage(url.origin, { mensaje: m.contacto ? `${thanks} Te responderemos por correo.` : thanks }), 200);
+  return page(await render({ mensaje: m.contacto ? `${thanks} Te responderemos por correo.` : thanks }), 200);
 }
 
 async function handleRemovalRequest(request: Request, env: Env, url: URL): Promise<Response> {
