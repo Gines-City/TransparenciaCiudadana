@@ -13,6 +13,7 @@ import { esc, fmt, layout, tile, truncate } from "./pages";
 import { isEntity } from "./yearPage";
 import { isCodeName } from "./people";
 import { limitFlag } from "./limits";
+import { sedes } from "./domicilios";
 
 const LEGAL_FORMS: [RegExp, string][] = [
   [/SOCIEDAD\s*(DE\s*RESPONSABILIDAD\s*)?LIMITADA\s*LABORAL/g, " SLL "],
@@ -407,6 +408,7 @@ export function renderCompanyPage(origin: string, all: MinorContract[], slug: st
         ${isCodeName(c.name)
           ? `<p class="note">Una persona física (o un adjudicatario sin forma de empresa reconocible). El sitio no publica su nombre: todos sus contratos aparecen bajo este código, que siempre es el mismo, para poder ver cuántos ha recibido. El anuncio oficial de cada contrato, enlazado abajo, sí lo incluye.</p>`
           : c.spellings.length > 1 ? `<p class="note">Aparece escrita como: ${c.spellings.map((s) => `«${esc(s.trim())}»`).join(", ")}.</p>` : ""}
+        ${officeNote(c.contracts, all)}
       </section>
       ${
         c.major.length
@@ -451,4 +453,17 @@ export function renderCompanyPage(origin: string, all: MinorContract[], slug: st
     ogImage: "empresas",
     body
   });
+}
+
+// The registered office on the day of the company's latest contract with one known (BORME,
+// src/domicilios.ts), and the entry it comes from.
+function officeNote(contracts: MinorContract[], all: MinorContract[]): string {
+  if (!contracts.length || contracts[0].personaFisica) return "";
+  const offices = sedes(all);
+  for (const k of contracts) {
+    const s = offices.get(k.id);
+    if (s?.tipo === "aqui" || s?.tipo === "fuera")
+      return `<p class="note">Domicilio social en ${esc(s.lugar)} el día de su contrato del ${esc(k.fecha ? dayFmt.format(new Date(`${k.fecha}T00:00:00Z`)) : yearOf(k))}, según el <a href="${esc(s.fuente)}" target="_blank" rel="noopener noreferrer">BORME del ${esc(dayFmt.format(new Date(`${s.desde}T00:00:00Z`)))}</a>.</p>`;
+  }
+  return "";
 }

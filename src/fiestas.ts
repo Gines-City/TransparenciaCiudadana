@@ -9,6 +9,7 @@ import I from "@instancia/instancia";
 import { governmentOf } from "./government";
 import { hbars } from "./charts";
 import { limitFlag } from "./limits";
+import { domicilios, sedes, type Sede } from "./domicilios";
 
 export const EVENTS = I.eventos;
 
@@ -258,6 +259,7 @@ function renderEvents(contracts: MinorContract[], companyOf: CompanyOf): string 
     .map((p) => `<td>${p.total ? `${fmt(p.total)}<br /><span class="muted">${p.withAmount ? `${fmt(p.withAmount)} con importe` : "sin importe"}</span>` : "—"}</td>`)
     .join("")}</tr>`;
 
+  const sede = sedes(contracts);
   const details = names
     .map((name, i) => {
       const list = festive.filter((c) => c.evento === name).sort((a, b) => (yearOf(b) ?? "").localeCompare(yearOf(a) ?? "") || (b.fecha ?? "").localeCompare(a.fecha ?? ""));
@@ -270,7 +272,7 @@ function renderEvents(contracts: MinorContract[], companyOf: CompanyOf): string 
           <tbody>${list
             .slice(0, 80)
             .map(
-              (c) => `<tr><td>${esc(c.fecha ? formatDate(c.fecha) : (yearOf(c) ?? ""))}</td><th scope="row"><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.titulo)}</a></th><td>${supplier(c.adjudicatario, companyOf)}</td><td>${c.importe !== null ? `${eur(c.importe)}${limitFlag(c)}` : '<span class="muted">no publicado</span>'}</td></tr>`
+              (c) => `<tr><td>${esc(c.fecha ? formatDate(c.fecha) : (yearOf(c) ?? ""))}</td><th scope="row"><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.titulo)}</a></th><td>${supplier(c.adjudicatario, companyOf)}${sedeNote(sede.get(c.id))}</td><td>${c.importe !== null ? `${eur(c.importe)}${limitFlag(c)}` : '<span class="muted">no publicado</span>'}</td></tr>`
             )
             .join("")}</tbody>
         </table></div>
@@ -294,6 +296,78 @@ function renderEvents(contracts: MinorContract[], companyOf: CompanyOf): string 
         </table></div>
         <p class="note">Cada celda: número de contratos y, debajo, la suma de los importes publicados (* si falta el de alguno). Clasificación automática por el título del contrato.</p>
         ${details}
+      </section>
+      ${renderSedes(dated, festive, names, sede, companyOf)}`;
+}
+
+// Under a contractor: the town of its registered office on the award day, linked to the BORME
+// entry that says so.
+function sedeNote(s: Sede | undefined): string {
+  if (!s || (s.tipo !== "aqui" && s.tipo !== "fuera")) return "";
+  return `<br /><span class="muted">Sede: <a href="${esc(s.fuente)}" target="_blank" rel="noopener noreferrer">${esc(s.lugar)}</a></span>`;
+}
+
+type Bucket = "aqui" | "fuera" | "persona" | "sinDato";
+const BUCKETS: Bucket[] = ["aqui", "fuera", "persona", "sinDato"];
+
+// Who the money goes to: companies with their registered office in the town on the award day,
+// elsewhere, self-employed people, and the rest (src/domicilios.ts says how each is known).
+function renderSedes(all: MinorContract[], festive: (MinorContract & { evento: string })[], names: string[], sede: Map<string, Sede>, companyOf: CompanyOf): string {
+  if (!domicilios) return "";
+  const town = domicilios.municipio.charAt(0) + domicilios.municipio.slice(1).toLowerCase();
+  const bucket = (c: MinorContract): Bucket => sede.get(c.id)?.tipo ?? "sinDato";
+  const cellOf = (list: MinorContract[], b: Bucket) => {
+    const mine = list.filter((c) => bucket(c) === b);
+    if (!mine.length) return "<td>—</td>";
+    const known = mine.filter((c) => c.importe !== null);
+    const amount = known.length ? `<br /><span class="muted">${eur(sum(known.map((c) => c.importe!)))}${known.length < mine.length ? "*" : ""}</span>` : "";
+    return `<td>${fmt(mine.length)} <span class="muted">(${pct(mine.length / list.length)})</span>${amount}</td>`;
+  };
+  const row = (label: string, list: MinorContract[], tag: "th" | "td" = "th") =>
+    list.length ? `<tr><${tag} scope="row">${esc(label)}</${tag}>${BUCKETS.map((b) => cellOf(list, b)).join("")}</tr>` : "";
+  const rows = names.map((name) => row(name, festive.filter((c) => c.evento === name))).join("");
+
+  // The companies behind the festive contracts, by town; one company (register sheet) once,
+  // under its most used spelling.
+  const places = new Map<string, Map<string, string[]>>(); // town → sheet → spellings, one per contract
+  for (const c of festive) {
+    const s = sede.get(c.id);
+    if (!s || (s.tipo !== "aqui" && s.tipo !== "fuera") || !c.adjudicatario) continue;
+    const bySheet = places.get(s.lugar) ?? new Map<string, string[]>();
+    bySheet.set(s.hoja, [...(bySheet.get(s.hoja) ?? []), c.adjudicatario]);
+    places.set(s.lugar, bySheet);
+  }
+  const mostUsed = (names: string[]) => {
+    const n = new Map<string, number>();
+    for (const x of names) n.set(x, (n.get(x) ?? 0) + 1);
+    return [...n].sort((a, b) => b[1] - a[1])[0][0];
+  };
+  const placeList = [...places]
+    .map(([place, bySheet]) => ({ place, companies: [...bySheet.values()].map((names) => ({ name: mostUsed(names), n: names.length })), n: [...bySheet.values()].reduce((a, b) => a + b.length, 0) }))
+    .sort((a, b) => b.n - a.n || a.place.localeCompare(b.place));
+  const local = placeList.find((p) => p.place === town);
+  const away = placeList.filter((p) => p.place !== town);
+
+  const festiveKnown = festive.filter((c) => bucket(c) === "aqui" || bucket(c) === "fuera");
+  const festiveHere = festive.filter((c) => bucket(c) === "aqui");
+  return `<section class="panel" aria-labelledby="f-sedes">
+        <h2 id="f-sedes">Empresas de ${esc(town)} y de fuera</h2>
+        <p>Dónde tenía su domicilio social cada empresa el día en que se le adjudicó el contrato, según el <a href="https://www.boe.es/diario_borme/" target="_blank" rel="noopener noreferrer">Boletín Oficial del Registro Mercantil</a> (BORME). De los ${fmt(festiveKnown.length)} contratos de fiestas cuya empresa tiene domicilio publicado, ${fmt(festiveHere.length)} fueron a empresas de ${esc(town)}.</p>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Contratos por domicilio del adjudicatario"><table class="budget-table events-table">
+          <thead><tr><th scope="col">Fiesta</th><th scope="col">Empresas de ${esc(town)}</th><th scope="col">Empresas de fuera</th><th scope="col">Autónomos</th><th scope="col">Sin dato</th></tr></thead>
+          <tbody>${rows}</tbody>
+          <tfoot>${row("Total fiestas", festive)}${row("Todos los contratos menores", all)}</tfoot>
+        </table></div>
+        <p class="note">Cada celda: número de contratos, su parte del total de la fila y, debajo, la suma de los importes publicados (* si falta el de alguno).</p>
+        ${local ? `<p>Empresas de ${esc(town)} con contratos de fiestas: ${local.companies.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).map((x) => `${supplier(x.name, companyOf)} (${fmt(x.n)})`).join(", ")}.</p>` : ""}
+        ${away.length ? `<p>Las de fuera tienen su domicilio en ${away.map((p) => `${esc(p.place)} (${fmt(p.n)})`).join(", ")} (número de contratos).</p>` : ""}
+        <ul class="method">
+          <li>El domicilio sale de las inscripciones que publica el BORME de ${esc(domicilios.provincia.charAt(0) + domicilios.provincia.slice(1).toLowerCase())} desde ${esc(domicilios.desde.slice(0, 4))}: la constitución de la empresa o su último cambio de domicilio antes del contrato. Cada contrato de la lista de arriba enlaza a la inscripción de la que sale.</li>
+          <li>Una empresa se identifica solo por su nombre exacto (sin contar la forma jurídica, tildes ni signos) o por otro nombre con el mismo CIF en los anuncios. No se usan códigos postales, el CIF ni nombres parecidos para adivinar el municipio.</li>
+          <li><strong>Autónomos</strong>: el anuncio no da su domicilio y este sitio no los identifica.</li>
+          <li><strong>Sin dato</strong>: asociaciones, cooperativas y fundaciones (no están en el Registro Mercantil); empresas inscritas en otra provincia, o constituidas antes de ${esc(domicilios.desde.slice(0, 4))} que no han cambiado de domicilio desde entonces; y nombres que el anuncio escribe distinto que el Registro.</li>
+          <li>El domicilio social es donde la empresa está registrada. No dice dónde trabaja su personal ni dónde gasta lo que cobra.</li>
+        </ul>
       </section>`;
 }
 

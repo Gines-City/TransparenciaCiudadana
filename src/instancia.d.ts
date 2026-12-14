@@ -60,3 +60,7 @@ declare module "@instancia/vecinos/contratos.json" {
   const data: unknown;
   export default data;
 }
+declare module "@instancia/domicilios.json" {
+  const data: unknown;
+  export default data;
+}

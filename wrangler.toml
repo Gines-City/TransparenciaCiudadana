@@ -56,6 +56,7 @@ fallthrough = true
 "@instancia/anexos.json" = "./instancias/gines/anexos.json"
 "@instancia/contratos-mayores.json" = "./instancias/gines/contratos-mayores.json"
 "@instancia/licitaciones.json" = "./instancias/gines/licitaciones.json"
+"@instancia/domicilios.json" = "./instancias/gines/domicilios.json"
 "@instancia/hacienda.json" = "./instancias/gines/hacienda.json"
 "@instancia/cuentas.json" = "./instancias/gines/cuentas.json"
 "@instancia/vecinos/presupuestos.json" = "./instancias/gines/vecinos/presupuestos.json"

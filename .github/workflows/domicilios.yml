@@ -1,0 +1,56 @@
+# Registered office of each company the council contracts with (tools/borme/domicilios.py): reads
+# the BORME days published since the last run into the index (instancias/gines/
+# borme-domicilios.jsonl.gz) and picks out the contractors, after Monday's contracts sync
+# (src/contracts.ts). Committed only if something changed; the commit deploys the site.
+name: Domicilio de las empresas (BORME)
+
+on:
+  schedule:
+    - cron: "30 7 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: domicilios
+  cancel-in-progress: false
+
+jobs:
+  domicilios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Leer el BORME y cruzar con los contratos
+        run: |
+          T="$RUNNER_TEMP/domicilios"
+          mkdir -p "$T"
+          python3 -I tools/borme/domicilios.py scan SEVILLA instancias/gines/borme-domicilios.jsonl.gz
+          # The public contracts (natural persons come under a code, and are never looked up).
+          curl -sf https://transparencia.gines.city/api/contratos -o "$T/contratos.json"
+          python3 -I tools/borme/domicilios.py build instancias/gines/borme-domicilios.jsonl.gz GINES "$T/domicilios.json" "$T/contratos.json" instancias/gines/contratos-menores.json
+          # A failed read must not drop companies already found.
+          python3 -I - "$T/domicilios.json" instancias/gines/domicilios.json <<'PY'
+          import json, shutil, sys
+          new, old = (json.load(open(p)) for p in sys.argv[1:3])
+          if len(new["sociedades"]) < len(old["sociedades"]):
+              sys.exit(f"menos sociedades que antes ({len(new['sociedades'])} < {len(old['sociedades'])}), no se guarda")
+          new.pop("generado"); old.pop("generado")
+          if new != old:
+              shutil.copy(sys.argv[1], sys.argv[2])
+          PY
+
+      - name: Guardar si cambió
+        run: |
+          if git diff --quiet instancias/gines/domicilios.json instancias/gines/borme-domicilios.jsonl.gz; then
+            echo "Sin cambios"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add instancias/gines/domicilios.json instancias/gines/borme-domicilios.jsonl.gz
+          git commit -m "Domicilio de las empresas: actualización desde el BORME"
+          git pull --rebase
+          git push

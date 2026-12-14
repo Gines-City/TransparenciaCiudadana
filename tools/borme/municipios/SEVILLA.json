@@ -1,0 +1,435 @@
+{
+ "fuente": "Wikidata, municipios de España con código INE (P772) de la provincia, consultado el 2026-12-14",
+ "provincia": "SEVILLA",
+ "_comentario": "Lo que el BORME pone entre paréntesis solo se acepta como municipio si es uno de estos (o un nombre antiguo de los de 'antiguos'). tools/borme/domicilios.py",
+ "municipios": [
+  {
+   "ine": "41001",
+   "nombre": "Aguadulce"
+  },
+  {
+   "ine": "41002",
+   "nombre": "Alanís"
+  },
+  {
+   "ine": "41003",
+   "nombre": "Albaida del Aljarafe"
+  },
+  {
+   "ine": "41004",
+   "nombre": "Alcalá de Guadaíra"
+  },
+  {
+   "ine": "41005",
+   "nombre": "Alcalá del Río"
+  },
+  {
+   "ine": "41006",
+   "nombre": "Alcolea del Río"
+  },
+  {
+   "ine": "41007",
+   "nombre": "La Algaba"
+  },
+  {
+   "ine": "41008",
+   "nombre": "Algámitas"
+  },
+  {
+   "ine": "41009",
+   "nombre": "Almadén de la Plata"
+  },
+  {
+   "ine": "41010",
+   "nombre": "Almensilla"
+  },
+  {
+   "ine": "41011",
+   "nombre": "Arahal"
+  },
+  {
+   "ine": "41012",
+   "nombre": "Aznalcázar"
+  },
+  {
+   "ine": "41013",
+   "nombre": "Aznalcóllar"
+  },
+  {
+   "ine": "41014",
+   "nombre": "Badolatosa"
+  },
+  {
+   "ine": "41015",
+   "nombre": "Benacazón"
+  },
+  {
+   "ine": "41016",
+   "nombre": "Bollullos de la Mitación"
+  },
+  {
+   "ine": "41017",
+   "nombre": "Bormujos"
+  },
+  {
+   "ine": "41018",
+   "nombre": "Brenes"
+  },
+  {
+   "ine": "41019",
+   "nombre": "Burguillos"
+  },
+  {
+   "ine": "41020",
+   "nombre": "Las Cabezas de San Juan"
+  },
+  {
+   "ine": "41021",
+   "nombre": "Camas"
+  },
+  {
+   "ine": "41022",
+   "nombre": "La Campana"
+  },
+  {
+   "ine": "41023",
+   "nombre": "Cantillana"
+  },
+  {
+   "ine": "41024",
+   "nombre": "Carmona"
+  },
+  {
+   "ine": "41025",
+   "nombre": "Carrión de los Céspedes"
+  },
+  {
+   "ine": "41026",
+   "nombre": "Casariche"
+  },
+  {
+   "ine": "41027",
+   "nombre": "Castilblanco de los Arroyos"
+  },
+  {
+   "ine": "41028",
+   "nombre": "Castilleja de Guzmán"
+  },
+  {
+   "ine": "41029",
+   "nombre": "Castilleja de la Cuesta"
+  },
+  {
+   "ine": "41030",
+   "nombre": "Castilleja del Campo"
+  },
+  {
+   "ine": "41031",
+   "nombre": "El Castillo de las Guardas"
+  },
+  {
+   "ine": "41032",
+   "nombre": "Cazalla de la Sierra"
+  },
+  {
+   "ine": "41033",
+   "nombre": "Constantina"
+  },
+  {
+   "ine": "41034",
+   "nombre": "Coria del Río"
+  },
+  {
+   "ine": "41035",
+   "nombre": "Coripe"
+  },
+  {
+   "ine": "41036",
+   "nombre": "El Coronil"
+  },
+  {
+   "ine": "41037",
+   "nombre": "Los Corrales"
+  },
+  {
+   "ine": "41038",
+   "nombre": "Dos Hermanas"
+  },
+  {
+   "ine": "41039",
+   "nombre": "Écija"
+  },
+  {
+   "ine": "41040",
+   "nombre": "Espartinas"
+  },
+  {
+   "ine": "41041",
+   "nombre": "Estepa"
+  },
+  {
+   "ine": "41042",
+   "nombre": "Fuentes de Andalucía"
+  },
+  {
+   "ine": "41043",
+   "nombre": "El Garrobo"
+  },
+  {
+   "ine": "41044",
+   "nombre": "Gelves"
+  },
+  {
+   "ine": "41045",
+   "nombre": "Gerena"
+  },
+  {
+   "ine": "41046",
+   "nombre": "Gilena"
+  },
+  {
+   "ine": "41047",
+   "nombre": "Gines"
+  },
+  {
+   "ine": "41048",
+   "nombre": "Guadalcanal"
+  },
+  {
+   "ine": "41049",
+   "nombre": "Guillena"
+  },
+  {
+   "ine": "41050",
+   "nombre": "Herrera"
+  },
+  {
+   "ine": "41051",
+   "nombre": "Huévar del Aljarafe"
+  },
+  {
+   "ine": "41052",
+   "nombre": "Lantejuela"
+  },
+  {
+   "ine": "41053",
+   "nombre": "Lebrija"
+  },
+  {
+   "ine": "41054",
+   "nombre": "Lora de Estepa"
+  },
+  {
+   "ine": "41055",
+   "nombre": "Lora del Río"
+  },
+  {
+   "ine": "41056",
+   "nombre": "La Luisiana"
+  },
+  {
+   "ine": "41057",
+   "nombre": "El Madroño"
+  },
+  {
+   "ine": "41058",
+   "nombre": "Mairena del Alcor"
+  },
+  {
+   "ine": "41059",
+   "nombre": "Mairena del Aljarafe"
+  },
+  {
+   "ine": "41060",
+   "nombre": "Marchena"
+  },
+  {
+   "ine": "41061",
+   "nombre": "Marinaleda"
+  },
+  {
+   "ine": "41062",
+   "nombre": "Martín de la Jara"
+  },
+  {
+   "ine": "41063",
+   "nombre": "Los Molares"
+  },
+  {
+   "ine": "41064",
+   "nombre": "Montellano"
+  },
+  {
+   "ine": "41065",
+   "nombre": "Morón de la Frontera"
+  },
+  {
+   "ine": "41066",
+   "nombre": "Las Navas de la Concepción"
+  },
+  {
+   "ine": "41067",
+   "nombre": "Olivares"
+  },
+  {
+   "ine": "41068",
+   "nombre": "Osuna"
+  },
+  {
+   "ine": "41069",
+   "nombre": "Los Palacios y Villafranca"
+  },
+  {
+   "ine": "41070",
+   "nombre": "Palomares del Río"
+  },
+  {
+   "ine": "41071",
+   "nombre": "Paradas"
+  },
+  {
+   "ine": "41072",
+   "nombre": "Pedrera"
+  },
+  {
+   "ine": "41073",
+   "nombre": "El Pedroso"
+  },
+  {
+   "ine": "41074",
+   "nombre": "Peñaflor"
+  },
+  {
+   "ine": "41075",
+   "nombre": "Pilas"
+  },
+  {
+   "ine": "41076",
+   "nombre": "Pruna"
+  },
+  {
+   "ine": "41077",
+   "nombre": "La Puebla de Cazalla"
+  },
+  {
+   "ine": "41078",
+   "nombre": "La Puebla de los Infantes"
+  },
+  {
+   "ine": "41079",
+   "nombre": "La Puebla del Río"
+  },
+  {
+   "ine": "41080",
+   "nombre": "El Real de la Jara"
+  },
+  {
+   "ine": "41081",
+   "nombre": "La Rinconada"
+  },
+  {
+   "ine": "41082",
+   "nombre": "La Roda de Andalucía"
+  },
+  {
+   "ine": "41083",
+   "nombre": "El Ronquillo"
+  },
+  {
+   "ine": "41084",
+   "nombre": "El Rubio"
+  },
+  {
+   "ine": "41085",
+   "nombre": "Salteras"
+  },
+  {
+   "ine": "41086",
+   "nombre": "San Juan de Aznalfarache"
+  },
+  {
+   "ine": "41087",
+   "nombre": "Sanlúcar la Mayor"
+  },
+  {
+   "ine": "41088",
+   "nombre": "San Nicolás del Puerto"
+  },
+  {
+   "ine": "41089",
+   "nombre": "Santiponce"
+  },
+  {
+   "ine": "41090",
+   "nombre": "El Saucejo"
+  },
+  {
+   "ine": "41091",
+   "nombre": "Sevilla"
+  },
+  {
+   "ine": "41092",
+   "nombre": "Tocina"
+  },
+  {
+   "ine": "41093",
+   "nombre": "Tomares"
+  },
+  {
+   "ine": "41094",
+   "nombre": "Umbrete"
+  },
+  {
+   "ine": "41095",
+   "nombre": "Utrera"
+  },
+  {
+   "ine": "41096",
+   "nombre": "Valencina de la Concepción"
+  },
+  {
+   "ine": "41097",
+   "nombre": "Villamanrique de la Condesa"
+  },
+  {
+   "ine": "41098",
+   "nombre": "Villanueva del Ariscal"
+  },
+  {
+   "ine": "41099",
+   "nombre": "Villanueva del Río y Minas"
+  },
+  {
+   "ine": "41100",
+   "nombre": "Villanueva de San Juan"
+  },
+  {
+   "ine": "41101",
+   "nombre": "Villaverde del Río"
+  },
+  {
+   "ine": "41102",
+   "nombre": "El Viso del Alcor"
+  },
+  {
+   "ine": "41901",
+   "nombre": "Cañada Rosal"
+  },
+  {
+   "ine": "41902",
+   "nombre": "Isla Mayor"
+  },
+  {
+   "ine": "41903",
+   "nombre": "El Cuervo de Sevilla"
+  },
+  {
+   "ine": "41904",
+   "nombre": "El Palmar de Troya"
+  }
+ ],
+ "antiguos": {
+  "Cuervo (El)": "El Cuervo de Sevilla",
+  "Lantejuela (La)": "Lantejuela"
+ }
+}
