@@ -2265,19 +2265,23 @@ async function workflowProblems(now: number, token?: string): Promise<Problem[]>
   const repo = REPO_URL.replace("https://github.com/", "");
   const headers: Record<string, string> = { "user-agent": USER_AGENT, accept: "application/vnd.github+json", ...(token ? { authorization: `Bearer ${token}` } : {}) };
   const api = (path: string) => fetch(`https://api.github.com/repos/${repo}/actions/workflows/${path}`, { headers, signal: AbortSignal.timeout(15000) });
-  const expected: [string, string, number][] = [
+  // [file, label, days without a run that are still normal, days a failed run is tolerated while
+  // an earlier one succeeded]. The inventory needs the e-office to answer GitHub's machines, and
+  // it sometimes doesn't (it walks fine from elsewhere): a failed week is only reported once
+  // there has been no good run for two.
+  const expected: [string, string, number, number?][] = [
     ["licitaciones.yml", "Licitaciones (GitHub)", 2],
     ["ocr-junta.yml", "OCR de la Junta (GitHub)", 2],
     ["datos.yml", "Copia semanal de datos (GitHub)", 9],
-    ["inventario-sede.yml", "Inventario de la sede (GitHub)", 9],
+    ["inventario-sede.yml", "Inventario de la sede (GitHub)", 9, 16],
     ["conprel.yml", "Presupuestos CONPREL (GitHub)", 35],
     ["vecinos.yml", "Contratos de los vecinos (GitHub)", 9],
     ["keepalive.yml", "Mantener activos los flujos (GitHub)", 35]
   ];
   const out: Problem[] = [];
-  for (const [file, label, maxDays] of expected) {
+  for (const [file, label, maxDays, toleratedDays] of expected) {
     try {
-      const r = await api(`${file}/runs?per_page=1&exclude_pull_requests=true`);
+      const r = await api(`${file}/runs?per_page=${toleratedDays ? 10 : 1}&exclude_pull_requests=true`);
       if (r.status === 404) continue; // not created yet
       // A refused request says nothing about the workflow. Without a token that is GitHub's limit
       // for anonymous requests (shared with others on the same IP): not reported. With one, the
@@ -2298,7 +2302,11 @@ async function workflowProblems(now: number, token?: string): Promise<Problem[]>
       }
       const days = (now - Date.parse(run.created_at)) / 86400000;
       if (days > maxDays) out.push({ fuente: label, detalle: `no se ejecuta desde hace ${Math.round(days)} días (¿desactivado por GitHub?)` });
-      else if (run.status === "completed" && run.conclusion !== "success" && run.conclusion !== "skipped") out.push({ fuente: label, detalle: `la última ejecución terminó en «${run.conclusion}»: ${run.html_url}` });
+      else if (run.status === "completed" && run.conclusion !== "success" && run.conclusion !== "skipped") {
+        const good = toleratedDays ? data.workflow_runs?.find((r) => r.conclusion === "success") : undefined;
+        if (good && (now - Date.parse(good.created_at)) / 86400000 <= toleratedDays!) continue;
+        out.push({ fuente: label, detalle: `la última ejecución terminó en «${run.conclusion}»${toleratedDays ? ` (ninguna correcta en ${toleratedDays} días)` : ""}: ${run.html_url}` });
+      }
     } catch {
       // GitHub unreachable: not the site's problem
     }
