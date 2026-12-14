@@ -190,6 +190,7 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
   }
   await saveJunta(kv, sessions);
   await kv.put("juntaSync", JSON.stringify({ count, completo, omitidos: [...omitted] }));
+  const previous = JSON.parse((await kv.get("juntaStatus")) ?? "null") as { lastRun?: string; lastError?: string | null; failingSince?: string | null } | null;
   const status = {
     lastRun: startedAt,
     listed: count,
@@ -200,7 +201,8 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
     added,
     copies,
     reparsed,
-    lastError
+    lastError,
+    failingSince: lastError ? (previous?.lastError ? previous.failingSince ?? previous.lastRun ?? startedAt : startedAt) : null
   };
   await kv.put("juntaStatus", JSON.stringify(status));
   return status;

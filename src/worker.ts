@@ -2327,7 +2327,8 @@ async function healthProblems(env: Env): Promise<Problem[]> {
       bop: { status: bopStatus, maxHours: 3, label: "BOP de Sevilla", transient: { pattern: BOP_UNREACHABLE, hours: 6 } },
       copias: { status: copias, maxHours: 3, label: "Copias de contratos" },
       normativa: { status: normativaStatus, maxHours: 3, label: "Normativa", ignoreErrors: budget },
-      ...(I.actasJunta ? { junta: { status: juntaStatus, maxHours: 3, label: "Junta de Gobierno" } } : {}),
+      // The e-office answers 52x now and then (Cloudflare can't reach it): reported once it lasts 6 h.
+      ...(I.actasJunta ? { junta: { status: juntaStatus, maxHours: 3, label: "Junta de Gobierno", transient: { pattern: BOP_UNREACHABLE, hours: 6 } } } : {}),
       ...(I.contratosMenores ? { contratos: { status: contratosStatus, maxHours: 8 * 24, label: "Contratos menores" } } : {}),
       ...(I.actasPleno ? { plenos: { status: plenosStatus, maxHours: 8 * 24, label: "Pleno" } } : {})
     },
