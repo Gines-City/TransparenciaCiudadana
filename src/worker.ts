@@ -49,6 +49,7 @@ import { isCodeName, publicContracts } from "./people";
 import { checkContracts, tipoInferido, vatOf } from "./contractChecks";
 import { handleMcp, renderMcpPage } from "./mcp";
 import { loadJunta, saveJunta, syncJunta, dedupeJunta, JUNTA_COPY_MAX_FAILURES } from "./juntaSync";
+import { withSedeProbe } from "./egress";
 import { agendaOf, loadOrdenes, pendingAgendas, syncOrdenes } from "./juntaOrdenes";
 import { renderJuntaIndex, renderJuntaSession, renderJuntaYear } from "./juntaPages";
 import { companySlug, buildCompanies, majorContracts, majorDone, unreadMajor, type JuntaMention } from "./companies";
@@ -1144,7 +1145,8 @@ export default {
     const pausa = (await loadPauses(env.TRANSPARENCIA_KV))[event.cron];
     if (pausa) return logSkipped(env.TRANSPARENCIA_KV, event.cron, pausa);
     const log = new RunLog(env.TRANSPARENCIA_KV, event.cron);
-    const run = <T>(name: string, job: () => Promise<T>) => log.run(name, job);
+    // Each job's requests to the e-office, with the address they left from (src/egress.ts).
+    const run = <T>(name: string, job: () => Promise<T>) => log.run(name, () => withSedeProbe(env.TRANSPARENCIA_KV, event.cron, name, job));
     const withNotifications = async (name: string, job: () => Promise<unknown>) => {
       await run(name, job);
       await run("avisos", () => runNotifications(env));
