@@ -275,10 +275,12 @@ def build(path, town, out, contract_files):
     # without a sheet stand alone, under their heading.
     companies = {}
     for d, h, name, kind, value, it_id, num in rows:
-        c = companies.setdefault(h or f"?{key(name)}", {"nombres": [], "domicilios": []})
+        c = companies.setdefault(h or f"?{key(name)}", {"nombres": [], "domicilios": [], "cambiosNombre": []})
         for n in [name] + ([value] if kind == "n" else []):
             if n not in c["nombres"]:
                 c["nombres"].append(n)
+        if kind == "n":
+            c["cambiosNombre"].append({"fecha": d, "nombre": value, "fuente": TXT + it_id, "entrada": num})
         if kind == "d":
             c["domicilios"].append({"fecha": d, "municipio": value, "fuente": TXT + it_id, "entrada": num})
         elif kind == "t":

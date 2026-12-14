@@ -22,13 +22,38 @@ export type DomiciliosData = {
   desde: string;
   hasta: string;
   municipio: string;
-  sociedades: Record<string, { nombres: string[]; domicilios: Entrada[] }>;
+  sociedades: Record<string, { nombres: string[]; domicilios: Entrada[]; cambiosNombre?: { fecha: string; nombre: string; fuente: string; entrada: string }[] }>;
 };
 
 export type Sede =
-  | { tipo: "aqui" | "fuera"; lugar: string; desde: string; fuente: string; hoja: string }
+  | { tipo: "aqui" | "fuera"; lugar: string; desde: string; fuente: string; entrada: string; hoja: string }
   | { tipo: "persona" } // a natural person: never located
-  | { tipo: "sinDato" };
+  | { tipo: "sinDato"; hoja?: string }; // hoja: the company is in the register, its office that day is not known
+
+// A BORME entry: the day's provincial document on boe.es (HTML, no anchor per entry: the number
+// finds it) and the same document as the official PDF, the authentic version.
+export function bormeLinks(fecha: string, fuente: string, entrada: string) {
+  const id = fuente.split("id=")[1] ?? "";
+  const [y, m, d] = fecha.split("-");
+  return { html: fuente, pdf: id ? `https://www.boe.es/borme/dias/${y}/${m}/${d}/pdfs/${id}.pdf` : null, label: `BORME del ${d}/${m}/${y}, inscripción ${entrada}` };
+}
+
+// What the register published about one company since the index starts: offices, moves to
+// another province, unreadable offices and changes of name, oldest first.
+export function registerOf(hoja: string): { hoja: string; entradas: { fecha: string; texto: string; fuente: string; entrada: string }[] } | null {
+  const s = domicilios?.sociedades[hoja];
+  if (!s) return null;
+  const entradas = [
+    ...s.domicilios.map((e) => ({
+      fecha: e.fecha,
+      texto: e.ilegible ? "Domicilio social (el BORME lo publicó cortado: no se puede leer el municipio)" : e.municipio ? `Domicilio social en ${title(e.municipio)}` : `Traslado del domicilio social a la provincia de ${title(e.provincia ?? "")}`,
+      fuente: e.fuente,
+      entrada: e.entrada
+    })),
+    ...(s.cambiosNombre ?? []).map((e) => ({ fecha: e.fecha, texto: `Cambio de denominación a «${e.nombre}»`, fuente: e.fuente, entrada: e.entrada }))
+  ].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.entrada.localeCompare(b.entrada));
+  return { hoja: hoja.startsWith("?") ? "" : hoja, entradas };
+}
 
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -76,13 +101,13 @@ export function locator(data: DomiciliosData | null): (contracts: MinorContract[
   const officeOn = (hoja: string, c: Pick<MinorContract, "fecha" | "año">): Sede => {
     const list = bySheet.get(hoja) ?? [];
     const year = c.fecha ? null : (c.año ?? null);
-    if (!c.fecha && !year) return { tipo: "sinDato" };
-    if (year && list.some((e) => e.fecha.startsWith(year))) return { tipo: "sinDato" };
+    if (!c.fecha && !year) return { tipo: "sinDato", hoja };
+    if (year && list.some((e) => e.fecha.startsWith(year))) return { tipo: "sinDato", hoja };
     const day = c.fecha ?? `${year}-01-01`;
     const before = list.filter((e) => (year ? e.fecha < day : e.fecha <= day));
     const e = before[before.length - 1];
-    if (!e || e.ilegible || (!e.municipio && !e.provincia)) return { tipo: "sinDato" };
-    return { tipo: e.municipio && fold(e.municipio) === here ? "aqui" : "fuera", lugar: lugar(e), desde: e.fecha, fuente: e.fuente, hoja };
+    if (!e || e.ilegible || (!e.municipio && !e.provincia)) return { tipo: "sinDato", hoja };
+    return { tipo: e.municipio && fold(e.municipio) === here ? "aqui" : "fuera", lugar: lugar(e), desde: e.fecha, fuente: e.fuente, entrada: e.entrada, hoja };
   };
 
   // Spellings with the same CIF are one company: if one of them is in the register, so are the

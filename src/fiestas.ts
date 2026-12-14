@@ -9,7 +9,7 @@ import I from "@instancia/instancia";
 import { governmentOf } from "./government";
 import { hbars } from "./charts";
 import { limitFlag } from "./limits";
-import { domicilios, sedes, type Sede } from "./domicilios";
+import { bormeLinks, domicilios, sedes, type Sede } from "./domicilios";
 
 export const EVENTS = I.eventos;
 
@@ -286,7 +286,7 @@ function renderEvents(contracts: MinorContract[], companyOf: CompanyOf): string 
         <p>Contratos menores de cada fiesta por año de adjudicación, según los anuncios que el Ayuntamiento publica en su sede electrónica (sección de transparencia 6.3.1). Cada contrato enlaza a su anuncio oficial.</p>
         ${
           noAmountYears.length
-            ? `<div class="finding"><strong>Los anuncios de ${listYears(noAmountYears)} no dicen cuánto cuesta cada contrato.</strong> Recogen el objeto, la duración, la fecha y el adjudicatario, pero no el importe, que el artículo 63.4 de la Ley de Contratos del Sector Público (Ley 9/2017) obliga a publicar junto a los demás datos. Por eso, para esos años solo se puede contar cuántos contratos tuvo cada fiesta y quién los hizo.${
+            ? `<div class="finding"><strong>Los anuncios de ${listYears(noAmountYears)} no dicen cuánto cuesta cada contrato.</strong> Recogen el objeto, la duración, la fecha y el adjudicatario, pero no el importe, que el <a href="https://www.boe.es/buscar/act.php?id=BOE-A-2017-12902#a6-5" target="_blank" rel="noopener noreferrer">artículo 63.4 de la Ley de Contratos del Sector Público</a> (Ley 9/2017) obliga a publicar junto a los demás datos. Por eso, para esos años solo se puede contar cuántos contratos tuvo cada fiesta y quién los hizo.${
               emptyYears.length ? ` Además, en esa sección apenas hay anuncios de ${listYears(emptyYears)}.` : ""
             }</div>`
             : ""
@@ -304,7 +304,8 @@ function renderEvents(contracts: MinorContract[], companyOf: CompanyOf): string 
 // entry that says so.
 function sedeNote(s: Sede | undefined): string {
   if (!s || (s.tipo !== "aqui" && s.tipo !== "fuera")) return "";
-  return `<br /><span class="muted">Sede: <a href="${esc(s.fuente)}" target="_blank" rel="noopener noreferrer">${esc(s.lugar)}</a></span>`;
+  const b = bormeLinks(s.desde, s.fuente, s.entrada);
+  return `<br /><span class="muted">Sede: ${esc(s.lugar)} (<a href="${esc(b.html)}" target="_blank" rel="noopener noreferrer">${esc(b.label)}</a>${b.pdf ? `, <a href="${esc(b.pdf)}" target="_blank" rel="noopener noreferrer">PDF</a>` : ""})</span>`;
 }
 
 type Bucket = "aqui" | "fuera" | "persona" | "sinDato";
@@ -362,7 +363,8 @@ function renderSedes(all: MinorContract[], festive: (MinorContract & { evento: s
         ${local ? `<p>Empresas de ${esc(town)} con contratos de fiestas: ${local.companies.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).map((x) => `${supplier(x.name, companyOf)} (${fmt(x.n)})`).join(", ")}.</p>` : ""}
         ${away.length ? `<p>Las de fuera tienen su domicilio en ${away.map((p) => `${esc(p.place)} (${fmt(p.n)})`).join(", ")} (número de contratos).</p>` : ""}
         <ul class="method">
-          <li>El domicilio sale de las inscripciones que publica el BORME de ${esc(domicilios.provincia.charAt(0) + domicilios.provincia.slice(1).toLowerCase())} desde ${esc(domicilios.desde.slice(0, 4))}: la constitución de la empresa o su último cambio de domicilio antes del contrato. Cada contrato de la lista de arriba enlaza a la inscripción de la que sale.</li>
+          <li>El domicilio sale de las inscripciones que publica el <a href="https://www.boe.es/diario_borme/" target="_blank" rel="noopener noreferrer">BORME</a> de ${esc(domicilios.provincia.charAt(0) + domicilios.provincia.slice(1).toLowerCase())} desde ${esc(domicilios.desde.slice(0, 4))}, leído con los <a href="https://www.boe.es/datosabiertos/" target="_blank" rel="noopener noreferrer">datos abiertos del BOE</a>: la constitución de la empresa o su último cambio de domicilio antes del contrato. Cada contrato de la lista de arriba enlaza a la inscripción de la que sale (la página del BOE tiene todas las del día: el número de inscripción la localiza) y al PDF oficial. La página de cada empresa recoge todas sus inscripciones.</li>
+          <li>Solo cuenta como municipio uno de los de la provincia en la <a href="https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&amp;cid=1254736177031&amp;menu=ultiDatos&amp;idp=1254734710990" target="_blank" rel="noopener noreferrer">relación de municipios del INE</a> (con sus códigos INE, tomados de Wikidata). Si el BORME publicó el domicilio cortado y no se lee el municipio, ese domicilio es «sin dato».</li>
           <li>Una empresa se identifica solo por su nombre exacto (sin contar la forma jurídica, tildes ni signos) o por otro nombre con el mismo CIF en los anuncios. No se usan códigos postales, el CIF ni nombres parecidos para adivinar el municipio.</li>
           <li><strong>Autónomos</strong>: el anuncio no da su domicilio y este sitio no los identifica.</li>
           <li><strong>Sin dato</strong>: asociaciones, cooperativas y fundaciones (no están en el Registro Mercantil); empresas inscritas en otra provincia, o constituidas antes de ${esc(domicilios.desde.slice(0, 4))} que no han cambiado de domicilio desde entonces; y nombres que el anuncio escribe distinto que el Registro.</li>

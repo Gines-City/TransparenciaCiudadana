@@ -13,7 +13,7 @@ import { esc, fmt, layout, tile, truncate } from "./pages";
 import { isEntity } from "./yearPage";
 import { isCodeName } from "./people";
 import { limitFlag } from "./limits";
-import { sedes } from "./domicilios";
+import { bormeLinks, registerOf, sedes } from "./domicilios";
 
 const LEGAL_FORMS: [RegExp, string][] = [
   [/SOCIEDAD\s*(DE\s*RESPONSABILIDAD\s*)?LIMITADA\s*LABORAL/g, " SLL "],
@@ -456,14 +456,27 @@ export function renderCompanyPage(origin: string, all: MinorContract[], slug: st
 }
 
 // The registered office on the day of the company's latest contract with one known (BORME,
-// src/domicilios.ts), and the entry it comes from.
+// src/domicilios.ts), and every entry the register published about the company, linked to boe.es.
 function officeNote(contracts: MinorContract[], all: MinorContract[]): string {
   if (!contracts.length || contracts[0].personaFisica) return "";
   const offices = sedes(all);
+  let note = "";
+  let hoja: string | undefined;
   for (const k of contracts) {
     const s = offices.get(k.id);
-    if (s?.tipo === "aqui" || s?.tipo === "fuera")
-      return `<p class="note">Domicilio social en ${esc(s.lugar)} el día de su contrato del ${esc(k.fecha ? dayFmt.format(new Date(`${k.fecha}T00:00:00Z`)) : yearOf(k))}, según el <a href="${esc(s.fuente)}" target="_blank" rel="noopener noreferrer">BORME del ${esc(dayFmt.format(new Date(`${s.desde}T00:00:00Z`)))}</a>.</p>`;
+    if (!hoja && s && "hoja" in s) hoja = s.hoja;
+    if (!note && (s?.tipo === "aqui" || s?.tipo === "fuera")) {
+      const b = bormeLinks(s.desde, s.fuente, s.entrada);
+      note = `<p class="note">Domicilio social en ${esc(s.lugar)} el día de su contrato del ${esc(k.fecha ? dayFmt.format(new Date(`${k.fecha}T00:00:00Z`)) : yearOf(k))}, según el <a href="${esc(b.html)}" target="_blank" rel="noopener noreferrer">${esc(b.label)}</a>${b.pdf ? ` (<a href="${esc(b.pdf)}" target="_blank" rel="noopener noreferrer">PDF oficial</a>)` : ""}.</p>`;
+    }
   }
-  return "";
+  const reg = hoja ? registerOf(hoja) : null;
+  if (!reg || !reg.entradas.length) return note;
+  const items = reg.entradas
+    .map((e) => {
+      const b = bormeLinks(e.fecha, e.fuente, e.entrada);
+      return `<li>${esc(dayFmt.format(new Date(`${e.fecha}T00:00:00Z`)))}: ${esc(e.texto)}. <a href="${esc(b.html)}" target="_blank" rel="noopener noreferrer">BORME, inscripción ${esc(e.entrada)}</a>${b.pdf ? ` · <a href="${esc(b.pdf)}" target="_blank" rel="noopener noreferrer">PDF</a>` : ""}</li>`;
+    })
+    .join("");
+  return `${note}<details class="chart-table"><summary>En el Registro Mercantil${reg.hoja ? ` (hoja ${esc(reg.hoja)})` : ""}</summary><ul class="method">${items}</ul><p class="note">Inscripciones sobre el domicilio y el nombre publicadas en el <a href="https://www.boe.es/diario_borme/" target="_blank" rel="noopener noreferrer">Boletín Oficial del Registro Mercantil</a> desde 2009. La página del BOE tiene todas las inscripciones de ese día en la provincia: el número localiza esta.</p></details>`;
 }
