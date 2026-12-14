@@ -455,7 +455,9 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
     if (mine && p.textos.length === p.total && mine.textos.length < mine.total) state.ocr[id] = p;
   }
   await kv.put("normativaSync", JSON.stringify(state));
-  const status = { lastRun: startedAt, listed: state.listado?.length ?? 0, normas: list.length, added, fromBop: Object.keys(state.bop ?? {}).length, redone, ocrPages, ocrPending: Object.keys(state.ocr).length, lastError, ocrModel: OCR_MODEL };
+  const previous = lastError ? (JSON.parse((await kv.get("normativaStatus")) ?? "null") as { lastRun?: string; lastError?: string | null; failingSince?: string | null } | null) : null;
+  const failingSince = lastError ? (previous?.lastError ? previous.failingSince ?? previous.lastRun ?? startedAt : startedAt) : null;
+  const status = { lastRun: startedAt, listed: state.listado?.length ?? 0, normas: list.length, added, fromBop: Object.keys(state.bop ?? {}).length, redone, ocrPages, ocrPending: Object.keys(state.ocr).length, lastError, failingSince, ocrModel: OCR_MODEL };
   await kv.put("normativaStatus", JSON.stringify(status));
   console.log("syncNormativa", JSON.stringify(status));
   return status;

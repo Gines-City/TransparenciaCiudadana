@@ -2042,6 +2042,9 @@ type StatusInfo = {
   pendingRedo?: number;
   aiNeuronsToday?: number;
   lastError: string | null;
+  // Since when the runs have failed in a row (src/health.ts: an unreachable portal is reported
+  // only once it lasts).
+  failingSince?: string | null;
 };
 
 async function loadStatus(env: Env): Promise<StatusInfo> {
@@ -2056,6 +2059,8 @@ async function loadStatus(env: Env): Promise<StatusInfo> {
 }
 
 async function saveStatus(env: Env, status: StatusInfo): Promise<void> {
+  const previous = status.lastError ? await loadStatus(env) : null;
+  status.failingSince = status.lastError ? (previous?.lastError ? previous.failingSince ?? previous.lastRun ?? status.lastRun : status.lastRun) : null;
   await env.TRANSPARENCIA_KV.put("status", JSON.stringify(status));
 }
 
@@ -2336,12 +2341,13 @@ async function healthProblems(env: Env): Promise<Problem[]> {
   return checkHealth({
     now,
     statuses: {
-      tablon: { status, maxHours: 3, label: "Tablón de anuncios", ignoreErrors: budget },
+      // The e-office (board, transparency section) answers 52x now and then to Cloudflare's
+      // machines while it answers everyone else: reported once it lasts 6 h.
+      tablon: { status, maxHours: 3, label: "Tablón de anuncios", ignoreErrors: budget, transient: { pattern: BOP_UNREACHABLE, hours: 6 } },
       // The BOP's server is out of reach for an hour now and then: reported once it lasts 6 h.
       bop: { status: bopStatus, maxHours: 3, label: "BOP de Sevilla", transient: { pattern: BOP_UNREACHABLE, hours: 6 } },
       copias: { status: copias, maxHours: 3, label: "Copias de contratos" },
-      normativa: { status: normativaStatus, maxHours: 3, label: "Normativa", ignoreErrors: budget },
-      // The e-office answers 52x now and then (Cloudflare can't reach it): reported once it lasts 6 h.
+      normativa: { status: normativaStatus, maxHours: 3, label: "Normativa", ignoreErrors: budget, transient: { pattern: BOP_UNREACHABLE, hours: 6 } },
       ...(I.actasJunta ? { junta: { status: juntaStatus, maxHours: 3, label: "Junta de Gobierno", transient: { pattern: BOP_UNREACHABLE, hours: 6 } } } : {}),
       // From the first run on (added in December 2026).
       ...(I.ordenesJunta && ordenesStatus ? { ordenes: { status: ordenesStatus, maxHours: 3, label: "Órdenes del día de la Junta", transient: { pattern: BOP_UNREACHABLE, hours: 6 } } } : {}),
