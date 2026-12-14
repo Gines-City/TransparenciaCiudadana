@@ -58,7 +58,15 @@ const instancia: Instancia = {
   // Words that are also place or school names (Rocío, Belén, Reyes) need their festive context.
   eventos: [
     { name: "Carnaval", pattern: /carnaval|chirigota|comparsa|murga|\bcoac?\b|agrupaci[oó]n carnavalesca/i },
-    { name: "La Pará", pattern: new RegExp(`\\bpar[áÁ]${END}|una para en gines|romer[ií]a|hermandad del roc[ií]o`, "i") },
+    // Una Pará en Gines, the agricultural and livestock fair of early October. Its "noche rociera"
+    // stays here: this rule goes before El Rocío's.
+    { name: "La Pará", pattern: new RegExp(`\\bpar[áÁ]${END}|una para en gines`, "i") },
+    // The pilgrimage to El Rocío (May or June, by Pentecost): the town sees its brotherhood off
+    // and back. Rocío alone is also a street, a shop, a monument and a given name: not enough.
+    {
+      name: "El Rocío",
+      pattern: /romer[ií]a|\bromeros\b|(?:camino|hermandad|peregrinaci[oó]n) del roc[ií]o|\brocier[oa]s?\b/i
+    },
     { name: "Feria", pattern: /\bferia de gines|\bferia \d{4}|\bla feria\b|caseta municipal|recinto ferial/i },
     // Second weekend of December. Many of its contracts never name it (BUFON ROJO, MALATICH,
     // cetrería…): those are recognised by their date and the kind of service. The same days hold

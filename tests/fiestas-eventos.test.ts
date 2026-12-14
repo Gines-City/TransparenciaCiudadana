@@ -33,3 +33,19 @@ test("el Mercado Medieval y Navideño: sus actuaciones, por la fecha", () => {
   assert.equal(eventOf(c("El objeto del presente contrato menor de obras consiste en la detección del origen y la localización de humedades")), null);
   assert.equal(eventOf(c("Contrato menor de servicio de ambulancia para el día de la cabalgata de Reyes Magos 2025", "2025-01-07")), "Navidad y Reyes");
 });
+
+test("El Rocío, aparte de La Pará", () => {
+  for (const t of [
+    "Suministro de un vehículo para la romería del Rocío",
+    "SUMINISTRO DE VALLAS PARA LA ROMERÍA DEL ROCIO 2025",
+    "Suministro de un vehículo en régimen de alquiler para el equipo de comunicaciones para su movilidad en los días del camino del Rocío 2025",
+    "CONTRATO MENOR SERVICIO DE AMBULANCIA EN LA MISA DE ROMEROS"
+  ]) assert.equal(eventOf(c(t, "2025-06-12")), "El Rocío", t);
+  assert.equal(eventOf(c("El presente contrato tiene por objeto la contratación del grupo POR SEVILLANAS, con motivo la la celebración de la noche Rociera que se celebrará en la Pará 2026", "2026-09-25")), "La Pará");
+  assert.equal(eventOf(c("Organización y asistencia técnica del Concurso internacional de Enganches de Tradición de \"Una Pará en Gines 2025\"", "2025-10-02")), "La Pará");
+  for (const t of [
+    "Demolición del edificio sito en la Calle Ntra. Sra. del Rocío nº 5",
+    "CONTRATO MENOR DE SUMINISTRO DE PRODUCTOS, MATERIALES Y ACCESORIOS DE PINTURA (DROGUERIA VIRGEN DEL ROCIO)",
+    "Desplazamiento de 55 personas a la actividad de peregrinación al Camino de Santiago"
+  ]) assert.equal(eventOf(c(t, "2026-04-10")), null, t);
+});
