@@ -49,7 +49,7 @@ import { isCodeName, publicContracts } from "./people";
 import { checkContracts, tipoInferido, vatOf } from "./contractChecks";
 import { handleMcp, renderMcpPage } from "./mcp";
 import { loadJunta, saveJunta, syncJunta, dedupeJunta, JUNTA_COPY_MAX_FAILURES } from "./juntaSync";
-import { withSedeProbe } from "./egress";
+import { configureSedeRelay, withSedeProbe } from "./egress";
 import { agendaOf, loadOrdenes, pendingAgendas, syncOrdenes } from "./juntaOrdenes";
 import { renderJuntaIndex, renderJuntaSession, renderJuntaYear } from "./juntaPages";
 import { companySlug, buildCompanies, majorContracts, majorDone, unreadMajor, type JuntaMention } from "./companies";
@@ -178,6 +178,9 @@ type Env = EnvAccess & {
   // Read-only GitHub token for the health check of the workflows (workflowProblems): without it,
   // GitHub's API allows 60 requests an hour per IP, shared with everything else on Cloudflare's.
   GITHUB_TOKEN?: string;
+  // Home relay for the e-office (src/egress.ts, tools/relay/relay.mjs): its tunnel URL and secret.
+  SEDE_RELAY_URL?: string;
+  SEDE_RELAY_TOKEN?: string;
   // Secret for the natural persons' codes (src/people.ts).
   PSEUDONYM_KEY?: string;
   // Token of the OCR workflow (.github/workflows/ocr-junta.yml): only /admin/junta/*.
@@ -220,6 +223,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|sitemaps\/[a-z]+\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|contratos|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|quienes-somos|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|cambios|dijeron-hicieron|subvenciones|deuda-y-pagos|vecinos|api\/vecinos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  configureSedeRelay(env);
   const url = new URL(request.url);
   // A locked archive copy is answered before the cache, so a removal applies at once.
   if (url.pathname.startsWith("/archivo/")) {
@@ -1142,6 +1146,7 @@ export default {
     // but work left to waitUntil is cancelled shortly after the handler returns.
     // Each job is timed and logged for /admin, with the AI neurons it used (src/runs.ts).
     // Paused from /admin: this invocation is only logged, so the gap shows as deliberate.
+    configureSedeRelay(env);
     const pausa = (await loadPauses(env.TRANSPARENCIA_KV))[event.cron];
     if (pausa) return logSkipped(env.TRANSPARENCIA_KV, event.cron, pausa);
     const log = new RunLog(env.TRANSPARENCIA_KV, event.cron);

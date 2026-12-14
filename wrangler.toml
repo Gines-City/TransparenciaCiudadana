@@ -76,6 +76,9 @@ name = "EMAIL"
 
 [vars]
 SITE_URL = "https://transparencia.gines.city"
+# Home relay for the e-office (src/egress.ts, tools/relay/relay.mjs): a Cloudflare Tunnel to a
+# machine whose connection the e-office answers. Its secret is SEDE_RELAY_TOKEN (wrangler secret).
+SEDE_RELAY_URL = "https://sede-relay.gines.city/"
 NOTIFY_FROM = "avisos@gines.city"
 # Cloudflare Access logs the operator into /admin (src/access.ts): the same Access application as
 # callejero.gines.city/admin, so the same login. Its machine paths are bypassed (see README).

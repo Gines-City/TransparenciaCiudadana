@@ -6,18 +6,55 @@
 //
 // The trace is taken once per job, after it: a job's requests may not all leave from that same
 // address, so a single entry proves little, but many of them show a pattern if there is one.
+//
+// Home relay (tools/relay/relay.mjs, reached through a Cloudflare Tunnel at SEDE_RELAY_URL with
+// the secret SEDE_RELAY_TOKEN): a GET to the e-office that fails here (52x or no connection) is
+// made again through it, and for the next RELAY_STICKY_MS every GET goes through it first, so a
+// run does not wait out a 20-second timeout per request. Without the relay configured, or with
+// the relay failing too, the direct answer stands, as before.
 
 import { AsyncLocalStorage } from "node:async_hooks";
 
-export type SalidaSede = { at: string; cron: string; tarea: string; ok: number; fallos: number; codigos: Record<string, number>; ip: string | null; colo: string | null; ms: number };
+export type SalidaSede = { at: string; cron: string; tarea: string; ok: number; fallos: number; codigos: Record<string, number>; relay?: number; relayFallos?: number; ip: string | null; colo: string | null; ms: number };
 
 const KEY = "sedeSalida";
 const ENTRIES = 600; // about two weeks of the hourly jobs that reach the e-office
 const HOST = /(^|\.)sedelectronica\.es$/i;
 
-type Probe = { ok: number; fallos: number; codigos: Record<string, number> };
+type Probe = { ok: number; fallos: number; codigos: Record<string, number>; relay: number; relayFallos: number };
 const probes = new AsyncLocalStorage<Probe>();
 let original: typeof fetch | null = null;
+let relay: { url: string; token: string } | null = null;
+let directDownUntil = 0;
+const RELAY_STICKY_MS = 15 * 60000;
+
+// Called by each invocation (fetch and scheduled) with the Worker's settings.
+export function configureSedeRelay(env: { SEDE_RELAY_URL?: string; SEDE_RELAY_TOKEN?: string }) {
+  relay = env.SEDE_RELAY_URL && env.SEDE_RELAY_TOKEN ? { url: env.SEDE_RELAY_URL, token: env.SEDE_RELAY_TOKEN } : null;
+  install();
+}
+
+// The same request, made by the relay; the answer looks as if it came from the e-office.
+async function viaRelay(base: typeof fetch, request: Request, probe: Probe | undefined): Promise<Response | null> {
+  if (!relay) return null;
+  try {
+    const headers = new Headers(request.headers);
+    headers.set("x-relay-token", relay.token);
+    headers.set("x-relay-target", request.url);
+    headers.set("x-relay-redirect", request.redirect === "manual" ? "manual" : "follow");
+    const r = await base(relay.url, { method: request.method, headers, redirect: "manual", signal: AbortSignal.timeout(100000) });
+    // The relay's own refusals (bad token, its upstream failing): not an answer from the e-office.
+    if (!r.headers.has("x-relay-url")) throw new Error(`relay HTTP ${r.status}`);
+    const out = new Response(r.body, r);
+    Object.defineProperty(out, "url", { value: r.headers.get("x-relay-url") || request.url });
+    if (probe) probe.relay += 1;
+    return out;
+  } catch (error) {
+    if (probe) probe.relayFallos += 1;
+    console.error("sede relay", error instanceof Error ? error.message : String(error));
+    return null;
+  }
+}
 
 const urlOf = (input: RequestInfo | URL) => (typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
 
@@ -34,19 +71,35 @@ function install() {
     } catch {
       // a relative or odd URL: not ours to count
     }
-    if (!probe || !HOST.test(host)) return base(input, init);
-    try {
-      const response = await base(input, init);
-      if (response.status >= 520 && response.status <= 527) {
-        probe.fallos += 1;
-        probe.codigos[response.status] = (probe.codigos[response.status] ?? 0) + 1;
-      } else probe.ok += 1;
-      return response;
-    } catch (error) {
-      probe.fallos += 1;
-      probe.codigos.error = (probe.codigos.error ?? 0) + 1;
-      throw error;
+    if (!HOST.test(host)) return base(input, init);
+    const request = new Request(input, init);
+    const relayable = relay !== null && (request.method === "GET" || request.method === "HEAD");
+    if (relayable && Date.now() < directDownUntil) {
+      const relayed = await viaRelay(base, request, probe);
+      if (relayed) return relayed;
     }
+    const failed = async (code: string, direct: Response | null, error?: unknown) => {
+      if (probe) {
+        probe.fallos += 1;
+        probe.codigos[code] = (probe.codigos[code] ?? 0) + 1;
+      }
+      if (relayable) {
+        directDownUntil = Date.now() + RELAY_STICKY_MS;
+        const relayed = await viaRelay(base, request, probe);
+        if (relayed) return relayed;
+      }
+      if (direct) return direct;
+      throw error;
+    };
+    let response: Response;
+    try {
+      response = await base(request);
+    } catch (error) {
+      return failed("error", null, error);
+    }
+    if (response.status >= 520 && response.status <= 527) return failed(String(response.status), response);
+    if (probe) probe.ok += 1;
+    return response;
   }) as typeof fetch;
 }
 
@@ -57,12 +110,12 @@ export function parseTrace(text: string): { ip: string | null; colo: string | nu
 
 export async function withSedeProbe<T>(kv: KVNamespace, cron: string, tarea: string, job: () => Promise<T>): Promise<T> {
   install();
-  const probe: Probe = { ok: 0, fallos: 0, codigos: {} };
+  const probe: Probe = { ok: 0, fallos: 0, codigos: {}, relay: 0, relayFallos: 0 };
   const started = Date.now();
   try {
     return await probes.run(probe, job);
   } finally {
-    if (probe.ok + probe.fallos) {
+    if (probe.ok + probe.fallos + probe.relay) {
       try {
         let trace = { ip: null as string | null, colo: null as string | null };
         try {
@@ -71,7 +124,7 @@ export async function withSedeProbe<T>(kv: KVNamespace, cron: string, tarea: str
         } catch {
           // no trace: the counts are still worth keeping
         }
-        const entry: SalidaSede = { at: new Date(started).toISOString(), cron, tarea, ok: probe.ok, fallos: probe.fallos, codigos: probe.codigos, ...trace, ms: Date.now() - started };
+        const entry: SalidaSede = { at: new Date(started).toISOString(), cron, tarea, ok: probe.ok, fallos: probe.fallos, codigos: probe.codigos, ...(probe.relay || probe.relayFallos ? { relay: probe.relay, relayFallos: probe.relayFallos } : {}), ...trace, ms: Date.now() - started };
         const list = (JSON.parse((await kv.get(KEY)) ?? "[]") as SalidaSede[]).slice(-(ENTRIES - 1));
         list.push(entry);
         await kv.put(KEY, JSON.stringify(list));

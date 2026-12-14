@@ -488,6 +488,17 @@ changes, every three days while it lasts, and once when it clears. `/admin/salud
 check now (`?enviar=1` also sends it). Still manual: reading new major contracts (they are
 detected, archived and listed on /empresas as pending), the budget annexes and gobierno.json.
 
+E-office relay (`src/egress.ts`, `tools/relay/relay.mjs`): since 13 December 2026 the e-office
+drops about half the connections from Cloudflare (HTTP 522) and from GitHub's machines, and
+answers home connections. A GET to the e-office that fails from the Worker is made again
+through a relay on the operator's computer, reached by a Cloudflare Tunnel at SEDE_RELAY_URL
+(secret SEDE_RELAY_TOKEN); after a failure the relay goes first for 15 minutes. On that
+computer two systemd user services run it: `transparencia-relay` (the relay, on
+127.0.0.1:8790) and `transparencia-tunnel` (cloudflared), both reading
+`~/.config/transparencia-relay/env` (RELAY_TOKEN, TUNNEL_TOKEN). With the computer off, the
+Worker goes direct as before. Each job's e-office requests (direct, failed, relayed) and the
+data centre it ran in are kept in KV `sedeSalida`.
+
 ## Junta de Gobierno Local (`/junta-de-gobierno`, `src/junta.ts`)
 
 The minutes of the Junta de Gobierno Local (e-office section 1.5.2.2, `actasJunta` in the
