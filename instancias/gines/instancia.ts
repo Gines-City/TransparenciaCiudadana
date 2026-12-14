@@ -23,6 +23,7 @@ const instancia: Instancia = {
   contratosMayores: ["6. INFORMACI", "6.3.", "6.3.2."],
   actasPleno: ["1. INSTITUCIONAL", "1.5.", "1.5.1.", "1.5.1.2."],
   actasJunta: ["1. INSTITUCIONAL", "1.5.", "1.5.2.", "1.5.2.2."],
+  ordenesJunta: ["1. INSTITUCIONAL", "1.5.", "1.5.2.", "1.5.2.1."],
   telegram: "TransparenciaGines",
   whatsapp: "https://whatsapp.com/channel/0029Vb9H62G6hENmQF8zfM1j",
   analitica: "ec5cc0203d634b0fa201d4d1397f4061",

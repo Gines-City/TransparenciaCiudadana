@@ -49,6 +49,7 @@ import { isCodeName, publicContracts } from "./people";
 import { checkContracts, tipoInferido, vatOf } from "./contractChecks";
 import { handleMcp, renderMcpPage } from "./mcp";
 import { loadJunta, saveJunta, syncJunta, dedupeJunta, JUNTA_COPY_MAX_FAILURES } from "./juntaSync";
+import { agendaOf, loadOrdenes, pendingAgendas, syncOrdenes } from "./juntaOrdenes";
 import { renderJuntaIndex, renderJuntaSession, renderJuntaYear } from "./juntaPages";
 import { companySlug, buildCompanies, majorContracts, majorDone, unreadMajor, type JuntaMention } from "./companies";
 import { SENALES, sessionDateIssues } from "./junta";
@@ -1047,14 +1048,18 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
         "public, max-age=900, s-maxage=900"
       );
     const known = await companyLookup(env);
-    if (url.pathname === "/junta-de-gobierno") return htmlPage(renderJuntaIndex(url.origin, sessions, known));
+    const ordenes = I.ordenesJunta ? await loadOrdenes(env.TRANSPARENCIA_KV) : [];
+    if (url.pathname === "/junta-de-gobierno") {
+      const today = new Date().toISOString().slice(0, 10);
+      return htmlPage(renderJuntaIndex(url.origin, sessions, known, pendingAgendas(ordenes, sessions, today), today));
+    }
     const key = url.pathname.slice("/junta-de-gobierno/".length).replace(/\/$/, "");
     if (/^\d{4}$/.test(key)) {
       const html = renderJuntaYear(url.origin, sessions, key, known);
       return html ? htmlPage(html) : htmlPage(notFoundPage(url.origin, `${url.origin}/junta-de-gobierno`), 404);
     }
     const session = sessions.find((s) => s.id === key.toLowerCase());
-    return session ? htmlPage(renderJuntaSession(url.origin, session, known)) : htmlPage(notFoundPage(url.origin, `${url.origin}/junta-de-gobierno`), 404);
+    return session ? htmlPage(renderJuntaSession(url.origin, session, known, agendaOf(ordenes, session))) : htmlPage(notFoundPage(url.origin, `${url.origin}/junta-de-gobierno`), 404);
   }
 
   if (url.pathname === "/retirada") {
@@ -2318,9 +2323,10 @@ async function healthProblems(env: Env): Promise<Problem[]> {
   const kv = env.TRANSPARENCIA_KV;
   const get = async (key: string) => { try { return JSON.parse((await kv.get(key)) ?? "null"); } catch { return null; } };
   const now = Date.now();
-  const [status, bopStatus, contratosStatus, plenosStatus, normativaStatus, juntaStatus, copias, entries, bop, contracts, plenos, junta, nuevos] = await Promise.all([
+  const [status, bopStatus, contratosStatus, plenosStatus, normativaStatus, juntaStatus, copias, entries, bop, contracts, plenos, junta, nuevos, ordenesStatus, ordenes] = await Promise.all([
     get("status"), get("bopStatus"), get("contratosStatus"), get("plenosStatus"), get("normativaStatus"), get("juntaStatus"), get("contratosCopias"),
-    loadPublicEntries(env), loadPublicBop(env), loadContracts(kv), loadSessions(kv), I.actasJunta ? loadJunta(kv) : Promise.resolve([]), get("mayoresNuevos")
+    loadPublicEntries(env), loadPublicBop(env), loadContracts(kv), loadSessions(kv), I.actasJunta ? loadJunta(kv) : Promise.resolve([]), get("mayoresNuevos"),
+    get("juntaOrdenesSync"), I.ordenesJunta ? loadOrdenes(kv) : Promise.resolve([])
   ]);
   const max = (dates: (string | null | undefined)[]) => dates.filter((d): d is string => Boolean(d)).sort().pop() ?? null;
   const budget = /neuron budget|presupuesto diario/i;
@@ -2337,6 +2343,8 @@ async function healthProblems(env: Env): Promise<Problem[]> {
       normativa: { status: normativaStatus, maxHours: 3, label: "Normativa", ignoreErrors: budget },
       // The e-office answers 52x now and then (Cloudflare can't reach it): reported once it lasts 6 h.
       ...(I.actasJunta ? { junta: { status: juntaStatus, maxHours: 3, label: "Junta de Gobierno", transient: { pattern: BOP_UNREACHABLE, hours: 6 } } } : {}),
+      // From the first run on (added in December 2026).
+      ...(I.ordenesJunta && ordenesStatus ? { ordenes: { status: ordenesStatus, maxHours: 3, label: "Órdenes del día de la Junta", transient: { pattern: BOP_UNREACHABLE, hours: 6 } } } : {}),
       ...(I.contratosMenores ? { contratos: { status: contratosStatus, maxHours: 8 * 24, label: "Contratos menores" } } : {}),
       ...(I.actasPleno ? { plenos: { status: plenosStatus, maxHours: 8 * 24, label: "Pleno" } } : {})
     },
@@ -2345,7 +2353,9 @@ async function healthProblems(env: Env): Promise<Problem[]> {
       { label: "BOP de Sevilla", date: max(bop.map((n) => n.fecha)), maxDays: 60 },
       ...(I.contratosMenores ? [{ label: "Contratos menores", date: max(contracts.map((c) => c.fecha)), maxDays: 45 }] : []),
       ...(I.actasPleno ? [{ label: "Pleno", date: max(plenos.map((s) => s.fecha)), maxDays: 100 }] : []),
-      ...(I.actasJunta ? [{ label: "Junta de Gobierno", date: max(junta.map((s) => s.fecha)), maxDays: 45 }] : [])
+      ...(I.actasJunta ? [{ label: "Junta de Gobierno", date: max(junta.map((s) => s.fecha)), maxDays: 45 }] : []),
+      // An agenda nearly every week, though none in August.
+      ...(I.ordenesJunta && ordenesStatus ? [{ label: "Órdenes del día de la Junta", date: max(ordenes.map((o) => o.fecha)), maxDays: 40 }] : [])
     ],
     extra
   });
@@ -2402,8 +2412,8 @@ async function detectMajorContracts(env: Env) {
 // Junta de Gobierno minutes (src/juntaSync.ts): hourly, new ones and the archive copies.
 const JUNTA_CRON = "50 * * * *";
 
-function runJuntaSync(env: Env, options: { force?: boolean } = {}) {
-  return syncJunta(env.TRANSPARENCIA_KV, {
+async function runJuntaSync(env: Env, options: { force?: boolean } = {}) {
+  const status = await syncJunta(env.TRANSPARENCIA_KV, {
     userAgent: USER_AGENT,
     fetchDocumentDetails,
     downloadDocument,
@@ -2413,6 +2423,9 @@ function runJuntaSync(env: Env, options: { force?: boolean } = {}) {
     hide: () => personNames(env),
     ocrText: (id) => env.TRANSPARENCIA_KV.get(`junta-ocr/${id}`)
   }, options);
+  // The agendas (src/juntaOrdenes.ts) after the minutes, in the same run.
+  const ordenes = await syncOrdenes(env.TRANSPARENCIA_KV, { userAgent: USER_AGENT, fetchDocumentDetails, downloadDocument, extractPdfText, hide: () => personNames(env) });
+  return { ...status, ordenes };
 }
 
 // Junta de Gobierno agreements that name a company (by its /empresas slug), newest first.

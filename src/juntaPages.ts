@@ -4,6 +4,7 @@
 
 import I from "@instancia/instancia";
 import { CATEGORIAS, isAgreement, SENALES, type Categoria, type PuntoJunta, type Senal } from "./junta";
+import { isRoutine, type OrdenJunta } from "./juntaOrdenes";
 import type { SesionJuntaPublicada } from "./juntaSync";
 import { esc, fmt, layout, tile, truncate } from "./pages";
 import { day } from "./plenoPages";
@@ -71,7 +72,29 @@ function itemCell(p: PuntoJunta, known: (name: string) => string | null): string
   return `${esc(p.titulo)} ${refs}${signs ? `<br />${signs}` : ""}${agreed}${details}${firms}`;
 }
 
-export function renderJuntaIndex(origin: string, sessions: SesionJuntaPublicada[], known: (name: string) => string | null): string {
+// Sessions whose minutes are not out yet, from their agendas (src/juntaOrdenes.ts): what the Junta
+// is about to decide, or decided and has not published. Standing items left out.
+function agendaSection(pending: OrdenJunta[], today: string): string {
+  if (!pending.length) return "";
+  const items = pending
+    .map((o) => {
+      const matters = o.puntos.filter((p) => !isRoutine(p));
+      const when = o.fecha && o.fecha >= today ? "Convocada" : "Celebrada, acta sin publicar";
+      return `<li><a href="${esc(o.enlace)}" rel="noopener noreferrer">${esc(day(o.fecha))}${o.hora ? `, ${esc(o.hora)}` : ""}</a>
+          <p class="search-meta">${when}${o.tipo ? ` · sesión ${esc(o.tipo)}` : ""}${o.numero ? ` · ${esc(o.numero)}` : ""}</p>
+          ${matters.length ? `<ul class="junta-detalles">${matters.map((p) => `<li>${esc(p.titulo)}${p.expediente ? ` <span class="ref">exp. ${esc(p.expediente)}</span>` : ""}</li>`).join("")}</ul>` : `<p class="muted">Sin asuntos en el orden del día, aparte de aprobar el acta anterior.</p>`}</li>`;
+    })
+    .join("");
+  return `
+      <section class="panel" aria-labelledby="jg-orden">
+        <h2 id="jg-orden">Orden del día: sesiones sin acta todavía</h2>
+        <p>El alcalde convoca cada sesión uno o dos días antes con su orden del día; el acta, con lo que se acordó, llega semanas después. Estos son los asuntos de las sesiones cuya acta aún no se ha publicado.</p>
+        <ul class="norm-list">${items}</ul>
+        <p class="note">Del orden del día oficial (sección 1.5.2.1 de la sede). Que un asunto esté en el orden del día no quiere decir que se aprobara: eso lo dirá el acta. Los nombres de particulares se sustituyen por [nombre].</p>
+      </section>`;
+}
+
+export function renderJuntaIndex(origin: string, sessions: SesionJuntaPublicada[], known: (name: string) => string | null, pending: OrdenJunta[] = [], today = new Date().toISOString().slice(0, 10)): string {
   const st = juntaStats(sessions);
   const recent = sessions.filter((s) => s.fecha).slice(0, 12);
   const yearRows = st.years
@@ -107,6 +130,7 @@ export function renderJuntaIndex(origin: string, sessions: SesionJuntaPublicada[
         </div>
       </section>
 
+${agendaSection(pending, today)}
       <section class="panel" aria-labelledby="jg-recientes">
         <h2 id="jg-recientes">Últimas sesiones</h2>
         <ul class="norm-list">${recent.map((s) => `<li><a href="${sessionPath(s)}">${esc(day(s.fecha))}</a><p class="search-meta">${s.escaneada ? "Acta escaneada, pendiente de lectura" : `${fmt(s.puntos.length)} puntos${s.tipo ? ` · sesión ${esc(s.tipo)}` : ""}`}</p></li>`).join("")}</ul>
@@ -208,7 +232,7 @@ export function anchor(s: { puntos: { numero: string }[] }, p: { numero: string 
   return `p-${esc(p.numero)}${k > 0 ? `-${k + 1}` : ""}`;
 }
 
-export function renderJuntaSession(origin: string, s: SesionJuntaPublicada, known: (name: string) => string | null): string {
+export function renderJuntaSession(origin: string, s: SesionJuntaPublicada, known: (name: string) => string | null, agenda: OrdenJunta | null = null): string {
   const rows = s.puntos
     .map((p) =>
       // A heading over its sub-items: a row that names the group. An empty standing item: its
@@ -231,6 +255,7 @@ export function renderJuntaSession(origin: string, s: SesionJuntaPublicada, know
         <div class="actions">
           <a class="button" href="${esc(s.enlace)}" rel="noopener noreferrer">Acta oficial</a>
           ${copy ? `<a class="button secondary" href="${esc(copy)}">Copia archivada</a>` : ""}
+          ${agenda ? `<a class="button secondary" href="${esc(agenda.enlace)}" rel="noopener noreferrer">Orden del día</a>` : ""}
         </div>
         ${s.dniVisibles ? `<p class="note">El acta oficial muestra números de DNI completos, así que su copia no se sirve desde este sitio.</p>` : ""}
       </section>

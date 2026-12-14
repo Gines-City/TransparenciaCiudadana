@@ -122,7 +122,7 @@ def readers(instancia_path):
     if not instancia_path or not os.path.exists(instancia_path):
         return []
     src = open(instancia_path, encoding="utf-8").read()
-    out = [(name, re.findall(r'"([^"]+)"', arr)) for name, arr in re.findall(r"(contratosMenores|contratosMayores|actasPleno|actasJunta):\s*\[([^\]]*)\]", src)]
+    out = [(name, re.findall(r'"([^"]+)"', arr)) for name, arr in re.findall(r"(contratosMenores|contratosMayores|actasPleno|actasJunta|ordenesJunta):\s*\[([^\]]*)\]", src)]
     out += [(f"normativa ({n})", re.findall(r'"([^"]+)"', arr)) for n, arr in re.findall(r'nombre:\s*"([^"]+)",\s*ruta:\s*\[([^\]]*)\]', src)]
     return out
 
