@@ -3,7 +3,13 @@
 // instancia.ts exporting an Instancia and its budget data (presupuesto.json); wrangler.toml
 // points the "@instancia" alias at that folder for each environment.
 
-export type Evento = { name: string; pattern: RegExp };
+export type Evento = {
+  name: string;
+  pattern: RegExp;
+  // Also the contracts awarded between these days of any year ("MM-DD", both included) whose
+  // title matches pattern and not salvo: for an event whose contracts often do not name it.
+  fechas?: { desde: string; hasta: string; pattern: RegExp; salvo?: RegExp };
+};
 
 // One delegation as the decree words it. "genérica": the whole area, including its minor
 // contracts; "específica": limited to studying, proposing and carrying out the service.

@@ -60,9 +60,23 @@ const instancia: Instancia = {
     { name: "Carnaval", pattern: /carnaval|chirigota|comparsa|murga|\bcoac?\b|agrupaci[oó]n carnavalesca/i },
     { name: "La Pará", pattern: new RegExp(`\\bpar[áÁ]${END}|una para en gines|romer[ií]a|hermandad del roc[ií]o`, "i") },
     { name: "Feria", pattern: /\bferia de gines|\bferia \d{4}|\bla feria\b|caseta municipal|recinto ferial/i },
+    // Second weekend of December. Many of its contracts never name it (BUFON ROJO, MALATICH,
+    // cetrería…): those are recognised by their date and the kind of service. The same days hold
+    // other things (Día de la Constitución, the Trineo de la alegría, youth trips), left out.
+    {
+      name: "Mercado Medieval y Navideño",
+      pattern: /^(?!.*excursi[oó]n)(?:.*mercad(?:o|illo)s? (?:medi?e?val|navide|de navidad)|.*medi?e?val)/i, // not a trip to other towns' markets
+      fechas: {
+        desde: "12-08",
+        hasta: "12-16",
+        pattern:
+          /servicios? art[ií]stic|espect[aá]cul|animaci[oó]n|malabar|acrobac|teatr|buf[oó]n|zancos|cetrer|aves rapaces|m[uú]sic|concierto|pasacalle|batucada|marioneta|cirquense|gaitas|danza|exposici[oó]n de animales|talleres demostrativos|taller(?:es)? de (?:canter|herrer)|controladores de acceso|seguridad privada|ambulancia|mobiliario|sillas/i,
+        salvo: /constituci[oó]n|trineo|soldaditos|concilia|j[oó]venes|navidades/i
+      }
+    },
     {
       name: "Navidad y Reyes",
-      pattern: /navidad|navide|reyes magos|cabalgata|bel[eé]n viviente|concurso de belenes|nochevieja|campanadas|mercado medieval|zambomba|pap[aá] noel/i
+      pattern: /navidad|navide|reyes magos|cabalgata|bel[eé]n viviente|concurso de belenes|nochevieja|campanadas|zambomba|pap[aá] noel/i
     },
     { name: "Semana Santa", pattern: /semana santa|cofrade|saeta/i },
     { name: "Cruces de Mayo", pattern: /cruz(?:es)? de mayo/i },

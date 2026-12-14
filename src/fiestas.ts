@@ -47,7 +47,12 @@ export type MinorContract = {
 };
 
 export function eventOf(contract: MinorContract): string | null {
-  for (const rule of EVENTS) if (rule.pattern.test(contract.titulo)) return rule.name;
+  const day = contract.fecha?.slice(5, 10);
+  for (const rule of EVENTS) {
+    if (rule.pattern.test(contract.titulo)) return rule.name;
+    const f = rule.fechas;
+    if (f && day && day >= f.desde && day <= f.hasta && f.pattern.test(contract.titulo) && !f.salvo?.test(contract.titulo)) return rule.name;
+  }
   if (contract.unidad && /festej|fiesta/i.test(contract.unidad)) return "Otros espectáculos y celebraciones";
   return null;
 }
