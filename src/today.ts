@@ -183,9 +183,9 @@ function renderTodayV2(origin: string, entries: BoardEntry[], bop: BopNotice[], 
   const hour = Number(new Intl.DateTimeFormat("es-ES", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Madrid" }).format(new Date()));
   const greeting = hour < 6 ? "Buenas noches" : hour < 14 ? "Buenos días" : hour < 21 ? "Buenas tardes" : "Buenas noches";
   const body = `
-      <section class="intro v2-hero">
+      <section class="intro v2-hero" data-sol>
         <p class="eyebrow">${esc(longDay.format(new Date()).replace(/^./, (c) => c.toUpperCase()))}</p>
-        <h1>${greeting}, ${esc(I.municipio)}</h1>
+        <h1><span data-saludo>${greeting}</span>, ${esc(I.municipio)}</h1>
         <p class="lede">Lo que el ${esc(I.ayuntamiento)} acaba de publicar, explicado en lenguaje claro: plazos en los que puedes participar, lo que decide el Pleno y en qué se gasta el dinero.</p>
       </section>
       ${dashboardCards(entries, bop, sessions, contracts)}

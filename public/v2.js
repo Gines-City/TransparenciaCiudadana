@@ -208,3 +208,74 @@ document.querySelectorAll("[data-copy]").forEach((button) => {
   box.addEventListener("mousedown", (event) => event.preventDefault());
   input.addEventListener("blur", () => setTimeout(close, 120));
 })();
+
+// Home banner: the greeting and a sun that moves with the time of day in Gines (Europe/Madrid).
+// Sunrise and sunset are a rough model of Seville's (between about 9.6 and 14.4 hours of light
+// over the year, solar noon near 13:20 in winter time): it only has to look right. ?hora=19.5
+// shows the banner at that hour, to check the look.
+(() => {
+  const hero = document.querySelector(".v2-hero[data-sol]");
+  if (!hero) return;
+  const greetingEl = hero.querySelector("[data-saludo]");
+  const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" });
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+
+  const sky = (now) => {
+    const parts = Object.fromEntries(fmt.formatToParts(now).map((p) => [p.type, Number(p.value)]));
+    const dayOfYear = (Date.UTC(parts.year, parts.month - 1, parts.day) - Date.UTC(parts.year, 0, 1)) / 864e5;
+    const summerTime = (parts.hour - now.getUTCHours() + 24) % 24 === 2;
+    const noon = 13.33 + (summerTime ? 1 : 0);
+    const light = 12 + 2.4 * Math.sin((2 * Math.PI * (dayOfYear - 80)) / 365);
+    return { hour: parts.hour + parts.minute / 60, rise: noon - light / 2, set: noon + light / 2 };
+  };
+
+  const paint = (hour, rise, set) => {
+    if (greetingEl) greetingEl.textContent = hour < 6 ? "Buenas noches" : hour < 14 ? "Buenos días" : hour < 21 ? "Buenas tardes" : "Buenas noches";
+    let x, y, size, glow, core, night = false;
+    if (hour >= rise && hour <= set) {
+      // Day: along an arc from the left edge to the right one, orange low, golden high.
+      const p = (hour - rise) / (set - rise);
+      const height = Math.sin(Math.PI * p);
+      x = 4 + p * 92;
+      y = 105 - height * 100;
+      glow = `rgba(${mix([255, 112, 54], [255, 196, 64], Math.min(1, height * 1.6)).join(",")}, ${(0.45 + 0.2 * height).toFixed(2)})`;
+      core = height > 0.35 ? "rgba(255, 246, 208, 0.7)" : "rgba(255, 211, 166, 0.7)";
+      size = 120 + 30 * height;
+    } else {
+      const length = 24 - (set - rise);
+      const since = (hour - set + 24) % 24;
+      if (Math.min(since, length - since) < 0.6) {
+        // Dusk and dawn: a warm glow under the horizon where the sun went down or comes up.
+        x = since < length / 2 ? 98 : 2;
+        y = 112;
+        glow = "rgba(255, 120, 70, 0.4)";
+        core = "transparent";
+        size = 160;
+      } else {
+        // Night: a pale moon crossing the same way, and a darker sky.
+        const p = since / length;
+        x = 6 + p * 88;
+        y = 100 - Math.sin(Math.PI * p) * 80;
+        glow = "rgba(190, 208, 255, 0.28)";
+        core = "rgba(238, 242, 255, 0.75)";
+        size = 80;
+        night = true;
+      }
+    }
+    const style = hero.style;
+    style.setProperty("--sun-x", `${x.toFixed(1)}%`);
+    style.setProperty("--sun-y", `${y.toFixed(1)}%`);
+    style.setProperty("--sun-size", `${Math.round(size)}px`);
+    style.setProperty("--sun-glow", glow);
+    style.setProperty("--sun-core", core);
+    hero.classList.toggle("is-night", night);
+  };
+
+  const test = Number(new URLSearchParams(location.search).get("hora") ?? NaN);
+  const now = () => {
+    const s = sky(new Date());
+    paint(Number.isFinite(test) ? test : s.hour, s.rise, s.set);
+  };
+  now();
+  if (!Number.isFinite(test)) setInterval(now, 60000);
+})();
