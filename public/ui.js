@@ -378,4 +378,9 @@ window.addEventListener("beforeprint", () => {
   document.querySelectorAll("[data-print-date]").forEach((el) => (el.textContent = today));
   document.querySelectorAll("[data-final]").forEach((el) => (el.textContent = el.dataset.final));
   document.querySelectorAll(".chart.is-pending, .chart.is-growing").forEach((chart) => chart.classList.remove("is-pending", "is-growing"));
+  // The folded technical details of "Procedencia" go on paper too; folded again afterwards.
+  document.querySelectorAll(".provenance-more:not([open])").forEach((box) => {
+    box.open = true;
+    window.addEventListener("afterprint", () => (box.open = false), { once: true });
+  });
 });
