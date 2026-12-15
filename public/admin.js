@@ -986,20 +986,36 @@ function tabAvisos(s) {
   return [el("div", "grid2", health, telegram), following(s.seguimientos), wh];
 }
 
-// What people follow with the bot's /seguir: each term, how many chats follow it and what it
-// matched in the last 30 days (a term that never matches may be misspelt or too specific).
+// What people follow, with the Telegram bot's /seguir and by email (/avisos): each term, how
+// many people follow it on each channel and what it matched in the last 30 days (a term that
+// never matches may be misspelt or too specific). Counts only: never who.
 function following(f) {
   if (!f) return null;
-  const head = el("div", "stats small", stat("Personas", fmt(f.chats)), stat("Seguimientos", fmt(f.seguimientos)), stat("Términos distintos", fmt(f.terminos.length)));
-  if (!f.terminos.length) return section("Qué sigue la gente en Telegram", head, el("p", "muted", "Nadie sigue nada todavía. Se sigue con /seguir en el bot."));
+  const c = f.correo ?? {};
+  const head = el(
+    "div",
+    "stats small",
+    stat("Telegram", fmt(f.chats), { note: "personas" }),
+    stat("Correo", fmt(f.correos), { note: c.sinConfirmar ? `confirmadas · ${fmt(c.sinConfirmar)} sin confirmar` : "confirmadas" }),
+    stat("Correos hoy", `${fmt(c.enviadosHoy ?? 0)} / ${fmt(c.limiteDiario ?? 0)}`, { note: c.enCola ? `${fmt(c.enCola)} avisos esperando al límite` : "límite diario" }),
+    stat("Términos distintos", fmt(f.terminos.length))
+  );
+  const status = c.activo === false
+    ? el("p", "src-error", "Avisos por correo apagados: falta el secreto RESEND_API_KEY.")
+    : c.ultimoError
+      ? el("p", "src-error", `Último error al enviar: ${c.ultimoError}`)
+      : c.ultimaPasada
+        ? el("p", "muted adm-help", `Última pasada de avisos por correo: ${when(c.ultimaPasada)}.`)
+        : null;
+  if (!f.terminos.length) return section("Qué sigue la gente", head, status, el("p", "muted", "Nadie sigue nada todavía. Se sigue con /seguir en el bot de Telegram o en /avisos por correo."));
   const table = el("table", "adm-table");
-  table.append(el("thead", "", el("tr", "", el("th", "", "Término"), el("th", "num", "Personas"), el("th", "num", "Publicaciones en 30 días"))));
+  table.append(el("thead", "", el("tr", "", el("th", "", "Término"), el("th", "num", "Telegram"), el("th", "num", "Correo"), el("th", "num", "Publicaciones en 30 días"))));
   const tb = el("tbody");
   for (const t of f.terminos) {
-    tb.append(el("tr", "", el("td", "", t.termino), el("td", "num", fmt(t.chats)), el("td", "num", t.coincidencias ? fmt(t.coincidencias) : el("span", "muted", "ninguna"))));
+    tb.append(el("tr", "", el("td", "", t.termino), el("td", "num", t.chats ? fmt(t.chats) : "—"), el("td", "num", t.correos ? fmt(t.correos) : "—"), el("td", "num", t.coincidencias ? fmt(t.coincidencias) : el("span", "muted", "ninguna"))));
   }
   table.append(tb);
-  return section("Qué sigue la gente en Telegram", head, el("div", "table-scroll", table), el("p", "muted adm-help", "Solo los términos y cuántas personas siguen cada uno: no se muestra quién."));
+  return section("Qué sigue la gente", head, status, el("div", "table-scroll", table), el("p", "muted adm-help", "Solo los términos y cuántas personas siguen cada uno: no se muestra quién ni sus direcciones."));
 }
 
 // --- Tab: Datos -----------------------------------------------------------------------------

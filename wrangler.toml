@@ -73,6 +73,8 @@ fallthrough = true
 # With the RESEND_API_KEY secret (wrangler secret put RESEND_API_KEY) they go through Resend, from
 # NOTIFY_FROM (default avisos@gines.city, its domain verified in Resend); without it, through this
 # Email Routing binding (NOTIFY_EMAIL then a verified destination address in Email Routing).
+# The neighbours' email alerts (/avisos, src/emailAlertas.ts) need RESEND_API_KEY too; they stop at
+# EMAIL_DAILY_LIMIT emails a day (default 90, under Resend's free 100) and the rest wait for the next run.
 [[send_email]]
 name = "EMAIL"
 

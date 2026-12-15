@@ -6,6 +6,7 @@ import { madridToday } from "./deadlines";
 // is the same as in v1; public/v2.css restyles it.
 
 const ICON_PATHS: Record<string, string> = {
+  avisos: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
   hoy: "M3 11.5 12 4l9 7.5M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5",
   anios: "M4 6.5h16V20H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4M8 14h2M14 14h2M8 17h2",
   pleno: "M3 9.5 12 4.5l9 5M5.5 10v8M10 10v8M14 10v8M18.5 10v8M3 20.5h18",
@@ -71,7 +72,7 @@ function menu(): { top: string[][]; groups: [string, string[][]][] } {
   return {
     top: [["hoy", "/", "Hoy"]],
     groups: [
-      ["Participa", [["plazos", "/plazos", "Plazos abiertos"], ["procedimientos", "/procedimientos", "Procedimientos"]]],
+      ["Participa", [["plazos", "/plazos", "Plazos abiertos"], ["avisos", "/avisos", "Avisos por correo"], ["procedimientos", "/procedimientos", "Procedimientos"]]],
       ["Ayuntamiento", [
         ["ayuntamiento", "/ayuntamiento", "Resumen"],
         ...on(I.actasPleno, [["pleno", "/pleno", "Pleno"]]),
@@ -119,7 +120,8 @@ export function layoutV2(o: LayoutV2Input): string {
     : "";
   const channels = [
     o.telegram ? `<a class="v2-pill" href="https://t.me/${escText(o.telegram)}" rel="noopener">Telegram</a>` : "",
-    o.whatsapp ? `<a class="v2-pill" href="${escText(o.whatsapp)}" rel="noopener">WhatsApp</a>` : ""
+    o.whatsapp ? `<a class="v2-pill" href="${escText(o.whatsapp)}" rel="noopener">WhatsApp</a>` : "",
+    `<a class="v2-pill" href="/avisos">Correo</a>`
   ].filter(Boolean).join("");
   const tab = ([key, href, label]: string[]) =>
     `<a class="v2-tab" href="${href}"${key === o.active ? ' aria-current="page"' : ""}>${icon(key, 22)}<span>${label}</span></a>`;

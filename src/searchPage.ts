@@ -15,6 +15,13 @@ const KINDS: { kind: Kind; label: string; one: string }[] = [
 ];
 const PER_SECTION = 8;
 
+// An email alert for the query, when it can be one (src/emailAlertas.ts: 3 to 60 letters).
+function followLink(q: string): string {
+  const term = q.replace(/\s+/g, " ").trim();
+  if (term.length < 3 || term.length > 60 || /^\d+\/\d{4}$/.test(term)) return "";
+  return `<p class="search-follow"><a href="/avisos?termino=${encodeURIComponent(term)}">Avisarme por correo cuando se publique algo nuevo sobre «${esc(term)}»</a></p>`;
+}
+
 // The text with the query words wrapped in <mark>, escaped.
 export function marked(text: string, query: string): string {
   const chars = [...text];
@@ -76,6 +83,7 @@ export function renderSearchPage(origin: string, results: Results | null, kind: 
     body = `
       <section class="panel" aria-live="polite">
         <h2>No hay resultados para «${esc(q)}»</h2>
+        ${followLink(q)}
         <p>Prueba con menos palabras o con otra forma de decirlo («ayudas» en vez de «subvención para el alquiler»). También puedes mirar los <a href="/plazos">plazos abiertos</a>, las <a href="/publicaciones">publicaciones</a> o las <a href="/empresas">empresas</a>.</p>
       </section>`;
   } else {
@@ -99,6 +107,7 @@ export function renderSearchPage(origin: string, results: Results | null, kind: 
       .join("");
     body = `
       <nav class="search-tabs" aria-label="Tipo de resultado">${tabs}</nav>
+      ${followLink(q)}
       <p class="sr-only" aria-live="polite">${results.total} resultados para «${esc(q)}»</p>
       ${sections}`;
   }

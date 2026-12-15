@@ -38,6 +38,8 @@ import { checkStamp, contactNotice, contactStamp, loadMessages, type Mensaje, pa
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
 import { deliverNew, loadWebhooks, mailVia, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
 import { followSummary, loadFollows } from "./telegramAlertas";
+import { changeTerms, confirm, emailAlertsState, getSubscription, runEmailAlerts, subscribe, unsubscribe } from "./emailAlertas";
+import { renderAvisosPage, renderConfirmPage, renderGonePage, renderManagePage, renderUnsubscribePage } from "./emailAlertasPages";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
 import { fillFromTitle, listCategory, loadContracts, parseNotice, Session, syncContracts } from "./contracts";
 import { renderContractsPage } from "./contractsPage";
@@ -170,8 +172,10 @@ type Env = EnvAccess & {
   EMAIL?: SendEmail;
   NOTIFY_EMAIL?: string;
   NOTIFY_FROM?: string;
-  // Resend API key (secret): when set, the operator's emails go through Resend.
+  // Resend API key (secret): when set, the operator's emails go through Resend, and the
+  // neighbours' email alerts (src/emailAlertas.ts) are on. EMAIL_DAILY_LIMIT caps those a day.
   RESEND_API_KEY?: string;
+  EMAIL_DAILY_LIMIT?: string;
   // Public address of this instance, for links built outside a request (scheduled runs).
   SITE_URL?: string;
   // Daily Workers AI limit for this instance (see aiBudgetAllows).
@@ -1107,6 +1111,8 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const session = sessions.find((s) => s.id === key.toLowerCase());
     return session ? htmlPage(renderJuntaSession(url.origin, session, known, agendaOf(ordenes, session))) : htmlPage(notFoundPage(url.origin, `${url.origin}/junta-de-gobierno`), 404);
   }
+
+  if (url.pathname === "/avisos" || url.pathname.startsWith("/avisos/")) return handleEmailAlerts(request, env, url);
 
   if (url.pathname === "/retirada") {
     if (request.method === "POST") return handleRemovalRequest(request, env, url);
@@ -4022,6 +4028,60 @@ async function handleContact(request: Request, env: Env, url: URL): Promise<Resp
   return page(await render({ mensaje: m.contacto ? `${thanks} Te responderemos por correo.` : thanks }), 200);
 }
 
+// Email alerts (src/emailAlertas.ts, src/emailAlertasPages.ts). Never cached: every page is per
+// person or answers a form.
+async function handleEmailAlerts(request: Request, env: Env, url: URL): Promise<Response> {
+  const page = (html: string, status = 200) => withSecurityHeaders(new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } }), "no-store");
+  const back = (path: string) => withSecurityHeaders(new Response(null, { status: 303, headers: { location: path } }), "no-store");
+  const kv = env.TRANSPARENCIA_KV;
+  const post = request.method === "POST";
+  const form = post ? await request.formData().catch(() => null) : null;
+  const field = (name: string, max: number) => String(form?.get(name) ?? "").trim().slice(0, max);
+
+  if (url.pathname === "/avisos" || url.pathname === "/avisos/") {
+    if (!post) return page(renderAvisosPage(url.origin, { termino: (url.searchParams.get("termino") ?? "").slice(0, 60) }));
+    const termino = field("termino", 120);
+    const correo = field("correo", 200);
+    if (field("web", 200)) return page(renderAvisosPage(url.origin, { enviado: true })); // honeypot
+    if (!(await allowRequest(kv, request.headers.get("cf-connecting-ip") ?? "unknown", "Avisos"))) {
+      return page(renderAvisosPage(url.origin, { termino, correo, error: "Has enviado el formulario varias veces hoy. Inténtalo mañana." }), 429);
+    }
+    const result = await subscribe(env, url.origin, correo, termino);
+    return result.ok ? page(renderAvisosPage(url.origin, { enviado: true })) : page(renderAvisosPage(url.origin, { termino, correo, error: result.error }), 400);
+  }
+
+  const m = url.pathname.match(/^\/avisos\/(confirmar|gestionar|baja)\/([0-9a-f]{32})$/);
+  if (!m) return page(renderGonePage(url.origin, "invalido"), 404);
+  const [, what, id] = m;
+  const sub = await getSubscription(kv, id);
+
+  if (what === "baja") {
+    if (post) {
+      await unsubscribe(kv, id);
+      // One-click unsubscribe from the mail client (RFC 8058) gets a plain answer.
+      return form?.get("List-Unsubscribe") ? withSecurityHeaders(new Response("ok"), "no-store") : page(renderGonePage(url.origin, "baja"));
+    }
+    return sub ? page(renderUnsubscribePage(url.origin, sub)) : page(renderGonePage(url.origin, "invalido"), 404);
+  }
+  if (!sub) return page(renderGonePage(url.origin, "invalido"), 404);
+  if (what === "confirmar") {
+    if (!post) return sub.confirmado ? back(`/avisos/gestionar/${id}`) : page(renderConfirmPage(url.origin, sub));
+    await confirm(kv, id);
+    return back(`/avisos/gestionar/${id}?hecho=confirmado`);
+  }
+  // gestionar
+  if (post) {
+    const accion = field("accion", 10) === "quitar" ? "quitar" : "anadir";
+    const termino = field("termino", 120);
+    const error = await changeTerms(kv, id, accion, termino);
+    if (error) return page(renderManagePage(url.origin, (await getSubscription(kv, id)) ?? sub, { termino: accion === "anadir" ? termino : "", error }), 400);
+    return back(`/avisos/gestionar/${id}?hecho=${accion}`);
+  }
+  const hecho = url.searchParams.get("hecho");
+  const mensaje = hecho === "confirmado" ? "Listo: tu correo está confirmado. Te escribiremos cuando salga algo nuevo." : hecho === "anadir" ? "Añadido." : hecho === "quitar" ? "Quitado." : undefined;
+  return page(renderManagePage(url.origin, sub, { termino: (url.searchParams.get("termino") ?? "").slice(0, 60), mensaje }));
+}
+
 async function handleRemovalRequest(request: Request, env: Env, url: URL): Promise<Response> {
   const page = (html: string, status: number) =>
     withSecurityHeaders(new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8" } }), "no-store");
@@ -4190,11 +4250,12 @@ async function loadPublicContracts(env: Env, options: { withDuplicates?: boolean
 // What the feeds publish (withdrawn notices excluded), for the Telegram bot.
 // What people follow with the Telegram bot (src/telegramAlertas.ts), for the admin page.
 async function followsState(env: Env) {
-  const follows = await loadFollows(env.TRANSPARENCIA_KV);
-  if (!Object.keys(follows).length) return { chats: 0, seguimientos: 0, terminos: [] };
+  const [follows, correo] = await Promise.all([loadFollows(env.TRANSPARENCIA_KV), emailAlertsState(env)]);
+  const { seguimientos: emailFollows, ...correoState } = correo;
+  if (!Object.keys(follows).length && !Object.keys(emailFollows).length) return { ...followSummary({}, [], {}), correo: correoState };
   const since = new Date(Date.now() - 30 * 86400000).toISOString();
   const recent = (await loadFeedItems(env, (env.SITE_URL ?? I.sitio).replace(/\/$/, ""))).filter((item) => item.date >= since);
-  return followSummary(follows, recent);
+  return { ...followSummary(follows, recent, emailFollows), correo: correoState };
 }
 
 async function loadFeedItems(env: Env, origin: string) {
@@ -4216,6 +4277,12 @@ async function runNotifications(env: Env): Promise<void> {
     if (result.envios) console.log("webhooks", result);
     const telegram = await runTelegram(env, origin, items);
     if (telegram.estado !== "en cola") console.log("telegram", JSON.stringify(telegram));
+    try {
+      const correo = await runEmailAlerts(env, origin, items);
+      if (correo && (correo.enviados || correo.ultimoError)) console.log("email alerts", JSON.stringify(correo));
+    } catch (error) {
+      console.error("email alerts failed", error);
+    }
     const setup = await setupTelegram(env, origin);
     if (setup.estado !== "ya aplicado" && setup.estado !== "sin configurar") console.log("telegram setup", JSON.stringify(setup));
 

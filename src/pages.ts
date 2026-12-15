@@ -35,7 +35,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "dinero" | "ayuntamiento" | "endatos" | "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "contratos" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "vecinos" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo" | "quienes" | "cambios" | "curiosidades";
+  active?: "dinero" | "ayuntamiento" | "endatos" | "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "contratos" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "vecinos" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo" | "quienes" | "cambios" | "curiosidades" | "avisos";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
