@@ -921,9 +921,10 @@ function provenancePanel(o: {
   rows.push(
     `<div><dt>Compruébalo</dt><dd>${o.replicateId ? `<code>npm run replicar -- ${esc(o.replicateId)}</code> descarga la copia, comprueba la huella y repite la extracción con el mismo código. ` : ""}<a href="/metodo">Cómo se hace</a> · <a href="${REPO_URL}${COMMIT ? `/tree/${COMMIT}` : ""}" rel="noopener">código de esta versión</a> · <a href="/retirada?pagina=${encodeURIComponent(o.page)}">pedir su retirada</a></dd></div>`
   );
-  // Where it comes from and the copy stay in view; the technical details (hash, model, changes,
-  // how to check it) fold away.
-  const basic = rows.filter((r) => /^<div><dt>(?:Fuente|Copia guardada)<\/dt>/.test(r));
+  // Where it comes from, the copy and, when the council changed the document after publishing it,
+  // that warning stay in view; the technical details (hash, model, personal data, how to check
+  // it) fold away.
+  const basic = rows.filter((r) => /^<div><dt>(?:Fuente|Copia guardada)<\/dt>|^<div><dt>Cambios en el original<\/dt><dd><strong>/.test(r));
   const more = rows.filter((r) => !basic.includes(r));
   return `<section class="panel provenance" aria-labelledby="prov-title"><h2 id="prov-title">Procedencia</h2><dl>${basic.join("")}</dl>${
     more.length ? `<details class="provenance-more"><summary>Detalles técnicos y cómo comprobarlo</summary><dl>${more.join("")}</dl></details>` : ""
