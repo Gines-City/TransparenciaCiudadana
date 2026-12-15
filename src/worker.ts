@@ -43,7 +43,7 @@ import { fillFromTitle, listCategory, loadContracts, parseNotice, Session, syncC
 import { renderContractsPage } from "./contractsPage";
 import { contractFacets } from "./contractFacets";
 import { renderFiestasPage, type MinorContract } from "./fiestas";
-import { readQuery } from "./reviewShell";
+import { adminFrame, adminStyles, readQuery } from "./reviewShell";
 import { runTelegram, testTelegram, WHATSAPP_KEY } from "./telegram";
 import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
 import { buildIndex, search, suggestions, type Kind } from "./search";
@@ -737,7 +737,14 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 
     // The admin page (public/admin.js asks for the token and reads /admin/estado).
     if (url.pathname === "/admin" || url.pathname === "/admin/") {
-      const html = `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Estado · ${esc(I.municipio)}</title><link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}" /><link rel="stylesheet" href="/admin.css?v=${ASSET_VERSION}" /><script src="/theme.js?v=${ASSET_VERSION}"></script></head><body class="admin-body"><header class="adm-top"><div class="adm-top-in"><img src="/logo.png" width="32" height="32" alt="" /><div class="adm-title"><h1>Panel de control</h1><span id="pulse" class="adm-pulse" hidden></span></div><div class="adm-top-actions"><button id="refresh" class="adm-icon-btn" type="button" title="Actualizar ahora" hidden>↻</button><a href="/" class="adm-link">Ver la web</a>${THEME_TOGGLE}<button id="logout" class="adm-link adm-plain" type="button" hidden>Salir</button></div></div><nav id="tabs" class="adm-tabs" role="tablist" aria-label="Secciones" hidden></nav></header><main class="adm-main"><form id="login" class="adm-login panel" hidden><h2>Entrar</h2><label class="field"><span>Token de administración</span><input type="password" id="token" autocomplete="current-password" required /></label><button class="button" type="submit">Entrar</button></form><p id="msg" class="adm-msg muted" aria-live="polite"></p><div id="estado"></div></main><div id="tip" class="adm-tip" role="tooltip" hidden></div><script src="/admin.js?v=${ASSET_VERSION}" type="module"></script></body></html>`;
+      const html = `<!doctype html><html lang="es" class="v2"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Estado · ${esc(I.municipio)}</title>${adminStyles(ASSET_VERSION)}</head><body class="admin-body">${adminFrame({
+        subtitle: `Panel · ${esc(I.municipio)}`,
+        nav: `<nav id="tabs" class="adm-tabs" role="tablist" aria-label="Secciones" hidden></nav>`,
+        title: "Panel de control",
+        titleExtra: `<span id="pulse" class="adm-pulse" hidden></span>`,
+        actions: `<button id="refresh" class="adm-icon-btn" type="button" title="Actualizar ahora" hidden>↻</button>${THEME_TOGGLE}<button id="logout" class="adm-link adm-plain" type="button" hidden>Salir</button>`,
+        main: `<form id="login" class="adm-login panel" hidden><h2>Entrar</h2><label class="field"><span>Token de administración</span><input type="password" id="token" autocomplete="current-password" required /></label><button class="button" type="submit">Entrar</button></form><p id="msg" class="adm-msg muted" aria-live="polite"></p><div id="estado"></div>`
+      })}<div id="tip" class="adm-tip" role="tooltip" hidden></div><script src="/admin.js?v=${ASSET_VERSION}" type="module"></script></body></html>`;
       return withSecurityHeaders(new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex, nofollow" } }), "no-store");
     }
 

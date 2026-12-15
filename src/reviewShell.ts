@@ -95,10 +95,7 @@ export function reviewPage(opts: {
     : q.ver === "pendientes"
       ? `<div class="panel rv-empty"><p class="rv-done">✓ No queda nada por revisar.</p></div>`
       : `<div class="panel rv-empty"><p>Nada aquí todavía.</p></div>`;
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Revisar: ${esc(opts.title)} · ${esc(I.municipio)}</title><link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}" /><link rel="stylesheet" href="/admin.css?v=${ASSET_VERSION}" /><script src="/theme.js?v=${ASSET_VERSION}"></script></head>
-<body class="admin-body rv-body" data-base="${base}">
-<header class="adm-top"><div class="adm-top-in"><img src="/logo.png" width="32" height="32" alt="" /><div class="adm-title"><h1>Revisar</h1></div><div class="adm-top-actions"><a href="${opts.publicUrl}" class="adm-link">Página pública</a>${THEME_TOGGLE}</div></div><nav class="adm-tabs" aria-label="Colas de revisión">${queues.join("")}</nav></header>
-<main class="adm-main rv-main">
+  const main = `
   <div class="rv-intro"><p class="muted">${opts.help}</p><button type="button" class="adm-link adm-plain rv-keys-btn" aria-expanded="false" aria-controls="rv-keys">Atajos de teclado</button></div>
   <div id="rv-keys" class="panel rv-keys" hidden><dl><dt>j / k</dt><dd>siguiente / anterior</dd><dt>p</dt><dd>publicar</dd><dt>d</dt><dd>descartar</dd><dt>o</dt><dd>abrir el documento</dd><dt>n</dt><dd>escribir una nota</dd><dt>x</dt><dd>seleccionar</dd><dt>z</dt><dd>deshacer la última</dd><dt>/</dt><dd>buscar</dd></dl></div>
   <form class="rv-bar" method="get" action="${base}">
@@ -111,10 +108,25 @@ export function reviewPage(opts: {
   <div class="rv-status"><p class="muted" aria-live="polite">${opts.total ? `${from}–${to} de ${opts.total}` : "0"}${filtered ? ` (filtrado de ${opts.counts[q.ver]})` : ""}</p>
     <div class="rv-bulk" hidden><span class="rv-bulk-n"></span> <button type="button" class="button small secondary" data-bulk="descartada">Descartar seleccionadas</button> <button type="button" class="adm-link adm-plain" data-bulk="ninguna">Quitar selección</button></div></div>
   <div class="rv-list">${opts.cards.join("") || empty}</div>
-  ${pager}
-</main>
+  ${pager}`;
+  return `<!doctype html><html lang="es" class="v2"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><title>Revisar: ${esc(opts.title)} · ${esc(I.municipio)}</title>${adminStyles(ASSET_VERSION)}</head>
+<body class="admin-body rv-body" data-base="${base}">
+${adminFrame({ subtitle: "Revisar", nav: `<nav class="adm-tabs" aria-label="Colas de revisión">${queues.join("")}</nav>`, title: `Revisar: ${esc(opts.title)}`, actions: `<a href="${opts.publicUrl}" class="adm-link">Página pública</a>${THEME_TOGGLE}`, main, mainClass: "rv-main" })}
 <div class="rv-toast" role="status" hidden><span></span><button type="button" class="adm-link adm-plain" data-undo>Deshacer</button></div>
 <script src="/review.js?v=${ASSET_VERSION}" defer></script></body></html>`;
+}
+
+// The admin pages' shell, in the site's design (v2.css): a navy side menu with the logo and the
+// sections, a top bar with the title and the actions, then the content. On phones the menu
+// becomes a band at the top with the sections side by side.
+export const ADMIN_FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link href="https://fonts.googleapis.com/css2?family=Inter:wght@500..800&family=Instrument+Sans:ital,wght@0,400..700;1,400&display=swap" rel="stylesheet" />`;
+
+export function adminStyles(version: string): string {
+  return `${ADMIN_FONTS}<link rel="stylesheet" href="/styles.css?v=${version}" /><link rel="stylesheet" href="/v2.css?v=${version}" /><link rel="stylesheet" href="/admin.css?v=${version}" /><script src="/theme.js?v=${version}"></script>`;
+}
+
+export function adminFrame(o: { subtitle: string; nav: string; title: string; titleExtra?: string; actions: string; main: string; mainClass?: string }): string {
+  return `<div class="adm-app"><aside class="adm-side"><a class="adm-brand" href="/admin"><img src="/logo.png" width="36" height="36" alt="" /><span><strong>Transparencia</strong><small>${o.subtitle}</small></span></a>${o.nav}<a class="adm-side-link" href="/">Ver la web →</a></aside><div class="adm-column"><header class="adm-top"><div class="adm-top-in"><div class="adm-title"><h1>${o.title}</h1>${o.titleExtra ?? ""}</div><div class="adm-top-actions">${o.actions}</div></div></header><main class="adm-main${o.mainClass ? ` ${o.mainClass}` : ""}">${o.main}</main></div></div>`;
 }
 
 /** The decision bar at the bottom of each card. */
