@@ -1,6 +1,181 @@
 [
   {
     "categoria": "Empleo Público",
+    "copiaUrl": "https://transparencia.gines.city/archivo/8c65af14-912d-4a41-82e6-b65251fd763c.pdf",
+    "creadoEn": "2026-12-14T12:07:32.624Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
+    "expedientes": [],
+    "fechaPublicacion": "14/12/2026",
+    "ia": {
+      "generadoEn": "2026-12-14T12:08:08.475Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
+    "id": "8c65af14-912d-4a41-82e6-b65251fd763c",
+    "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/8c65af14-912d-4a41-82e6-b65251fd763c",
+    "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=I1JXPGXmkySEE8vXv6A1Oszs--Emaj4EsjwrwAKKi*oNU5fa-CmifK0*MkuioVob*oha*ErmllQqJMhUcEHRojBuLcnizn5w3s1PAHzJlTxUPzfw-wgUWMDdmnzrPe5X4pr*LKpvIvJSXylBtOzLMw",
+    "privacidad": {
+      "datosPersonales": false,
+      "motivos": [],
+      "revisadoEn": "2026-12-14T12:08:08.475Z"
+    },
+    "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
+    "resoluciones": [
+      "2026-3793"
+    ],
+    "resumen": "Se ha designado un Tribunal Calificador para el proceso selectivo de provisión de dos plazas de Agente de Policía Local por promoción interna. El Tribunal estará compuesto por un presidente, cuatro vocales y un secretario, y podrá solicitar la asistencia de un asesor especialista en Psicología.",
+    "revisadoEn": "2026-12-14T15:07:56.365Z",
+    "titulo": "Tribunal para proceso selectivo de Agentes de Policía Local"
+  },
+  {
+    "categoria": "Empleo Público",
+    "copiaUrl": "https://transparencia.gines.city/archivo/d716a00d-cae5-48a0-9526-7f8a9488d50e.pdf",
+    "creadoEn": "2026-12-11T14:07:32.546Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
+    "expedientes": [
+      "8954/2026"
+    ],
+    "fechaPublicacion": "11/12/2026",
+    "ia": {
+      "generadoEn": "2026-12-11T14:07:41.812Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
+    "id": "d716a00d-cae5-48a0-9526-7f8a9488d50e",
+    "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/d716a00d-cae5-48a0-9526-7f8a9488d50e",
+    "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=96JVn-jsvA9ns*v5fTa6yeQ8icnxol86alO7Ac7scpR0MikUloP0SPQ5kpQ0Pbgj2EkxHWIkBvmG4tzsrMnfEKsvJPAfVNxDQP48PqAmQX4Q4Y6VOQ-aalCM35rADs046E1Kw7FDcM58i874jpSwsA",
+    "privacidad": {
+      "comprobadoEn": "2026-12-12T06:00:50.364Z",
+      "datosPersonales": true,
+      "motivos": [
+        "DNI enmascarados"
+      ],
+      "revisadoEn": "2026-12-11T14:07:41.812Z"
+    },
+    "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
+    "resoluciones": [
+      "2026-3791",
+      "2026-3209",
+      "2026-3663"
+    ],
+    "resumen": "El Ayuntamiento ha aprobado la relación provisional de personas admitidas y excluidas para la provisión temporal de dos puestos vacantes de Agente de la Policía Local. Las personas excluidas pueden formular reclamaciones o subsanar defectos en un plazo de cinco días hábiles.",
+    "revisadoEn": "2026-12-15T02:07:33.853Z",
+    "titulo": "Bases de comisión de servicios de policía local"
+  },
+  {
+    "categoria": "Empleo Público",
+    "copiaUrl": "https://transparencia.gines.city/archivo/1b675492-f2bf-4758-aff0-851169ca943e.pdf",
+    "creadoEn": "2026-12-09T15:07:32.594Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
+    "expedientes": [],
+    "fechaPublicacion": "09/12/2026",
+    "ia": {
+      "generadoEn": "2026-12-09T15:07:42.751Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
+    "id": "1b675492-f2bf-4758-aff0-851169ca943e",
+    "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/1b675492-f2bf-4758-aff0-851169ca943e",
+    "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=Jbke*V7Wuc*nd7LomRwXzBAhUbfIZe3zRHtPE6ACP8Y6v3jrnEAgMv1lDfFhJ5VHxC7jBpsHsDgmidcTP25xJMEXCowKdXB1NRTmN87I7m0ftcSCAPz9HObQsz0aKEwMBgFANRChDftAgN0hjJAAzA",
+    "privacidad": {
+      "datosPersonales": false,
+      "motivos": [],
+      "revisadoEn": "2026-12-09T15:07:42.751Z"
+    },
+    "procedimiento": "Negociación Colectiva",
+    "resoluciones": [],
+    "resumen": "Se notifica la negociación colectiva a las personas interesadas. Esta notificación es para informar sobre el proceso de negociación.",
+    "revisadoEn": "2026-12-15T01:07:57.490Z",
+    "titulo": "Notificación de Negociación Colectiva"
+  },
+  {
+    "categoria": "Empleo Público",
+    "copiaUrl": "https://transparencia.gines.city/archivo/d4e9efa1-727d-462c-8ffe-597f1249e9aa.pdf",
+    "creadoEn": "2026-12-09T15:07:32.594Z",
+    "detalles": {
+      "datos": [],
+      "puntos": []
+    },
+    "expedientes": [],
+    "fechaPublicacion": "09/12/2026",
+    "ia": {
+      "generadoEn": "2026-12-09T15:07:51.368Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
+    "id": "d4e9efa1-727d-462c-8ffe-597f1249e9aa",
+    "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/d4e9efa1-727d-462c-8ffe-597f1249e9aa",
+    "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=UwJjLmbPTPf1g6zohAI9gyxydcrtOQD2NpMipCyHRxcY*olvBREgfaRhTXMIIgP9LEDeODucR2fXgVyV7-Cdbyl21dMnlZKQ4cVURvBb3lCZ6DkH-zBCDFxxBsK28TuiXtSx0izxW8fdcm9*NPAjEQ",
+    "privacidad": {
+      "datosPersonales": false,
+      "motivos": [],
+      "revisadoEn": "2026-12-09T15:07:51.368Z"
+    },
+    "procedimiento": "Negociación Colectiva",
+    "resoluciones": [],
+    "resumen": "Se informa sobre la negociación colectiva en el ámbito municipal. Esta notificación afecta a las personas empleadas en el Ayuntamiento.",
+    "revisadoEn": "2026-12-15T02:07:32.863Z",
+    "titulo": "Notificación de Negociación Colectiva"
+  },
+  {
+    "categoria": "Órganos de gobierno",
+    "copiaUrl": "https://transparencia.gines.city/archivo/4286f273-44d3-4665-89b0-20af91aeb495.pdf",
+    "creadoEn": "2026-12-09T13:07:32.787Z",
+    "detalles": {
+      "datos": [
+        {
+          "etiqueta": "Primera convocatoria",
+          "valor": "10 de diciembre de 2026 a las 13:00"
+        },
+        {
+          "etiqueta": "Segunda convocatoria",
+          "valor": "10 de diciembre de 2026 a las 14:00"
+        },
+        {
+          "etiqueta": "Lugar",
+          "valor": "Calle Conde de Ofalia 2"
+        }
+      ],
+      "puntos": [
+        {
+          "apartado": "A) APROBACIÓN ACTA SESION ANTERIOR",
+          "numero": 1,
+          "texto": "Aprobación del acta de la sesión anterior"
+        }
+      ]
+    },
+    "expedientes": [],
+    "fechaPublicacion": "09/12/2026",
+    "ia": {
+      "generadoEn": "2026-12-09T13:07:50.726Z",
+      "modelo": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "prompt": "1d8f7ee4657c"
+    },
+    "id": "4286f273-44d3-4665-89b0-20af91aeb495",
+    "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/4286f273-44d3-4665-89b0-20af91aeb495",
+    "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=VqbT0LRWItvdv3QEXqCIXEWWQs7F*9488HdFXUdfSky-EcFKJs*zQh9R0tKt3wjwwzX4ulzq*Cw1QvfJUgauvztVEobGuLX3gGhSj1xNCQTW7UCuUfMeIhbz-abjxxgVmtf3JRewLhmr0ziojWocTw",
+    "privacidad": {
+      "datosPersonales": false,
+      "motivos": [],
+      "revisadoEn": "2026-12-09T13:07:50.726Z"
+    },
+    "procedimiento": "Convocatoria de La Junta de Gobierno Local",
+    "resoluciones": [],
+    "resumen": "Se convoca a la Junta de Gobierno Local para tratar varios asuntos, entre ellos la aprobación del acta de la sesión anterior. La reunión se celebrará en el lugar indicado y no se permite la participación a distancia.",
+    "revisadoEn": "2026-12-11T07:07:32.803Z",
+    "titulo": "Citación a la Junta de Gobierno Local"
+  },
+  {
+    "categoria": "Empleo Público",
     "copiaUrl": "https://transparencia.gines.city/archivo/24bdb800-2724-49d8-809a-ee9c1d6a0f46.pdf",
     "creadoEn": "2026-12-03T14:07:32.809Z",
     "detalles": {
@@ -20,11 +195,12 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/24bdb800-2724-49d8-809a-ee9c1d6a0f46",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=2V5b7Up1omx8DKk0zlxuFf5zSnUnynWLDjXj-A0CIKTlY4*dXihEh9NEQBzjpViMMb2NHhMwM-DzPhoVLLZzFroBFZxqFy2W4*eh6AYpvQIdH2el5UoLqxfNyjQbYHMwOw-fmnfz7iVFGq*PUCOxMw",
     "privacidad": {
-      "comprobadoEn": "2026-12-07T06:00:50.408Z",
+      "comprobadoEn": "2026-12-11T06:00:48.260Z",
       "datosPersonales": true,
       "motivos": [
         "DNI enmascarados"
       ],
+      "retiradoEnSede": "2026-12-11T06:00:48.260Z",
       "revisadoEn": "2026-12-03T14:07:45.560Z"
     },
     "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
@@ -34,7 +210,7 @@
       "2026-3062"
     ],
     "resumen": "Se ha realizado el primer ejercicio de la fase de oposición para la provisión de dos plazas de Oficial 1.ª de Parques y Jardines, personal laboral, en el Ayuntamiento de Gines. Los aspirantes han realizado un cuestionario tipo test y se han publicado los resultados.",
-    "revisadoEn": "2026-12-07T15:07:32.989Z",
+    "revisadoEn": "2026-12-10T05:07:33.706Z",
     "titulo": "Fase de oposición para Oficial de Parques y Jardines"
   },
   {
@@ -65,7 +241,7 @@
     "procedimiento": "Concesión de Subvenciones",
     "resoluciones": [],
     "resumen": "El Ayuntamiento de Gines ha recibido solicitudes para subvenciones a deportistas destacados y ha admitido a trámite las que cumplen con los requisitos. Las personas interesadas excluidas pueden presentar alegaciones en un plazo de 10 días hábiles.",
-    "revisadoEn": "2026-12-07T15:07:33.931Z",
+    "revisadoEn": "2026-12-14T15:07:57.824Z",
     "titulo": "Gines concede subvenciones a deportistas destacados"
   },
   {
@@ -169,7 +345,7 @@
     "procedimiento": "Concesión de Subvenciones",
     "resoluciones": [],
     "resumen": "El Ayuntamiento ha recibido varias solicitudes de subvención para clubes deportivos locales sin ánimo de lucro y ha iniciado el proceso de verificación de requisitos y documentación. Las entidades que no cumplan con los requisitos deberán subsanar las deficiencias en un plazo de 10 días hábiles.",
-    "revisadoEn": "2026-12-07T16:07:32.914Z",
+    "revisadoEn": "2026-12-14T16:07:53.742Z",
     "titulo": "Habilitación de solicitudes de subvención a clubes deportivos"
   },
   {
@@ -352,7 +528,7 @@
     "procedimiento": "Fiestas",
     "resoluciones": [],
     "resumen": "El Ayuntamiento de Gines convoca un concurso de fotografía para captar la esencia del Mercado Medieval y Navideño. Los participantes pueden enviar sus fotografías digitales durante el mercado, que se celebrará del 10 al 13 de diciembre de 2026.",
-    "revisadoEn": "2026-12-07T17:07:32.600Z",
+    "revisadoEn": "2026-12-12T21:07:34.456Z",
     "titulo": "Concurso de Fotografía del Mercado Medieval y Navideño"
   },
   {
@@ -750,7 +926,7 @@
     "procedimiento": "Servicios Sociales",
     "resoluciones": [],
     "resumen": "El Ayuntamiento de Gines convoca un programa para prevenir la exclusión social a través del empleo temporal, dirigido a personas en situación de desempleo y con dificultades económicas. El programa ofrece contratos temporales para mejorar la calidad de vida de los participantes.",
-    "revisadoEn": "2026-12-07T17:07:33.753Z",
+    "revisadoEn": "2026-12-14T16:07:56.482Z",
     "titulo": "Convocatoria del Programa para la Prevención de la Exclusión Social"
   },
   {
@@ -843,7 +1019,7 @@
     "procedimiento": "Actividades o Cursos",
     "resoluciones": [],
     "resumen": "El Ayuntamiento de Gines organiza un concurso de decoración navideña para fomentar la creatividad y el espíritu navideño en el municipio. Los participantes pueden inscribirse en diferentes categorías, como viviendas particulares, conjuntos de viviendas, establecimientos comerciales y belenes.",
-    "revisadoEn": "2026-12-07T17:07:34.562Z",
+    "revisadoEn": "2026-12-10T07:08:19.027Z",
     "titulo": "Concurso de Decoración Navideña de Gines"
   },
   {
@@ -882,7 +1058,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/083959f3-c6b9-4ef9-a7a4-546d0e3eaebd",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=sgJ*c2IBPKy1posBLzSLJVU1f-ApCho9FfMLAMjFfmNIfy5-VdWT6kzAvQug5UpHyNNqBCusDJG4v5b6vqe8cygz2gqAKO2bV4MCv7l7WH2otVWOl1l6m5X*Nr-Pk9n621CUI-Z2J9xw6x2ov*wm7g",
     "privacidad": {
-      "comprobadoEn": "2026-12-07T06:00:48.314Z",
+      "comprobadoEn": "2026-12-14T06:01:31.869Z",
       "datosPersonales": true,
       "motivos": [
         "DNI enmascarados"
@@ -896,7 +1072,7 @@
       "2026-3063"
     ],
     "resumen": "Se ha aprobado la lista definitiva de personas aspirantes admitidas y excluidas para la plaza de Técnico Auxiliar de Comunicación. La persona aspirante admitida será convocada para realizar el primer ejercicio de la fase de oposición.",
-    "revisadoEn": "2026-12-07T18:07:56.357Z",
+    "revisadoEn": "2026-12-14T16:07:58.264Z",
     "titulo": "Lista definitiva para plaza de Técnico Auxiliar de Comunicación"
   },
   {
@@ -927,7 +1103,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/140468c5-4dbf-472a-94eb-e5ec90e4f692",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=gN*V*rxRxdgd8iIAKEnvuYfNApiPlBehrXDwNAPaC89Ln-ZfdcI1RPE00BmRBnEEUUSvDCjem-a20F9yPlhrwTRtd5Dm-0g5X0P-JyTL2fMhpn2ZsKTvYqLycwESUkCmoQlbpxfIOUkGEKz42jTY*g",
     "privacidad": {
-      "comprobadoEn": "2026-12-07T06:00:48.876Z",
+      "comprobadoEn": "2026-12-14T06:01:32.392Z",
       "datosPersonales": true,
       "motivos": [
         "DNI enmascarados"
@@ -942,7 +1118,7 @@
       "2026-3066"
     ],
     "resumen": "Se ha aprobado la lista definitiva de personas aspirantes admitidas y excluidas para la plaza de Administrativo de Comunicación Institucional. La persona aspirante admitida deberá realizar el primer ejercicio de la fase de oposición el 18 de enero de 2027.",
-    "revisadoEn": "2026-12-07T18:07:57.249Z",
+    "revisadoEn": "2026-12-14T08:07:56.294Z",
     "titulo": "Lista definitiva de admitidos para Administrativo"
   },
   {
@@ -981,7 +1157,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/09e62628-3b97-446b-b4e4-03cc0a1ac95c",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=-BYt9aFg-kt4yDt0a23*gK0J5n3nKEOCb8ImEnU87Pp7xJC7r88YkpiO3AXXSiFT-CVmed9sREPLeJBezQcrd*y6T3V4*oqg*OVjxPBtzJlngggaw1C5F7d0FtGGPXRAMhbQNXbtGDn4M6iv7eOoig",
     "privacidad": {
-      "comprobadoEn": "2026-12-07T06:00:49.361Z",
+      "comprobadoEn": "2026-12-14T06:01:33.109Z",
       "datosPersonales": true,
       "motivos": [
         "DNI enmascarados"
@@ -996,7 +1172,7 @@
       "2026-3065"
     ],
     "resumen": "Se ha aprobado la lista definitiva de personas aspirantes admitidas y excluidas para la plaza de Administrativo. La persona aspirante admitida será convocada para la realización del primer ejercicio de la fase de oposición.",
-    "revisadoEn": "2026-12-07T18:08:17.968Z",
+    "revisadoEn": "2026-12-14T12:08:08.475Z",
     "titulo": "Lista definitiva de admitidos para Administrativo"
   },
   {
@@ -1140,7 +1316,7 @@
       "2026-3369"
     ],
     "resumen": "Se convoca una plaza de Auxiliar Administrativo por concurso-oposición, para ser cubierta por personal funcionario de carrera. El proceso selectivo constará de una fase de oposición y una fase de concurso.",
-    "revisadoEn": "2026-12-07T19:07:32.725Z",
+    "revisadoEn": "2026-12-15T01:07:55.834Z",
     "titulo": "Convocatoria plaza Auxiliar Administrativo"
   },
   {
@@ -1332,6 +1508,7 @@
       "2026-3369"
     ],
     "resumen": "El Ayuntamiento de Gines aprueba la Oferta de Empleo Público para el año 2026, que incluye 6 plazas. La persona aspirante puede presentar su solicitud dentro del plazo establecido.",
+    "revisadoEn": "2026-12-14T20:07:32.758Z",
     "titulo": "Cuarto Plan de Empleo Público"
   },
   {
@@ -1360,6 +1537,7 @@
     "procedimiento": "Concesión de Subvenciones",
     "resoluciones": [],
     "resumen": "El Ayuntamiento de Gines convoca una subvención para deportistas destacados del municipio. La persona aspirante debe presentar una solicitud y varios anexos con documentación que acredite su condición de deportista y sus gastos.",
+    "revisadoEn": "2026-12-14T20:07:33.465Z",
     "titulo": "Habilitación para subvenciones a deportistas destacados"
   },
   {
@@ -1388,6 +1566,7 @@
     "procedimiento": "Concesión de Subvenciones",
     "resoluciones": [],
     "resumen": "El Ayuntamiento de Gines ofrece subvenciones a clubes deportivos locales sin ánimo de lucro para apoyar sus actividades y competiciones. Los clubes deben presentar una solicitud y documentación específica para optar a estas subvenciones.",
+    "revisadoEn": "2026-12-14T20:07:34.529Z",
     "titulo": "Gines convoca subvenciones a clubes deportivos locales"
   },
   {
@@ -1427,6 +1606,7 @@
     "procedimiento": "Concesión de Subvenciones",
     "resoluciones": [],
     "resumen": "El Ayuntamiento de Gines ha convocado subvenciones para clubes deportivos locales sin ánimo de lucro y deportistas destacados. Los clubes pueden solicitar subvenciones para diferentes líneas de actuación, como la participación en competiciones federadas o no federadas, o la organización de eventos deportivos de carácter local.",
+    "revisadoEn": "2026-12-14T22:07:53.508Z",
     "titulo": "Gines convoca subvenciones a clubes deportivos locales"
   },
   {
@@ -1455,6 +1635,7 @@
     "procedimiento": "Concesión de Subvenciones",
     "resoluciones": [],
     "resumen": "El Ayuntamiento de Gines convoca subvenciones para deportistas destacados del municipio, con el objetivo de potenciar e incentivar la mejora del nivel deportivo individual y la práctica deportiva en el municipio. Las subvenciones se concederán mediante un procedimiento de concurrencia competitiva.",
+    "revisadoEn": "2026-12-14T22:07:55.784Z",
     "titulo": "Habilitación de subvenciones para deportistas destacados"
   },
   {
@@ -3243,6 +3424,7 @@
     "procedimiento": "Servicios Sociales",
     "resoluciones": [],
     "resumen": "El Ayuntamiento ha publicado la lista de personas admitidas y excluidas del programa para la prevención de la exclusión social a través del empleo temporal 2025. Las personas aspirantes pueden comprobar su situación en el listado.",
+    "revisadoEn": "2026-12-14T22:07:57.025Z",
     "titulo": "Listado definitivo de personas admitidas y excluidas del programa de empleo temporal"
   },
   {
@@ -3268,7 +3450,7 @@
     "link": "https://ayuntamientodegines.sedelectronica.es/preview-document/c6f9fac6-00ce-44ae-8629-c603d1a35911",
     "pdfUrl": "https://ayuntamientodegines.sedelectronica.es/?x=ejSsWrLfEuBnl4vV9YbNSO8GplqLOeVB4LEJn7QaPdkB5njN4508nvwKAxIHt*3-JXPqukK*Zzma33un5BscnjTKTwPIF*1CBCsteZgLnnWY7i37oYLrXq3kSNVsDwucnF0sjj-5pAzDTfZ-wb9OXQ",
     "privacidad": {
-      "comprobadoEn": "2026-12-04T06:00:48.230Z",
+      "comprobadoEn": "2026-12-12T06:00:49.838Z",
       "datosPersonales": true,
       "motivos": [
         "DNI enmascarados"
@@ -3278,6 +3460,7 @@
     "procedimiento": "Procedimiento Genérico",
     "resoluciones": [],
     "resumen": "Lista definitiva de candidatos a jurado en Gines, con un total de 10 personas incluidas.",
+    "revisadoEn": "2026-12-15T01:07:54.109Z",
     "titulo": "Falta de título en el texto"
   },
   {
