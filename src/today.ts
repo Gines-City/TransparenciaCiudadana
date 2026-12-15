@@ -6,7 +6,7 @@ import I from "@instancia/instancia";
 import type { MinorContract } from "./fiestas";
 import { daysBetween, madridToday, openDeadlines } from "./deadlines";
 import { isV2 } from "./uiVariant";
-import { icon } from "./layoutV2";
+import { kpiCard, kpiRow, sparkBars } from "./v2Widgets";
 import { civicBlock, esc, firstSentence, fmt, hasSummary, layout, SITE_NAME, sourceChip, tile, toDocs, truncate, type Doc } from "./pages";
 import { day, sessionHref } from "./plenoPages";
 import type { Punto, Voto } from "./pleno";
@@ -140,17 +140,8 @@ function subscribeLine(): string {
 // weeks of publications as columns.
 const shortDay = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone: "UTC" });
 function weeklyChart(counts: number[], today: number): string {
-  const max = Math.max(1, ...counts);
-  const W = 12, GAP = 5, H = 56;
-  const cols = counts
-    .map((n, i) => {
-      const h = Math.max(2, Math.round((n / max) * H));
-      const x = i * (W + GAP);
-      const from = shortDay.format(new Date(today - (counts.length - i) * 7 * DAY_MS + DAY_MS));
-      return `<rect class="${i === counts.length - 1 ? "is-now" : ""}" x="${x}" y="${H - h}" width="${W}" height="${h}" rx="3"><title>Semana del ${from}: ${fmt(n)} anuncios</title></rect>`;
-    })
-    .join("");
-  return `<svg class="v2-spark" viewBox="0 0 ${counts.length * (W + GAP) - GAP} ${H}" preserveAspectRatio="none" role="img" aria-label="Anuncios por semana en las últimas ${counts.length} semanas">${cols}</svg>`;
+  const labels = counts.map((n, i) => `Semana del ${shortDay.format(new Date(today - (counts.length - i) * 7 * DAY_MS + DAY_MS))}: ${fmt(n)} anuncios`);
+  return sparkBars(counts, labels, `Anuncios por semana en las últimas ${counts.length} semanas`);
 }
 
 function dashboardCards(entries: BoardEntry[], bop: BopNotice[], sessions: SesionPublicada[], contracts: MinorContract[]): string {
@@ -178,14 +169,14 @@ function dashboardCards(entries: BoardEntry[], bop: BopNotice[], sessions: Sesio
   const year = todayIso.slice(0, 4);
   const f = yearFacts(year, { sessions, contracts, docs });
 
-  const card = (tone: string, iconName: string, href: string, label: string, value: string, detail: string, extra = "") =>
-    `<a class="v2-kpi v2-tone-${tone}" href="${href}"><span class="v2-kpi-icon">${icon(iconName, 20)}</span><span class="v2-kpi-label">${label}</span><span class="tile-value v2-kpi-value">${value}</span><span class="v2-kpi-detail">${detail}</span>${extra}</a>`;
-  return `<section class="v2-kpis" aria-label="Resumen en cifras">
-      ${card("cobalt", "publicaciones", "/publicaciones", "Publicado esta semana", fmt(now), trend, weeklyChart(weeks, today))}
-      ${card("albero", "plazos", "/plazos", "Plazos abiertos", fmt(dated.length + relative.length), nextText)}
-      ${card("teal", "contratos", `/${year}#y-contracts`, "Contratos en 30 días", fmt(recent.length), total ? `${euros.format(total)} adjudicados` : "Contratos menores de la sede")}
-      ${I.actasPleno ? card("terracota", "pleno", "/pleno", `Acuerdos del Pleno en ${year}`, fmt(f.acuerdos), `${fmt(f.plenos)} ${f.plenos === 1 ? "sesión con acta" : "sesiones con acta"}`) : card("terracota", "anios", `/${year}`, `Publicaciones en ${year}`, fmt(f.publicaciones), "Todo el año, mes a mes")}
-    </section>`;
+  return kpiRow([
+    kpiCard({ tone: "cobalt", icon: "publicaciones", href: "/publicaciones", label: "Publicado esta semana", value: fmt(now), detail: trend, extra: weeklyChart(weeks, today) }),
+    kpiCard({ tone: "albero", icon: "plazos", href: "/plazos", label: "Plazos abiertos", value: fmt(dated.length + relative.length), detail: nextText }),
+    kpiCard({ tone: "teal", icon: "contratos", href: `/${year}#y-contracts`, label: "Contratos en 30 días", value: fmt(recent.length), detail: total ? `${euros.format(total)} adjudicados` : "Contratos menores de la sede" }),
+    I.actasPleno
+      ? kpiCard({ tone: "terracota", icon: "pleno", href: "/pleno", label: `Acuerdos del Pleno en ${year}`, value: fmt(f.acuerdos), detail: `${fmt(f.plenos)} ${f.plenos === 1 ? "sesión con acta" : "sesiones con acta"}` })
+      : kpiCard({ tone: "terracota", icon: "anios", href: `/${year}`, label: `Publicaciones en ${year}`, value: fmt(f.publicaciones), detail: "Todo el año, mes a mes" })
+  ], "Resumen en cifras");
 }
 
 function renderTodayV2(origin: string, entries: BoardEntry[], bop: BopNotice[], sessions: SesionPublicada[], contracts: MinorContract[], normas: Norma[]): string {

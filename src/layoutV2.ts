@@ -1,3 +1,6 @@
+import I from "@instancia/instancia";
+import { madridToday } from "./deadlines";
+
 // The v2 design's page shell (preview, see src/uiVariant.ts): a side menu with every section,
 // a top bar with the search, and on phones a bar of shortcuts at the bottom. The page content
 // is the same as in v1; public/v2.css restyles it.
@@ -6,6 +9,7 @@ const ICON_PATHS: Record<string, string> = {
   hoy: "M3 11.5 12 4l9 7.5M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5",
   anios: "M4 6.5h16V20H4zM4 10.5h16M8.5 3.5v4M15.5 3.5v4M8 14h2M14 14h2M8 17h2",
   pleno: "M3 9.5 12 4.5l9 5M5.5 10v8M10 10v8M14 10v8M18.5 10v8M3 20.5h18",
+  dinero: "M12 21a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM15 9.2a3.5 3.5 0 1 0 0 5.6M7.5 11h6M7.5 13.5h6",
   presupuesto: "M4 7.5h14.5a2.5 2.5 0 0 1 2.5 2.5v7.5a2.5 2.5 0 0 1-2.5 2.5h-13A1.5 1.5 0 0 1 4 18.5zM4 7.5 15 4.5v3M16.5 14h1.5",
   junta: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20v-.5A5.5 5.5 0 0 1 8.5 14h1a5.5 5.5 0 0 1 5.5 5.5v.5M16 4.3a3.5 3.5 0 0 1 0 6.4M21 20v-.5a5.5 5.5 0 0 0-3.5-5.1",
   publicaciones: "M6.5 3.5h8l4.5 4.5v12.5h-12.5zM14.5 3.5V8H19M9.5 12.5h6M9.5 16h4.5",
@@ -46,8 +50,6 @@ export type LayoutV2Input = {
   tailScripts: string;
   mainInner: string;
   active?: string;
-  main: string[][];
-  groups: [string, string[][]][];
   siteName: string;
   town: string;
   themeToggle: string;
@@ -59,10 +61,48 @@ export type LayoutV2Input = {
 
 const escText = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+// The menu, by what people want to know rather than by where the data comes from.
+function menu(): { top: string[][]; groups: [string, string[][]][] } {
+  const on = <T>(flag: unknown, items: T[]): T[] => (flag ? items : []);
+  return {
+    top: [["hoy", "/", "Hoy"]],
+    groups: [
+      ["Participa", [["plazos", "/plazos", "Plazos abiertos"], ["procedimientos", "/procedimientos", "Procedimientos"]]],
+      ["Ayuntamiento", [
+        ...on(I.actasPleno, [["pleno", "/pleno", "Pleno"]]),
+        ...on(I.actasJunta, [["junta", "/junta-de-gobierno", "Junta de Gobierno"]]),
+        ["publicaciones", "/publicaciones", "Publicaciones"],
+        ...on(I.normativa?.length, [["normativa", "/normativa", "Normativa"]]),
+        ...on(I.prensa, [["prensa", "/prensa", "Periódico municipal"]]),
+        ["transparencia", "/transparencia", "Transparencia"]
+      ]],
+      ["Dinero", [
+        ["dinero", "/dinero", "Resumen"],
+        ["presupuesto", "/presupuesto", "Presupuesto y gasto"],
+        ...on(I.contratosMenores, [["contratos", "/contratos", "Contratos"]]),
+        ["empresas", "/empresas", "Empresas"],
+        ...on(I.bdns, [["subvenciones", "/subvenciones", "Subvenciones"]]),
+        ["deuda", "/deuda-y-pagos", "Deuda y pagos"],
+        ["sociedades", "/sociedades-municipales", "Sociedades municipales"]
+      ]],
+      ["Datos", [
+        ["anios", `/${madridToday().slice(0, 4)}`, "Año a año"],
+        ["cifras", "/cifras", "Cifras"],
+        ...on(I.vecinos, [["vecinos", "/vecinos", "Comparar con vecinos"]]),
+        ["fiestas", "/fiestas", "Fiestas"],
+        ["curiosidades", "/curiosidades", "Curiosidades"],
+        ["cambios", "/cambios", "Documentos cambiados"]
+      ]],
+      ["Sobre esta web", [["datos", "/datos", "Datos abiertos"], ["feeds", "/feeds", "Canales RSS"], ["metodo", "/metodo", "Método"], ["quienes", "/quienes-somos", "Quiénes somos"]]]
+    ]
+  };
+}
+
 export function layoutV2(o: LayoutV2Input): string {
+  const { top, groups: menuGroups } = menu();
   const item = ([key, href, label]: string[]) =>
     `<li><a class="v2-nav-link" href="${href}"${key === o.active ? ' aria-current="page"' : ""}>${icon(key)}<span>${label}</span></a></li>`;
-  const groups = o.groups
+  const groups = menuGroups
     .filter(([, items]) => items.length)
     .map(([heading, items], i) => `<div class="v2-nav-group"><p class="v2-nav-title" id="v2-g${i}">${heading}</p><ul aria-labelledby="v2-g${i}">${items.map(item).join("")}</ul></div>`)
     .join("");
@@ -72,7 +112,7 @@ export function layoutV2(o: LayoutV2Input): string {
   ].filter(Boolean).join("");
   const tab = ([key, href, label]: string[]) =>
     `<a class="v2-tab" href="${href}"${key === o.active ? ' aria-current="page"' : ""}>${icon(key, 22)}<span>${label}</span></a>`;
-  const tabs = o.main.filter(([key]) => key !== "anios").slice(0, 3);
+  const tabs = [["hoy", "/", "Hoy"], ...(I.actasPleno ? [["pleno", "/pleno", "Pleno"]] : [["plazos", "/plazos", "Plazos"]]), ["dinero", "/dinero", "Dinero"]];
 
   return `<!doctype html>
 <html lang="es" class="v2">
@@ -97,10 +137,10 @@ export function layoutV2(o: LayoutV2Input): string {
           <button class="v2-icon-btn v2-close" type="button" data-v2-close aria-label="Cerrar el menú">${icon("cerrar")}</button>
         </div>
         <nav class="v2-nav" aria-label="Secciones">
-          <ul class="v2-nav-main">${o.main.map(item).join("")}</ul>
+          <ul class="v2-nav-main">${top.map(item).join("")}</ul>
           ${groups}
+          ${channels ? `<div class="v2-side-card"><p class="v2-side-card-title">${icon("enviar", 18)} Cada mañana, en tu móvil</p><p>Lo nuevo y los plazos que terminan, en un mensaje al día.</p><div class="v2-pills">${channels}</div></div>` : ""}
         </nav>
-        ${channels ? `<div class="v2-side-card"><p class="v2-side-card-title">${icon("enviar", 18)} Cada mañana, en tu móvil</p><p>Lo nuevo y los plazos que terminan, en un mensaje al día.</p><div class="v2-pills">${channels}</div></div>` : ""}
       </aside>
       <div class="v2-scrim" data-v2-close hidden></div>
       <div class="v2-column">

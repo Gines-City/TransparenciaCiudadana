@@ -35,7 +35,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "contratos" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "vecinos" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo" | "quienes" | "cambios" | "curiosidades";
+  active?: "dinero" | "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "contratos" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "vecinos" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo" | "quienes" | "cambios" | "curiosidades";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
@@ -271,7 +271,7 @@ export function layout(options: LayoutOptions): string {
 ${body}
 ${printable ? `<p class="print-foot" aria-hidden="true">${SITE_NAME} es un sitio independiente: no es una web oficial del ${I.ayuntamiento}. Los resúmenes se generan con ayuda de IA y pueden contener errores; el documento original es siempre la referencia.</p>` : ""}`;
   if (isV2()) {
-    return newTabLinks(layoutV2({ headMeta, footerInner, tailScripts, mainInner, active, main, groups: moreGroups, siteName: SITE_NAME, town: TOWN, themeToggle: THEME_TOGGLE, assetVersion: ASSET_VERSION, aviso: I.aviso, telegram: I.telegram, whatsapp: I.whatsapp }), origin);
+    return newTabLinks(layoutV2({ headMeta, footerInner, tailScripts, mainInner, active, siteName: SITE_NAME, town: TOWN, themeToggle: THEME_TOGGLE, assetVersion: ASSET_VERSION, aviso: I.aviso, telegram: I.telegram, whatsapp: I.whatsapp }), origin);
   }
   return newTabLinks(`<!doctype html>
 <html lang="es">

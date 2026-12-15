@@ -1,4 +1,5 @@
 import * as cheerio from "cheerio";
+import { renderDineroPage } from "./dineroPage";
 import { isV2, requestedUi, uiSwitch, varyByUi, withUi } from "./uiVariant";
 import { type AiProvenance, cleanText, EXTRACTION_PROMPT, promptVersion, EXTRACTION_SCHEMA, extractPdfText, findReferences, normalizeExtraction, safeJson, SUMMARY_MODEL } from "./extract";
 import budgetData from "@instancia/presupuesto.json";
@@ -221,7 +222,7 @@ const USER_AGENT = `Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +${I.si
 // Public pages are answered from the edge cache, so traffic (or a bot flood) costs
 // almost no KV or R2 reads. The cache key drops the query string, which none of these
 // pages use, so random ?x= parameters can't bypass it.
-const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|sitemaps\/[a-z]+\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|contratos|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|quienes-somos|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|cambios|dijeron-hicieron|subvenciones|deuda-y-pagos|vecinos|api\/vecinos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
+const CACHEABLE = /^\/(|\d{4}|expedientes\/\d{1,6}-\d{4}|mandatos|mandatos\/\d{4}-\d{4}|alcaldes\/[a-z0-9-]+|normativa|normativa\/[a-z0-9-]+|sitemap\.xml|sitemaps\/[a-z]+\.xml|publicaciones|empresas|empresas\/[a-z0-9-]+|contratos|pleno|pleno\/[\w-]+|api\/plenos|junta-de-gobierno|junta-de-gobierno\/[\w-]+|api\/junta|metodo|quienes-somos|datos|datos\/manifiesto\.json|feeds|feeds\/[a-z]+\.(?:xml|json)|og\/.+\.png|api\/contratos|procedimientos|plazos|presupuesto(?:\/\d{4}|\/anexos)?|fiestas|transparencia|prensa|cambios|dijeron-hicieron|subvenciones|dinero|deuda-y-pagos|vecinos|api\/vecinos|sociedades-municipales|cifras|p\/.+|bop\/.+|api\/entries|api\/bop|feed\.xml|atom\.xml|archivo\/.+)$/;
 
 async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   configureSedeRelay(env);
@@ -282,6 +283,13 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     const budgetMatch = url.pathname.match(/^\/presupuesto(?:\/(\d{4}))?\/?$/);
     if (I.bdns && (url.pathname === "/subvenciones" || url.pathname === "/subvenciones/")) {
       return htmlPage(renderSubvencionesPage(url.origin, await loadSubvenciones(env.TRANSPARENCIA_KV)));
+    }
+
+    // /dinero: the money section at a glance (src/dineroPage.ts), in the v2 design only.
+    if (url.pathname === "/dinero" || url.pathname === "/dinero/") {
+      if (!isV2()) return withSecurityHeaders(Response.redirect(`${url.origin}/presupuesto`, 302), "no-store");
+      const [contracts, subvenciones] = await Promise.all([loadPublicContracts(env), I.bdns ? loadSubvenciones(env.TRANSPARENCIA_KV) : Promise.resolve(null)]);
+      return htmlPage(renderDineroPage(url.origin, { budget: budgetData as unknown as BudgetData, hacienda: haciendaData as unknown as HaciendaData, contracts, subvenciones }));
     }
 
     if (url.pathname === "/deuda-y-pagos" || url.pathname === "/deuda-y-pagos/") {
