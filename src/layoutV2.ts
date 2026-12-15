@@ -120,7 +120,7 @@ export function layoutV2(o: LayoutV2Input): string {
     ${o.headMeta.trim()}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:ital,wght@0,400..700;1,400&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500..800&family=Instrument+Sans:ital,wght@0,400..700;1,400&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/styles.css?v=${o.assetVersion}" />
     <link rel="stylesheet" href="/v2.css?v=${o.assetVersion}" />
     <script src="/theme.js?v=${o.assetVersion}"></script>

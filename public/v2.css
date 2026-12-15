@@ -3,7 +3,7 @@
    bar with search, bottom bar on phones).
 
    Palette "albero y azulejo": cobalt from the tiles of Seville, the ochre of albero sand, teal
-   and terracotta. Display type Bricolage Grotesque, text Instrument Sans. */
+   and terracotta. Titles in Inter, text in Instrument Sans. */
 
 :root.v2 {
   color-scheme: light dark;
@@ -38,7 +38,7 @@
   --shadow: 0 1px 2px rgba(17, 25, 54, 0.05), 0 10px 30px -12px rgba(17, 25, 54, 0.16);
   --edge-shadow: rgba(17, 25, 54, 0.18);
   --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
+  --font-display: "Inter", "Instrument Sans", system-ui, sans-serif;
 
   /* The shell */
   --side-w: 272px;
