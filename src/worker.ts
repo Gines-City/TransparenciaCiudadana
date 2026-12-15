@@ -36,7 +36,8 @@ import { renderTemasPage } from "./plenoTemasPage";
 import { puntoAnchor } from "./pleno";
 import { checkStamp, contactNotice, contactStamp, loadMessages, type Mensaje, parseContact, renderAboutPage, renderContactPage, saveMessages } from "./about";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
-import { deliverNew, loadWebhooks, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
+import { deliverNew, loadWebhooks, mailVia, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
+import { followSummary, loadFollows } from "./telegramAlertas";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
 import { fillFromTitle, listCategory, loadContracts, parseNotice, Session, syncContracts } from "./contracts";
 import { renderContractsPage } from "./contractsPage";
@@ -169,6 +170,8 @@ type Env = EnvAccess & {
   EMAIL?: SendEmail;
   NOTIFY_EMAIL?: string;
   NOTIFY_FROM?: string;
+  // Resend API key (secret): when set, the operator's emails go through Resend.
+  RESEND_API_KEY?: string;
   // Public address of this instance, for links built outside a request (scheduled runs).
   SITE_URL?: string;
   // Daily Workers AI limit for this instance (see aiBudgetAllows).
@@ -3034,8 +3037,9 @@ async function adminState(env: Env) {
       listadoEn: normativaSync?.listadoEn ?? null
     },
     telegram: telegram ? { canal: I.telegram ? `@${I.telegram}` : null, ultimoResumen: telegram.ultimoResumen ?? null, enCola: (telegram.cola ?? []).length, ultimoError: telegram.ultimoError ?? null, presentacion: telegramConfig } : null,
+    seguimientos: await followsState(env),
     webhooks: hooks.map((h) => ({ url: h.url.replace(/^(https?:\/\/[^/]+).*/, "$1/…"), temas: h.temas, ultimoEstado: h.ultimoEstado ?? null, fallos: h.fallos })),
-    salud: { ...(salud ?? {}), alertasTelegram: Boolean(alertChat), alertasEmail: Boolean(env.NOTIFY_EMAIL) },
+    salud: { ...(salud ?? {}), alertasTelegram: Boolean(alertChat), alertasEmail: Boolean(mailVia(env)), correoVia: mailVia(env) },
     junta: juntaStatus,
     contratosMayoresNuevos: mayoresNuevos ? { ...mayoresNuevos, pendientes: unreadMajor(mayoresNuevos) } : mayoresNuevos,
     prensa: prensa
@@ -4177,6 +4181,15 @@ async function loadPublicContracts(env: Env, options: { withDuplicates?: boolean
 }
 
 // What the feeds publish (withdrawn notices excluded), for the Telegram bot.
+// What people follow with the Telegram bot (src/telegramAlertas.ts), for the admin page.
+async function followsState(env: Env) {
+  const follows = await loadFollows(env.TRANSPARENCIA_KV);
+  if (!Object.keys(follows).length) return { chats: 0, seguimientos: 0, terminos: [] };
+  const since = new Date(Date.now() - 30 * 86400000).toISOString();
+  const recent = (await loadFeedItems(env, (env.SITE_URL ?? I.sitio).replace(/\/$/, ""))).filter((item) => item.date >= since);
+  return followSummary(follows, recent);
+}
+
 async function loadFeedItems(env: Env, origin: string) {
   const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadPublicContracts(env)]);
   return itemsFrom(origin, entries, bop, contracts);

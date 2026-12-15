@@ -161,3 +161,23 @@ export async function sendAlerts(env: TelegramEnv, items: FeedItem[]): Promise<{
 }
 
 export const followHint = (query: string) => `\n\n🔔 Para que te avise cuando salga algo nuevo: /seguir ${esc(clip(query, MAX_LENGTH))}`;
+
+// For the admin page: each followed term, how many chats follow it and how many of the given
+// publications (the last 30 days) it matched. Chat numbers are not given out, only counts.
+export function followSummary(follows: Follows, recent: FeedItem[]): { chats: number; seguimientos: number; terminos: { termino: string; chats: number; coincidencias: number }[] } {
+  const byTerm = new Map<string, { termino: string; chats: number }>();
+  let seguimientos = 0;
+  for (const terms of Object.values(follows)) {
+    for (const term of terms) {
+      seguimientos++;
+      const key = normalize(term);
+      const t = byTerm.get(key) ?? { termino: term, chats: 0 };
+      t.chats++;
+      byTerm.set(key, t);
+    }
+  }
+  const terminos = [...byTerm.values()]
+    .map((t) => ({ ...t, coincidencias: recent.filter((item) => matches(t.termino, item)).length }))
+    .sort((a, b) => b.chats - a.chats || b.coincidencias - a.coincidencias || a.termino.localeCompare(b.termino, "es"));
+  return { chats: Object.values(follows).filter((t) => t.length).length, seguimientos, terminos };
+}

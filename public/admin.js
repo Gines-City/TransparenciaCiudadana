@@ -973,7 +973,7 @@ function tabAvisos(s) {
   const health = section(
     el("div", "adm-h2row", el("h2", "adm-h2", "Salud"), badge(problems.length ? `✕ ${problems.length}` : "✓ bien", problems.length ? "danger" : "ok")),
     problems.length ? el("ul", "problems", ...problems.map((p) => el("li", "", el("strong", "", p.fuente), ` ${p.detalle}`))) : el("p", "muted", "Ningún problema en la última revisión."),
-    kv([["Última revisión", `${when(h.revisado)} (${rel(h.revisado)})`], ["Último aviso", when(h.enviado)], ["Alertas", `${h.alertasTelegram ? "Telegram ✓" : "Telegram ✕"} · ${h.alertasEmail ? "correo ✓" : "correo ✕"}`]]),
+    kv([["Última revisión", `${when(h.revisado)} (${rel(h.revisado)})`], ["Último aviso", when(h.enviado)], ["Alertas", `${h.alertasTelegram ? "Telegram ✓" : "Telegram ✕"} · ${h.alertasEmail ? `correo ✓ (${h.correoVia === "resend" ? "Resend" : "Cloudflare Email Routing"})` : "correo ✕"}`]]),
     el("div", "a-actions", link),
     actionRow(["salud", "correo"])
   );
@@ -983,7 +983,23 @@ function tabAvisos(s) {
     : section("Telegram", el("p", "muted", "No configurado."));
   const hooks = s.webhooks ?? [];
   const wh = section(`Webhooks (${hooks.length})`, hooks.length ? el("ul", "hooks", ...hooks.map((x) => el("li", "", el("code", "", x.url), el("span", "muted", ` ${x.temas.join(", ")}`), badge(x.fallos ? `${x.fallos} fallos` : x.ultimoEstado ?? "sin envíos", x.fallos ? "danger" : x.ultimoEstado ? "ok" : null)))) : el("p", "muted", "Ningún suscriptor."));
-  return [el("div", "grid2", health, telegram), wh];
+  return [el("div", "grid2", health, telegram), following(s.seguimientos), wh];
+}
+
+// What people follow with the bot's /seguir: each term, how many chats follow it and what it
+// matched in the last 30 days (a term that never matches may be misspelt or too specific).
+function following(f) {
+  if (!f) return null;
+  const head = el("div", "stats small", stat("Personas", fmt(f.chats)), stat("Seguimientos", fmt(f.seguimientos)), stat("Términos distintos", fmt(f.terminos.length)));
+  if (!f.terminos.length) return section("Qué sigue la gente en Telegram", head, el("p", "muted", "Nadie sigue nada todavía. Se sigue con /seguir en el bot."));
+  const table = el("table", "adm-table");
+  table.append(el("thead", "", el("tr", "", el("th", "", "Término"), el("th", "num", "Personas"), el("th", "num", "Publicaciones en 30 días"))));
+  const tb = el("tbody");
+  for (const t of f.terminos) {
+    tb.append(el("tr", "", el("td", "", t.termino), el("td", "num", fmt(t.chats)), el("td", "num", t.coincidencias ? fmt(t.coincidencias) : el("span", "muted", "ninguna"))));
+  }
+  table.append(tb);
+  return section("Qué sigue la gente en Telegram", head, el("div", "table-scroll", table), el("p", "muted adm-help", "Solo los términos y cuántas personas siguen cada uno: no se muestra quién."));
 }
 
 // --- Tab: Datos -----------------------------------------------------------------------------

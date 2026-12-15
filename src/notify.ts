@@ -7,10 +7,39 @@ import type { FeedItem } from "./feeds";
 import { TOPICS } from "./feeds";
 
 // ---------------------------------------------------------------------------------------
-// Email, through Cloudflare Email Routing: the recipient must be a verified destination
-// address of the account, and the sender an address on a domain with Email Routing on.
+// Email: through Resend when RESEND_API_KEY is set (the sender's domain verified in Resend),
+// otherwise through Cloudflare Email Routing (the recipient a verified destination address of
+// the account, the sender an address on a domain with Email Routing on).
 
-export type MailEnv = { EMAIL?: SendEmail; NOTIFY_EMAIL?: string; NOTIFY_FROM?: string };
+export type MailEnv = { EMAIL?: SendEmail; NOTIFY_EMAIL?: string; NOTIFY_FROM?: string; RESEND_API_KEY?: string };
+
+export const mailVia = (env: MailEnv): "resend" | "cloudflare" | null =>
+  !env.NOTIFY_EMAIL ? null : env.RESEND_API_KEY ? "resend" : env.EMAIL ? "cloudflare" : null;
+
+async function sendWithResend(env: MailEnv, from: string, subject: string, text: string, replyTo?: string): Promise<string | null> {
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
+      body: JSON.stringify({
+        from: `Transparencia Ciudadana <${from}>`,
+        to: [env.NOTIFY_EMAIL],
+        subject: header(subject),
+        text,
+        ...(replyTo && /^[^\s@<>]+@[^\s@<>]+$/.test(replyTo) ? { reply_to: replyTo } : {})
+      }),
+      signal: AbortSignal.timeout(15000)
+    });
+    if (response.ok) return null;
+    const detail = (await response.text().catch(() => "")).slice(0, 300);
+    console.error("Resend failed", response.status, detail);
+    return `Resend HTTP ${response.status}: ${detail}`;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("Resend failed", message);
+    return `Resend: ${message}`;
+  }
+}
 
 const b64 = (text: string) => {
   const bytes = new TextEncoder().encode(text);
@@ -22,8 +51,11 @@ const header = (value: string) => value.replace(/[\r\n]+/g, " ").trim();
 const encodedWord = (value: string) => (/^[\x20-\x7e]*$/.test(value) ? value : `=?UTF-8?B?${b64(value)}?=`);
 
 export async function sendOperatorEmail(env: MailEnv, subject: string, text: string, replyTo?: string): Promise<string | null> {
-  if (!env.EMAIL || !env.NOTIFY_EMAIL) return "email not configured (EMAIL binding, NOTIFY_EMAIL secret)";
+  const via = mailVia(env);
+  if (!via) return "email not configured (NOTIFY_EMAIL secret, and RESEND_API_KEY or the EMAIL binding)";
   const from = env.NOTIFY_FROM ?? "avisos@gines.city";
+  if (via === "resend") return sendWithResend(env, from, subject, text, replyTo);
+  if (!env.EMAIL || !env.NOTIFY_EMAIL) return "email not configured";
   const domain = from.split("@")[1] ?? "localhost";
   const lines = [
     `From: ${encodedWord("Transparencia Ciudadana")} <${from}>`,

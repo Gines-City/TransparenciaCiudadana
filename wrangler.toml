@@ -69,8 +69,10 @@ fallthrough = true
 "path" = "./src/shims/empty.js"
 "harfbuzzjs" = "./src/shims/harfbuzz.js"
 
-# Notifications (src/notify.ts). The operator's address is a secret: wrangler secret put NOTIFY_EMAIL
-# (it must be a verified destination address in Email Routing).
+# Notifications (src/notify.ts). The operator's address is a secret: wrangler secret put NOTIFY_EMAIL.
+# With the RESEND_API_KEY secret (wrangler secret put RESEND_API_KEY) they go through Resend, from
+# NOTIFY_FROM (default avisos@gines.city, its domain verified in Resend); without it, through this
+# Email Routing binding (NOTIFY_EMAIL then a verified destination address in Email Routing).
 [[send_email]]
 name = "EMAIL"
 
