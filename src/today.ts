@@ -4,7 +4,9 @@
 
 import I from "@instancia/instancia";
 import type { MinorContract } from "./fiestas";
-import { madridToday } from "./deadlines";
+import { daysBetween, madridToday, openDeadlines } from "./deadlines";
+import { isV2 } from "./uiVariant";
+import { icon } from "./layoutV2";
 import { civicBlock, esc, firstSentence, fmt, hasSummary, layout, SITE_NAME, sourceChip, tile, toDocs, truncate, type Doc } from "./pages";
 import { day, sessionHref } from "./plenoPages";
 import type { Punto, Voto } from "./pleno";
@@ -134,7 +136,92 @@ function subscribeLine(): string {
   return `<p class="subscribe"><strong>Recíbelo cada mañana</strong> en ${channels.join(" o ")}: un resumen al día con lo nuevo y los plazos que terminan. También por <a href="/feeds">RSS</a>.</p>`;
 }
 
+// v2 design (src/uiVariant.ts): the headline numbers as dashboard cards, with the last twelve
+// weeks of publications as columns.
+const shortDay = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone: "UTC" });
+function weeklyChart(counts: number[], today: number): string {
+  const max = Math.max(1, ...counts);
+  const W = 12, GAP = 5, H = 56;
+  const cols = counts
+    .map((n, i) => {
+      const h = Math.max(2, Math.round((n / max) * H));
+      const x = i * (W + GAP);
+      const from = shortDay.format(new Date(today - (counts.length - i) * 7 * DAY_MS + DAY_MS));
+      return `<rect class="${i === counts.length - 1 ? "is-now" : ""}" x="${x}" y="${H - h}" width="${W}" height="${h}" rx="3"><title>Semana del ${from}: ${fmt(n)} anuncios</title></rect>`;
+    })
+    .join("");
+  return `<svg class="v2-spark" viewBox="0 0 ${counts.length * (W + GAP) - GAP} ${H}" preserveAspectRatio="none" role="img" aria-label="Anuncios por semana en las últimas ${counts.length} semanas">${cols}</svg>`;
+}
+
+function dashboardCards(entries: BoardEntry[], bop: BopNotice[], sessions: SesionPublicada[], contracts: MinorContract[]): string {
+  const todayIso = madridToday();
+  const today = Date.parse(`${todayIso}T00:00:00Z`);
+  const docs = toDocs(entries, bop);
+  const weeks = Array.from({ length: 12 }, (_, k) => {
+    const end = today - (11 - k) * 7 * DAY_MS;
+    return docs.filter((d) => d.time <= end && d.time > end - 7 * DAY_MS).length;
+  });
+  const now = weeks[11];
+  const before = weeks[10];
+  const delta = now - before;
+  const trend = delta === 0 ? "igual que la semana anterior" : `${delta > 0 ? "+" : "−"}${fmt(Math.abs(delta))} frente a la semana anterior`;
+
+  const { dated, relative } = openDeadlines(entries, todayIso);
+  const next = dated[0];
+  const left = next?.end ? daysBetween(todayIso, next.end) : null;
+  const nextText = next && left !== null ? (left === 0 ? "El primero termina hoy" : left === 1 ? "El primero termina mañana" : `El primero termina en ${fmt(left)} días`) : "Sin plazos con fecha ahora mismo";
+
+  const since = new Date(today - 30 * DAY_MS).toISOString().slice(0, 10);
+  const recent = contracts.filter((c) => c.fecha && c.fecha >= since && c.fecha <= todayIso);
+  const total = recent.reduce((n, c) => n + (c.importe ?? 0), 0);
+
+  const year = todayIso.slice(0, 4);
+  const f = yearFacts(year, { sessions, contracts, docs });
+
+  const card = (tone: string, iconName: string, href: string, label: string, value: string, detail: string, extra = "") =>
+    `<a class="v2-kpi v2-tone-${tone}" href="${href}"><span class="v2-kpi-icon">${icon(iconName, 20)}</span><span class="v2-kpi-label">${label}</span><span class="tile-value v2-kpi-value">${value}</span><span class="v2-kpi-detail">${detail}</span>${extra}</a>`;
+  return `<section class="v2-kpis" aria-label="Resumen en cifras">
+      ${card("cobalt", "publicaciones", "/publicaciones", "Publicado esta semana", fmt(now), trend, weeklyChart(weeks, today))}
+      ${card("albero", "plazos", "/plazos", "Plazos abiertos", fmt(dated.length + relative.length), nextText)}
+      ${card("teal", "contratos", `/${year}#y-contracts`, "Contratos en 30 días", fmt(recent.length), total ? `${euros.format(total)} adjudicados` : "Contratos menores de la sede")}
+      ${I.actasPleno ? card("terracota", "pleno", "/pleno", `Acuerdos del Pleno en ${year}`, fmt(f.acuerdos), `${fmt(f.plenos)} ${f.plenos === 1 ? "sesión con acta" : "sesiones con acta"}`) : card("terracota", "anios", `/${year}`, `Publicaciones en ${year}`, fmt(f.publicaciones), "Todo el año, mes a mes")}
+    </section>`;
+}
+
+function renderTodayV2(origin: string, entries: BoardEntry[], bop: BopNotice[], sessions: SesionPublicada[], contracts: MinorContract[], normas: Norma[]): string {
+  const hour = Number(new Intl.DateTimeFormat("es-ES", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Madrid" }).format(new Date()));
+  const greeting = hour < 6 ? "Buenas noches" : hour < 14 ? "Buenos días" : hour < 21 ? "Buenas tardes" : "Buenas noches";
+  const body = `
+      <section class="intro v2-hero">
+        <p class="eyebrow">${esc(longDay.format(new Date()).replace(/^./, (c) => c.toUpperCase()))}</p>
+        <h1>${greeting}, ${esc(I.municipio)}</h1>
+        <p class="lede">Lo que el ${esc(I.ayuntamiento)} acaba de publicar, explicado en lenguaje claro: plazos en los que puedes participar, lo que decide el Pleno y en qué se gasta el dinero.</p>
+      </section>
+      ${dashboardCards(entries, bop, sessions, contracts)}
+      <div class="v2-dash">
+        <div class="v2-dash-main">
+          ${weekBlock(entries, bop)}
+          ${lastPlenoBlock(sessions)}
+          ${contractsBlock(contracts)}
+        </div>
+        <div class="v2-dash-side">
+          ${civicBlock(entries)}
+          ${yearStrip(entries, bop, sessions, contracts)}
+          ${normasBlock(normas)}
+        </div>
+      </div>`;
+  return layout({
+    title: SITE_NAME,
+    description: `Lo que publica hoy el ${I.ayuntamiento}, explicado: anuncios del tablón y del ${I.boletin.nombre}, plazos abiertos, el Pleno y los contratos.`,
+    canonical: `${origin}/`,
+    origin,
+    active: "hoy",
+    body
+  });
+}
+
 export function renderToday(origin: string, entries: BoardEntry[], bop: BopNotice[], sessions: SesionPublicada[], contracts: MinorContract[], normas: Norma[] = []): string {
+  if (isV2()) return renderTodayV2(origin, entries, bop, sessions, contracts, normas);
   const body = `
       <section class="intro">
         <p class="eyebrow">${esc(longDay.format(new Date()).replace(/^./, (c) => c.toUpperCase()))}</p>

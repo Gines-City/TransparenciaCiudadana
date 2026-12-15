@@ -13,6 +13,8 @@ import { daysBetween, madridToday, nextPleno, openDeadlines, type Deadline, type
 import { normasCitadas } from "./normaLinks";
 import type { Norma } from "./normativa";
 import { qrSvg } from "./qr";
+import { isV2 } from "./uiVariant";
+import { layoutV2 } from "./layoutV2";
 
 export const SITE_NAME = "Transparencia Ciudadana";
 const TOWN = I.municipio;
@@ -214,10 +216,7 @@ export function layout(options: LayoutOptions): string {
     .join("");
   const nav = `${main.map(link).join("")}<details class="nav-more"><summary${inMore ? ' class="is-active"' : ""}>Más</summary><div class="nav-panel">${groupsHtml}<div class="theme-item"><button class="theme-toggle theme-toggle-menu" type="button">Modo oscuro</button></div></div></details>`;
 
-  return newTabLinks(`<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
+  const headMeta = `    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${esc(fullTitle)}</title>
     <meta name="description" content="${esc(truncate(description, 200))}" />
@@ -242,11 +241,45 @@ export function layout(options: LayoutOptions): string {
     <link rel="alternate" type="application/rss+xml" title="${SITE_NAME} (RSS)" href="${origin}/feed.xml" />
     <link rel="alternate" type="application/atom+xml" title="${SITE_NAME} (Atom)" href="${origin}/atom.xml" />
     <link rel="alternate" type="application/feed+json" title="${SITE_NAME} (JSON Feed)" href="${origin}/feeds/todo.json" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+`;
+  const footerInner = `        <div>
+          <p><strong>${SITE_NAME}</strong> explica lo que publica el ${I.ayuntamiento} en su tablón de anuncios y en el ${I.boletin.nombreLargo}, y guarda una copia de cada documento.</p>
+          <p class="muted">Sitio independiente: no es una web oficial del ${I.ayuntamiento}. Los resúmenes se generan con ayuda de IA y pueden contener errores; el documento original es siempre la referencia.</p>
+          <p class="muted">El código es abierto y cualquiera puede ejecutar su propia copia. Los datos derivados se publican bajo <a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>.</p>
+        </div>
+        <ul class="footer-links">
+          ${I.telegram ? `<li><a href="https://t.me/${I.telegram}" rel="noopener">Canal de Telegram @${I.telegram}</a></li>` : ""}
+          ${I.whatsapp ? `<li><a href="${esc(I.whatsapp)}" rel="noopener">Canal de WhatsApp</a></li>` : ""}
+          <li><a href="/quienes-somos">Quiénes somos</a> · <a href="/contacto">Contacto</a></li>
+          <li><a href="/feeds">Canales RSS por tema</a></li>
+          <li><a href="${REPO_URL}" rel="noopener">Código fuente (${LICENSE_NAME})</a> · ${
+            COMMIT ? `versión <a href="${REPO_URL}/tree/${COMMIT}" rel="noopener"><code>${COMMIT.slice(0, 7)}</code></a>` : "versión de desarrollo"
+          }</li>
+          <li><a href="/metodo">Método: cómo se hace y cómo comprobarlo</a></li>
+          <li><a href="/datos">Datos abiertos</a></li>
+          <li><a href="/retirada">Datos personales y retiradas</a></li>
+          <li><a href="${I.sede}/board/" rel="noopener noreferrer">Tablón oficial</a></li>
+          <li><a href="${I.boletin.url}/" rel="noopener noreferrer">${I.boletin.nombre}</a></li>
+        </ul>
+`;
+  const tailScripts = `<script src="/ui.js?v=${ASSET_VERSION}" type="module"></script>
+    ${I.analitica ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${esc(I.analitica)}"}'></script>` : ""}
+    ${(options.scripts ?? []).map((src) => `<script src="${src}?v=${ASSET_VERSION}" type="module"></script>`).join("")}`;
+  const mainInner = `${printable ? printHead(canonical) : ""}
+${body}
+${printable ? `<p class="print-foot" aria-hidden="true">${SITE_NAME} es un sitio independiente: no es una web oficial del ${I.ayuntamiento}. Los resúmenes se generan con ayuda de IA y pueden contener errores; el documento original es siempre la referencia.</p>` : ""}`;
+  if (isV2()) {
+    return newTabLinks(layoutV2({ headMeta, footerInner, tailScripts, mainInner, active, main, groups: moreGroups, siteName: SITE_NAME, town: TOWN, themeToggle: THEME_TOGGLE, assetVersion: ASSET_VERSION, aviso: I.aviso, telegram: I.telegram, whatsapp: I.whatsapp }), origin);
+  }
+  return newTabLinks(`<!doctype html>
+<html lang="es">
+  <head>
+    ${headMeta.trim()}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}" />
     <script src="/theme.js?v=${ASSET_VERSION}"></script>
   </head>
@@ -270,38 +303,15 @@ export function layout(options: LayoutOptions): string {
       </div>
     </header>
     <main id="contenido" class="wrap">
-${printable ? printHead(canonical) : ""}
-${body}
-${printable ? `<p class="print-foot" aria-hidden="true">${SITE_NAME} es un sitio independiente: no es una web oficial del ${I.ayuntamiento}. Los resúmenes se generan con ayuda de IA y pueden contener errores; el documento original es siempre la referencia.</p>` : ""}
+${mainInner}
     </main>
     <footer class="site-footer">
       <div class="wrap"><div class="site-status" id="site-status" role="status" hidden></div></div>
       <div class="wrap footer-grid">
-        <div>
-          <p><strong>${SITE_NAME}</strong> explica lo que publica el ${I.ayuntamiento} en su tablón de anuncios y en el ${I.boletin.nombreLargo}, y guarda una copia de cada documento.</p>
-          <p class="muted">Sitio independiente: no es una web oficial del ${I.ayuntamiento}. Los resúmenes se generan con ayuda de IA y pueden contener errores; el documento original es siempre la referencia.</p>
-          <p class="muted">El código es abierto y cualquiera puede ejecutar su propia copia. Los datos derivados se publican bajo <a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>.</p>
-        </div>
-        <ul class="footer-links">
-          ${I.telegram ? `<li><a href="https://t.me/${I.telegram}" rel="noopener">Canal de Telegram @${I.telegram}</a></li>` : ""}
-          ${I.whatsapp ? `<li><a href="${esc(I.whatsapp)}" rel="noopener">Canal de WhatsApp</a></li>` : ""}
-          <li><a href="/quienes-somos">Quiénes somos</a> · <a href="/contacto">Contacto</a></li>
-          <li><a href="/feeds">Canales RSS por tema</a></li>
-          <li><a href="${REPO_URL}" rel="noopener">Código fuente (${LICENSE_NAME})</a> · ${
-            COMMIT ? `versión <a href="${REPO_URL}/tree/${COMMIT}" rel="noopener"><code>${COMMIT.slice(0, 7)}</code></a>` : "versión de desarrollo"
-          }</li>
-          <li><a href="/metodo">Método: cómo se hace y cómo comprobarlo</a></li>
-          <li><a href="/datos">Datos abiertos</a></li>
-          <li><a href="/retirada">Datos personales y retiradas</a></li>
-          <li><a href="${I.sede}/board/" rel="noopener noreferrer">Tablón oficial</a></li>
-          <li><a href="${I.boletin.url}/" rel="noopener noreferrer">${I.boletin.nombre}</a></li>
-        </ul>
-      </div>
+${footerInner}      </div>
     </footer>
     <a class="to-top" href="#arriba" aria-label="Volver arriba"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 14l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-    <script src="/ui.js?v=${ASSET_VERSION}" type="module"></script>
-    ${I.analitica ? `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${esc(I.analitica)}"}'></script>` : ""}
-    ${(options.scripts ?? []).map((src) => `<script src="${src}?v=${ASSET_VERSION}" type="module"></script>`).join("")}
+    ${tailScripts}
   </body>
 </html>`, origin);
 }
