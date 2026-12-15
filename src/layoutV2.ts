@@ -1,7 +1,7 @@
 import I from "@instancia/instancia";
 import { madridToday } from "./deadlines";
 
-// The v2 design's page shell (preview, see src/uiVariant.ts): a side menu with every section,
+// The v2 design's page shell (the default since 2026-12-15, see src/uiVariant.ts): a side menu with every section,
 // a top bar with the search, and on phones a bar of shortcuts at the bottom. The page content
 // is the same as in v1; public/v2.css restyles it.
 
@@ -168,7 +168,6 @@ export function layoutV2(o: LayoutV2Input): string {
             <div class="v2-top-actions">
               ${o.printable ? `<button class="v2-icon-btn v2-print" type="button" data-print title="Imprimir o guardar en PDF" aria-label="Imprimir o guardar en PDF">${icon("imprimir", 20)}</button>` : ""}
               ${o.themeToggle}
-              <a class="v2-beta" href="?ui=v1" title="Volver al diseño actual de la web">${icon("volver", 16)}<span>Diseño actual</span></a>
             </div>
           </div>
           ${subnav}
@@ -180,6 +179,7 @@ ${o.mainInner}
           <div class="site-status" id="site-status" role="status" hidden></div>
           <div class="footer-grid">
 ${o.footerInner}          </div>
+          <p class="v2-old-design"><a href="?ui=v1">Ver la web con el diseño anterior</a></p>
         </footer>
       </div>
     </div>

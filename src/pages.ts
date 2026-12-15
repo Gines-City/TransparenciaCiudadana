@@ -310,6 +310,7 @@ ${mainInner}
       <div class="wrap"><div class="site-status" id="site-status" role="status" hidden></div></div>
       <div class="wrap footer-grid">
 ${footerInner}      </div>
+      <div class="wrap"><p class="muted"><a href="?ui=v2">Volver al diseño nuevo de la web</a></p></div>
     </footer>
     <a class="to-top" href="#arriba" aria-label="Volver arriba"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 14l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     ${tailScripts}

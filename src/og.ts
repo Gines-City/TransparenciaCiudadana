@@ -19,24 +19,24 @@ export type OgCard = {
   detail?: string; // one key fact or a short summary
 };
 
-const OG_VERSION = "v3"; // bump when the design changes, so every image is redrawn
+const OG_VERSION = "v4"; // bump when the design changes, so every image is redrawn
 
 const C = {
-  bg: "#f5f2eb",
+  bg: "#eef1f8",
   surface: "#ffffff",
-  line: "#e4ded2",
-  ink: "#1e1b16",
-  muted: "#5d5850",
-  accent: "#1f6f5c",
-  accentStrong: "#0f4b3d",
-  accentSoft: "#e5efe8",
-  highlight: "#f4c95d"
+  line: "#e0e5f0",
+  ink: "#111936",
+  muted: "#586180",
+  accent: "#2547d0",
+  accentStrong: "#1a34a3",
+  accentSoft: "#e7ecff",
+  highlight: "#f0ae1f"
 };
 
 type Node = { type: string; props: { style?: Record<string, unknown>; children?: unknown } };
 const h = (type: string, style: Record<string, unknown>, children?: unknown): Node => ({ type, props: { style, children } });
 
-// The site logo (same as the Telegram channel), bundled as a data URI for Satori.
+// The site logo (assets/logo.svg, rendered small), bundled as a data URI for Satori.
 let logoUri = "";
 function logo(): string {
   if (!logoUri) {

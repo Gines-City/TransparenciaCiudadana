@@ -245,7 +245,7 @@ async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): P
   // Query strings are left out of the key, except the filters of the motions list (only those
   // three, so other parameters cannot fill the cache with copies).
   const filters = url.pathname === "/pleno/mociones" ? ["mandato", "grupo", "resultado"].map((k) => `&${k}=${encodeURIComponent(url.searchParams.get(k) ?? "")}`).join("") : "";
-  const key = new Request(`${url.origin}${url.pathname}?v=${version}&l=${locks}${filters}${isV2() ? "&ui=v2" : ""}`, { method: "GET" });
+  const key = new Request(`${url.origin}${url.pathname}?v=${version}&l=${locks}${filters}${isV2() ? "" : "&ui=v1"}`, { method: "GET" });
   const hit = await caches.default.match(key);
   if (hit) return hit;
   const response = await withCaseLinks(await route(request, env, ctx), env, url);
@@ -1158,7 +1158,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   return htmlPage(notFoundPage(url.origin, `${url.origin}/`), 404);
 }
 
-// The design preview (src/uiVariant.ts): ?ui=v2 / ?ui=v1 switch, then every page in the chosen design.
+// The two designs (src/uiVariant.ts): ?ui=v1 / ?ui=v2 switch, then every page in the chosen design.
 async function fetchWithUi(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const switched = uiSwitch(request);
   if (switched) return switched;
