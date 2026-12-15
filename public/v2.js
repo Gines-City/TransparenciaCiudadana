@@ -35,3 +35,23 @@ document.addEventListener("keydown", (e) => {
 // The page already searched for something: show it in the top bar.
 const q = new URLSearchParams(location.search).get("q");
 if (search && q && location.pathname === "/buscar") search.value = q;
+
+// Section tabs (phones and tablets): the current one in view.
+document.querySelector(".v2-subnav a[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
+
+// Phones: a table with four or more columns and long text in its cells reads as one card per
+// row, each value under its column's name (public/v2.css, .v2-cards-table). Number tables stay.
+document.querySelectorAll(".v2-main table").forEach((table) => {
+  const head = table.tHead?.rows[0];
+  const body = table.tBodies[0];
+  if (!head || !body || head.cells.length < 4 || table.querySelector("[rowspan], [colspan]")) return;
+  const long = [...body.rows].slice(0, 20).some((row) => [...row.cells].some((cell) => cell.textContent.trim().length > 60));
+  if (!long) return;
+  const labels = [...head.cells].map((th) => th.textContent.trim());
+  for (const row of body.rows)
+    [...row.cells].forEach((cell, i) => {
+      cell.dataset.label = labels[i] ?? "";
+      if (cell.textContent.trim().length > 28) cell.dataset.wide = "";
+    });
+  table.classList.add("v2-cards-table");
+});

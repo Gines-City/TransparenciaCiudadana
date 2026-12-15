@@ -36,6 +36,7 @@ const ICON_PATHS: Record<string, string> = {
   menu: "M4 6.5h16M4 12h16M4 17.5h16",
   cerrar: "M6 6l12 12M18 6 6 18",
   enviar: "M21 3.5 3 10.5l7 3 3 7zM21 3.5 10 13.5",
+  imprimir: "M7 9V3.5h10V9M7 17H4.5A1.5 1.5 0 0 1 3 15.5v-5A1.5 1.5 0 0 1 4.5 9h15a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17M7 14h10v7H7z",
   volver: "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
 };
 
@@ -52,6 +53,7 @@ export type LayoutV2Input = {
   tailScripts: string;
   mainInner: string;
   active?: string;
+  printable?: boolean;
   siteName: string;
   town: string;
   themeToggle: string;
@@ -110,6 +112,11 @@ export function layoutV2(o: LayoutV2Input): string {
     .filter(([, items]) => items.length)
     .map(([heading, items], i) => `<div class="v2-nav-group"><p class="v2-nav-title" id="v2-g${i}">${heading}</p><ul aria-labelledby="v2-g${i}">${items.map(item).join("")}</ul></div>`)
     .join("");
+  // Phones and tablets: the other pages of this page's section, as tabs under the top bar.
+  const section = menuGroups.find(([, items]) => items.some(([key]) => key === o.active));
+  const subnav = section && section[1].length > 1
+    ? `<nav class="v2-subnav" aria-label="${section[0]}"><div class="v2-subnav-in">${section[1].map(([key, href, label]) => `<a href="${href}"${key === o.active ? ' aria-current="page"' : ""}>${label === "Resumen" ? section[0] : label}</a>`).join("")}</div></nav>`
+    : "";
   const channels = [
     o.telegram ? `<a class="v2-pill" href="https://t.me/${escText(o.telegram)}" rel="noopener">Telegram</a>` : "",
     o.whatsapp ? `<a class="v2-pill" href="${escText(o.whatsapp)}" rel="noopener">WhatsApp</a>` : ""
@@ -159,10 +166,12 @@ export function layoutV2(o: LayoutV2Input): string {
               <kbd aria-hidden="true">/</kbd>
             </form>
             <div class="v2-top-actions">
+              ${o.printable ? `<button class="v2-icon-btn v2-print" type="button" data-print title="Imprimir o guardar en PDF" aria-label="Imprimir o guardar en PDF">${icon("imprimir", 20)}</button>` : ""}
               ${o.themeToggle}
               <a class="v2-beta" href="?ui=v1" title="Volver al diseño actual de la web">${icon("volver", 16)}<span>Diseño actual</span></a>
             </div>
           </div>
+          ${subnav}
         </header>
         <main id="contenido" class="v2-main">
 ${o.mainInner}

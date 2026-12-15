@@ -138,7 +138,8 @@ function breadcrumbs(body: string, title: string, canonical: string, origin: str
 export function layout(options: LayoutOptions): string {
   const { title, description, canonical, origin, active } = options;
   const printable = options.printable ?? Boolean(active && !NOT_PRINTED.has(active) && !options.noindex);
-  const body = printable ? withPrintButton(options.body) : options.body;
+  // In v2 the print button is in the top bar (src/layoutV2.ts).
+  const body = printable && !isV2() ? withPrintButton(options.body) : options.body;
   const fullTitle = pageTitle(title);
   const image = `${origin}/og/${options.ogImage ?? (active && active !== "hoy" ? active : "home")}.png`;
   // Today first, then the year, then the topics; the rest under "Más".
@@ -271,7 +272,7 @@ export function layout(options: LayoutOptions): string {
 ${body}
 ${printable ? `<p class="print-foot" aria-hidden="true">${SITE_NAME} es un sitio independiente: no es una web oficial del ${I.ayuntamiento}. Los resúmenes se generan con ayuda de IA y pueden contener errores; el documento original es siempre la referencia.</p>` : ""}`;
   if (isV2()) {
-    return newTabLinks(layoutV2({ headMeta, footerInner, tailScripts, mainInner, active, siteName: SITE_NAME, town: TOWN, themeToggle: THEME_TOGGLE, assetVersion: ASSET_VERSION, aviso: I.aviso, telegram: I.telegram, whatsapp: I.whatsapp }), origin);
+    return newTabLinks(layoutV2({ headMeta, footerInner, tailScripts, mainInner, active, printable, siteName: SITE_NAME, town: TOWN, themeToggle: THEME_TOGGLE, assetVersion: ASSET_VERSION, aviso: I.aviso, telegram: I.telegram, whatsapp: I.whatsapp }), origin);
   }
   return newTabLinks(`<!doctype html>
 <html lang="es">
