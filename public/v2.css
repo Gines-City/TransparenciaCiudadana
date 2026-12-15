@@ -856,11 +856,14 @@
 
 .v2 .v2-hero h1 {
   color: #fff;
+  /* Readable when the sun or the moon passes behind it. */
+  text-shadow: 0 1px 2px rgba(10, 16, 52, 0.35), 0 4px 18px rgba(10, 16, 52, 0.45);
   font-size: clamp(1.9rem, 1.3rem + 2.6vw, 3rem);
 }
 
 .v2 .v2-hero .lede {
   color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 1px 10px rgba(10, 16, 52, 0.45);
 }
 
 .v2 .v2-hero .print-button {
@@ -2182,12 +2185,26 @@
   transition: left 1.2s ease, top 1.2s ease, width 1.2s ease;
 }
 
+.v2 .v2-hero > .v2-moon {
+  position: absolute;
+  z-index: 1;
+  left: var(--moon-x, 80%);
+  top: var(--moon-y, 30%);
+  width: clamp(44px, 5vw, 64px);
+  height: auto;
+  transform: translate(-50%, -50%);
+  opacity: var(--moon-opacity, 0);
+  pointer-events: none;
+  transition: left 1.2s ease, top 1.2s ease, opacity 1.2s ease;
+}
+
 .v2 .v2-hero.is-night::after {
   background: linear-gradient(90deg, rgba(5, 10, 32, 0.55), rgba(5, 10, 32, 0.25));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .v2 .v2-hero[data-sol]::before {
+  .v2 .v2-hero[data-sol]::before,
+  .v2 .v2-hero > .v2-moon {
     transition: none;
   }
 }
