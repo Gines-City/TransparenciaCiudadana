@@ -670,6 +670,77 @@ export function normasPanel(normas: Norma[]): string {
   return `<section class="panel" aria-labelledby="norm-related"><h2 id="norm-related">${normas.length === 1 ? "La norma de la que trata" : "Las normas de las que trata"}</h2><ul class="norm-pubs">${items}</ul><p class="note">El texto completo, artículo por artículo. Si este documento la modifica, el cambio aparece en ella cuando se publica la aprobación definitiva.</p></section>`;
 }
 
+// ---------------------------------------------------------------------------
+// v2 design: a document page (board notice or BOP notice). The plain-language summary first, an
+// open deadline as a callout, the key facts and case numbers in a column beside it (sticky on
+// desktops), then the agenda, the procedure's timeline and where it all comes from.
+
+type DocV2 = {
+  crumbs: string;
+  meta: string;
+  title: string;
+  summary: string | null; // the AI summary, null when there is none
+  intro?: string; // a line under the title when there is no summary
+  official: { href: string; label: string };
+  copy: string | null;
+  shareUrl: string;
+  notes: string;
+  callout?: string;
+  facts: { etiqueta: string; valor: string }[];
+  refs: string[];
+  panels: string;
+  provenance: string;
+};
+
+function docPageV2(o: DocV2): string {
+  const share = `<div class="v2-share"><a class="v2-share-btn" href="https://wa.me/?text=${encodeURIComponent(`${o.title} ${o.shareUrl}`)}" rel="noopener">WhatsApp</a><a class="v2-share-btn" href="https://t.me/share/url?url=${encodeURIComponent(o.shareUrl)}&amp;text=${encodeURIComponent(o.title)}" rel="noopener">Telegram</a><button class="v2-share-btn" type="button" data-copy="${esc(o.shareUrl)}" hidden>Copiar enlace</button></div>`;
+  const facts = o.facts.length
+    ? `<section class="panel v2-facts" aria-labelledby="facts-title"><h2 id="facts-title">Datos clave</h2><dl>${o.facts.map((d) => `<div><dt>${esc(d.etiqueta)}</dt><dd>${esc(d.valor)}</dd></div>`).join("")}</dl></section>`
+    : "";
+  const refs = o.refs.length
+    ? `<section class="panel v2-facts" aria-labelledby="refs-title"><h2 id="refs-title">Expedientes y resoluciones</h2><p class="note">Los documentos que citan el mismo número están enlazados.</p><ul class="v2-refs">${o.refs.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></section>`
+    : "";
+  return `
+      ${o.crumbs}
+      <article class="doc v2-doc">
+        <header class="v2-doc-head">
+          <div class="doc-meta">${o.meta}</div>
+          <h1${[...o.title].length > 90 ? ' class="is-long"' : ""}>${esc(o.title)}</h1>
+          ${o.intro ? `<p class="lede">${o.intro}</p>` : ""}
+          <div class="v2-doc-actions">
+            <a class="button" href="${esc(o.official.href)}" target="_blank" rel="noopener noreferrer">${esc(o.official.label)}</a>
+            ${o.copy ? `<a class="button secondary" href="${esc(o.copy)}" target="_blank" rel="noopener">Copia archivada</a>` : ""}
+            ${share}
+          </div>
+          ${o.notes}
+        </header>
+        <div class="v2-doc-grid">
+          <div class="v2-doc-main">
+            ${o.callout ?? ""}
+            ${o.summary !== null ? `<section class="v2-summary" aria-labelledby="sum-title"><p class="v2-summary-label" id="sum-title">En pocas palabras</p><p class="v2-summary-text">${esc(o.summary)}</p><p class="v2-summary-note">Resumen hecho con IA a partir del documento; puede contener errores. El documento oficial es la referencia.</p></section>` : ""}
+            ${o.panels}
+            ${o.provenance}
+          </div>
+          ${facts || refs ? `<aside class="v2-doc-side" aria-label="Datos del documento">${facts}${refs}</aside>` : ""}
+        </div>
+      </article>`;
+}
+
+function refLabels(item: { expedientes?: string[]; resoluciones?: string[] }): string[] {
+  return [...(item.expedientes ?? []).map((e) => `Expediente ${e}`), ...(item.resoluciones ?? []).map((r) => `Resolución ${r}`)];
+}
+
+// A notice's own open deadline, as a callout (v2).
+function deadlineCallout(entry: BoardEntry, entries: BoardEntry[]): string {
+  const today = madridToday();
+  const { dated, relative } = openDeadlines(entries, today);
+  const d = dated.find((x) => x.entry.id === entry.id) ?? relative.find((x) => x.entry.id === entry.id);
+  if (!d) return "";
+  const status = d.end ? deadlineStatus(d, today) : null;
+  const when = d.end ? `${esc(status!.text)} <span>· ${d.start && d.start <= today ? "hasta el" : "cierra el"} ${esc(shortDate(d.end))}</span>` : `${esc(d.relative ?? "")} <span>· desde su publicación oficial</span>`;
+  return `<section class="v2-callout${status?.urgent ? " is-urgent" : ""}" aria-label="Plazo abierto"><p class="v2-callout-title">Plazo abierto: ${when}</p><p>${esc(d.label)}: ${esc(d.text)}. <a href="/plazos">Todos los plazos abiertos</a></p></section>`;
+}
+
 export function renderEntryPage(
   origin: string,
   entry: BoardEntry | null,
@@ -714,7 +785,26 @@ export function renderEntryPage(
     agenda = `<section class="panel" aria-labelledby="agenda-title"><h2 id="agenda-title">${heading}</h2>${html}</section>`;
   }
 
-  const body = `
+  const normasHtml = normasPanel(normasCitadas([entry.titulo, entry.procedimiento, entry.resumen, ...puntos.map((p) => p.texto)].filter(Boolean).join(". "), normas));
+  const provenance = provenancePanel({ sourceName: "Tablón de anuncios de la sede electrónica", official: entry.link, archivo: entry.archivo, ia: entry.ia, aiUsed: hasSummary(entry), replicateId: entry.bloqueo ? undefined : entry.id, bloqueo: entry.bloqueo, privacidad: entry.privacidad, page: `${origin}/p/${encodeURIComponent(entry.id)}`, vigilado: entry });
+  const body = isV2()
+    ? docPageV2({
+        crumbs: `<nav class="crumbs" aria-label="Ruta"><a href="/publicaciones">Publicaciones</a> <span aria-hidden="true">›</span> Tablón de anuncios</nav>`,
+        meta: `${sourceChip("tablon")}<span>${esc(entry.fechaPublicacion)}</span>${entry.categoria ? `<span>${esc(entry.categoria)}</span>` : ""}${entry.titulo && entry.procedimiento ? `<span>${esc(entry.procedimiento)}</span>` : ""}`,
+        title,
+        summary: hasSummary(entry) ? entry.resumen : null,
+        intro: hasSummary(entry) ? undefined : `<span class="muted">${esc(entry.resumen || "Sin resumen todavía.")}</span>`,
+        official: { href: entry.link, label: "Documento oficial" },
+        copy,
+        shareUrl: `${origin}/p/${encodeURIComponent(entry.id)}`,
+        notes: copy ? "" : entry.archivo?.estado === "no disponible" ? `<p class="note">El Ayuntamiento retiró este documento de su sede antes de que pudiéramos guardar una copia.</p>` : "",
+        callout: deadlineCallout(entry, entries),
+        facts: datos,
+        refs: refLabels(entry),
+        panels: `${agenda}${normasHtml}${procedurePanels(related, "tablon", entry.id)}`,
+        provenance
+      })
+    : `
       <nav class="crumbs" aria-label="Ruta"><a href="/publicaciones">Publicaciones</a> <span aria-hidden="true">›</span> Tablón de anuncios</nav>
       <article class="doc">
         <header class="doc-head">
@@ -858,7 +948,28 @@ export function renderBopPage(origin: string, notice: BopNotice | null, procedur
   if (!notice) return notFoundPage(origin, `${origin}/`);
   const copy = notice.bloqueo ? null : copyPath(notice.archivo);
   const related = proceduresOf(procedures, "bop", notice.cve);
-  const body = `
+  const body = isV2()
+    ? docPageV2({
+        crumbs: `<nav class="crumbs" aria-label="Ruta"><a href="/publicaciones">Publicaciones</a> <span aria-hidden="true">›</span> Boletín Oficial de la Provincia</nav>`,
+        meta: `${sourceChip("bop")}<span>${esc(notice.fecha)}</span>${notice.metadato ? `<span>${esc(notice.metadato)}</span>` : ""}`,
+        title: notice.titulo,
+        summary: null,
+        intro: `Anuncio del ${esc(I.ayuntamiento)} publicado en el ${esc(I.boletin.nombreLargo)}.`,
+        official: { href: notice.url, label: "Ver en el BOP" },
+        copy,
+        shareUrl: `${origin}/bop/${notice.cve}`,
+        notes: "",
+        facts: [
+          { etiqueta: "Boletín", valor: `${I.boletin.nombre} núm. ${notice.boletin}` },
+          { etiqueta: "Fecha", valor: notice.fecha },
+          { etiqueta: "Código (CVE)", valor: notice.cve },
+          ...(notice.metadato ? [{ etiqueta: "Sección", valor: notice.metadato }] : [])
+        ],
+        refs: refLabels(notice),
+        panels: `${normasPanel(normasCitadas(notice.titulo, normas))}${procedurePanels(related, "bop", notice.cve)}`,
+        provenance: provenancePanel({ sourceName: I.boletin.nombreLargo, official: notice.url, archivo: notice.archivo, aiUsed: false, replicateId: notice.bloqueo ? undefined : notice.cve, bloqueo: notice.bloqueo, page: `${origin}/bop/${notice.cve}` })
+      })
+    : `
       <nav class="crumbs" aria-label="Ruta"><a href="/publicaciones">Publicaciones</a> <span aria-hidden="true">›</span> Boletín Oficial de la Provincia</nav>
       <article class="doc">
         <header class="doc-head">

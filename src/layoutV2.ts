@@ -162,8 +162,9 @@ export function layoutV2(o: LayoutV2Input): string {
             <a class="v2-top-brand" href="/" aria-label="${o.siteName}: inicio"><img src="/logo.png" width="30" height="30" alt="" /></a>
             <form class="v2-search" action="/buscar" method="get" role="search" aria-label="Buscar en el sitio">
               ${icon("buscar", 18)}
-              <input type="search" name="q" placeholder="Busca anuncios, contratos, empresas, plenos…" aria-label="Buscar" autocomplete="off" />
+              <input type="search" name="q" placeholder="Busca anuncios, contratos, empresas, plenos…" aria-label="Buscar" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="v2-suggest" />
               <kbd aria-hidden="true">/</kbd>
+              <div class="v2-suggest" id="v2-suggest" role="listbox" aria-label="Sugerencias" hidden></div>
             </form>
             <div class="v2-top-actions">
               ${o.printable ? `<button class="v2-icon-btn v2-print" type="button" data-print title="Imprimir o guardar en PDF" aria-label="Imprimir o guardar en PDF">${icon("imprimir", 20)}</button>` : ""}

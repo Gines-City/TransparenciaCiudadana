@@ -45,7 +45,7 @@ import { renderFiestasPage, type MinorContract } from "./fiestas";
 import { readQuery } from "./reviewShell";
 import { runTelegram, testTelegram, WHATSAPP_KEY } from "./telegram";
 import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
-import { buildIndex, search, type Kind } from "./search";
+import { buildIndex, search, suggestions, type Kind } from "./search";
 import { accessEmail, type EnvAccess } from "./access";
 import { renderSearchPage } from "./searchPage";
 import { computeSignals, renderSignalsPage } from "./signals";
@@ -533,6 +533,14 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     if (url.pathname === "/telegram/webhook" && request.method === "POST") {
       const find = async (q: string) => search(await searchIndex(env, url.origin), q, { limit: 8 });
       return withSecurityHeaders(await handleTelegramWebhook(request, env, url.origin, () => loadFeedItems(env, url.origin), find), "no-store");
+    }
+
+    // Suggestions for the search box in the top bar (public/v2.js): the best few hits of each kind,
+    // grouped, with where the query words fall in each title.
+    if (url.pathname === "/api/sugerencias") {
+      const q = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
+      const results = q.length >= 2 ? search(await searchIndex(env, url.origin), q, { limit: 60 }) : null;
+      return withSecurityHeaders(jsonResponse(suggestions(q, results, url.origin)), "public, max-age=300");
     }
 
     if (url.pathname === "/buscar" || url.pathname === "/api/buscar") {

@@ -303,3 +303,39 @@ export function highlightRanges(text: string, query: string): [number, number][]
   }
   return ranges;
 }
+
+// ---------------------------------------------------------------------------------------
+// Suggestions for the search box (/api/sugerencias): up to 3 hits of each kind and 9 in all,
+// the kinds in the order of their best hit. "marcas" are [start, end) code-point ranges of the
+// query words in the title, for the box to highlight.
+
+const SUGGEST_LABELS: Record<Kind, string> = {
+  norma: "Normativa",
+  empresa: "Empresas",
+  anuncio: "Anuncios",
+  pleno: "Pleno",
+  junta: "Junta de Gobierno",
+  contrato: "Contratos"
+};
+
+export type Suggestions = {
+  q: string;
+  total: number;
+  grupos: { tipo: Kind; etiqueta: string; total: number; resultados: { titulo: string; url: string; detalle: string; marcas: [number, number][] }[] }[];
+};
+
+export function suggestions(q: string, results: Results | null, origin = "", perKind = 3, max = 9): Suggestions {
+  if (!results?.hits.length) return { q, total: 0, grupos: [] };
+  const groups = new Map<Kind, Suggestions["grupos"][number]>();
+  let shown = 0;
+  for (const hit of results.hits) {
+    if (shown >= max) break;
+    let group = groups.get(hit.kind);
+    if (!group) groups.set(hit.kind, (group = { tipo: hit.kind, etiqueta: SUGGEST_LABELS[hit.kind], total: results.counts[hit.kind], resultados: [] }));
+    if (group.resultados.length >= perKind) continue;
+    const titulo = [...hit.title].length > 120 ? `${[...hit.title].slice(0, 119).join("")}…` : hit.title;
+    group.resultados.push({ titulo, url: origin && hit.url.startsWith(`${origin}/`) ? hit.url.slice(origin.length) : hit.url, detalle: hit.date && !/\d{2}\/\d{2}\/\d{4}/.test(hit.meta) ? [hit.meta, hit.date.slice(0, 10).split("-").reverse().join("/")].filter(Boolean).join(" · ") : hit.meta, marcas: highlightRanges(titulo, q) });
+    shown++;
+  }
+  return { q, total: results.total, grupos: [...groups.values()] };
+}

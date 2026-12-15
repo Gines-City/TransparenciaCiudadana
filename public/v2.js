@@ -55,3 +55,156 @@ document.querySelectorAll(".v2-main table").forEach((table) => {
     });
   table.classList.add("v2-cards-table");
 });
+
+// Document pages: "Copiar enlace", where the browser lets the page write to the clipboard.
+document.querySelectorAll("[data-copy]").forEach((button) => {
+  if (!navigator.clipboard) return;
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy);
+      button.textContent = "Enlace copiado";
+      setTimeout(() => (button.textContent = "Copiar enlace"), 2000);
+    } catch {}
+  });
+});
+
+// Search box: results while typing (/api/sugerencias), grouped by kind. Arrows move through them,
+// Enter opens the chosen one (or the full results page), Escape closes the list.
+(() => {
+  const form = document.querySelector(".v2-search");
+  const input = form && form.querySelector("input[name=q]");
+  const box = form && form.querySelector(".v2-suggest");
+  if (!input || !box || !window.fetch) return;
+  const cache = new Map();
+  let timer = 0;
+  let controller = null;
+  let active = -1;
+  let shownFor = "";
+
+  const options = () => [...box.querySelectorAll("[role=option]")];
+  const close = () => {
+    box.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    active = -1;
+  };
+  const setActive = (i) => {
+    const list = options();
+    if (!list.length) return;
+    active = (i + list.length) % list.length;
+    list.forEach((el, n) => el.setAttribute("aria-selected", n === active ? "true" : "false"));
+    input.setAttribute("aria-activedescendant", list[active].id);
+    list[active].scrollIntoView({ block: "nearest" });
+  };
+  // The title as text nodes, with the query words in <mark> (positions are code points).
+  const titled = (text, marks) => {
+    const chars = Array.from(text);
+    const span = document.createElement("span");
+    span.className = "v2-suggest-title";
+    let at = 0;
+    for (const [start, end] of marks || []) {
+      if (start < at) continue;
+      span.append(chars.slice(at, start).join(""));
+      const mark = document.createElement("mark");
+      mark.textContent = chars.slice(start, end).join("");
+      span.append(mark);
+      at = end;
+    }
+    span.append(chars.slice(at).join(""));
+    return span;
+  };
+  const fullSearch = (q) => `/buscar?q=${encodeURIComponent(q)}`;
+
+  const render = (data) => {
+    box.replaceChildren();
+    active = -1;
+    let n = 0;
+    const option = (href, content, extraClass) => {
+      const a = document.createElement("a");
+      a.href = href;
+      a.id = `v2-sug-${n++}`;
+      a.className = `v2-suggest-item${extraClass ? ` ${extraClass}` : ""}`;
+      a.setAttribute("role", "option");
+      a.setAttribute("aria-selected", "false");
+      a.tabIndex = -1;
+      a.append(...content);
+      return a;
+    };
+    if (!data.total) {
+      const empty = document.createElement("p");
+      empty.className = "v2-suggest-empty";
+      empty.textContent = `Nada con «${data.q}». Prueba con otras palabras o con un número de expediente.`;
+      box.append(empty);
+    }
+    for (const group of data.grupos) {
+      const section = document.createElement("div");
+      section.className = "v2-suggest-group";
+      section.setAttribute("role", "group");
+      const head = document.createElement("p");
+      head.className = "v2-suggest-head";
+      head.id = `v2-sug-g-${group.tipo}`;
+      head.textContent = group.total > group.resultados.length ? `${group.etiqueta} · ${group.total}` : group.etiqueta;
+      section.setAttribute("aria-labelledby", head.id);
+      section.append(head);
+      for (const r of group.resultados) {
+        const detail = document.createElement("span");
+        detail.className = "v2-suggest-detail";
+        detail.textContent = r.detalle;
+        section.append(option(r.url, r.detalle ? [titled(r.titulo, r.marcas), detail] : [titled(r.titulo, r.marcas)]));
+      }
+      box.append(section);
+    }
+    if (data.total) {
+      const all = document.createElement("span");
+      all.textContent = data.total === 1 ? "Ver el resultado en la página de búsqueda" : `Ver los ${data.total.toLocaleString("es-ES")} resultados`;
+      box.append(option(fullSearch(data.q), [all], "v2-suggest-all"));
+    }
+    shownFor = data.q;
+    box.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+  };
+
+  const lookup = async (q) => {
+    if (cache.has(q)) return render(cache.get(q));
+    if (controller) controller.abort();
+    controller = new AbortController();
+    try {
+      const response = await fetch(`/api/sugerencias?q=${encodeURIComponent(q)}`, { signal: controller.signal });
+      if (!response.ok) return;
+      const data = await response.json();
+      cache.set(q, data);
+      if (input.value.trim() === q) render(data);
+    } catch {}
+  };
+
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 2) return close();
+    timer = setTimeout(() => lookup(q), 150);
+  });
+  input.addEventListener("focus", () => {
+    const q = input.value.trim();
+    if (q.length >= 2 && q === shownFor && box.childElementCount) {
+      box.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+    }
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (box.hidden) return;
+      event.preventDefault();
+      setActive(active + (event.key === "ArrowDown" ? 1 : -1));
+    } else if (event.key === "Enter" && !box.hidden && active >= 0) {
+      event.preventDefault();
+      window.location.href = options()[active].href;
+    } else if (event.key === "Escape" && !box.hidden) {
+      event.stopPropagation();
+      close();
+    }
+  });
+  // Keep the list open while it is being clicked; close it when the focus leaves the form.
+  box.addEventListener("mousedown", (event) => event.preventDefault());
+  input.addEventListener("blur", () => setTimeout(close, 120));
+})();
