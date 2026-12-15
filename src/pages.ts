@@ -921,7 +921,13 @@ function provenancePanel(o: {
   rows.push(
     `<div><dt>Compruébalo</dt><dd>${o.replicateId ? `<code>npm run replicar -- ${esc(o.replicateId)}</code> descarga la copia, comprueba la huella y repite la extracción con el mismo código. ` : ""}<a href="/metodo">Cómo se hace</a> · <a href="${REPO_URL}${COMMIT ? `/tree/${COMMIT}` : ""}" rel="noopener">código de esta versión</a> · <a href="/retirada?pagina=${encodeURIComponent(o.page)}">pedir su retirada</a></dd></div>`
   );
-  return `<section class="panel provenance" aria-labelledby="prov-title"><h2 id="prov-title">Procedencia</h2><dl>${rows.join("")}</dl></section>`;
+  // Where it comes from and the copy stay in view; the technical details (hash, model, changes,
+  // how to check it) fold away.
+  const basic = rows.filter((r) => /^<div><dt>(?:Fuente|Copia guardada)<\/dt>/.test(r));
+  const more = rows.filter((r) => !basic.includes(r));
+  return `<section class="panel provenance" aria-labelledby="prov-title"><h2 id="prov-title">Procedencia</h2><dl>${basic.join("")}</dl>${
+    more.length ? `<details class="provenance-more"><summary>Detalles técnicos y cómo comprobarlo</summary><dl>${more.join("")}</dl></details>` : ""
+  }</section>`;
 }
 
 // Whether the council changed the file after it was copied (src/cambios.ts), with each later

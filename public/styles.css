@@ -1577,6 +1577,27 @@ details.event summary::-webkit-details-marker {
   margin-top: 4px;
 }
 
+.provenance-more {
+  border-top: 1px solid var(--line);
+}
+
+.provenance-more > summary {
+  padding: 12px 0 4px;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.provenance-more[open] > summary {
+  padding-bottom: 8px;
+}
+
+@media print {
+  .provenance-more > summary {
+    display: none;
+  }
+}
+
 /* Passages added or removed when the council changed a document (src/cambios.ts). */
 .cambio-pasajes {
   margin: 4px 0 8px;
