@@ -195,3 +195,26 @@ export function followSummary(
     terminos
   };
 }
+
+// "Seguir en Telegram" on the web (/avisos): a link t.me/<bot>?start=s_<term> opens the bot,
+// and pressing Start follows the term. The start parameter allows only A-Z a-z 0-9 _ - and 64
+// characters, so the term goes as base64url; a term too long for that gets null (the link then
+// opens the bot without it).
+export function startPayload(term: string): string | null {
+  const bytes = new TextEncoder().encode(term);
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  const payload = `s_${btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}`;
+  return payload.length <= 64 ? payload : null;
+}
+
+export function termFromStart(argument: string): string | null {
+  const m = argument.match(/^s_([A-Za-z0-9_-]{1,62})$/);
+  if (!m) return null;
+  try {
+    const binary = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(Uint8Array.from(binary, (c) => c.charCodeAt(0)));
+  } catch {
+    return null;
+  }
+}

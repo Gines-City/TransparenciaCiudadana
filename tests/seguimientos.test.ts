@@ -22,3 +22,16 @@ test("the admin summary counts chats per term, never shows who, and counts recen
   ]);
   assert.doesNotMatch(JSON.stringify(s), /111|222|333/);
 });
+
+test("the start link of \"Seguir en Telegram\" carries the term and comes back the same", async () => {
+  const { startPayload, termFromStart } = await import("../src/telegramAlertas");
+  for (const term of ["piscina", "Calle Real", "Peñón, año y acción", "licencia de obra"]) {
+    const payload = startPayload(term)!;
+    assert.match(payload, /^s_[A-Za-z0-9_-]+$/);
+    assert.ok(payload.length <= 64);
+    assert.equal(termFromStart(payload), term);
+  }
+  assert.equal(startPayload("x".repeat(60)), null);
+  assert.equal(termFromStart("adm_abcdefgh12"), null);
+  assert.equal(termFromStart("s_%%%"), null);
+});

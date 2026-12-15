@@ -15,11 +15,11 @@ const KINDS: { kind: Kind; label: string; one: string }[] = [
 ];
 const PER_SECTION = 8;
 
-// An email alert for the query, when it can be one (src/emailAlertas.ts: 3 to 60 letters).
+// An alert for the query (Telegram or email, /avisos), when it can be one: 3 to 60 letters.
 function followLink(q: string): string {
   const term = q.replace(/\s+/g, " ").trim();
   if (term.length < 3 || term.length > 60 || /^\d+\/\d{4}$/.test(term)) return "";
-  return `<p class="search-follow"><a href="/avisos?termino=${encodeURIComponent(term)}">Avisarme por correo cuando se publique algo nuevo sobre «${esc(term)}»</a></p>`;
+  return `<p class="search-follow"><a href="/avisos?termino=${encodeURIComponent(term)}">Avisarme cuando se publique algo nuevo sobre «${esc(term)}»</a></p>`;
 }
 
 // The text with the query words wrapped in <mark>, escaped.

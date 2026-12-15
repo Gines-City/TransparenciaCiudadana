@@ -37,8 +37,8 @@ import { puntoAnchor } from "./pleno";
 import { checkStamp, contactNotice, contactStamp, loadMessages, type Mensaje, parseContact, renderAboutPage, renderContactPage, saveMessages } from "./about";
 import { allowRequest, type Bloqueo, detectPersonalData, findLock, graceOver, loadLocks, loadLockState, loadRequests, type Privacidad, RECHECK_DAYS, saveLocks, saveRequests, type Solicitud, WITHDRAWAL_CHECKS_PER_RUN } from "./privacy";
 import { deliverNew, loadWebhooks, mailVia, MAX_FAILURES, newSecret, saveWebhooks, sendOperatorEmail, type Webhook } from "./notify";
-import { followSummary, loadFollows } from "./telegramAlertas";
-import { changeTerms, confirm, emailAlertsState, getSubscription, runEmailAlerts, subscribe, unsubscribe } from "./emailAlertas";
+import { followSummary, loadFollows, startPayload } from "./telegramAlertas";
+import { changeTerms, cleanTerm, confirm, emailAlertsState, termProblem, getSubscription, runEmailAlerts, subscribe, unsubscribe } from "./emailAlertas";
 import { renderAvisosPage, renderConfirmPage, renderGonePage, renderManagePage, renderUnsubscribePage } from "./emailAlertasPages";
 import { renderRemovalLogPage, renderRemovalRequestPage, removalTombstone } from "./removal";
 import { fillFromTitle, listCategory, loadContracts, parseNotice, Session, syncContracts } from "./contracts";
@@ -4038,16 +4038,26 @@ async function handleEmailAlerts(request: Request, env: Env, url: URL): Promise<
   const form = post ? await request.formData().catch(() => null) : null;
   const field = (name: string, max: number) => String(form?.get(name) ?? "").trim().slice(0, max);
 
+  const bot = await telegramBotName(env);
+  if (url.pathname === "/avisos/telegram") {
+    // "Seguir en Telegram": to the bot, with the term in the start link when it fits.
+    const termino = cleanTerm(url.searchParams.get("termino") ?? "").slice(0, 120);
+    const problem = termino ? termProblem(termino, []) : null;
+    if (problem) return page(renderAvisosPage(url.origin, { termino, bot, telegramError: problem }), 400);
+    const payload = termino ? startPayload(termino) : null;
+    const target = bot ? `https://t.me/${bot}${payload ? `?start=${payload}` : ""}` : `https://t.me/${I.telegram}`;
+    return withSecurityHeaders(new Response(null, { status: 302, headers: { location: target } }), "no-store");
+  }
   if (url.pathname === "/avisos" || url.pathname === "/avisos/") {
-    if (!post) return page(renderAvisosPage(url.origin, { termino: (url.searchParams.get("termino") ?? "").slice(0, 60) }));
+    if (!post) return page(renderAvisosPage(url.origin, { termino: (url.searchParams.get("termino") ?? "").slice(0, 60), bot }));
     const termino = field("termino", 120);
     const correo = field("correo", 200);
-    if (field("web", 200)) return page(renderAvisosPage(url.origin, { enviado: true })); // honeypot
+    if (field("web", 200)) return page(renderAvisosPage(url.origin, { enviado: true, bot })); // honeypot
     if (!(await allowRequest(kv, request.headers.get("cf-connecting-ip") ?? "unknown", "Avisos"))) {
-      return page(renderAvisosPage(url.origin, { termino, correo, error: "Has enviado el formulario varias veces hoy. Inténtalo mañana." }), 429);
+      return page(renderAvisosPage(url.origin, { termino, correo, bot, error: "Has enviado el formulario varias veces hoy. Inténtalo mañana." }), 429);
     }
     const result = await subscribe(env, url.origin, correo, termino);
-    return result.ok ? page(renderAvisosPage(url.origin, { enviado: true })) : page(renderAvisosPage(url.origin, { termino, correo, error: result.error }), 400);
+    return result.ok ? page(renderAvisosPage(url.origin, { enviado: true, bot })) : page(renderAvisosPage(url.origin, { termino, correo, bot, error: result.error }), 400);
   }
 
   const m = url.pathname.match(/^\/avisos\/(confirmar|gestionar|baja)\/([0-9a-f]{32})$/);
@@ -4080,6 +4090,21 @@ async function handleEmailAlerts(request: Request, env: Env, url: URL): Promise<
   const hecho = url.searchParams.get("hecho");
   const mensaje = hecho === "confirmado" ? "Listo: tu correo está confirmado. Te escribiremos cuando salga algo nuevo." : hecho === "anadir" ? "Añadido." : hecho === "quitar" ? "Quitado." : undefined;
   return page(renderManagePage(url.origin, sub, { termino: (url.searchParams.get("termino") ?? "").slice(0, 60), mensaje }));
+}
+
+// The bot's username (for t.me links), asked once to Telegram and kept a week.
+async function telegramBotName(env: Env): Promise<string | null> {
+  if (!env.TELEGRAM_BOT_TOKEN) return null;
+  const kept = await env.TRANSPARENCIA_KV.get("telegramBotUsuario");
+  if (kept) return kept;
+  try {
+    const bot = (await tgApi(env, "getMe", {})) as { username?: string };
+    if (!bot.username) return null;
+    await env.TRANSPARENCIA_KV.put("telegramBotUsuario", bot.username, { expirationTtl: 7 * 86400 });
+    return bot.username;
+  } catch {
+    return null;
+  }
 }
 
 async function handleRemovalRequest(request: Request, env: Env, url: URL): Promise<Response> {

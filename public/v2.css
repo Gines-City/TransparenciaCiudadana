@@ -2208,3 +2208,120 @@
     transition: none;
   }
 }
+
+/* /avisos: Telegram first */
+.avisos-tg {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: clamp(20px, 3vw, 30px);
+  border-radius: 22px;
+  color: #fff;
+  background:
+    radial-gradient(70% 120% at 100% 0%, rgba(255, 255, 255, 0.18), transparent 60%),
+    linear-gradient(135deg, #1f8fd6 0%, #2a6fd8 55%, #2547d0 100%);
+  box-shadow: 0 22px 44px -26px rgba(31, 143, 214, 0.9);
+}
+
+.avisos-tg p {
+  margin: 0;
+  max-width: 68ch;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.avisos-tg-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.avisos-tg-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  background: #fff;
+  color: #229ed9;
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.5);
+}
+
+.v2 .avisos-tg h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.4rem, 1.1rem + 1vw, 1.8rem);
+}
+
+.avisos-tg .avisos-tg-kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ffe08a;
+}
+
+.avisos-tg-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.avisos-tg-form label {
+  font-weight: 700;
+}
+
+.avisos-tg-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.avisos-tg-row input {
+  flex: 1 1 260px;
+  min-width: 0;
+  font: inherit;
+  padding: 13px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #fff;
+  color: #111936;
+}
+
+.avisos-tg-row input:focus {
+  outline: 3px solid rgba(255, 224, 138, 0.8);
+}
+
+.v2 .avisos-tg .avisos-tg-button {
+  background: #ffe08a;
+  color: #10204f;
+  border: 0;
+  font-weight: 800;
+  padding: 13px 20px;
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.6);
+}
+
+.v2 .avisos-tg .avisos-tg-button:hover {
+  background: #fff0bf;
+  color: #10204f;
+}
+
+.v2 .avisos-tg a {
+  color: #fff;
+}
+
+.avisos-tg .avisos-examples {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.avisos-tg code {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border: 0;
+}
+
+.avisos-tg .avisos-tg-how {
+  font-size: 0.92rem;
+  color: rgba(255, 255, 255, 0.85);
+}

@@ -12,7 +12,7 @@ import { madridToday } from "./deadlines";
 import type { FeedItem } from "./feeds";
 import { api, clip, esc, lines, type TelegramEnv } from "./telegram";
 import type { Results } from "./search";
-import { follow, followHint, following, unfollow } from "./telegramAlertas";
+import { follow, followHint, following, termFromStart, unfollow } from "./telegramAlertas";
 import channelPhoto from "../public/telegram/canal.jpg";
 import botPhoto from "../public/telegram/bot.jpg";
 
@@ -221,6 +221,9 @@ export async function handleTelegramWebhook(
       await env.TRANSPARENCIA_KV.delete("telegramAdminCode");
       text = "🔔 Hecho: este chat recibirá las alertas de funcionamiento del sitio (fuentes que dejan de leerse, errores, contratos mayores nuevos).";
     } else text = "Ese enlace ha caducado. Genera otro desde la página de administración.";
+  } else if (command === "start" && termFromStart(argument)) {
+    // From "Seguir en Telegram" on the web (/avisos): Start follows the term.
+    text = await follow(env.TRANSPARENCIA_KV, message.chat.id, termFromStart(argument)!);
   } else if (command === "hoy") text = whatsNew(await loadItems(), origin);
   else if (command === "plazos") text = openDeadlines(await loadItems(), origin);
   else if (command === "seguir") text = await follow(env.TRANSPARENCIA_KV, message.chat.id, argument);

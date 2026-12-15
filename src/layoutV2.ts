@@ -72,7 +72,7 @@ function menu(): { top: string[][]; groups: [string, string[][]][] } {
   return {
     top: [["hoy", "/", "Hoy"]],
     groups: [
-      ["Participa", [["plazos", "/plazos", "Plazos abiertos"], ["avisos", "/avisos", "Avisos por correo"], ["procedimientos", "/procedimientos", "Procedimientos"]]],
+      ["Participa", [["plazos", "/plazos", "Plazos abiertos"], ["avisos", "/avisos", "Avisos"], ["procedimientos", "/procedimientos", "Procedimientos"]]],
       ["Ayuntamiento", [
         ["ayuntamiento", "/ayuntamiento", "Resumen"],
         ...on(I.actasPleno, [["pleno", "/pleno", "Pleno"]]),

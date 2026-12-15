@@ -19,35 +19,56 @@ function page(origin: string, path: string, title: string, body: string, noindex
   return layout({ title, description: `Recibe un correo cuando el ${I.ayuntamiento} publique algo nuevo sobre lo que te interesa.`, canonical: `${origin}${path}`, origin, active: "avisos", noindex, body });
 }
 
-export function renderAvisosPage(origin: string, o: { termino?: string; correo?: string; mensaje?: string; error?: string; enviado?: boolean } = {}): string {
+export function renderAvisosPage(
+  origin: string,
+  o: { termino?: string; correo?: string; mensaje?: string; error?: string; enviado?: boolean; bot?: string | null; telegramError?: string } = {}
+): string {
+  const examples = `<p class="avisos-examples">Por ejemplo: ${EXAMPLES.map((e) => `<a href="/avisos?termino=${encodeURIComponent(e)}">${esc(e)}</a>`).join(" · ")}</p>`;
+  // Telegram first: no address to give, and the alert arrives on the phone at once.
+  const telegram = I.telegram
+    ? `<section class="avisos-tg" aria-labelledby="a-tg">
+        <div class="avisos-tg-head">
+          <span class="avisos-tg-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M21.9 4.3 18.7 19.4c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.3-5 9.1-8.2c.4-.4-.1-.6-.6-.2L6.2 13 1.4 11.5c-1-.3-1.1-1 .2-1.5L20.5 2.8c.9-.3 1.7.2 1.4 1.5z"/></svg></span>
+          <div><p class="avisos-tg-kicker">Recomendado</p><h2 id="a-tg">En Telegram</h2></div>
+        </div>
+        <p>Un mensaje en el móvil en cuanto se publique algo nuevo. No hace falta darnos el correo ni el teléfono: solo guardamos el número del chat y lo que sigues.</p>
+        ${o.telegramError ? `<p class="notice-error" role="alert">${esc(o.telegramError)}</p>` : ""}
+        <form class="avisos-tg-form" method="get" action="/avisos/telegram">
+          <label for="t-termino">¿Qué quieres seguir?</label>
+          <div class="avisos-tg-row">
+            <input id="t-termino" name="termino" type="text" minlength="3" maxlength="60" value="${esc(o.termino ?? "")}" placeholder="Una calle, una empresa, un tema…" autocomplete="off" />
+            <button class="button avisos-tg-button" type="submit">Seguir en Telegram</button>
+          </div>
+          ${examples}
+        </form>
+        <p class="avisos-tg-how">Se abre ${o.bot ? `<a href="https://t.me/${esc(o.bot)}">el bot</a>` : "el bot"}: pulsa <strong>Iniciar</strong> y listo. Desde el chat también puedes escribir <code>/seguir</code> con otra cosa, <code>/siguiendo</code> para ver lo que sigues o <code>/dejar</code> para dejarlo. Y en el <a href="https://t.me/${esc(I.telegram)}">canal</a>, cada mañana, el resumen de todo lo publicado.</p>
+      </section>`
+    : "";
   const form = o.enviado
     ? `<div class="avisos-sent"><p class="avisos-sent-title">Revisa tu correo</p><p>Te hemos enviado un enlace. Ábrelo para confirmar la dirección y empezar a recibir avisos. Si no llega en unos minutos, mira en la carpeta de correo no deseado.</p></div>`
     : `<form class="avisos-form" method="post" action="/avisos">
           <label for="a-termino">¿Qué quieres seguir?</label>
           <input id="a-termino" name="termino" type="text" required minlength="3" maxlength="60" value="${esc(o.termino ?? "")}" placeholder="Una calle, una empresa, un tema…" autocomplete="off" />
-          <p class="avisos-examples">Por ejemplo: ${EXAMPLES.map((e) => `<a href="/avisos?termino=${encodeURIComponent(e)}">${esc(e)}</a>`).join(" · ")}</p>
+          ${telegram ? "" : examples}
           <label for="a-correo">Tu correo electrónico</label>
           <input id="a-correo" name="correo" type="email" required maxlength="200" autocomplete="email" value="${esc(o.correo ?? "")}" placeholder="nombre@ejemplo.com" />
           <div class="hp" aria-hidden="true"><label for="a-web">No rellenes este campo</label><input id="a-web" name="web" tabindex="-1" autocomplete="off" /></div>
-          <button class="button" type="submit">Avisarme por correo</button>
+          <button class="button${telegram ? " secondary" : ""}" type="submit">Avisarme por correo</button>
         </form>`;
-  const telegram = I.telegram
-    ? `<section class="panel" aria-labelledby="a-tg"><h2 id="a-tg">¿Prefieres Telegram?</h2><p>El mismo aviso, como mensaje: escribe <code>/seguir</code> y lo que te interese al <a href="https://t.me/${esc(I.telegram)}">canal de Telegram</a> de la web.</p></section>`
-    : "";
   const body = `
       <section class="intro">
         <p class="eyebrow">Avisos</p>
         <h1>Te avisamos cuando salga algo nuevo</h1>
-        <p class="lede">Elige una calle, una empresa o un tema. Cuando el ${esc(I.ayuntamiento)} publique algo que lo mencione en el tablón de anuncios, el ${esc(I.boletin.nombre)} o sus contratos, te llega un correo con el resumen y el enlace.</p>
+        <p class="lede">Elige una calle, una empresa o un tema. Cuando el ${esc(I.ayuntamiento)} publique algo que lo mencione en el tablón de anuncios, el ${esc(I.boletin.nombre)} o sus contratos, te llega un aviso con el resumen y el enlace.</p>
       </section>
       ${notices(o)}
+      ${telegram}
       <section class="panel" aria-labelledby="a-form">
-        <h2 id="a-form">Crear un aviso</h2>
+        <h2 id="a-form">${telegram ? "¿Sin Telegram? Por correo" : "Crear un aviso"}</h2>
         ${form}
         <p class="note">${PRIVACY} Puedes seguir hasta ${MAX_TERMS} cosas con el mismo correo.</p>
-      </section>
-      ${telegram}`;
-  return page(origin, "/avisos", "Avisos por correo", body, false);
+      </section>`;
+  return page(origin, "/avisos", "Avisos en Telegram o por correo", body, false);
 }
 
 // A page with one button that does the action by POST.
