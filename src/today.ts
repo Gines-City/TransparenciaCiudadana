@@ -83,7 +83,7 @@ function contractsBlock(contracts: MinorContract[]): string {
     </section>`;
 }
 
-function lastPlenoBlock(sessions: SesionPublicada[]): string {
+export function lastPlenoBlock(sessions: SesionPublicada[]): string {
   const today = madridToday();
   // The latest session that voted something (an extraordinary session may only take note).
   const isDecided = (p: Punto) => p.resultado === "aprobado" || p.resultado === "rechazado";

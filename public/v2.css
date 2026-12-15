@@ -1372,3 +1372,125 @@
 .v2-nav .v2-side-card {
   margin: 18px 0 4px;
 }
+
+/* /ayuntamiento: how each group votes */
+.v2-votes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.v2-votes li {
+  display: grid;
+  grid-template-columns: minmax(110px, 160px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+
+.v2-votes li:first-child {
+  border-top: 0;
+}
+
+.v2-vote-group {
+  font-weight: 650;
+}
+
+.v2-votebar {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-soft);
+}
+
+.v2-votebar > span {
+  flex: none;
+  height: 100%;
+}
+
+.v2-vb-favor {
+  background: var(--teal);
+}
+
+.v2-vb-abst {
+  background: var(--albero);
+}
+
+.v2-vb-contra {
+  background: var(--terracota);
+}
+
+.v2-vote-legend .key {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+.v2-vote-n {
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.v2-rank-date {
+  width: auto !important;
+  min-width: 52px;
+  padding: 0 6px;
+  font-size: 0.72rem !important;
+  text-transform: uppercase;
+}
+
+.v2-rank li:has(.v2-rank-date) {
+  grid-template-columns: 58px minmax(0, 1fr) auto;
+}
+
+.v2-rank li:first-child .v2-rank-date {
+  background: var(--albero-soft);
+  color: var(--bop);
+}
+
+@media (max-width: 600px) {
+  .v2-votes li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+  }
+
+  .v2-votebar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* /en-cifras: the year table */
+.v2 .v2-years table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.v2 .v2-years th,
+.v2 .v2-years td {
+  padding: 10px 14px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+
+.v2 .v2-years th:first-child {
+  text-align: left;
+}
+
+.v2 .v2-years tbody th a {
+  font-weight: 700;
+}
+
+.v2 .v2-years tbody tr:hover {
+  background: var(--row-hover);
+}

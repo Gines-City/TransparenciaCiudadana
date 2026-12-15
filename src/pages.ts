@@ -35,7 +35,7 @@ type LayoutOptions = {
   description: string;
   canonical: string;
   origin: string;
-  active?: "dinero" | "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "contratos" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "vecinos" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo" | "quienes" | "cambios" | "curiosidades";
+  active?: "dinero" | "ayuntamiento" | "endatos" | "normativa" | "buscar" | "hoy" | "anios" | "empresas" | "contratos" | "publicaciones" | "procedimientos" | "plazos" | "pleno" | "junta" | "presupuesto" | "fiestas" | "transparencia" | "prensa" | "subvenciones" | "deuda" | "vecinos" | "sociedades" | "cifras" | "feeds" | "datos" | "metodo" | "quienes" | "cambios" | "curiosidades";
   body: string;
   // Path of this page's preview image under /og/ (e.g. "p/<id>"); defaults to the section's.
   ogImage?: string;
@@ -591,7 +591,7 @@ function deadlineItem(d: Deadline, today: string): string {
     </li>`;
 }
 
-function plenoCard(p: PlenoInfo | null): string {
+export function plenoCard(p: PlenoInfo | null): string {
   if (!p) return "";
   const items = p.puntos.slice(0, 5).map((x) => `<li value="${x.numero}">${esc(truncate(x.texto, 110))}</li>`).join("");
   return `<section class="panel pleno-card" aria-labelledby="pleno-title">

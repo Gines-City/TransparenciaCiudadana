@@ -39,8 +39,10 @@ const ICON_PATHS: Record<string, string> = {
   volver: "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
 };
 
+const ALIASES: Record<string, string> = { ayuntamiento: "pleno", endatos: "cifras" };
+
 export function icon(name: string, size = 20): string {
-  const d = ICON_PATHS[name] ?? ICON_PATHS.publicaciones;
+  const d = ICON_PATHS[ALIASES[name] ?? name] ?? ICON_PATHS.publicaciones;
   return `<svg class="v2-icon" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
@@ -69,6 +71,7 @@ function menu(): { top: string[][]; groups: [string, string[][]][] } {
     groups: [
       ["Participa", [["plazos", "/plazos", "Plazos abiertos"], ["procedimientos", "/procedimientos", "Procedimientos"]]],
       ["Ayuntamiento", [
+        ["ayuntamiento", "/ayuntamiento", "Resumen"],
         ...on(I.actasPleno, [["pleno", "/pleno", "Pleno"]]),
         ...on(I.actasJunta, [["junta", "/junta-de-gobierno", "Junta de Gobierno"]]),
         ["publicaciones", "/publicaciones", "Publicaciones"],
@@ -86,6 +89,7 @@ function menu(): { top: string[][]; groups: [string, string[][]][] } {
         ["sociedades", "/sociedades-municipales", "Sociedades municipales"]
       ]],
       ["Datos", [
+        ["endatos", "/en-cifras", "Resumen"],
         ["anios", `/${madridToday().slice(0, 4)}`, "Año a año"],
         ["cifras", "/cifras", "Cifras"],
         ...on(I.vecinos, [["vecinos", "/vecinos", "Comparar con vecinos"]]),
@@ -112,7 +116,7 @@ export function layoutV2(o: LayoutV2Input): string {
   ].filter(Boolean).join("");
   const tab = ([key, href, label]: string[]) =>
     `<a class="v2-tab" href="${href}"${key === o.active ? ' aria-current="page"' : ""}>${icon(key, 22)}<span>${label}</span></a>`;
-  const tabs = [["hoy", "/", "Hoy"], ...(I.actasPleno ? [["pleno", "/pleno", "Pleno"]] : [["plazos", "/plazos", "Plazos"]]), ["dinero", "/dinero", "Dinero"]];
+  const tabs = [["hoy", "/", "Hoy"], ["ayuntamiento", "/ayuntamiento", "Ayuntamiento"], ["dinero", "/dinero", "Dinero"]];
 
   return `<!doctype html>
 <html lang="es" class="v2">
