@@ -489,14 +489,14 @@ check now (`?enviar=1` also sends it). Still manual: reading new major contracts
 detected, archived and listed on /empresas as pending), the budget annexes and gobierno.json.
 
 E-office relay (`src/egress.ts`, `tools/relay/relay.mjs`): since 13 December 2026 the e-office
-drops about half the connections from Cloudflare (HTTP 522) and from GitHub's machines, and
-answers home connections. A GET to the e-office that fails from the Worker is made again
-through a relay on the operator's computer, reached by a Cloudflare Tunnel at SEDE_RELAY_URL
-(secret SEDE_RELAY_TOKEN); after a failure the relay goes first for 15 minutes. On that
-computer two systemd user services run it: `transparencia-relay` (the relay, on
-127.0.0.1:8790) and `transparencia-tunnel` (cloudflared), both reading
-`~/.config/transparencia-relay/env` (RELAY_TOKEN, TUNNEL_TOKEN). With the computer off, the
-Worker goes direct as before. Each job's e-office requests (direct, failed, relayed) and the
+drops many connections from Cloudflare (HTTP 522, and 503 since 16 December) and from GitHub's
+machines, and answers home connections. A GET to the e-office that fails from the Worker (52x,
+502-504 or no connection) is made again through a relay on a machine with a home connection,
+reached by a Cloudflare Tunnel at SEDE_RELAY_URL (secret SEDE_RELAY_TOKEN); after a failure the
+relay goes first for 15 minutes. The relay only takes GET and HEAD to `https://*.sedelectronica.es`,
+follows redirects only within it, and listens on 127.0.0.1:8790; it and cloudflared should run
+as unprivileged system services with their secrets readable by root only. With the relay down,
+the Worker goes direct as before. Each job's e-office requests (direct, failed, relayed) and the
 data centre it ran in are kept in KV `sedeSalida`.
 
 ## Junta de Gobierno Local (`/junta-de-gobierno`, `src/junta.ts`)
