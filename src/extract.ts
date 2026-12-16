@@ -349,6 +349,12 @@ export const EXPEDIENTE_PATTERN = /\b(?:expediente|expte\.?)\s*(?:n\.?\s*[º°o]
 export const RESOLUCION_PATTERN =
   /\b(?:resoluci[oó]n|decreto)(?:\s+de\s+(?:la\s+)?alcald[ií]a(?:\s*-\s*presidencia)?)?\s*(?:n\.?\s*[º°o]\.?|n[uú]m(?:ero|\.)?)\s*:?\s*(?:(20\d{2})\s*[-\/]\s*(\d{1,5})|(\d{1,5})\s*[-\/]\s*(20\d{2}))\b/gi;
 
+// The number alone, with the date it was signed: "Resolución de Alcaldía n.º 849 de fecha 19 de
+// abril de 2024", "Decreto n.º 849, de 19/04/2024" (BOP notices). Numbers start again every year,
+// so the date's year completes it. Not a "Real Decreto n.º 1098, de 12 de octubre de 2001".
+export const RESOLUCION_FECHA_PATTERN =
+  /(?<!\breal\s)\b(?:resoluci[oó]n|decreto)(?:\s+de\s+(?:la\s+)?alcald[ií]a(?:\s*-\s*presidencia)?)?\s*(?:n\.?\s*[º°o]\.?|n[uú]m(?:ero|\.)?)\s*:?\s*(\d{1,5})\s*,?\s*de\s+(?:fecha\s+)?(?:\d{1,2}\s+de\s+[a-záéíóú]+\s+(?:de\s+|del\s+)?|\d{1,2}[\/.-]\d{1,2}[\/.-])(20\d{2})\b/gi;
+
 export function findReferences(text: string): Refs {
   const resoluciones = new Set<string>();
   for (const match of text.matchAll(RESOLUCION_PATTERN)) {
@@ -356,6 +362,7 @@ export function findReferences(text: string): Refs {
     const number = Number(match[2] ?? match[3]);
     resoluciones.add(`${year}-${number}`);
   }
+  for (const match of text.matchAll(RESOLUCION_FECHA_PATTERN)) resoluciones.add(`${match[2]}-${Number(match[1])}`);
   return { expedientes: findExpedientes(text), resoluciones: [...resoluciones] };
 }
 

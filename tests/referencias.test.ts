@@ -26,6 +26,17 @@ test("resolutions: every way the e-office and the decrees write their number, as
   assert.deepEqual(findReferences("RESOLUCIÓN DE ALCALDÍA Nº 2317/2026").resoluciones, ["2026-2317"]);
 });
 
+test("resolutions: a number without its year takes the year of the date that follows it (BOP notices)", () => {
+  assert.deepEqual(findReferences("Resolución de Alcaldía n.º 849 de fecha 19 de abril de 2024 del Ayuntamiento de Gines").resoluciones, ["2024-849"]);
+  assert.deepEqual(findReferences("Decreto n.º 849, de 19/04/2024, por el que").resoluciones, ["2024-849"]);
+  assert.deepEqual(findReferences("por Resolución nº 12 de 2 de enero del 2025").resoluciones, ["2025-12"]);
+  // Already written with its year: once, not twice.
+  assert.deepEqual(findReferences("Resolución n.º 3499/2026, de 3 de diciembre de 2026").resoluciones, ["2026-3499"]);
+  // A number with no date after it is not completed with a guess.
+  assert.deepEqual(findReferences("la Resolución n.º 849 del Alcalde").resoluciones, []);
+  assert.deepEqual(findReferences("el Real Decreto n.º 1098, de 12 de octubre de 2001").resoluciones, []);
+});
+
 test("resolutions: laws and royal decrees cited in the text are not resolutions of the council", () => {
   assert.deepEqual(findReferences("la Ley 7/2021, de 1 de diciembre, y el Real Decreto 550/2022, de 29 de noviembre").resoluciones, []);
   // A decree number with no "n.º" or "número" in front is a citation, not a reference.

@@ -148,8 +148,9 @@ export type BopNotice = {
   intentos?: number;
   // The bulletin's category of the notice (absent before 2023).
   metadato?: string;
-  // Set once the archived copy was read for its numbers (ocr: the text came from a scan).
-  lectura?: { fecha: string; ocr: boolean };
+  // Set once the archived copy was read for its numbers (ocr: the text came from a scan;
+  // motor "tesseract": read in GitHub Actions, tools/ocr/bop.py, from the rendered pages).
+  lectura?: { fecha: string; ocr: boolean; motor?: "tesseract" };
   // Attached when serving (from KV "bloqueos"), never stored with the notice.
   bloqueo?: Bloqueo;
 };
@@ -685,6 +686,30 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       }
       await saveEntries(env, entries);
       return withSecurityHeaders(jsonResponse({ id: entry.id, ...result }), "no-store");
+    }
+
+    // BOP notices whose PDF gave no case-file or resolution number: most have no usable text
+    // layer (2023: a Type 3 font with no Unicode map; since 2024 the body is drawn as outlines).
+    // Tesseract reads the rendered pages in GitHub Actions (tools/ocr/bop.py) and posts the text
+    // here; only the numbers are kept, never the text (notices name people).
+    if (url.pathname === "/admin/bop/sin-numeros" || url.pathname === "/admin/bop/texto") {
+      if (!(await isAuthorized(request, env)) && !(await hasToken(request, env.OCR_TOKEN))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
+      if (url.pathname === "/admin/bop/sin-numeros") {
+        const notices = await loadBop(env);
+        return withSecurityHeaders(jsonResponse(bopSinNumeros(notices).map((n) => ({ cve: n.cve, fecha: n.fecha, copia: `/archivo/${(n.archivo as { clave: string }).clave}` }))), "no-store");
+      }
+      if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
+      const body = (await request.json().catch(() => null)) as { cve?: string; texto?: string } | null;
+      if (!body?.cve || typeof body.texto !== "string") return withSecurityHeaders(new Response("Bad request", { status: 400 }), "no-store");
+      const notices = await loadBop(env);
+      const notice = bopSinNumeros(notices).find((n) => n.cve === body.cve);
+      if (!notice) return withSecurityHeaders(new Response("Unknown or already read", { status: 404 }), "no-store");
+      const refs = findReferences(body.texto.slice(0, 200_000));
+      setRefs(notice, refs);
+      // Read once: Tesseract gives the same text again, so a notice with no numbers is not retried.
+      notice.lectura = { fecha: new Date().toISOString(), ocr: true, motor: "tesseract" };
+      await env.TRANSPARENCIA_KV.put("bop", JSON.stringify(notices));
+      return withSecurityHeaders(jsonResponse({ cve: notice.cve, expedientes: refs.expedientes.length, resoluciones: refs.resoluciones.length }), "no-store");
     }
 
     // Operator alerts: a one-time link that ties this person's Telegram chat to the alerts, and
@@ -3410,6 +3435,11 @@ function toPublicBop({ archivo, intentos: _intentos, bloqueo, ...notice }: BopNo
   return archivo?.estado === "guardado"
     ? { ...notice, copiaUrl: `${origin}/archivo/${archivo.clave}` }
     : notice;
+}
+
+// Archived BOP notices with no number read from them, not yet read by Tesseract.
+export function bopSinNumeros(notices: BopNotice[]): BopNotice[] {
+  return notices.filter((n) => n.archivo?.estado === "guardado" && n.archivo.clave.endsWith(".pdf") && !n.expedientes?.length && !n.resoluciones?.length && n.lectura?.motor !== "tesseract");
 }
 
 async function syncBop(env: Env): Promise<BopStatus> {
