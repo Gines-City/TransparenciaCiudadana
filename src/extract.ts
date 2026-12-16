@@ -15,10 +15,7 @@ export type AiProvenance = { modelo: string; prompt: string; generadoEn: string;
 export const SUMMARY_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 // Text of the first pages in reading order. Notices are short; Pleno minutes need all pages.
-// tight: join runs on a line without a space when they touch (justified text split into runs
-// mid-word: "apro badas"); used for regulations, whose full text is shown. Off by default, as
-// the notice, contract and Pleno parsers were tuned on the spaced output.
-export async function extractPdfText(buffer: ArrayBuffer, limits: { pages?: number; chars?: number; tight?: boolean } = {}): Promise<string> {
+export async function extractPdfText(buffer: ArrayBuffer, limits: { pages?: number; chars?: number } = {}): Promise<string> {
   const pages = await extractPdfPages(buffer, limits);
   const combined = pages.join("\n\n").trim();
   const maxChars = limits.chars ?? PDF_TEXT_LIMIT;
@@ -26,7 +23,7 @@ export async function extractPdfText(buffer: ArrayBuffer, limits: { pages?: numb
 }
 
 // The text of each page (empty for a scanned page), and the page count of the document.
-export async function extractPdfPages(buffer: ArrayBuffer, limits: { pages?: number; tight?: boolean } = {}): Promise<string[]> {
+export async function extractPdfPages(buffer: ArrayBuffer, limits: { pages?: number } = {}): Promise<string[]> {
   if (!("DOMMatrix" in globalThis)) {
     (globalThis as typeof globalThis & { DOMMatrix: typeof DOMMatrix }).DOMMatrix = DOMMatrix;
   }
@@ -49,22 +46,49 @@ export async function extractPdfPages(buffer: ArrayBuffer, limits: { pages?: num
   for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
-    pages.push(pageToText(content.items as { str?: string; transform?: number[]; width?: number }[], limits.tight));
+    pages.push(pageToText(content.items as TextItem[]));
   }
   return pages;
+}
+
+export type TextItem = { str?: string; transform?: number[]; width?: number; fontName?: string };
+
+// Characters a font without a Unicode map comes out as (Type 3 fonts in some 2023 BOP
+// bulletins): the glyph codes themselves, mostly C0 control characters.
+const CONTROL = /[\x00-\x08\x0b\x0e-\x1f\x7f]/g;
+
+// Text as the parsers expect it: composed accents ("o" + U+0301 → "ó", so /resoluci[oó]n/
+// matches), ligatures spelled out, no soft hyphens or zero-width characters, and symbol-font
+// bullets (private use area) as "•".
+export function normalizeText(value: string): string {
+  return value
+    .normalize("NFC")
+    .replace(/[\ufb00-\ufb06]/g, (lig) => lig.normalize("NFKC"))
+    .replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "")
+    .replace(/[\ue000-\uf8ff]/g, "•")
+    .replace(CONTROL, "");
 }
 
 // Rebuild reading order from text positions: the order of runs inside a PDF often
 // differs from the visual order (justified lines, page breaks), which scrambles lists.
 // Rotated runs (the vertical validation stamp in the margin) are dropped unless a page
-// has nothing else.
-export function pageToText(items: { str?: string; transform?: number[]; width?: number }[], tight = false): string {
+// has nothing else. Slanted runs (synthetic italics: a skewed but horizontal baseline,
+// as in quoted reports in Junta minutes) are kept. Runs in a font without a Unicode map
+// are dropped: their text is glyph codes, not words.
+// Runs on a line are joined without a space when they touch: justified text is often split
+// into runs mid-word ("apro badas", "a bste nción d e", "A lcaldía"), which broke words for
+// the parsers and the AI alike. pdftotext reads these files the same way.
+export function pageToText(items: TextItem[]): string {
+  const garbled = unmappedFonts(items);
   const runs = items
     .filter((item) => typeof item.str === "string" && item.str.trim() && Array.isArray(item.transform))
+    .filter((item) => !garbled.has(item.fontName ?? ""))
     .map((item) => {
-      const [a, b, c, d, x, y] = item.transform!;
-      return { text: item.str!, x, y, width: item.width ?? 0, height: Math.abs(d) || Math.abs(a) || 10, upright: Math.abs(b) < 1e-3 && Math.abs(c) < 1e-3 };
-    });
+      const [a, b, , d, x, y] = item.transform!;
+      const text = normalizeText(item.str!);
+      return { text, x, y, width: item.width ?? 0, height: Math.abs(d) || Math.abs(a) || 10, upright: a > 0 && Math.abs(b) < 1e-3 * a };
+    })
+    .filter((run) => run.text.trim());
   const upright = runs.filter((run) => run.upright);
   if (upright.length === 0) return cleanText(runs.map((run) => run.text).join(" "));
 
@@ -76,20 +100,38 @@ export function pageToText(items: { str?: string; transform?: number[]; width?: 
     else lines.push({ y: run.y, runs: [run] });
   }
   const join = (list: typeof upright) =>
-    tight
-      ? list.reduce((out, run, i) => {
-          if (i === 0) return run.text;
-          const prev = list[i - 1];
-          const gap = run.x - (prev.x + prev.width);
-          // A space when the runs are apart (or the width is unknown) or one already has it.
-          const space = !prev.width || gap > run.height * 0.12 || /\s$/.test(prev.text) || /^\s/.test(run.text);
-          return out + (space ? " " : "") + run.text;
-        }, "")
-      : list.map((run) => run.text).join(" ");
+    list.reduce((out, run, i) => {
+      if (i === 0) return run.text;
+      const prev = list[i - 1];
+      const gap = run.x - (prev.x + prev.width);
+      // A space when the runs are apart (or the width is unknown) or one already has it, and
+      // between a list number or a comma and a word, which some PDFs set with no gap at all
+      // ("1." + "CRÉDITOS…", "S.L.," + "licencia").
+      const space =
+        !prev.width ||
+        gap > run.height * 0.12 ||
+        /\s$/.test(prev.text) ||
+        /^\s/.test(run.text) ||
+        (/(?:[,;:)]|(?:^|\s)\d{1,3}(?:\.\d{1,3})*\.)$/.test(prev.text) && /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/.test(run.text));
+      return out + (space ? " " : "") + run.text;
+    }, "");
   return lines
     .map((line) => cleanText(join(line.runs.sort((p, q) => p.x - q.x))))
     .filter(Boolean)
     .join("\n");
+}
+
+// Fonts whose runs are mostly control characters on this page.
+function unmappedFonts(items: TextItem[]): Set<string> {
+  const counts = new Map<string, { chars: number; control: number }>();
+  for (const item of items) {
+    if (typeof item.str !== "string" || !item.fontName) continue;
+    const count = counts.get(item.fontName) ?? { chars: 0, control: 0 };
+    count.chars += item.str.replace(/\s/g, "").length;
+    count.control += item.str.match(CONTROL)?.length ?? 0;
+    counts.set(item.fontName, count);
+  }
+  return new Set([...counts].filter(([, c]) => c.chars >= 5 && c.control / c.chars > 0.2).map(([font]) => font));
 }
 
 export const EXTRACTION_PROMPT = `Extraes la información clave de documentos del ${I.ayuntamiento} para que cualquier vecino los entienda. Responde solo con JSON.

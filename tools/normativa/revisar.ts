@@ -32,7 +32,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".pdf")).sort()) {
   const name = norma?.slug ?? id;
   if (only && !name.includes(only)) continue;
   const buffer = readFileSync(join(dir, file));
-  const pages = await extractPdfPages(buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength), { pages: 400, tight: true });
+  const pages = await extractPdfPages(buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength), { pages: 400 });
   if (pages.join("").replace(/\s+/g, "").length < 200) {
     console.log(`${name}: escaneado, sin texto`);
     continue;

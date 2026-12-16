@@ -71,7 +71,7 @@ export type NormativaDeps = {
   archive: (base: string, source: string, html: string, download: any, fields: Record<string, unknown>) => Promise<{ estado: string; clave?: string }>;
   readArchive: (key: string) => Promise<ArrayBuffer | null>;
   loadBop: () => Promise<BopRef[]>;
-  extractPdfPages: (buffer: ArrayBuffer, limits: { pages?: number; tight?: boolean }) => Promise<string[]>;
+  extractPdfPages: (buffer: ArrayBuffer, limits: { pages?: number }) => Promise<string[]>;
   ai: Ai;
   aiBudgetAllows: (need: number) => Promise<boolean>;
   recordAiUsage: (usage: { prompt_tokens?: number; completion_tokens?: number; neurons?: number } | undefined, kind: "ocr" | "text") => Promise<void>;
@@ -318,7 +318,7 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
       }
       const buffer = download.buffer.slice(0);
       const record = await deps.archive(`normativa/${listed.id}`, listed.link, details.html, { ...download, buffer: buffer.slice(0) }, { id: listed.id, titulo: details.title, enlace: listed.link });
-      const pages = await deps.extractPdfPages(download.buffer, { pages: 400, tight: true });
+      const pages = await deps.extractPdfPages(download.buffer, { pages: 400 });
       const scanned = isScan(pages, buffer);
       if (scanned) {
         const total = scanPages(buffer, 400).length;
@@ -346,7 +346,7 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
       if (state.bop[n.cve] !== undefined || byId.has(n.cve) || n.archivo?.estado !== "guardado" || !n.archivo.clave?.endsWith(".pdf")) continue;
       const buffer = await deps.readArchive(n.archivo.clave);
       if (!buffer) continue;
-      const pages = await deps.extractPdfPages(buffer, { pages: 400, tight: true });
+      const pages = await deps.extractPdfPages(buffer, { pages: 400 });
       const listed: Listed = { id: n.cve, link: n.url, seccion: "BOP de Sevilla", estado: isInitial(n.titulo) ? "En tramitación" : "Publicada", boletin: `BOP de Sevilla n.º ${n.boletin}, ${n.fecha}` };
       state.bop[n.cve] = 1;
       // Scanned notices are left out for now (their text would need OCR of every page).
@@ -425,7 +425,7 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
       const buffer = norma.copia ? await deps.readArchive(norma.copia) : null;
       if (!buffer) continue;
       const listed = (state.listado ?? []).find((l) => l.id === norma.id) ?? { id: norma.id, link: norma.enlace, seccion: norma.seccion, estado: norma.estado, boletin: norma.boletin };
-      const pages = await deps.extractPdfPages(buffer, { pages: 400, tight: true });
+      const pages = await deps.extractPdfPages(buffer, { pages: 400 });
       // The slug is kept: these pages are linked and shared.
       const { norma: built, texto } = await build(deps, pages, listed, norma.tituloSede, false, taken, norma);
       built.copia = norma.copia;

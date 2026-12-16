@@ -14,7 +14,7 @@ import { hoursInWords } from "./pleno";
 // members of the Junta), identity numbers, e-mails, phones, and any name given in `hide`
 // (natural persons who won contracts); emergency social aid keeps only its category and amounts.
 
-export const JUNTA_PARSER_VERSION = 7;
+export const JUNTA_PARSER_VERSION = 8;
 
 export type Categoria =
   | "subvenciones"
@@ -290,11 +290,25 @@ export function voteOf(flatBody: string): { resultado: "favorable" | "desfavorab
   };
 }
 
+// "PRIMERO.-", "PRIMERO . -", "PRIMERO:" and "Primero." (2019).
+const FIRST_CLAUSE = /\b(?:PRIMERO|Primero)\s*(?:[.:\-–)]\s*)+(?=\S)/g;
+// A technical report quoted before the proposal numbers its sections too ("PRIMERO.
+// LEGISLACIÓN APLICABLE."): those are not the agreement.
+const REPORT_SECTION = /^(?:LEGISLACI[ÓO]N|ANTECEDENTES|FUNDAMENTOS|CONSIDERACIONES|NORMATIVA|OBJETO|INFORME)\b/;
+
+// Where the agreement's first clause starts, past any quoted report's sections; -1 if none.
+function firstClause(flat: string): number {
+  for (const m of flat.matchAll(FIRST_CLAUSE)) {
+    if (!REPORT_SECTION.test(flat.slice(m.index + m[0].length))) return m.index;
+  }
+  return -1;
+}
+
 // The agreement: from "PRIMERO" (or "acuerda:") up to "SEGUNDO", as one paragraph.
 function agreement(body: string): string | null {
   const flat = body.replace(/\s+/g, " ");
-  // "PRIMERO.-", "PRIMERO . -", "PRIMERO:" and "Primero." (2019).
-  const first = flat.match(/\b(?:PRIMERO|Primero)\s*(?:[.:\-–)]\s*)+(.+?)(?=\s+(?:SEGUNDO|Segundo)\s*[.:\-–)]|\s+Vista la propuesta|\s+Y no habiendo|$)/);
+  const at = firstClause(flat);
+  const first = at >= 0 ? flat.slice(at).match(/^(?:PRIMERO|Primero)\s*(?:[.:\-–)]\s*)+(.+?)(?=\s+(?:SEGUNDO|Segundo)\s*[.:\-–)]|\s+Vista la propuesta|\s+Y no habiendo|$)/) : null;
   if (first) return first[1];
   const agreed = flat.match(/(?:acuerda|adopta(?:n)? (?:por (?:la )?unanimidad(?: de sus miembros)?,? )?(?:el|del|los) siguientes? acuerdos?|adopt[oó],? (?:por (?:la )?unanimidad,? )?(?:el|los) siguientes? acuerdos?|se acuerda|acord[oó])\s*:?\s*(.{20,})/i);
   return agreed ? agreed[1] : null;
@@ -306,7 +320,7 @@ function agreement(body: string): string | null {
 // "SEGUNDO.- Requerir a ENDESA ENERGÍA, S.A.U.…"), while `acuerdo` shows the first clause only.
 function operative(body: string): string | null {
   const flat = body.replace(/\s+/g, " ");
-  const at = flat.search(/\b(?:PRIMERO|Primero)\s*(?:[.:\-–)]\s*)+\S/);
+  const at = firstClause(flat);
   if (at >= 0) return flat.slice(at);
   return agreement(body);
 }
