@@ -288,7 +288,7 @@ function heading(line: string, prev: string): Heading | null {
   if ((m = l.match(H_BASE))) {
     const n = m[1];
     const { titulo, texto } = splitHeadingRest(m[2]);
-    return { tipo: "articulo", etiqueta: `Base ${/^\d+$/.test(n) ? Number(n) : n.toUpperCase()}`, titulo, ancla: `base-${slug(n)}`, texto };
+    return { tipo: "articulo", etiqueta: `Base ${/^\d+$/.test(n) ? Number(n) : n.toUpperCase()}`, titulo, ancla: `base-${slug(n)}`, texto, ...(texto ? {} : { crudo: m[2].replace(/[.:]\s*$/, "") }) };
   }
   if ((m = l.match(H_NUMBERED)) && UPPER_SHARE(m[2]) > 0.85) {
     return { tipo: "articulo", etiqueta: String(Number(m[1])), titulo: sentenceCase(m[2]), ancla: `apartado-${Number(m[1])}`, texto: "", crudo: m[2] };
@@ -354,7 +354,9 @@ export function parseRegulation(text: string): Regulation {
     const h = heading(line, lines[i - 1] ?? "");
     if (h) {
       // A heading in capitals that wraps onto the next line(s): "… DEL SERVICIO DE" / "DEPORTES MUNICIPAL."
-      const structural = h.tipo === "capitulo" || h.tipo === "titulo" || h.tipo === "seccion" || h.tipo === "anexo" || (h.tipo === "articulo" && /^\d+$/.test(h.etiqueta));
+      // Bases in capitals too: "BASE XI. VALORACIÓN Y ADJUDICACIÓN DE LAS FINCAS" / "RESULTANTES."
+      const capsBase = h.tipo === "articulo" && h.etiqueta.startsWith("Base ") && !h.texto;
+      const structural = h.tipo === "capitulo" || h.tipo === "titulo" || h.tipo === "seccion" || h.tipo === "anexo" || (h.tipo === "articulo" && /^\d+$/.test(h.etiqueta)) || capsBase;
       if (structural && h.titulo && UPPER_SHARE(line) > 0.8) {
         let raw = h.crudo ?? h.titulo;
         // Lines in capitals up to the next heading belong to this one, even after a full stop

@@ -13,7 +13,7 @@ import { citations, hasShiftedText, isolateNotice, parseRegulation, repairShifte
 import { FULL_PAGE_MAX_NEURONS, OCR_MODEL, scanPages, transcribePage } from "./ocr";
 
 // Bump when the text processing changes: documents are re-read from their archived copy.
-export const NORMATIVA_VERSION = 6;
+export const NORMATIVA_VERSION = 7;
 const NEW_PER_RUN = 4;
 const BOP_PER_RUN = 3;
 const REDO_PER_RUN = 6;

@@ -57,15 +57,29 @@ export type TextItem = { str?: string; transform?: number[]; width?: number; fon
 // bulletins): the glyph codes themselves, mostly C0 control characters.
 const CONTROL = /[\x00-\x08\x0b\x0e-\x1f\x7f]/g;
 
+// Private-use characters that are letters of a font with no Unicode map (one 2019 ordinance:
+// "Ayun\ue01bamien\ue01bo"), as opposed to the Symbol and Wingdings glyphs at U+F020–F0FF.
+const UNMAPPED = /[\ue000-\uf01f\uf100-\uf8ff]/g;
+
 // Text as the parsers expect it: composed accents ("o" + U+0301 → "ó", so /resoluci[oó]n/
-// matches), ligatures spelled out, no soft hyphens or zero-width characters, and symbol-font
-// bullets (private use area) as "•".
+// matches), ligatures spelled out, no soft hyphens or zero-width characters. Symbol and
+// Wingdings fonts put their glyphs at U+F020–F0FF: U+F020 is their space, and the rest are list
+// bullets (U+F0B7, F0A7, F0D8, a doubled minus U+F02D…), so one "•". Unmapped letters are
+// dropped, as a bullet inside a word reads worse than a missing letter (src/normativa.ts warns
+// about the missing letters).
 export function normalizeText(value: string): string {
+  return mapCharacters(value).replace(UNMAPPED, "");
+}
+
+// normalizeText, but keeping the unmapped letters: pageToText drops them only after joining
+// runs, so a word split around one is not taken for two words.
+function mapCharacters(value: string): string {
   return value
     .normalize("NFC")
     .replace(/[\ufb00-\ufb06]/g, (lig) => lig.normalize("NFKC"))
     .replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "")
-    .replace(/[\ue000-\uf8ff]/g, "•")
+    .replace(/[\uf021-\uf0ff][\uf020-\uf0ff\s]*/g, "• ")
+    .replace(/\uf020/g, " ")
     .replace(CONTROL, "");
 }
 
@@ -85,12 +99,12 @@ export function pageToText(items: TextItem[]): string {
     .filter((item) => !garbled.has(item.fontName ?? ""))
     .map((item) => {
       const [a, b, , d, x, y] = item.transform!;
-      const text = normalizeText(item.str!);
+      const text = mapCharacters(item.str!);
       return { text, x, y, width: item.width ?? 0, height: Math.abs(d) || Math.abs(a) || 10, upright: a > 0 && Math.abs(b) < 1e-3 * a };
     })
     .filter((run) => run.text.trim());
   const upright = runs.filter((run) => run.upright);
-  if (upright.length === 0) return cleanText(runs.map((run) => run.text).join(" "));
+  if (upright.length === 0) return cleanText(runs.map((run) => run.text).join(" ").replace(UNMAPPED, ""));
 
   upright.sort((p, q) => q.y - p.y || p.x - q.x);
   const lines: { y: number; runs: typeof upright }[] = [];
@@ -116,7 +130,7 @@ export function pageToText(items: TextItem[]): string {
       return out + (space ? " " : "") + run.text;
     }, "");
   return lines
-    .map((line) => cleanText(join(line.runs.sort((p, q) => p.x - q.x))))
+    .map((line) => cleanText(join(line.runs.sort((p, q) => p.x - q.x)).replace(UNMAPPED, "").replace(/•(?:\s*•)+/g, "•")))
     .filter(Boolean)
     .join("\n");
 }

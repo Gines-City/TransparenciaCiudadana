@@ -56,12 +56,26 @@ test("runs in a font without a Unicode map (Type 3, BOP 2023) are dropped, not p
   assert.equal(pageToText(items), "Página 1 de 15");
 });
 
+test("letters of a font with no Unicode map are dropped without splitting the word (ordinance, 2019)", () => {
+  // Each lost "t" is its own run, in a font of its own: "Ayun" + U+E01B + "amien" + U+E01B + "o".
+  const items = [run("El Ayun", 70, 700, 38), run("\ue01b", 108, 700, 3, { fontName: "f2" }), run("amien", 111, 700, 28), run("\ue01b", 139, 700, 3, { fontName: "f2" }), run("o de Gines", 142, 700, 50)];
+  assert.equal(pageToText(items), "El Ayunamieno de Gines");
+});
+
+test("a bullet drawn twice, in two runs, is one bullet (tax ordinance, «• • Ponys o similar»)", () => {
+  assert.equal(pageToText([run("\uf0b7", 70, 700, 4), run("\uf0b7", 80, 700, 4), run("Ponys o similar", 92, 700, 70)]), "• Ponys o similar");
+});
+
 test("text is normalized for the parsers: composed accents, ligatures, soft hyphens, symbol bullets", () => {
   assert.equal(normalizeText("Resolucio\u0301n"), "Resolución"); // decomposed in a 2022 Pleno minutes
   assert.match(normalizeText("Resolucio\u0301n n.º 12/2022"), /resoluci[oó]n/i);
   assert.equal(normalizeText("\ufb01nanciaci\u00f3n e\ufb01caz o\ufb00ice"), "financiación eficaz office");
   assert.equal(normalizeText("subven\u00adci\u00f3n\u200b"), "subvención");
   assert.equal(normalizeText("\uf0b7 Respuestas incorrectas"), "• Respuestas incorrectas");
+  assert.equal(normalizeText("\uf0d8 Puestos\uf020de venta"), "• Puestos de venta");
+  assert.equal(normalizeText("particulares: \uf02d\uf02dPor módulos"), "particulares: • Por módulos");
+  // Letters of a font with no Unicode map: dropped, never a bullet inside a word.
+  assert.equal(normalizeText("El Ayun\ue01bamien\ue01bo de Gines"), "El Ayunamieno de Gines");
 });
 
 test("Junta: the agreement is the proposal's PRIMERO, not the sections of a report quoted before it", () => {
