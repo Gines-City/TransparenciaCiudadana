@@ -48,7 +48,11 @@ def ocr(pdf, work):
 
 
 def main():
-    notices = call("/admin/bop/sin-numeros")
+    try:
+        notices = call("/admin/bop/sin-numeros")
+    except json.JSONDecodeError:
+        # Cloudflare Access answers with its login page: each OCR path needs its own bypass.
+        raise SystemExit("/admin/bop/sin-numeros y /admin/bop/texto necesitan una excepción (Bypass) en Cloudflare Access")
     print(f"{len(notices)} anuncios del BOP sin números; {min(len(notices), LIMIT)} en esta pasada")
     work = tempfile.mkdtemp()
     pdf = os.path.join(work, "anuncio.pdf")
