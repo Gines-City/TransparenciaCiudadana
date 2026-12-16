@@ -175,6 +175,7 @@ export const EXTRACTION_SCHEMA = {
 export function tidyLabel(value: string): string {
   const words = value
     .replace(/([a-záéíóúñ])([A-ZÁÉÍÓÚÑ])/g, "$1 $2")
+    .replace(/([A-ZÁÉÍÓÚÑ])([A-ZÁÉÍÓÚÑ][a-záéíóúñ])/g, "$1 $2") // "FechaYHora"
     .replace(/[_]+/g, " ")
     .replace(/\s*\d+$/, "")
     .trim()
@@ -253,7 +254,9 @@ export function normalizeExtraction(value: unknown, text: string): { resumen: st
 }
 
 // "PRIMERO.-", "SEGUNDO:" ... in front of resolution items, redundant with the number.
-export const ORDINAL_PREFIX = /^(?:primero|segundo|tercero|cuarto|quinto|sexto|s[eé]ptimo|octavo|noveno|d[eé]cimo(?:\s*\S+?)?|und[eé]cimo|duod[eé]cimo)\s*[.:]?\s*[-–]?\s*/i;
+// "DÉCIMO TERCERO", "Decimotercero": the whole compound, not "ercero" left behind.
+export const ORDINAL_PREFIX =
+  /^(?:primero|segundo|tercero|cuarto|quinto|sexto|s[eé]ptimo|octavo|noveno|d[eé]cimo(?:\s*(?:primero|segundo|tercero|cuarto|quinto|sexto|s[eé]ptimo|octavo|noveno))?|und[eé]cimo|duod[eé]cimo)\s*[.:]?\s*[-–]?\s*/i;
 
 export const FOOTER_LINE = /^(documento firmado|c[oó]d\. validaci[oó]n|verificaci[oó]n:|p[aá]gina \d+ de \d+)/i;
 const COUNCIL_LINE = new RegExp(`^${I.ayuntamiento.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&")}$`, "i");

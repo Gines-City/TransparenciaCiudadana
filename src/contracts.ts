@@ -235,7 +235,8 @@ export function clean(value: string | undefined, limit = 300, mark = true): stri
 
 // A legal entity's CIF (letter for the kind of entity, 7 digits, control). A natural person's
 // NIF (8 digits and a letter) or NIE (X/Y/Z) never matches, so it is never kept.
-const CIF = /\b([ABCDEFGHJNPQRSUVW])[\s.-]?(\d{7})[\s.-]?([0-9A-J])\b/;
+// Separators as PDFs space them: "B-41666462", "B 41666462", "B - 41666462" (1547/2019).
+const CIF = /\b([ABCDEFGHJNPQRSUVW])\s*[.-]?\s*(\d{7})\s*[.-]?\s*([0-9A-J])\b/;
 export function companyCif(text: string | null | undefined): string | null {
   const m = text?.toUpperCase().match(CIF);
   return m ? `${m[1]}${m[2]}${m[3]}` : null;

@@ -6,7 +6,7 @@
 
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { normalizeText, pageToText, type TextItem } from "../src/extract";
+import { extractPdfPages, extractPdfText, normalizeText, pageToText, type TextItem } from "../src/extract";
 import { parseJunta } from "../src/junta";
 
 const run = (str: string, x: number, y: number, width: number, extra: Partial<TextItem> = {}): TextItem => ({
@@ -86,4 +86,74 @@ test("Junta: the agreement is the proposal's PRIMERO, not the sections of a repo
     "ACTA JUNTA DE GOBIERNO LOCAL 16-12-2024"
   );
   assert.equal(s.puntos[0]?.acuerdo, "Conceder licencia urbanística para vivienda unifamiliar adosada sita en C/ Asturias n.º 14.");
+});
+
+// ---------------------------------------------------------------------------
+// End to end: real PDF bytes through pdf.js (extractPdfPages), so an upgrade of pdfjs-dist that
+// changes what the text runs look like fails here. Each page is a content stream; F1 is
+// Helvetica (WinAnsi, no embedding), F3 a Type 3 font with no Unicode map, like the 2023 BOP.
+
+function minimalPdf(pages: string[]): ArrayBuffer {
+  const objects: string[] = [];
+  const add = (body: string) => objects.push(body);
+  add(""); // 1: catalog, filled in below
+  add(""); // 2: page tree
+  add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"); // 3
+  add("<< /Length 40 >>\nstream\n500 0 0 0 400 700 d1 0 0 400 700 re f\nendstream"); // 4: a box glyph
+  add("<< /Type /Font /Subtype /Type3 /FontBBox [0 0 500 700] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /g1 4 0 R /g2 4 0 R /g3 4 0 R >> /Encoding << /Type /Encoding /Differences [1 /g1 /g2 /g3] >> /FirstChar 1 /LastChar 3 /Widths [500 500 500] >>"); // 5
+  const kids = pages.map((content) => {
+    add(`<< /Length ${Buffer.byteLength(content, "latin1")} >>\nstream\n${content}\nendstream`);
+    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F3 5 0 R >> >> /Contents ${objects.length} 0 R >>`);
+    return objects.length;
+  });
+  objects[0] = "<< /Type /Catalog /Pages 2 0 R >>";
+  objects[1] = `<< /Type /Pages /Kids [${kids.map((k) => `${k} 0 R`).join(" ")}] /Count ${kids.length} >>`;
+  let out = "%PDF-1.4\n";
+  const offsets = objects.map((body, i) => {
+    const at = Buffer.byteLength(out, "latin1");
+    out += `${i + 1} 0 obj\n${body}\nendobj\n`;
+    return at;
+  });
+  const xref = Buffer.byteLength(out, "latin1");
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, "0")} 00000 n \n`).join("")}`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const bytes = Buffer.from(out, "latin1");
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+}
+
+// A run of Helvetica 11 at (x, y); a, b, c, d as in a text matrix (skew: c; rotation: b, c).
+const tj = (text: string, x: number, y: number, m = "1 0 0 1") => `BT /F1 11 Tf ${m} ${x} ${y} Tm (${text}) Tj ET`;
+
+test("PDF: lines in visual order even when the file draws them out of order", async () => {
+  const [page] = await extractPdfPages(minimalPdf([[tj("2. Segundo punto", 70, 680), tj("ORDEN DEL DIA", 70, 720), tj("1. Primer punto", 70, 700)].join("\n")]));
+  assert.equal(page, "ORDEN DEL DIA\n1. Primer punto\n2. Segundo punto");
+});
+
+test("PDF: two runs that touch are one word; runs apart keep their space", async () => {
+  // "apro" in Helvetica 11 is 22.011 pt wide: "badas" starts where it ends.
+  const [page] = await extractPdfPages(minimalPdf([[tj("apro", 70, 700), tj("badas", 92.011, 700), tj("por", 130, 700), tj("unanimidad", 150, 700)].join("\n")]));
+  assert.equal(page, "aprobadas por unanimidad");
+});
+
+test("PDF: italic (skewed) text is kept and the rotated validation stamp is dropped", async () => {
+  const content = [tj("Informe citado en cursiva", 70, 700, "1 0 0.21 1"), tj("Texto normal", 70, 680), `BT /F1 8 Tf 0 1 -1 0 20 100 Tm (Cod. Validacion: 3FA2PKCY) Tj ET`].join("\n");
+  const [page] = await extractPdfPages(minimalPdf([content]));
+  assert.equal(page, "Informe citado en cursiva\nTexto normal");
+});
+
+test("PDF: a font with no Unicode map gives no text, not control characters", async () => {
+  const content = [tj("Pagina 1 de 15", 70, 800), `BT /F3 11 Tf 1 0 0 1 70 700 Tm (\\001\\002\\003\\001\\002\\003\\001\\002) Tj ET`].join("\n");
+  const [page] = await extractPdfPages(minimalPdf([content]));
+  assert.equal(page, "Pagina 1 de 15");
+  assert.doesNotMatch(page, /[\x00-\x08\x0e-\x1f]/);
+});
+
+test("PDF: a page with no text (a scan) is empty, and limits cut pages and characters", async () => {
+  const pdf = () => minimalPdf([tj("Primera", 70, 700), "", tj("Tercera", 70, 700)]);
+  assert.deepEqual(await extractPdfPages(pdf(), { pages: 400 }), ["Primera", "", "Tercera"]);
+  assert.deepEqual(await extractPdfPages(pdf(), { pages: 1 }), ["Primera"]);
+  assert.equal(await extractPdfText(pdf(), { pages: 400 }), "Primera\n\n\n\nTercera");
+  assert.equal(await extractPdfText(pdf(), { pages: 400, chars: 4 }), "Prim");
+  // A document with no text at all is "" (the caller then tries OCR).
+  assert.equal(await extractPdfText(minimalPdf(["", ""])), "");
 });
