@@ -8,7 +8,8 @@
 // address, so a single entry proves little, but many of them show a pattern if there is one.
 //
 // Home relay (tools/relay/relay.mjs, reached through a Cloudflare Tunnel at SEDE_RELAY_URL with
-// the secret SEDE_RELAY_TOKEN): a GET to the e-office that fails here (52x or no connection) is
+// the secret SEDE_RELAY_TOKEN): a GET to the e-office that fails here (52x, 502-504 — since 16
+// December it also answers Cloudflare with 503 — or no connection) is
 // made again through it, and for the next RELAY_STICKY_MS every GET goes through it first, so a
 // run does not wait out a 20-second timeout per request. Without the relay configured, or with
 // the relay failing too, the direct answer stands, as before.
@@ -97,7 +98,7 @@ function install() {
     } catch (error) {
       return failed("error", null, error);
     }
-    if (response.status >= 520 && response.status <= 527) return failed(String(response.status), response);
+    if ((response.status >= 520 && response.status <= 527) || (response.status >= 502 && response.status <= 504)) return failed(String(response.status), response);
     if (probe) probe.ok += 1;
     return response;
   }) as typeof fetch;
