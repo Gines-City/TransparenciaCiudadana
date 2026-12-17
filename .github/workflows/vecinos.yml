@@ -25,10 +25,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # --minutos below timeout-minutes: past it the script stops (even mid-download) and writes
+      # what it read; a job cut by the timeout is cancelled, and nothing after it would run.
       - name: Leer los ficheros de la Plataforma
         run: |
+          # The script picks up from its output file (what was read, the contracts): start from
+          # the committed one. Without it every run read every period again, from 2025 on.
+          cp instancias/gines/vecinos/contratos.json "$RUNNER_TEMP/contratos.json" 2>/dev/null || true
           python3 -I tools/vecinos/contratos.py instancias/gines/vecinos/municipios.json "$RUNNER_TEMP/contratos.json" --propio 41047 P4104700B Gines \
-            --hoy "$(TZ=Europe/Madrid date +%F)"
+            --hoy "$(TZ=Europe/Madrid date +%F)" --minutos 100
 
       # Also after a failed read: what it read before the Plataforma stopped answering is kept.
       - name: Guardar si ha cambiado

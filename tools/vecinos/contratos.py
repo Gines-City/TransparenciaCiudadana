@@ -64,12 +64,22 @@ def covered(p, read):
     return len(p) == 4 and all(read.get(f"{p}-{m:02d}", {}).get("final") for m in range(1, 13))
 
 
-def download(url, path, tries=3):
+class OutOfTime(Exception):
+    pass
+
+
+def download(url, path, tries=3, deadline=float("inf")):
+    """A file that is still coming in at the deadline (the Plataforma serves some at ~60 KB/s,
+    with no size and no resuming) is given up: OutOfTime."""
     for i in range(tries):
+        if time.time() > deadline:
+            raise OutOfTime(f"sin tiempo para {url}")
         try:
             req = urllib.request.Request(url, headers=placsp.HEADERS)
-            with urllib.request.urlopen(req, timeout=1800) as r, open(path, "wb") as f:
+            with urllib.request.urlopen(req, timeout=300) as r, open(path, "wb") as f:
                 while True:
+                    if time.time() > deadline:
+                        raise OutOfTime(f"sin tiempo para {url}: {f.tell() // (1 << 20)} MB en {i + 1} intentos")
                     chunk = r.read(1 << 20)
                     if not chunk:
                         break
@@ -77,6 +87,8 @@ def download(url, path, tries=3):
             if zipfile.is_zipfile(path):
                 return True
             raise RuntimeError("not a ZIP")
+        except OutOfTime:
+            raise
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 return False
@@ -147,9 +159,11 @@ def main():
     ap.add_argument("--hoy", help="today's date (tests)")
     ap.add_argument("--max-anuales", type=int, default=1, help="yearly ZIPs per dataset and run")
     ap.add_argument("--max-meses", type=int, default=6, help="monthly ZIPs per dataset and run")
+    ap.add_argument("--minutos", type=float, default=float("inf"), help="stop reading after this long, and write what was read")
     args = ap.parse_args()
 
     today = date.fromisoformat(args.hoy) if args.hoy else date.today()
+    deadline = time.time() + args.minutos * 60
     config = json.load(open(args.config))
     since = int(config.get("contratosDesde", today.year - 1))
     towns = [{"ine": args.propio[0], "nif": args.propio[1], "nombre": args.propio[2]}] + config["municipios"]
@@ -189,8 +203,8 @@ def main():
                 path = os.path.join(tmp, f"{ds}-{p}.zip")
                 t0 = time.time()
                 try:
-                    found = download(url.format(periodo=p.replace("-", "")), path)
-                except RuntimeError as e:
+                    found = download(url.format(periodo=p.replace("-", "")), path, deadline=deadline)
+                except (RuntimeError, OutOfTime) as e:
                     failed = str(e)
                     break
                 if not found:
