@@ -40,6 +40,8 @@ Reglas: responde con estos datos y enlaza siempre la fuente (campo url) para que
 type Tool = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; run: (args: Record<string, unknown>, d: McpDeps) => Promise<unknown> };
 
 const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+// El año va como «anio»: los clientes MCP rechazan claves con «ñ». Se sigue aceptando «año».
+const yearArg = (a: Record<string, unknown>) => str(a.anio) ?? str(a["año"]);
 const num = (v: unknown, def: number, max: number) => Math.max(1, Math.min(max, Math.floor(typeof v === "number" ? v : typeof v === "string" && /^\d+$/.test(v) ? Number(v) : def)));
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const has = (hay: string | null | undefined, needle: string | undefined) => !needle || fold(hay ?? "").includes(fold(needle));
@@ -102,7 +104,7 @@ const TOOLS: Tool[] = [
       type: "object",
       properties: {
         adjudicatario: { type: "string", description: "Parte del nombre de la empresa, o un código «Adjudicatario XXXXX»" },
-        año: { type: "string", pattern: "^20\\d\\d$" },
+        anio: { type: "string", pattern: "^20\\d\\d$" },
         desde: { type: "string", description: "Fecha ISO (AAAA-MM-DD) mínima de adjudicación (la «FECHA DE ADJUDICACIÓN» que imprime el anuncio; los decretos sin fecha legible solo tienen año)" },
         hasta: { type: "string", description: "Fecha ISO máxima" },
         texto: { type: "string", description: "Palabras en el objeto del contrato o el área (p. ej. «feria», «colegio»)" },
@@ -114,7 +116,7 @@ const TOOLS: Tool[] = [
       const key = who ? companyKey(who) : "";
       const list = (await d.contracts())
         .filter((c) => !who || (c.adjudicatario && (has(c.adjudicatario, who) || companyKey(c.adjudicatario).includes(key))))
-        .filter((c) => !str(a.año) || yearOf(c) === str(a.año))
+        .filter((c) => !yearArg(a) || yearOf(c) === yearArg(a))
         .filter((c) => !str(a.desde) || (c.fecha ?? "") >= str(a.desde)!)
         .filter((c) => !str(a.hasta) || (c.fecha ?? "9999") <= str(a.hasta)!)
         .filter((c) => !str(a.texto) || has(`${c.titulo} ${c.unidad ?? ""}`, str(a.texto)))
@@ -126,7 +128,7 @@ const TOOLS: Tool[] = [
         conImporte: known.length,
         sumaImportesPublicados: Math.round(known.reduce((s, c) => s + c.importe!, 0) * 100) / 100,
         notaImportes: "Suma de las cifras tal como se publican: con IVA en los decretos; sin saber si lo incluyen en los anuncios de 2018–2020; desde 2024 no se publica el importe.",
-        ...(!str(a.año) || INCOMPLETE_YEARS.includes(str(a.año)!) ? { datosIncompletos: INCOMPLETE_NOTE } : {}),
+        ...(!yearArg(a) || INCOMPLETE_YEARS.includes(yearArg(a)!) ? { datosIncompletos: INCOMPLETE_NOTE } : {}),
         mostrados: Math.min(limit, list.length),
         contratos: list.slice(0, limit).map((c) => contractOut(c, d))
       };
@@ -139,13 +141,13 @@ const TOOLS: Tool[] = [
     inputSchema: {
       type: "object",
       properties: {
-        año: { type: "string", pattern: "^20\\d\\d$" },
+        anio: { type: "string", pattern: "^20\\d\\d$" },
         orden: { type: "string", enum: ["importe", "contratos"], default: "importe" },
         limite: { type: "integer", minimum: 1, maximum: 200, default: 25 }
       }
     },
     run: async (a, d) => {
-      const year = str(a.año);
+      const year = yearArg(a);
       const rows = buildCompanies(await d.contracts()).companies.map((c) => {
         const b = year ? c.byYear[year] : null;
         return { nombre: c.name, url: abs(d, `/empresas/${c.slug}`), contratos: year ? (b?.n ?? 0) : c.contracts.length, conImporte: year ? (b?.known ?? 0) : c.withAmount, importePublicado: Math.round((year ? (b?.amount ?? 0) : c.amount) * 100) / 100, contratosMayores: c.major.length };
@@ -196,10 +198,10 @@ const TOOLS: Tool[] = [
     name: "contratos_mayores",
     title: "Contratos mayores",
     description: "Contratos mayores formalizados que publica la sede (obras, servicios, concesiones), con importe e IVA.",
-    inputSchema: { type: "object", properties: { texto: { type: "string" }, año: { type: "string", pattern: "^20\\d\\d$" } } },
+    inputSchema: { type: "object", properties: { texto: { type: "string" }, anio: { type: "string", pattern: "^20\\d\\d$" } } },
     run: async (a) => ({
       contratos: majorContracts
-        .filter((m) => has(`${m.objeto} ${m.adjudicatario ?? ""}`, str(a.texto)) && (!str(a.año) || m.fecha.startsWith(str(a.año)!)))
+        .filter((m) => has(`${m.objeto} ${m.adjudicatario ?? ""}`, str(a.texto)) && (!yearArg(a) || m.fecha.startsWith(yearArg(a)!)))
         .map((m) => ({ objeto: m.objeto, fecha: m.fecha, tipo: m.tipo, adjudicatario: m.personaFisica ? "persona física" : m.adjudicatario, importeSinIva: m.importe, importeConIva: m.importeConIva, periodo: m.periodo, nota: m.nota, url: m.enlace }))
     })
   },
@@ -263,7 +265,7 @@ const TOOLS: Tool[] = [
       properties: {
         texto: { type: "string", description: "Palabras en el asunto, el acuerdo o las empresas, o un n.º de expediente" },
         tema: { type: "string", enum: Object.keys(CATEGORIAS) },
-        año: { type: "string", pattern: "^20\\d\\d$" },
+        anio: { type: "string", pattern: "^20\\d\\d$" },
         senal: { type: "string", enum: Object.keys(SENALES), description: "Solo acuerdos con esta señal (modificacion, extrajudicial, convalidacion, omision, reparo, prorroga)" },
         limite: { type: "integer", minimum: 1, maximum: 200, default: 40 }
       }
@@ -273,7 +275,7 @@ const TOOLS: Tool[] = [
       const text = str(a.texto);
       const tema = str(a.tema) as Categoria | undefined;
       const senal = str(a.senal) as Senal | undefined;
-      const year = str(a.año);
+      const year = yearArg(a);
       if (!text && !tema && !senal && !year) {
         const years: Record<string, { sesiones: number; escaneadasSinLeer: number; acuerdosPorTema: Record<string, number>; ayudasEmergenciaSocial: number }> = {};
         for (const s of sessions) {
@@ -381,10 +383,10 @@ const TOOLS: Tool[] = [
     name: "presupuesto",
     title: "Presupuesto y liquidación",
     description: "Presupuesto aprobado y liquidación (lo gastado de verdad) de un año: totales, gasto por política (deportes, fiestas, seguridad…) y por capítulo, ingresos por capítulo y comparación por habitante con municipios parecidos. Fuente: Ministerio de Hacienda (CONPREL).",
-    inputSchema: { type: "object", properties: { año: { type: "string", pattern: "^20\\d\\d$", description: "Sin año: lista de años disponibles" } } },
+    inputSchema: { type: "object", properties: { anio: { type: "string", pattern: "^20\\d\\d$", description: "Sin año: lista de años disponibles" } } },
     run: async (a, d) => {
       const b = d.budget;
-      const year = str(a.año);
+      const year = yearArg(a);
       if (!year || !b.años[year]) return { años: Object.entries(b.años).map(([y, v]) => ({ año: y, presupuesto: v.presupuesto?.total ?? null, liquidacion: v.liquidacion?.total ?? null })), fuente: b.fuente };
       const y = b.años[year];
       const named = (m: Record<string, number> | undefined, names: Record<string, string>) => (m ? Object.fromEntries(Object.entries(m).map(([k, v]) => [`${k} ${names[k] ?? ""}`.trim(), Math.round(v)])) : undefined);
