@@ -41,7 +41,9 @@ export function scanPages(buffer: ArrayBuffer, max = OCR_PAGES, skip = 0): ScanP
     const height = Number(dict.match(/\/Height\s+(\d+)/)?.[1] ?? 0);
     if (Math.max(width, height) < MIN_PAGE_SIDE) continue;
     const start = m.index! + m[0].length;
-    const direct = dict.match(/\/Length\s+(\d+)(?!\s+\d+\s+R)/)?.[1];
+    // "/Length 14 0 R" is a reference to the length, not a length: \b keeps the digits whole, or
+    // the regex backtracks to "/Length 1" (a 1-byte "image", 3515ea6a's third page).
+    const direct = dict.match(/\/Length\s+(\d+)\b(?!\s+\d+\s+R)/)?.[1];
     let end = direct ? start + Number(direct) : text.indexOf("endstream", start);
     if (end <= start || end > bytes.length) continue;
     if (!direct) while (end > start && (bytes[end - 1] === 0x0a || bytes[end - 1] === 0x0d)) end -= 1;

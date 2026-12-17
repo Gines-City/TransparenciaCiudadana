@@ -30,8 +30,11 @@ jobs:
           python3 -I tools/vecinos/contratos.py instancias/gines/vecinos/municipios.json "$RUNNER_TEMP/contratos.json" --propio 41047 P4104700B Gines \
             --hoy "$(TZ=Europe/Madrid date +%F)"
 
+      # Also after a failed read: what it read before the Plataforma stopped answering is kept.
       - name: Guardar si ha cambiado
+        if: ${{ !cancelled() }}
         run: |
+          [ -f "$RUNNER_TEMP/contratos.json" ] || exit 0
           python3 -I - "$RUNNER_TEMP/contratos.json" instancias/gines/vecinos/contratos.json <<'PY'
           import json, os, shutil, sys
           new, old = sys.argv[1], sys.argv[2]

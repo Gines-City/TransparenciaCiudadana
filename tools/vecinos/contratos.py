@@ -166,8 +166,13 @@ def main():
         print("vecinos nuevos: se vuelven a leer todos los periodos", file=sys.stderr)
         leidos = {}
 
+    # The Plataforma unreachable (connection timeouts, 2026-12-16): what was read up to then is
+    # still written, the missing periods stay pending, and the run fails so it shows.
+    failed = None
     with tempfile.TemporaryDirectory() as tmp:
         for ds, url in DATASETS.items():
+            if failed:
+                break
             read = leidos.setdefault(ds, {})
             yearly = monthly = 0
             for p in periods(today, since):
@@ -183,7 +188,12 @@ def main():
                     monthly += 1
                 path = os.path.join(tmp, f"{ds}-{p}.zip")
                 t0 = time.time()
-                if not download(url.format(periodo=p.replace("-", "")), path):
+                try:
+                    found = download(url.format(periodo=p.replace("-", "")), path)
+                except RuntimeError as e:
+                    failed = str(e)
+                    break
+                if not found:
                     # This month's file may not exist yet; a past one that is missing is reported.
                     print(f"{ds} {p}: no publicado", file=sys.stderr)
                     continue
@@ -213,6 +223,8 @@ def main():
         f.write("\n")
     counts = {key: {t: sum(1 for c in result[key] if c["municipio"] == t) for t in result["municipios"]} for key in KEYS.values()}
     print(json.dumps(counts, ensure_ascii=False), file=sys.stderr)
+    if failed:
+        sys.exit(failed)
 
 
 if __name__ == "__main__":
