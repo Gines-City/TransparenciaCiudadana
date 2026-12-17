@@ -14,13 +14,14 @@ import { FULL_PAGE_MAX_NEURONS, OCR_MODEL, scanPages, transcribePage } from "./o
 
 // Bump when the text processing changes: documents are re-read from their archived copy.
 export const NORMATIVA_VERSION = 7;
-const NEW_PER_RUN = 4;
-const BOP_PER_RUN = 3;
-const REDO_PER_RUN = 6;
-const OCR_PAGES_PER_RUN = 3;
+// Once a day (hourly with smaller batches until 2026-12-17): the AI budget, not these, limits the OCR.
+const NEW_PER_RUN = 20;
+const BOP_PER_RUN = 15;
+const REDO_PER_RUN = 30;
+const OCR_PAGES_PER_RUN = 30;
 const LIST_EVERY_DAYS = 7;
 // Stop starting new documents after this long, so the run saves its progress well within limits.
-const RUN_BUDGET_MS = 60_000;
+const RUN_BUDGET_MS = 300_000;
 
 export type Tipo = "Ordenanza fiscal" | "Ordenanza" | "Reglamento" | "Estatutos" | "Bases" | "Otras disposiciones";
 
@@ -385,7 +386,7 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
           tituloSede = undefined;
         }
       }
-      while (progress.textos.length < progress.total && ocrPages < ocrPerRun) {
+      while (progress.textos.length < progress.total && ocrPages < ocrPerRun && timeLeft()) {
         if (!(await deps.aiBudgetAllows(FULL_PAGE_MAX_NEURONS))) break;
         const [page] = scanPages(buffer, 1, progress.textos.length);
         if (!page) break;

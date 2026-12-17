@@ -1014,7 +1014,7 @@ export function renderProceduresPage(origin: string, procedures: Procedure[], do
   const withRefs = docs.filter((doc) => doc.refs.length > 0).length;
   const list = procedures.length
     ? procedures.map((procedure) => `<article class="panel procedure">${procedureBody(procedure)}</article>`).join("")
-    : `<p class="empty">Todavía no hay documentos enlazados entre sí. Se enlazan en cuanto dos publicaciones citan el mismo expediente o la misma resolución; el archivo se revisa cada hora.</p>`;
+    : `<p class="empty">Todavía no hay documentos enlazados entre sí. Se enlazan en cuanto dos publicaciones citan el mismo expediente o la misma resolución; el archivo se revisa cada día.</p>`;
 
   const body = `
       <section class="intro">

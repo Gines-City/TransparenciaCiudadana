@@ -204,7 +204,8 @@ type Env = EnvAccess & {
 const BOARD_URL = `${I.sede}/board/`;
 // Kept for the figures and procedures; the board itself only lists recent notices.
 const MAX_ENTRIES = 1000;
-const MAX_NEW_PER_RUN = 10;
+// One board run a day since 2026-12-17 (hourly before): room for a busy day.
+const MAX_NEW_PER_RUN = 40;
 // @cf/meta/llama-3-8b-instruct was retired on 2026-05-30 (HTTP 410), which made every summary fail.
 // Entries whose summary failed are retried a few per run, so the backlog clears
 // without blowing the Workers AI free daily allocation (10k neurons).
@@ -213,7 +214,7 @@ const RETRY_PER_RUN = 15;
 // archived copy, a few per daily run (each costs ~300 neurons).
 const REDO_PER_RUN = 12;
 // Archived copies re-read for case-file and resolution numbers (no AI), per run.
-const TEXT_SCAN_PER_RUN = 60;
+const TEXT_SCAN_PER_RUN = 200;
 const SUMMARY_FAILED = "Resumen no disponible por un error al procesar el documento.";
 const SUMMARY_NO_TEXT = "Resumen no disponible: no se pudo leer el texto del documento.";
 // The e-office shows "Página deshabilitada" instead of the notice: usually taken down once its
@@ -221,9 +222,8 @@ const SUMMARY_NO_TEXT = "Resumen no disponible: no se pudo leer el texto del doc
 const SUMMARY_WITHDRAWN = "Resumen no disponible: el Ayuntamiento retiró el documento de su sede antes de que se pudiera leer.";
 // After this many failed attempts an entry stops being retried.
 const MAX_ATTEMPTS = 3;
-// Each document costs up to 2 outgoing requests (preview page + file). The Workers
-// Free plan allows 50 subrequests per invocation; keep a margin for the board fetch.
-const DOCUMENTS_PER_RUN = 22;
+// Each document costs up to 2 outgoing requests (preview page + file): e-office requests per run.
+const DOCUMENTS_PER_RUN = 80;
 const FULL_RUN_CRON = "0 6 * * *";
 // Larger files are streamed straight to R2 instead of being held in memory.
 const MAX_BUFFERED_BYTES = 40 * 1024 * 1024;
@@ -566,7 +566,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
     // OCR of scanned Junta minutes (.github/workflows/ocr-junta.yml): the list of scans, and their text.
     // Scanned regulations read outside the Worker (tools/ocr/normativa.py, Tesseract): the list of
     // those with pages left, and their text page by page. The text takes the place of the AI's
-    // (normativaSync.ocr), and the next hourly run (minute 40) builds the regulation from it.
+    // (normativaSync.ocr), and the next daily run (NORMATIVA_CRON) builds the regulation from it.
     if (url.pathname === "/admin/normativa/escaneadas" || url.pathname === "/admin/normativa/texto") {
       if (!(await isAuthorized(request, env)) && !(await hasToken(request, env.OCR_TOKEN))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
       const kv = env.TRANSPARENCIA_KV;
@@ -595,7 +595,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       // Every page from this reading, so a document is not half AI and half Tesseract.
       state.ocr![body.id] = { textos: pages, total: pages.length };
       await kv.put("normativaSync", JSON.stringify(state));
-      return withSecurityHeaders(jsonResponse({ id: body.id, paginas: pages.length, publica: "en la próxima pasada (minuto 40)" }), "no-store");
+      return withSecurityHeaders(jsonResponse({ id: body.id, paginas: pages.length, publica: "en la próxima pasada (cada día, 5:40 hora de Madrid en invierno)" }), "no-store");
     }
 
     if (url.pathname === "/admin/junta/escaneadas" || url.pathname === "/admin/junta/texto") {
@@ -756,7 +756,7 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return withSecurityHeaders(jsonResponse({ pausas: await setPause(env.TRANSPARENCIA_KV, body.cron, hours, body.motivo) }), "no-store");
     }
 
-    // POST /admin/plenos/releer: the hourly re-reading of Pleno minutes, now.
+    // POST /admin/plenos/releer: the daily re-reading of Pleno minutes, now.
     if (url.pathname === "/admin/plenos/releer") {
       if (request.method !== "POST") return withSecurityHeaders(new Response("Method not allowed", { status: 405 }), "no-store");
       if (!(await isAuthorized(request, env))) return withSecurityHeaders(new Response("Unauthorized", { status: 401 }), "no-store");
@@ -1218,8 +1218,8 @@ export default {
   fetch: fetchWithUi,
 
   async scheduled(event: ScheduledEvent, env: Env, _ctx: ExecutionContext): Promise<void> {
-    // The daily run also retries failed summaries (AI cost); the hourly runs only pick up
-    // new notices and archive copies before the council removes them.
+    // Every job runs once a day (hourly until 2026-12-17), each on its own cron; the board's run
+    // (FULL_RUN_CRON) also retries failed summaries and checks health.
     // After every run, new publications go to the webhooks (src/notify.ts).
     // Every job is awaited: a cron invocation may run for minutes while its handler is pending,
     // but work left to waitUntil is cancelled shortly after the handler returns.
@@ -1229,6 +1229,9 @@ export default {
     const pausa = (await loadPauses(env.TRANSPARENCIA_KV))[event.cron];
     if (pausa) return logSkipped(env.TRANSPARENCIA_KV, event.cron, pausa);
     const log = new RunLog(env.TRANSPARENCIA_KV, event.cron);
+    // A cron run may last 15 minutes: the optional jobs at the end are skipped past this.
+    const started = Date.now();
+    const timeFor = (minutes: number) => Date.now() - started < minutes * 60_000;
     // Each job's requests to the e-office, with the address they left from (src/egress.ts).
     const run = <T>(name: string, job: () => Promise<T>) => log.run(name, () => withSedeProbe(env.TRANSPARENCIA_KV, event.cron, name, job));
     const withNotifications = async (name: string, job: () => Promise<unknown>) => {
@@ -1244,13 +1247,13 @@ export default {
       if (I.prensa && env.ARCHIVE) await run("periódico", () => runPrensa(env));
       if (I.actasPleno && env.ARCHIVE) await run("pleno: releer actas", () => reparsePlenos(env.TRANSPARENCIA_KV, { extractPdfText, readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null }, aiBoostToday(env) ? BOOST_PLENO_REPARSE : undefined));
       // Topics of what is said in the Pleno (src/plenoTemas.ts); keeps a reserve for the board summaries.
-      if (I.actasPleno)
+      if (I.actasPleno && timeFor(8))
         await run("pleno: temas", async () =>
           runTemas(env.TRANSPARENCIA_KV, dedupe(await loadSessions(env.TRANSPARENCIA_KV)), { ai: env.AI, budgetAllows: (need) => aiBudgetAllows(env, need + AI_RESERVE_FOR_SUMMARIES), record: (usage) => recordAiUsage(env, usage, undefined, TEMAS_MAX_NEURONS), calls: aiBoostToday(env) ? BOOST_TEMAS_CALLS : undefined })
         );
       // What the newspaper says the council does (src/afirmaciones.ts), after the Pleno topics.
-      if (I.prensa) await run("periódico: afirmaciones", () => runAfirmacionesJob(env));
-      if (I.prensa) await run("periódico: cruce", () => runCruceJob(env));
+      if (I.prensa && timeFor(9)) await run("periódico: afirmaciones", () => runAfirmacionesJob(env));
+      if (I.prensa && timeFor(11)) await run("periódico: cruce", () => runCruceJob(env));
       return;
     }
     if (event.cron === PLENOS_CRON) return withNotifications("pleno: actas nuevas", () => (I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(async (r) => (await archiveAnnexes(env), r)));
@@ -1264,17 +1267,18 @@ export default {
       if (I.normativa?.length && env.ARCHIVE) await run("normativa", () => runNormativa(env));
       return;
     }
-    // The board run and the contract copies (the daily run also retries ids that failed 3 times).
+    if (event.cron !== FULL_RUN_CRON) return;
+    // The board run and the contract copies (ids that failed 3 times are retried last).
     await Promise.all([
-      run("copias de contratos", () => archiveMissingContracts(env, { retryFailed: event.cron === FULL_RUN_CRON }).then(async (r) => (I.contratosMenores ? (await retryUnparsedContracts(env), r) : r))),
-      withNotifications("tablón", () => runMonitor(env, { retrySummaries: event.cron === FULL_RUN_CRON, redoSummaries: aiBoostToday(env) }))
+      run("copias de contratos", () => archiveMissingContracts(env, { retryFailed: true, until: started + 7 * 60_000 }).then(async (r) => (I.contratosMenores ? (await retryUnparsedContracts(env), r) : r))),
+      withNotifications("tablón", () => runMonitor(env, { retrySummaries: true, redoSummaries: aiBoostToday(env) }))
     ]);
     // After the copies: it reads them, and writes the contracts list (not at the same time).
-    if (I.contratosMenores) await run("contratos: releer IVA y CIF", () => rereadPendingContracts(env));
-    if (event.cron === FULL_RUN_CRON && I.bdns) await run("subvenciones", () => syncSubvenciones(env.TRANSPARENCIA_KV, USER_AGENT));
-    if (event.cron === FULL_RUN_CRON) await run("salud", () => runHealthCheck(env));
-    if (event.cron === FULL_RUN_CRON) await run("curiosidades", () => avisarCuriosidades(env));
-    // Once an hour, what is still pending, for the backlog charts in /admin.
+    if (I.contratosMenores && timeFor(11)) await run("contratos: releer IVA y CIF", () => rereadPendingContracts(env, started + 12 * 60_000));
+    if (I.bdns) await run("subvenciones", () => syncSubvenciones(env.TRANSPARENCIA_KV, USER_AGENT));
+    await run("salud", () => runHealthCheck(env));
+    await run("curiosidades", () => avisarCuriosidades(env));
+    // Once a day, what is still pending, for the backlog charts in /admin.
     await sampleBacklog(env).catch((error) => console.error("backlog not sampled", error));
   }
 };
@@ -1929,7 +1933,7 @@ async function storeArchive(
 // ---------------------------------------------------------------------------
 // Changes to documents already copied (src/cambios.ts).
 
-const CHANGE_CHECKS_PER_RUN = 3; // a download each, plus the preview page
+const CHANGE_CHECKS_PER_RUN = 40; // a download each, plus the preview page
 const CHANGE_CHECK_GAP_HOURS = 20; // about once a day per notice while it is on the board
 
 function siteUrl(env: Env): string {
@@ -2302,9 +2306,9 @@ async function summarizeText(env: Env, text: string, title: string): Promise<Ext
 const AI_DAILY_NEURONS_DEFAULT = 8000;
 // On a catch-up day (aiBoostToday), per run: Pleno minutes re-read (no AI, but they feed the
 // topics), Pleno topic calls and scanned normativa pages. Within the CPU of one run.
-const BOOST_PLENO_REPARSE = 8;
-const BOOST_TEMAS_CALLS = 25;
-const BOOST_NORMATIVA_OCR_PAGES = 10;
+const BOOST_PLENO_REPARSE = 48;
+const BOOST_TEMAS_CALLS = 60;
+const BOOST_NORMATIVA_OCR_PAGES = 60;
 // Background jobs (Pleno topics, normativa) stop while less than this is left of the day's allowance.
 const AI_RESERVE_FOR_SUMMARIES = 3000;
 const AI_BUDGET_ERROR = "AI: daily neuron budget reached";
@@ -2427,16 +2431,17 @@ async function healthProblems(env: Env): Promise<Problem[]> {
   return checkHealth({
     now,
     statuses: {
-      // The e-office (board, transparency section) answers 52x now and then to Cloudflare's
-      // machines while it answers everyone else: reported once it lasts 6 h.
-      tablon: { status, maxHours: 3, label: "Tablón de anuncios", ignoreErrors: budget, transient: { pattern: BOP_UNREACHABLE, hours: 6 } },
-      // The BOP's server is out of reach for an hour now and then: reported once it lasts 6 h.
-      bop: { status: bopStatus, maxHours: 3, label: "BOP de Sevilla", transient: { pattern: BOP_UNREACHABLE, hours: 6 } },
-      copias: { status: copias, maxHours: 3, label: "Copias de contratos" },
-      normativa: { status: normativaStatus, maxHours: 3, label: "Normativa", ignoreErrors: budget, transient: { pattern: BOP_UNREACHABLE, hours: 6 } },
-      ...(I.actasJunta ? { junta: { status: juntaStatus, maxHours: 3, label: "Junta de Gobierno", transient: { pattern: BOP_UNREACHABLE, hours: 6 } } } : {}),
+      // Daily jobs: late after 26 h. The e-office (board, transparency section) answers 52x now
+      // and then to Cloudflare's machines while it answers everyone else: reported once two daily
+      // runs in a row have failed (failingSince 20 h or more back).
+      tablon: { status, maxHours: 26, label: "Tablón de anuncios", ignoreErrors: budget, transient: { pattern: BOP_UNREACHABLE, hours: 20 } },
+      // The BOP's server is out of reach for an hour now and then: the same.
+      bop: { status: bopStatus, maxHours: 26, label: "BOP de Sevilla", transient: { pattern: BOP_UNREACHABLE, hours: 20 } },
+      copias: { status: copias, maxHours: 26, label: "Copias de contratos" },
+      normativa: { status: normativaStatus, maxHours: 26, label: "Normativa", ignoreErrors: budget, transient: { pattern: BOP_UNREACHABLE, hours: 20 } },
+      ...(I.actasJunta ? { junta: { status: juntaStatus, maxHours: 26, label: "Junta de Gobierno", transient: { pattern: BOP_UNREACHABLE, hours: 20 } } } : {}),
       // From the first run on (added in December 2026).
-      ...(I.ordenesJunta && ordenesStatus ? { ordenes: { status: ordenesStatus, maxHours: 3, label: "Órdenes del día de la Junta", transient: { pattern: BOP_UNREACHABLE, hours: 6 } } } : {}),
+      ...(I.ordenesJunta && ordenesStatus ? { ordenes: { status: ordenesStatus, maxHours: 26, label: "Órdenes del día de la Junta", transient: { pattern: BOP_UNREACHABLE, hours: 20 } } } : {}),
       ...(I.contratosMenores ? { contratos: { status: contratosStatus, maxHours: 8 * 24, label: "Contratos menores" } } : {}),
       ...(I.actasPleno ? { plenos: { status: plenosStatus, maxHours: 8 * 24, label: "Pleno" } } : {})
     },
@@ -2501,8 +2506,8 @@ async function detectMajorContracts(env: Env) {
   return { listed: listing.links.length, pending: state.pendientes.length, added };
 }
 
-// Junta de Gobierno minutes (src/juntaSync.ts): hourly, new ones and the archive copies.
-const JUNTA_CRON = "50 * * * *";
+// Junta de Gobierno minutes (src/juntaSync.ts): daily, new ones and the archive copies.
+const JUNTA_CRON = "10 4 * * *";
 
 async function runJuntaSync(env: Env, options: { force?: boolean } = {}) {
   const status = await syncJunta(env.TRANSPARENCIA_KV, {
@@ -2583,8 +2588,8 @@ async function companyLookup(env: Env): Promise<(name: string) => string | null>
 
 // Pleno minutes (src/plenoSync.ts): Mondays, after the contracts.
 const PLENOS_CRON = "45 5 * * MON";
-// Sessions from an older parser, read again from their copy (src/plenoSync.ts): a few each hour.
-const PLENOS_REPARSE_CRON = "25 * * * *";
+// Sessions from an older parser, read again from their copy (src/plenoSync.ts): a few each day.
+const PLENOS_REPARSE_CRON = "20 5 * * *";
 
 function runPlenosSync(env: Env, options: { force?: boolean } = {}) {
   return syncPlenos(env.TRANSPARENCIA_KV, {
@@ -2616,16 +2621,16 @@ async function archiveAnnexes(env: Env) {
 }
 
 // Copies of minor-contract notices that the weekly sync never downloaded (the first 1,438
-// were loaded offline with tools/contratos, without archiving): a batch per hourly run,
-// newest first. An id that failed 3 times is only retried by the daily run, so a notice
-// withdrawn from the portal doesn't use up the hourly batch but is never given up on. The
+// were loaded offline with tools/contratos, without archiving): a batch per daily run,
+// newest first. An id that failed 3 times is retried after the others, so a notice
+// withdrawn from the portal doesn't use up the batch but is never given up on. The
 // batch stops after 3 failures in a row: the portal is probably down, and failures counted
 // then would say nothing about the notices.
-const CONTRACT_COPIES_PER_RUN = 40; // 2 portal requests each (Workers Paid: 1,000 per run)
+const CONTRACT_COPIES_PER_RUN = 150; // daily (40 an hour until 2026-12-17); 2 portal requests each
 const CONTRACT_COPY_MAX_FAILURES = 3;
 const CONTRACT_COPY_FAILURES_IN_A_ROW = 3;
 
-async function archiveMissingContracts(env: Env, { limit = CONTRACT_COPIES_PER_RUN, retryFailed = false } = {}) {
+async function archiveMissingContracts(env: Env, { limit = CONTRACT_COPIES_PER_RUN, retryFailed = false, until = Infinity } = {}) {
   const result = { archived: [] as string[], failed: [] as string[], missing: 0 };
   if (!env.ARCHIVE || !I.contratosMenores) return result;
   const archived = new Set<string>();
@@ -2653,12 +2658,16 @@ async function archiveMissingContracts(env: Env, { limit = CONTRACT_COPIES_PER_R
       enlace: contract.url
     });
   };
-  const todo = (await loadContracts(env.TRANSPARENCIA_KV)).filter((c) => !archived.has(c.id));
+  // Those that failed 3 times go last: retried with what the run leaves, so a few withdrawn
+  // notices (three failures in a row end the batch) don't hold up the others every day.
+  const givenUp = (c: { id: string }) => (failures[c.id] ?? 0) >= CONTRACT_COPY_MAX_FAILURES;
+  const missing = (await loadContracts(env.TRANSPARENCIA_KV)).filter((c) => !archived.has(c.id));
+  const todo = [...missing.filter((c) => !givenUp(c)), ...missing.filter(givenUp)];
   result.missing = todo.length;
   let inARow = 0;
   for (const contract of todo) {
-    if (result.archived.length + result.failed.length >= limit) break;
-    if (!retryFailed && (failures[contract.id] ?? 0) >= CONTRACT_COPY_MAX_FAILURES) continue;
+    if (result.archived.length + result.failed.length >= limit || Date.now() > until) break;
+    if (!retryFailed && givenUp(contract)) continue;
     if (inARow >= CONTRACT_COPY_FAILURES_IN_A_ROW) break;
     if (result.archived.length + result.failed.length) await pause(1500);
     try {
@@ -2691,10 +2700,8 @@ async function archiveMissingContracts(env: Env, { limit = CONTRACT_COPIES_PER_R
 
 // Notices the sync couldn't parse (contratosSync.noText: award decrees before the decree
 // parser, scans before OCR) are read again from their archived copy; the ones that parse join
-// the list. Up to 3 tries each (KV contratosRevision). Runs hourly: a scan is read with the AI
-// only while the reserve for the board's summaries is still free, so it waits for a quiet hour
-// (until December 2026 it ran only at 06:00, when the budget was often spent, and a scan waited
-// for ever).
+// the list. Up to 3 tries each (KV contratosRevision). Runs daily with the board: a scan is read
+// with the AI only while the reserve for the board's summaries is still free.
 // Re-read the 2024-template notices (plantilla "2020") from their archived copies, in id order,
 // and merge what the parser finds now (mergeContractFields). Text layer only: these notices all
 // have one, so it costs no AI. One KV write per batch.
@@ -2727,18 +2734,19 @@ async function rereadContractFields(env: Env, after: string, limit: number) {
 
 // The fields added after the December 2026 audit (src/contracts.ts): VAT as the document states
 // it and the company's CIF. Every contract with a text layer is read again from its archived copy
-// by the hourly run, CONTRACT_REREAD_PER_RUN at a time, until all carry CONTRACT_FIELDS_VERSION
+// by the daily run, CONTRACT_REREAD_PER_RUN at a time, until all carry CONTRACT_FIELDS_VERSION
 // (scans keep what they have: their figures stay as published, VAT unknown). The published
 // amount is never changed here.
 const CONTRACT_FIELDS_VERSION = 2;
-const CONTRACT_REREAD_PER_RUN = 30;
-async function rereadPendingContracts(env: Env) {
+const CONTRACT_REREAD_PER_RUN = 300;
+async function rereadPendingContracts(env: Env, until = Infinity) {
   if (!env.ARCHIVE) return { pendientes: 0 };
   const contracts = await loadContracts(env.TRANSPARENCIA_KV);
   const todo = contracts.filter((c) => (c.campos ?? 0) < CONTRACT_FIELDS_VERSION).slice(0, CONTRACT_REREAD_PER_RUN);
   const patch: Record<string, Record<string, unknown>> = {};
   let sinCopia = 0;
   for (const c of todo) {
+    if (Date.now() > until) break;
     const object = await env.ARCHIVE.get(`contratos/${c.id}.pdf`);
     if (!object) {
       sinCopia += 1;
@@ -2835,7 +2843,7 @@ async function mergeContractFields(kv: KVNamespace, patch: Record<string, Record
   return result;
 }
 
-async function retryUnparsedContracts(env: Env, limit = 20) {
+async function retryUnparsedContracts(env: Env, limit = 60) {
   const result = { added: [] as string[], failed: [] as string[] };
   if (!env.ARCHIVE) return result;
   const kv = env.TRANSPARENCIA_KV;
@@ -2896,13 +2904,11 @@ async function retryUnparsedContracts(env: Env, limit = 20) {
 
 // --- Run watcher (/admin): the cron schedule, the run log and the AI spend per job --------
 // The schedule as wrangler.toml sets it (UTC); "tareas" says what each cron does.
-const BOARD_CRON = "7 * * * *";
 const AI_USD_PER_1000_NEURONS = 0.011;
 // A function: some of the cron constants are declared further down.
 // acciones: the /admin buttons (public/admin.js ACTIONS) that do the same work now.
 const SCHEDULE = (): { cron: string; tareas: string; acciones: string[] }[] => [
-  { cron: FULL_RUN_CRON, tareas: "Tablón completo (resúmenes con IA y sus reintentos), copias de contratos y reintento de los no leídos, relectura de IVA y CIF de los contratos (30 por hora hasta acabar), subvenciones de la BDNS, revisión de salud y avisos; curiosidades nuevas por revisar (aviso por Telegram)", acciones: ["tablon", "subvenciones", "salud", "curiosidades"] },
-  { cron: BOARD_CRON, tareas: "Tablón (anuncios nuevos, resumidos con IA), copias de contratos y reintento de los no leídos (OCR con IA si queda la reserva), relectura de IVA y CIF (30 por hora hasta acabar); avisos de lo nuevo", acciones: ["tablon"] },
+  { cron: FULL_RUN_CRON, tareas: "Tablón (anuncios nuevos resumidos con IA, y los reintentos), copias de contratos y reintento de los no leídos (OCR con IA si queda la reserva), relectura de IVA y CIF de los contratos (hasta acabar), subvenciones de la BDNS, revisión de salud y avisos; curiosidades nuevas por revisar (aviso por Telegram)", acciones: ["tablon", "subvenciones", "salud", "curiosidades"] },
   { cron: BOP_CRON, tareas: "BOP: anuncios nuevos y archivo hacia atrás; avisos", acciones: ["bop"] },
   { cron: PLENOS_REPARSE_CRON, tareas: "Periódico municipal (copias y comprobación de cambios), relectura de actas del Pleno con el lector nuevo, temas del Pleno con IA, y lo que dice el periódico (afirmaciones con IA y su cruce con contratos y acuerdos)", acciones: ["prensa", "plenoReleer", "dijeronLeer"] },
   { cron: NORMATIVA_CRON, tareas: "Normativa: textos nuevos y OCR de las escaneadas con IA", acciones: ["normativa"] },
@@ -3242,7 +3248,7 @@ async function pendingWork(env: Env) {
 }
 
 // The council's newspaper and magazines (src/prensa.ts): the list and the month-by-month names
-// once a day, and a few copies every hour, streamed to R2 (prensa/<id>.pdf and its record).
+// once a day, and a batch of copies each day, streamed to R2 (prensa/<id>.pdf and its record).
 async function runPrensa(env: Env) {
   const result = await syncPrensa(env.TRANSPARENCIA_KV, {
     userAgent: USER_AGENT,
@@ -3285,7 +3291,7 @@ async function runAfirmacionesJob(env: Env, calls?: number) {
     texto: async (id) => (await kv.get<{ paginas: string[] }>(`prensa-texto/${id}`, "json"))?.paginas ?? null,
     budgetAllows: (need) => aiBudgetAllows(env, need + AI_RESERVE_FOR_SUMMARIES),
     record: (usage) => recordAiUsage(env, usage, undefined, AFIRMACIONES_MAX_NEURONS),
-    calls: calls ?? (aiBoostToday(env) ? 6 : undefined)
+    calls: calls ?? (aiBoostToday(env) ? 18 : undefined)
   });
 }
 
@@ -3364,8 +3370,8 @@ async function dijeronVistas(env: Env) {
   return { list: vistas(estado, cruce, revisiones, prensa.publicaciones, hechos, madridToday()), cobertura: cruce.cobertura };
 }
 
-// Regulations: a few documents and scanned pages per hourly run, on their own cron (src/normativa.ts).
-const NORMATIVA_CRON = "40 * * * *";
+// Regulations: documents and scanned pages per daily run, on their own cron (src/normativa.ts).
+const NORMATIVA_CRON = "40 4 * * *";
 function runNormativa(env: Env, options: { forceList?: boolean } = {}) {
   return syncNormativa(env.TRANSPARENCIA_KV, {
     userAgent: USER_AGENT,
@@ -3396,14 +3402,16 @@ function runContractsSync(env: Env, options: { force?: boolean } = {}) {
 }
 
 const BOP_BASE = I.boletin.url;
-const BOP_CRON = "15 * * * *";
+const BOP_CRON = "25 4 * * *";
 const BOP_TOWN = I.boletin.municipio;
 // The oldest board entries are from June 2026.
 const BOP_START = I.boletin.desde;
-// Runs on its own cron (Workers Paid: 1,000 subrequests per invocation).
-const BOP_REQUESTS_PER_RUN = 120; // two a minute: light for the BOP, fast enough to read the archive back to 2022
+// Runs on its own cron, once a day (hourly at 120 requests until 2026-12-17), one request at a time.
+const BOP_REQUESTS_PER_RUN = 600;
 // Bulletin pages read per run while catching up, leaving room to archive what they list.
-const BOP_DAYS_PER_RUN = 12;
+const BOP_DAYS_PER_RUN = 60;
+// Stop starting requests after this long, well within a cron run's 15 minutes.
+const BOP_RUN_MS = 9 * 60_000;
 const BOP_MAX_ATTEMPTS = 3;
 // Cloudflare's answers when the BOP's server is down or slow, and a fetch that failed outright.
 const BOP_UNREACHABLE = /HTTP 52[0-4]\b|network connection lost|fetch failed|timed? ?out/i;
@@ -3445,6 +3453,8 @@ export function bopSinNumeros(notices: BopNotice[]): BopNotice[] {
 async function syncBop(env: Env): Promise<BopStatus> {
   const startedAt = new Date().toISOString();
   let budget = BOP_REQUESTS_PER_RUN;
+  const deadline = Date.now() + BOP_RUN_MS;
+  const timeLeft = () => Date.now() < deadline;
   let lastError: string | null = null;
   let bulletins = 0;
   let found = 0;
@@ -3458,7 +3468,7 @@ async function syncBop(env: Env): Promise<BopStatus> {
 
   try {
     // 1. Read bulletins from the cursor up to today.
-    while (state.cursor <= today && bulletins < BOP_DAYS_PER_RUN && budget > 0) {
+    while (state.cursor <= today && bulletins < BOP_DAYS_PER_RUN && budget > 0 && timeLeft()) {
       // The BOP does not publish on Saturdays or Sundays: no request, on to Monday. On a
       // weekend the cursor may so wait a day ahead of today.
       if (isWeekend(state.cursor)) {
@@ -3492,7 +3502,7 @@ async function syncBop(env: Env): Promise<BopStatus> {
       .filter((notice) => !notice.archivo && (notice.intentos ?? 0) < BOP_MAX_ATTEMPTS)
       .sort((a, b) => b.cve.localeCompare(a.cve));
     for (const notice of pending) {
-      if (budget < 2) break;
+      if (budget < 2 || !timeLeft()) break;
       budget -= 2;
       const error = await archiveBopNotice(env, notice);
       if (error) {
@@ -3507,7 +3517,7 @@ async function syncBop(env: Env): Promise<BopStatus> {
     const from = I.boletin.historico;
     if (from) {
       state.atras ??= addDays(BOP_START, -1);
-      while (state.atras >= from && budget > 0) {
+      while (state.atras >= from && budget > 0 && timeLeft()) {
         budget -= 1;
         const day = await fetchBopDay(state.atras);
         if (day.status !== 404 && !day.items) {

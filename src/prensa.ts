@@ -38,7 +38,7 @@ export type PrensaState = {
   publicaciones: Publicacion[];
   // Months (yyyy-mm) already tried for each probed publication.
   sondeado?: Record<string, string>;
-  // Last time the list was read and the names tried (once a day; copies run hourly).
+  // Last time the list was read and the names tried (once a day; copies run daily too).
   ultimaBusqueda?: string;
   ultimaEjecucion?: string;
   lastError?: string | null;
@@ -54,13 +54,13 @@ export type StoreDeps = {
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const MESES_TITULO = MESES.map((m) => m[0].toUpperCase() + m.slice(1));
-const COPIES_PER_RUN = 3;
+const COPIES_PER_RUN = 18; // daily (3 an hour until 2026-12-17)
 export const PRENSA_MAX_FAILURES = 5;
-const PROBE_MONTHS_PER_RUN = 24;
+const PROBE_MONTHS_PER_RUN = 72;
 // Recent months are tried again on every run: an issue is often uploaded weeks late.
 const RECENT_MONTHS = 3;
 // Change checks: a HEAD request per issue, each issue about once a week.
-const CHECKS_PER_RUN = 12;
+const CHECKS_PER_RUN = 72;
 const CHECK_GAP_HOURS = 7 * 24;
 
 function slug(value: string): string {

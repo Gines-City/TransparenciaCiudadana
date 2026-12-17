@@ -20,16 +20,20 @@ id = "511fdcdbf79b44a082bba99888f59ac4"
 directory = "./public"
 
 [triggers]
-crons = ["0 6 * * *", "7 * * * *", "15 * * * *", "0 5 * * MON", "45 5 * * MON", "40 * * * *", "50 * * * *", "25 * * * *"]
+# Daily (UTC), staggered: Junta, BOP, normativa, then the press and the Pleno re-reading, and the
+# board last (06:00, 07:00 in Madrid), so the background AI jobs leave it its reserve. Mondays: the
+# minor contracts and the Pleno. Nothing hourly since 2026-12-17: the sources change once a day at most.
+crons = ["0 6 * * *", "10 4 * * *", "25 4 * * *", "40 4 * * *", "20 5 * * *", "0 5 * * MON", "45 5 * * MON"]
 
 [[r2_buckets]]
 binding = "ARCHIVE"
 bucket_name = "transparencia-archivo"
 
-# Bound the CPU any single request or cron run can use (Workers Paid allows up to 30 s;
-# 30 million CPU-ms per month are included in the $5 plan).
+# Bound the CPU any single request or cron run can use (Workers Paid allows up to 5 min; 30 million
+# CPU-ms per month are included in the $5 plan). The daily runs do a day's work at once: reading
+# PDFs (normativa, Junta, contracts) takes more than the 15 s an hourly run needed.
 [limits]
-cpu_ms = 15000
+cpu_ms = 300000
 
 [version_metadata]
 binding = "CF_VERSION_METADATA"

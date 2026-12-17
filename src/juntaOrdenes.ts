@@ -1,7 +1,7 @@
 // Agendas of the Junta de Gobierno Local (orden del día, the "Anuncio de la convocatoria" the
 // mayor signs a day or two before each session), from the e-office transparency category in the
 // instance config (ordenesJunta). The minutes come weeks later: the agenda is what the Junta is
-// about to decide, or decided and has not published yet. Read in the hourly Junta run.
+// about to decide, or decided and has not published yet. Read in the daily Junta run.
 // KV: "juntaOrdenes" (agendas), "juntaOrdenesSync" ({count, completo, omitidos} and the run's
 // status: lastRun, lastError, failingSince).
 //
@@ -132,8 +132,8 @@ export async function loadOrdenes(kv: KVNamespace, fresh = false): Promise<Orden
   return data;
 }
 
-const NEW_PER_RUN = 15;
-const RUN_BUDGET_MS = 40000;
+const NEW_PER_RUN = 60;
+const RUN_BUDGET_MS = 150_000;
 
 type Deps = {
   userAgent: string;

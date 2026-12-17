@@ -26,7 +26,7 @@ export function countNeurons(n: number): void {
   if (store) store.neurons += n;
 }
 
-const KEEP = 200; // per cron: about 8 days of an hourly job
+const KEEP = 200; // per cron: over six months of a daily job
 const key = (cron: string) => `ejecuciones:${cron}`;
 
 // The answer of a job, in a few fields: numbers, flags and short texts at the top level.
@@ -171,11 +171,11 @@ export function compactRuns(runs: Ejecucion[], since: string): [string, string, 
   return runs.filter((e) => e.ms !== null && e.inicio >= since).map((e) => [e.tarea, e.inicio, e.ms ?? 0, e.ok === null ? null : e.ok ? 1 : 0, e.neuronas, e.cron]);
 }
 
-// --- Backlog history: what is pending, sampled once an hour --------------------------------
-// KV "historialPendiente": newest last, [hora ISO, pendiente, fallido, {clave: n}], 14 days.
+// --- Backlog history: what is pending, sampled once a day ----------------------------------
+// KV "historialPendiente": newest last, [hora ISO, pendiente, fallido, {clave: n}], 90 days.
 export type BacklogPoint = [string, number, number, Record<string, number>];
 const BACKLOG = "historialPendiente";
-const BACKLOG_KEEP = 14 * 24;
+const BACKLOG_KEEP = 90; // one point a day (once an hour until 2026-12-17)
 
 export async function loadBacklog(kv: KVNamespace): Promise<BacklogPoint[]> {
   try {

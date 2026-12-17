@@ -222,7 +222,7 @@ export async function loadCruce(kv: KVNamespace): Promise<CruceGuardado> {
 }
 
 const sameIds = (a: Candidato[], b: Candidato[]) => a.length === b.length && a.every((c, i) => c.id === b[i].id);
-const CALLS_PER_RUN = 3;
+const CALLS_PER_RUN = 9; // daily; the AI budget usually stops it first
 
 export async function runCruce(
   kv: KVNamespace,

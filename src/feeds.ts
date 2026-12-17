@@ -327,7 +327,7 @@ export function renderFeedsPage(origin: string, items: FeedItem[]): string {
       <section class="panel" aria-labelledby="f-dev">
         <h2 id="f-dev">Para programadores</h2>
         <p>Cada tema también está en <a href="https://jsonfeed.org/version/1.1">JSON Feed 1.1</a> (<code>/feeds/&lt;tema&gt;.json</code>). Además del texto, cada elemento lleva en <code>_transparencia</code> los datos clave, el orden del día, los números de expediente y de resolución, los plazos abiertos con fechas ISO, el enlace al documento oficial y a la copia archivada, y en los contratos, adjudicatario e importe. Temas: ${TOPICS.map((t) => `<code>${t.slug}</code>`).join(", ")}.</p>
-        <p class="note">Los datos completos también están en <a href="/api/entries">/api/entries</a>, <a href="/api/bop">/api/bop</a> y <a href="/api/contratos">/api/contratos</a>. Los canales se actualizan cada hora; por favor, no los consultes más de una vez cada 15 minutos.</p>
+        <p class="note">Los datos completos también están en <a href="/api/entries">/api/entries</a>, <a href="/api/bop">/api/bop</a> y <a href="/api/contratos">/api/contratos</a>. Los canales se actualizan cada mañana; por favor, no los consultes más de una vez cada hora.</p>
         <p class="note">¿Necesitas enterarte al momento? Hay <strong>webhooks</strong>: tras cada revisión, las publicaciones nuevas de los temas que elijas se envían por POST a tu dirección, con el mismo formato que los elementos del canal JSON y firmadas con HMAC-SHA256 (cabecera <code>X-Transparencia-Firma</code>). Pídelo <a href="${REPO_URL}/issues" rel="noopener">abriendo una incidencia</a>.</p>
       </section>`;
   return layout({

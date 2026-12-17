@@ -207,7 +207,7 @@ export async function extraer(ai: Ai, pub: Publicacion, bloque: Bloque, paginas:
 
 // Worst case for one call: a 14,000-character block (~4,500 tokens) and 2,200 tokens of answer.
 export const AFIRMACIONES_MAX_NEURONS = Math.ceil(4500 * (26668 / 1e6) + 2200 * (204805 / 1e6));
-const CALLS_PER_RUN = 2;
+const CALLS_PER_RUN = 6; // daily; the AI budget usually stops it first
 
 export async function loadAfirmaciones(kv: KVNamespace): Promise<EstadoAfirmaciones> {
   return (await kv.get<EstadoAfirmaciones>("afirmaciones", "json")) ?? { modelo: AFIRMACIONES_MODEL, publicaciones: {} };

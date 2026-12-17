@@ -1,7 +1,7 @@
 // The Telegram bot and channel presentation, set up by the Worker itself so nothing is done by
 // hand: channel photo, description and a pinned welcome post; the bot's description, command
 // menu and answers in private chats (/hoy, /plazos). Applied once per SETUP_VERSION, retried on
-// each hourly run until every step succeeds (the bot needs the channel permissions "Change
+// each run until every step succeeds (the bot needs the channel permissions "Change
 // channel info", "Post messages", "Edit messages" and "Pin messages").
 //
 // Pictures: public/telegram/canal.jpg (channel) and bot.jpg (bot; setMyProfilePhoto takes JPG

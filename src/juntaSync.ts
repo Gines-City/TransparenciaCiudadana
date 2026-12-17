@@ -26,14 +26,15 @@ export type SesionJuntaPublicada = SesionJunta & { enlace: string; titulo: strin
 
 export const JUNTA_COPY_MAX_FAILURES = 3;
 
-const NEW_PER_RUN = 4;
-const COPIES_PER_RUN = 25;
+// Once a day (hourly until 2026-12-17), so a day's worth per run.
+const NEW_PER_RUN = 20;
+const COPIES_PER_RUN = 100;
 // Re-reading after a parser change: from the OCR text (a KV read and a ~3 ms parse) or from the
 // archived PDF (an R2 read and ~70 ms of text extraction, measured locally). At 4 an hour a parser
 // change took four days to reach every session, and the next change started it over.
-const REPARSE_OCR_PER_RUN = 60;
-const REPARSE_PDF_PER_RUN = 20;
-const RUN_BUDGET_MS = 90000;
+const REPARSE_OCR_PER_RUN = 300;
+const REPARSE_PDF_PER_RUN = 100;
+const RUN_BUDGET_MS = 300_000;
 
 type Deps = {
   userAgent: string;

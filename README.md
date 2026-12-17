@@ -208,7 +208,7 @@ engines index them.
 
 Copies already made are compared with their originals again (`src/cambios.ts`):
 
-- **Board:** while a notice is still on the board, every hourly run downloads up to 3 of them
+- **Board:** while a notice is still on the board, the daily run downloads up to 40 of them
   again (each about once a day; two portal requests each) and compares SHA-256. The e-office
   sends no `Last-Modified`, but serves the same bytes on every download, so a different hash is
   a real change.
@@ -225,8 +225,7 @@ notice's Procedencia box shows them.
 
 ## Runs
 
-- `0 6 * * *`: full run (new notices, summary retries, archiving).
-- `7 * * * *`: new notices and archiving only (no summary retries, so no extra AI cost). Not at :30: the e-office board answered 522 to Cloudflare three hours running at :30 (December 2026) and fine minutes later.
+- `0 6 * * *`: the board's daily run (new notices, summary retries, archiving, contract copies, health). Until 2026-12-17 a second, hourly board run picked up new notices; every source changes once a day at most, so every job now runs once a day with a day's batch. Not at :30: the e-office board answered 522 to Cloudflare three hours running at :30 (December 2026) and fine minutes later.
 - `POST /admin/run` with `Authorization: Bearer $ADMIN_TOKEN`: a full run on demand.
 
 Each run handles a capped number of documents (originally sized for the Workers Free plan's 50
@@ -262,7 +261,7 @@ times, `rehecho`). Weekly contract notices and BOP notices (for their numbers) u
 
 ## BOP Sevilla
 
-A separate hourly cron (`15 * * * *`) reads each daily bulletin page of the Boletín Oficial
+A separate daily cron (`25 4 * * *`) reads each daily bulletin page of the Boletín Oficial
 de la Provincia de Sevilla (`/publica/consulta-de-bops/buscador/BOP-DD-MM-YYYY/`, one request
 per day, 404 when there is no bulletin), keeps the notices whose town is Gines, and archives
 each notice PDF in R2 under `bop/<CVE>.{pdf,html,json}`, served at `/archivo/bop/<CVE>.pdf`.
@@ -272,7 +271,7 @@ Expediente and resolution numbers found in the text (board documents and BOP not
 the two: an entry page lists the BOP notices that cite the same numbers. Numbers cited by more
 than four documents are ignored. BOP notices before roughly autumn 2026 are image-only PDFs:
 their numbers are read with OCR (`src/ocr.ts`), for new notices when archived and for older ones
-three per hourly run from the archived copy, within the daily AI budget. `lectura` records when
+a few per run from the archived copy, within the daily AI budget. `lectura` records when
 a notice was read and whether the text came from a scan.
 
 Besides moving forward, each run reads the archive backwards with the requests it has left, from
@@ -292,7 +291,7 @@ Cloudflare has no spending cap, so the Worker stays inside the included allowanc
   each call's token usage in KV (`aiNeurons:<date>`). Calls beyond it are skipped and retried later.
 - Public pages, API, feeds and archived files are served from the edge cache (query string
   ignored), so traffic causes few KV/R2 reads.
-- `[limits] cpu_ms = 15000` bounds any single request or cron run.
+- `[limits] cpu_ms = 300000` bounds any single request or cron run (a daily run reads a day's PDFs).
 - Preview images are rendered once per content (≈0.3–1 s CPU) and kept in R2 under `og/<version>/<hash>.png`.
 - Fetches to the council portal and the BOP are capped per run.
 
@@ -453,7 +452,7 @@ planning). Each document is archived in R2 (`normativa/<id>`) and its text read:
 Pages: `/normativa` (by type, with a search box) and `/normativa/<slug>` (index, full text,
 official document and archived copy, `Legislation` JSON-LD, canonical URL); `/api/normativa`;
 every regulation and article is in the search (`tipo=norma`); `/sitemap.xml` (an index of `/sitemaps/<part>.xml`, with `lastmod` from each page's own date) lists the regulations
-and Pleno sessions. The hourly run reads two new documents and three scanned pages; the listing
+and Pleno sessions. The daily run reads up to 20 new documents and 30 scanned pages (the AI budget usually stops it first); the listing
 is refreshed weekly (`POST /admin/normativa?listar` now).
 
 The BOP is the second source (the tax ordinances are only there): regulation notices in the BOP
@@ -466,9 +465,9 @@ with a few articles does not replace the full text. Scanned BOP notices are left
 ## Running on its own
 
 Nothing needs the operator's computer. Cloudflare crons (wrangler.toml; weekdays as names,
-because Cloudflare counts 1 = Sunday): board and contract copies hourly at :07 plus the daily
-06:00 run, BOP :15, regulations :40, Junta de Gobierno :50, minor contracts and new major
-contracts Mondays 05:00, Pleno Mondays 05:45. GitHub Actions: tenders daily
+because Cloudflare counts 1 = Sunday): all daily (UTC): Junta de Gobierno 04:10, BOP 04:25,
+regulations 04:40, press and Pleno re-reading 05:20, the board and contract copies 06:00; minor
+contracts and new major contracts Mondays 05:00, Pleno Mondays 05:45. GitHub Actions: tenders daily
 (licitaciones.yml), OCR of scanned Junta minutes and of scanned regulations daily
 (ocr-junta.yml, ocr-normativa.yml: Tesseract, which leaves the Workers AI budget to the
 summaries; ocr-junta.yml also reads the board's scanned notices, which the Worker's own AI OCR
@@ -502,7 +501,7 @@ data centre it ran in are kept in KV `sedeSalida`.
 ## Junta de Gobierno Local (`/junta-de-gobierno`, `src/junta.ts`)
 
 The minutes of the Junta de Gobierno Local (e-office section 1.5.2.2, `actasJunta` in the
-instance config), read hourly by `src/juntaSync.ts` (cron `50 * * * *`): date, attendance and
+instance config), read daily by `src/juntaSync.ts` (cron `10 4 * * *`): date, attendance and
 each agenda item with case files, a category, the result, the largest amount in the resolution,
 companies named, warning signs (contract modifications and extensions, extrajudicial credit,
 validations, missing audit, objections) and a redacted extract. Rule-based, no AI.
@@ -600,7 +599,7 @@ digest of what was published since the previous one (board, BOP, minor contracts
 as the feeds, so withdrawn notices are never posted), plus a reminder for deadlines that close
 within 3 days. Notices with the same title are grouped. Nothing new, no message. The queue is in
 KV (`telegram`) and is only emptied once Telegram accepts the post, so a failed post is retried on
-the next hourly run. The first run only records what exists.
+the next run. The first run only records what exists.
 
 Setup: create a bot with @BotFather, make it an administrator of the channel with permission to
 post, set `telegram: "<handle>"` in `instancias/<slug>/instancia.ts`, and store the token:
@@ -611,7 +610,7 @@ post, set `telegram: "<handle>"` in `instancias/<slug>/instancia.ts`, and store 
     POST /admin/telegram/configurar                 # re-applies the presentation (below) now
 
 The Worker also sets up the presentation itself (`src/telegramBot.ts`), once per `SETUP_VERSION`
-and retried hourly until every step works: the channel photo and description, a pinned welcome post, and the bot's
+and retried on each run until every step works: the channel photo and description, a pinned welcome post, and the bot's
 photo, description, command menu and webhook (`/telegram/webhook`, authenticated with a secret derived
 from the token). In a private chat the bot answers `/hoy` (latest notices) and `/plazos` (open
 deadlines). The bot needs the channel permissions to change info, post, edit and pin messages.
@@ -629,7 +628,7 @@ it did. Three steps, each in its own file:
    verifiable claims: works, purchases, services, investments, grants, plans with a deadline;
    each with the passage that says it, the amount, who pays, the deadline and the place. A claim
    whose passage is not on the page is dropped. VAT is read from the words after the amount, not
-   asked of the model. Two blocks per hourly run (`25 * * * *`), within the AI budget's reserve;
+   asked of the model. Up to six blocks per daily run (`20 5 * * *`), within the AI budget's reserve;
    KV `afirmaciones`. Asking for the answer with `response_format: json_schema` made this model
    return empty lists, so the JSON is asked for in the prompt.
 2. **Matching** (`src/afirmacionesCruce.ts`, `src/hechos.ts`). Every record the site holds

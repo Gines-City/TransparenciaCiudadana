@@ -5,8 +5,8 @@
 //
 // Stored in KV "telegramSeguir" as { chatId: [term, …] }: only the chat number and the words,
 // nothing else about the person. A chat that blocks the bot is forgotten on the next alert.
-// New items are those runTelegram sees for the first time, so an alert goes out within the
-// hourly run that finds the item, not with the next morning's digest.
+// New items are those runTelegram sees for the first time, so an alert goes out with the run
+// that finds the item (each source once a day), not only in the digest.
 
 import type { FeedItem } from "./feeds";
 import { api, clip, esc, lines, type TelegramEnv } from "./telegram";

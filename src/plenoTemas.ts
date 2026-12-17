@@ -173,11 +173,11 @@ export async function loadTemas(kv: KVNamespace): Promise<TemasGuardados> {
 
 const ITEM_BATCH = 20;
 const TURN_BATCH = 8;
-const CALLS_PER_RUN = 5;
+const CALLS_PER_RUN = 15; // daily; the AI budget usually stops it first
 // Worst case for one call: 8 turns of 2,500 characters and their matters, or 20 items.
 export const TEMAS_MAX_NEURONS = 450;
 
-// Hourly: classify what has nothing yet, a few calls at a time and within the AI budget.
+// Daily: classify what has nothing yet, a few calls at a time and within the AI budget.
 // Keys no longer in any session (a text changed when the minutes were read again) are dropped.
 export async function runTemas(
   kv: KVNamespace,

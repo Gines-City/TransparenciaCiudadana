@@ -13,7 +13,7 @@ export type SesionPublicada = Sesion & { enlace: string; titulo: string; copia?:
 const NEW_PER_RUN = 2;
 const COPIES_PER_RUN = 6;
 // Sessions parsed by an older parser, re-read from their archived copy (CPU-heavy: a few per run).
-const REPARSE_PER_RUN = 3;
+const REPARSE_PER_RUN = 18; // daily (3 an hour until 2026-12-17)
 
 type Deps = {
   userAgent: string;

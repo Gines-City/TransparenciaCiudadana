@@ -110,7 +110,7 @@ function chartBox(label, draw) {
   return box;
 }
 
-function lineChart(points, { height = 170, label, format = fmt, empty = "Aún no hay historial: se toma un punto cada hora." } = {}) {
+function lineChart(points, { height = 170, label, format = fmt, empty = "Aún no hay historial: se toma un punto cada día." } = {}) {
   if (points.length < 2) {
     const box = el("figure", "a-chart");
     if (label) box.append(el("figcaption", "a-chart-cap", label));
@@ -355,7 +355,7 @@ const ACTIONS = {
   normativaFull: { label: "Listado completo", req: ["POST", "/admin/normativa?listar"] },
   prensa: { label: "Copiar periódico", req: ["POST", "/admin/prensa"], note: "Hasta 3 números por pasada." },
   curiosidades: { label: "Avisar ahora", req: ["POST", "/admin/curiosidades/avisar"], note: "Manda al chat de Telegram las curiosidades nuevas por revisar." },
-  dijeronLeer: { label: "Leer afirmaciones", req: ["POST", "/admin/dijeron/leer?llamadas=3"], note: "Tres bloques de páginas con IA; luego el cruce se hace en la pasada de la hora." },
+  dijeronLeer: { label: "Leer afirmaciones", req: ["POST", "/admin/dijeron/leer?llamadas=3"], note: "Tres bloques de páginas con IA; luego el cruce se hace en la pasada diaria." },
   subvenciones: { label: "Consultar la BDNS", req: ["POST", "/admin/subvenciones"], note: "Tarda cerca de un minuto." },
   salud: { label: "Revisar salud y avisar", req: ["GET", "/admin/salud?enviar=1"], note: "Avisa solo si los problemas cambian." },
   tgEnviar: { label: "Enviar resumen ahora", req: ["POST", "/admin/telegram/enviar"] },
@@ -849,7 +849,7 @@ function tabFuentes(s) {
     actions: ["bop"]
   }));
   const p = s.pleno ?? {};
-  cards.push(sourceCard("Pleno", { last: p.lastRun, error: p.lastError, stats: [stat("Sesiones", fmt(p.sessions)), stat("Nuevas", fmt(p.added)), stat("Por releer", fmt(p.porReleer ?? 0), { note: p.porReleer ? "3 cada hora" : null })], actions: ["pleno", "plenoReleer", "plenoFull", "anexos"] }));
+  cards.push(sourceCard("Pleno", { last: p.lastRun, error: p.lastError, stats: [stat("Sesiones", fmt(p.sessions)), stat("Nuevas", fmt(p.added)), stat("Por releer", fmt(p.porReleer ?? 0), { note: p.porReleer ? "18 cada día" : null })], actions: ["pleno", "plenoReleer", "plenoFull", "anexos"] }));
   const j = s.junta ?? {};
   if (s.junta) cards.push(sourceCard("Junta de Gobierno", { last: j.lastRun, error: j.lastError, stats: [stat("Sesiones", fmt(j.sessions)), stat("Escaneadas sin leer", fmt(j.scans)), stat("Sin copia", fmt(j.withoutCopy))], actions: ["junta", "juntaFull"] }));
   const k = s.contratos ?? {};

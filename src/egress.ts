@@ -19,7 +19,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 export type SalidaSede = { at: string; cron: string; tarea: string; ok: number; fallos: number; codigos: Record<string, number>; relay?: number; relayFallos?: number; ip: string | null; colo: string | null; ms: number };
 
 const KEY = "sedeSalida";
-const ENTRIES = 600; // about two weeks of the hourly jobs that reach the e-office
+const ENTRIES = 600; // months of the daily jobs that reach the e-office (two weeks when they were hourly)
 const HOST = /(^|\.)sedelectronica\.es$/i;
 
 type Probe = { ok: number; fallos: number; codigos: Record<string, number>; relay: number; relayFallos: number };

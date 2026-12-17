@@ -61,7 +61,7 @@ function weekBlock(entries: BoardEntry[], bop: BopNotice[]): string {
     .join("");
   return `<section class="panel" aria-labelledby="week-title">
       <div class="section-head"><h2 id="week-title">${week.length >= 4 ? "Esta semana" : "Lo último publicado"}</h2><a href="/publicaciones">Todas las publicaciones</a></div>
-      <p class="muted">${week.length >= 4 ? `${fmt(week.length)} anuncios en los últimos siete días, del tablón y del ${esc(I.boletin.nombre)}.` : `Esta semana se ha publicado poco; estos son los últimos anuncios.`} Se revisa cada hora.</p>
+      <p class="muted">${week.length >= 4 ? `${fmt(week.length)} anuncios en los últimos siete días, del tablón y del ${esc(I.boletin.nombre)}.` : `Esta semana se ha publicado poco; estos son los últimos anuncios.`} Se revisa cada mañana.</p>
       ${list ? `<ol class="week">${list}</ol>` : `<p class="empty">Todavía no hay publicaciones.</p>`}
       ${used >= MAX_ITEMS && shown.length > used ? `<p><a href="/publicaciones">Ver el resto de anuncios de la semana</a></p>` : ""}
     </section>`;
