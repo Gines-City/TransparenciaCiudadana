@@ -1,6 +1,106 @@
 {
   "archivos": [
     {
+      "bytes": 594916,
+      "copia": "https://transparencia.gines.city/archivo/contratos/ccee56b6-be9e-4737-b71a-b521837586d0.pdf",
+      "guardadoEn": "2026-12-21T05:01:18.214Z",
+      "id": "ccee56b6-be9e-4737-b71a-b521837586d0",
+      "origen": "https://ayuntamientodegines.sedelectronica.es/preview-document/ccee56b6-be9e-4737-b71a-b521837586d0",
+      "registro": "https://transparencia.gines.city/archivo/contratos/ccee56b6-be9e-4737-b71a-b521837586d0.json",
+      "sha256": "27a56b2a6a45013ce118fac4e958d967ce284c5a3169ba543b955e055225e035",
+      "tipo": "contrato"
+    },
+    {
+      "bytes": 594952,
+      "copia": "https://transparencia.gines.city/archivo/contratos/27ba5492-9b4c-4d04-aceb-ad059485b9fb.pdf",
+      "guardadoEn": "2026-12-21T05:01:17.147Z",
+      "id": "27ba5492-9b4c-4d04-aceb-ad059485b9fb",
+      "origen": "https://ayuntamientodegines.sedelectronica.es/preview-document/27ba5492-9b4c-4d04-aceb-ad059485b9fb",
+      "registro": "https://transparencia.gines.city/archivo/contratos/27ba5492-9b4c-4d04-aceb-ad059485b9fb.json",
+      "sha256": "b0270e64e0a2f9acf4e5e9914b661d64a35e93fe70dd66d69bee16f72beaf65a",
+      "tipo": "contrato"
+    },
+    {
+      "bytes": 592918,
+      "copia": "https://transparencia.gines.city/archivo/contratos/3b888dc8-a0c4-436a-ace4-22268fec910f.pdf",
+      "guardadoEn": "2026-12-21T05:01:16.071Z",
+      "id": "3b888dc8-a0c4-436a-ace4-22268fec910f",
+      "origen": "https://ayuntamientodegines.sedelectronica.es/preview-document/3b888dc8-a0c4-436a-ace4-22268fec910f",
+      "registro": "https://transparencia.gines.city/archivo/contratos/3b888dc8-a0c4-436a-ace4-22268fec910f.json",
+      "sha256": "f3c4354dfe3fe512a5db30e627a3008c15aea4472c37ad4d0e18357a2b1e3ec1",
+      "tipo": "contrato"
+    },
+    {
+      "bytes": 593308,
+      "copia": "https://transparencia.gines.city/archivo/contratos/b1edf59c-5db7-4f6c-b704-e55992ea694d.pdf",
+      "guardadoEn": "2026-12-21T05:01:14.960Z",
+      "id": "b1edf59c-5db7-4f6c-b704-e55992ea694d",
+      "origen": "https://ayuntamientodegines.sedelectronica.es/preview-document/b1edf59c-5db7-4f6c-b704-e55992ea694d",
+      "registro": "https://transparencia.gines.city/archivo/contratos/b1edf59c-5db7-4f6c-b704-e55992ea694d.json",
+      "sha256": "fb8a32178631b854a4fc486fa002995dff2558e2b980e489a8e1539e28841ca8",
+      "tipo": "contrato"
+    },
+    {
+      "bytes": 594168,
+      "copia": "https://transparencia.gines.city/archivo/contratos/2bcf6d10-3c7a-49b9-905a-e4c8c8d5b172.pdf",
+      "guardadoEn": "2026-12-21T05:01:13.697Z",
+      "id": "2bcf6d10-3c7a-49b9-905a-e4c8c8d5b172",
+      "origen": "https://ayuntamientodegines.sedelectronica.es/preview-document/2bcf6d10-3c7a-49b9-905a-e4c8c8d5b172",
+      "registro": "https://transparencia.gines.city/archivo/contratos/2bcf6d10-3c7a-49b9-905a-e4c8c8d5b172.json",
+      "sha256": "4ee8fcbb04e3b11c11bb4c9588dd0b1298ee35b63f0820935aa9b30143c3c1e8",
+      "tipo": "contrato"
+    },
+    {
+      "bytes": 594673,
+      "copia": "https://transparencia.gines.city/archivo/contratos/c645fce5-be04-4887-9065-b5cb5d4505fc.pdf",
+      "guardadoEn": "2026-12-21T05:01:12.513Z",
+      "id": "c645fce5-be04-4887-9065-b5cb5d4505fc",
+      "origen": "https://ayuntamientodegines.sedelectronica.es/preview-document/c645fce5-be04-4887-9065-b5cb5d4505fc",
+      "registro": "https://transparencia.gines.city/archivo/contratos/c645fce5-be04-4887-9065-b5cb5d4505fc.json",
+      "sha256": "3451c9ff6ad8b703ea9f653cc51c3a73d62e0eaefbe5a1bf13aadcd07f3730a7",
+      "tipo": "contrato"
+    },
+    {
+      "bytes": 229537,
+      "copia": "https://transparencia.gines.city/archivo/ab28d8a8-77b1-4a1e-b506-5fa04eab2545.pdf",
+      "guardadoEn": "2026-12-19T06:01:09.661Z",
+      "id": "ab28d8a8-77b1-4a1e-b506-5fa04eab2545",
+      "origen": "https://ayuntamientodegines.sedelectronica.es/preview-document/ab28d8a8-77b1-4a1e-b506-5fa04eab2545",
+      "registro": "https://transparencia.gines.city/archivo/ab28d8a8-77b1-4a1e-b506-5fa04eab2545.json",
+      "sha256": "8a6e6196928b5e9ba141062db39e1255b89e5cde4b7847ae1998bca92552ce8f",
+      "tipo": "tablon"
+    },
+    {
+      "bytes": 586180,
+      "copia": "https://transparencia.gines.city/archivo/6fb1701b-7262-4847-8133-546fbdfc5a06.pdf",
+      "guardadoEn": "2026-12-16T13:07:57.336Z",
+      "id": "6fb1701b-7262-4847-8133-546fbdfc5a06",
+      "origen": "https://ayuntamientodegines.sedelectronica.es/preview-document/6fb1701b-7262-4847-8133-546fbdfc5a06",
+      "registro": "https://transparencia.gines.city/archivo/6fb1701b-7262-4847-8133-546fbdfc5a06.json",
+      "sha256": "bbc55562e24a99c64db9895f384527c2e1c089aabf9cfa3cba75558745714383",
+      "tipo": "tablon"
+    },
+    {
+      "bytes": 186986,
+      "copia": "https://transparencia.gines.city/archivo/8daba789-9d8a-42fa-a0d9-bd3a31de656f.pdf",
+      "guardadoEn": "2026-12-15T12:08:12.221Z",
+      "id": "8daba789-9d8a-42fa-a0d9-bd3a31de656f",
+      "origen": "https://ayuntamientodegines.sedelectronica.es/preview-document/8daba789-9d8a-42fa-a0d9-bd3a31de656f",
+      "registro": "https://transparencia.gines.city/archivo/8daba789-9d8a-42fa-a0d9-bd3a31de656f.json",
+      "sha256": "43dc14c58378f45e64b8fdd7fed904d301b6b8b77fd54c7acc6d402935a1ec29",
+      "tipo": "tablon"
+    },
+    {
+      "bytes": 588077,
+      "copia": "https://transparencia.gines.city/archivo/3dbee511-f348-4d98-9a38-6b7df328d6f5.pdf",
+      "guardadoEn": "2026-12-15T12:07:56.505Z",
+      "id": "3dbee511-f348-4d98-9a38-6b7df328d6f5",
+      "origen": "https://ayuntamientodegines.sedelectronica.es/preview-document/3dbee511-f348-4d98-9a38-6b7df328d6f5",
+      "registro": "https://transparencia.gines.city/archivo/3dbee511-f348-4d98-9a38-6b7df328d6f5.json",
+      "sha256": "927151c74a882da3dadb640401c1779a9c4208f80e5da931776e3031f9bb82b2",
+      "tipo": "tablon"
+    },
+    {
       "bytes": 260309,
       "copia": "https://transparencia.gines.city/archivo/8c65af14-912d-4a41-82e6-b65251fd763c.pdf",
       "guardadoEn": "2026-12-14T12:07:57.896Z",
@@ -25382,14 +25482,14 @@
     }
   ],
   "codigo": {
-    "codigo": "https://github.com/Gines-City/TransparenciaCiudadana/tree/29a52f6c33e9e1bf63d1e566e7238b39c973122f",
-    "commit": "29a52f6c33e9e1bf63d1e566e7238b39c973122f",
+    "codigo": "https://github.com/Gines-City/TransparenciaCiudadana/tree/3ea934e162a048d332f8559d1e24b6c6f6320f73",
+    "commit": "3ea934e162a048d332f8559d1e24b6c6f6320f73",
     "licencia": "AGPL-3.0",
     "replicar": "https://github.com/Gines-City/TransparenciaCiudadana#replicar",
     "repositorio": "https://github.com/Gines-City/TransparenciaCiudadana"
   },
   "descripcion": "Copias archivadas por Transparencia Ciudadana: cada archivo tal como lo publicó el organismo, con su origen y su huella SHA-256.",
-  "generado": "2026-12-15T03:27:36.521Z",
+  "generado": "2026-12-21T16:47:04.209Z",
   "licencia": "CC BY 4.0 (los documentos son del organismo que los publicó)",
-  "total": 2538
+  "total": 2548
 }

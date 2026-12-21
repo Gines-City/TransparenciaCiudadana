@@ -8,6 +8,270 @@
     {
       "_transparencia": {
         "categoria": "Empleo Público",
+        "copia": "https://transparencia.gines.city/archivo/ab28d8a8-77b1-4a1e-b506-5fa04eab2545.pdf",
+        "datos": [],
+        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/ab28d8a8-77b1-4a1e-b506-5fa04eab2545",
+        "expedientes": [],
+        "fuente": "tablon",
+        "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
+        "puntos": [],
+        "resoluciones": [
+          "2026-3908",
+          "2026-3369",
+          "2026-3484"
+        ]
+      },
+      "attachments": [
+        {
+          "mime_type": "application/pdf",
+          "title": "Copia archivada",
+          "url": "https://transparencia.gines.city/archivo/ab28d8a8-77b1-4a1e-b506-5fa04eab2545.pdf"
+        }
+      ],
+      "content_html": "<p>Se suspende la convocatoria para cubrir una plaza de Auxiliar Administrativo debido a un requerimiento de la Delegación Territorial. La convocatoria se reanudará cuando se modifiquen y publiquen las bases reguladoras.</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/ab28d8a8-77b1-4a1e-b506-5fa04eab2545\">Documento oficial</a> · <a href=\"https://transparencia.gines.city/archivo/ab28d8a8-77b1-4a1e-b506-5fa04eab2545.pdf\">Copia archivada</a></p>",
+      "date_published": "2026-12-18T00:00:00Z",
+      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/ab28d8a8-77b1-4a1e-b506-5fa04eab2545",
+      "id": "https://transparencia.gines.city/p/ab28d8a8-77b1-4a1e-b506-5fa04eab2545",
+      "summary": "Se suspende la convocatoria para cubrir una plaza de Auxiliar Administrativo debido a un requerimiento de la Delegación Territorial. La convocatoria se reanudará cuando se modifiquen y publiquen las bases reguladoras.",
+      "tags": [
+        "tablon",
+        "empleo",
+        "Empleo Público",
+        "Selecciones de Personal y Provisiones de Puestos"
+      ],
+      "title": "Suspensión convocatoria plaza Auxiliar Administrativo",
+      "url": "https://transparencia.gines.city/p/ab28d8a8-77b1-4a1e-b506-5fa04eab2545"
+    },
+    {
+      "_transparencia": {
+        "contrato": {
+          "adjudicatario": "ASOCIACION CULTURAL BATUCADA SOM DO SUL",
+          "expediente": "10432/2026",
+          "importe": null,
+          "unidad": null
+        },
+        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/c645fce5-be04-4887-9065-b5cb5d4505fc",
+        "expedientes": [
+          "10432/2026"
+        ],
+        "fuente": "contrato"
+      },
+      "content_html": "<p>Adjudicatario: ASOCIACION CULTURAL BATUCADA SOM DO SUL. Importe: no publicado</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/c645fce5-be04-4887-9065-b5cb5d4505fc\">Documento oficial</a></p>",
+      "date_published": "2026-12-17T00:00:00Z",
+      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/c645fce5-be04-4887-9065-b5cb5d4505fc",
+      "id": "https://transparencia.gines.city/contratos/c645fce5-be04-4887-9065-b5cb5d4505fc",
+      "summary": "Adjudicatario: ASOCIACION CULTURAL BATUCADA SOM DO SUL. Importe: no publicado",
+      "tags": [
+        "contrato",
+        "contratos"
+      ],
+      "title": "Contrato menor de servicios Asociación Cultural Batucada Som Do Sul",
+      "url": "https://ayuntamientodegines.sedelectronica.es/preview-document/c645fce5-be04-4887-9065-b5cb5d4505fc"
+    },
+    {
+      "_transparencia": {
+        "contrato": {
+          "adjudicatario": "COANDA SL",
+          "expediente": "9870/2026",
+          "importe": null,
+          "unidad": null
+        },
+        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/2bcf6d10-3c7a-49b9-905a-e4c8c8d5b172",
+        "expedientes": [
+          "9870/2026"
+        ],
+        "fuente": "contrato"
+      },
+      "content_html": "<p>Adjudicatario: COANDA SL. Importe: no publicado</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/2bcf6d10-3c7a-49b9-905a-e4c8c8d5b172\">Documento oficial</a></p>",
+      "date_published": "2026-12-17T00:00:00Z",
+      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/2bcf6d10-3c7a-49b9-905a-e4c8c8d5b172",
+      "id": "https://transparencia.gines.city/contratos/2bcf6d10-3c7a-49b9-905a-e4c8c8d5b172",
+      "summary": "Adjudicatario: COANDA SL. Importe: no publicado",
+      "tags": [
+        "contrato",
+        "contratos"
+      ],
+      "title": "Servicios para el mantenimiento de las máquinas multifuncionales (fotocopiadora, impresora, escaner, etc...) de todas las dependencias del Ayuntamiento de Gines",
+      "url": "https://ayuntamientodegines.sedelectronica.es/preview-document/2bcf6d10-3c7a-49b9-905a-e4c8c8d5b172"
+    },
+    {
+      "_transparencia": {
+        "contrato": {
+          "adjudicatario": "Adjudicatario 0GXAC",
+          "expediente": "10083/2026",
+          "importe": null,
+          "unidad": null
+        },
+        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/b1edf59c-5db7-4f6c-b704-e55992ea694d",
+        "expedientes": [
+          "10083/2026"
+        ],
+        "fuente": "contrato"
+      },
+      "content_html": "<p>Adjudicatario: una persona física (0GXAC). Importe: no publicado</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/b1edf59c-5db7-4f6c-b704-e55992ea694d\">Documento oficial</a></p>",
+      "date_published": "2026-12-17T00:00:00Z",
+      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/b1edf59c-5db7-4f6c-b704-e55992ea694d",
+      "id": "https://transparencia.gines.city/contratos/b1edf59c-5db7-4f6c-b704-e55992ea694d",
+      "summary": "Adjudicatario: una persona física (0GXAC). Importe: no publicado",
+      "tags": [
+        "contrato",
+        "contratos"
+      ],
+      "title": "SERVICIOS DE TALLERES ARTESANALES MEDIEVALES Y ELEMENTOS DE AMBIENTE HISTÓRICO CABALBURR",
+      "url": "https://ayuntamientodegines.sedelectronica.es/preview-document/b1edf59c-5db7-4f6c-b704-e55992ea694d"
+    },
+    {
+      "_transparencia": {
+        "categoria": "Órganos de gobierno",
+        "copia": "https://transparencia.gines.city/archivo/6fb1701b-7262-4847-8133-546fbdfc5a06.pdf",
+        "datos": [
+          {
+            "etiqueta": "Primera convocatoria",
+            "valor": "17 de diciembre de 2026 a las 13:00"
+          },
+          {
+            "etiqueta": "Segunda convocatoria",
+            "valor": "17 de diciembre de 2026 a las 14:00"
+          },
+          {
+            "etiqueta": "Lugar",
+            "valor": "CALLE CONDE DE OFALIA 2"
+          }
+        ],
+        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/6fb1701b-7262-4847-8133-546fbdfc5a06",
+        "expedientes": [
+          "10758/2026",
+          "655/2026"
+        ],
+        "fuente": "tablon",
+        "procedimiento": "Convocatoria de La Junta de Gobierno Local",
+        "puntos": [
+          {
+            "apartado": "Aprobación acta sesión anterior",
+            "numero": 1,
+            "texto": "Aprobación del acta de la sesión anterior"
+          },
+          {
+            "apartado": "Acuerdos a adoptar",
+            "expediente": "10758/2026",
+            "numero": 2,
+            "texto": "Aprobación bases IV TORNEO DE AJEDREZ VILLA DE GINES"
+          },
+          {
+            "apartado": "Acuerdos a adoptar",
+            "expediente": "655/2026",
+            "numero": 3,
+            "texto": "Aprobación Bases Torneo “OPEN DE PADEL”"
+          }
+        ],
+        "resoluciones": []
+      },
+      "attachments": [
+        {
+          "mime_type": "application/pdf",
+          "title": "Copia archivada",
+          "url": "https://transparencia.gines.city/archivo/6fb1701b-7262-4847-8133-546fbdfc5a06.pdf"
+        }
+      ],
+      "content_html": "<p>Se convoca a la Junta de Gobierno Local para tratar varios asuntos, entre ellos la aprobación de actas y bases de torneos deportivos. La reunión se celebrará en el lugar indicado y no se permite la participación a distancia.</p><ul><li><strong>Primera convocatoria:</strong> 17 de diciembre de 2026 a las 13:00</li><li><strong>Segunda convocatoria:</strong> 17 de diciembre de 2026 a las 14:00</li><li><strong>Lugar:</strong> CALLE CONDE DE OFALIA 2</li></ul><ol><li>Aprobación del acta de la sesión anterior</li><li>Aprobación bases IV TORNEO DE AJEDREZ VILLA DE GINES</li><li>Aprobación Bases Torneo “OPEN DE PADEL”</li></ol><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/6fb1701b-7262-4847-8133-546fbdfc5a06\">Documento oficial</a> · <a href=\"https://transparencia.gines.city/archivo/6fb1701b-7262-4847-8133-546fbdfc5a06.pdf\">Copia archivada</a></p>",
+      "date_published": "2026-12-16T00:00:00Z",
+      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/6fb1701b-7262-4847-8133-546fbdfc5a06",
+      "id": "https://transparencia.gines.city/p/6fb1701b-7262-4847-8133-546fbdfc5a06",
+      "summary": "Se convoca a la Junta de Gobierno Local para tratar varios asuntos, entre ellos la aprobación de actas y bases de torneos deportivos. La reunión se celebrará en el lugar indicado y no se permite la participación a distancia.",
+      "tags": [
+        "tablon",
+        "pleno",
+        "Órganos de gobierno",
+        "Convocatoria de La Junta de Gobierno Local"
+      ],
+      "title": "Gines convocatoria junta gobierno local",
+      "url": "https://transparencia.gines.city/p/6fb1701b-7262-4847-8133-546fbdfc5a06"
+    },
+    {
+      "_transparencia": {
+        "categoria": "Órganos de gobierno",
+        "copia": "https://transparencia.gines.city/archivo/3dbee511-f348-4d98-9a38-6b7df328d6f5.pdf",
+        "datos": [],
+        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/3dbee511-f348-4d98-9a38-6b7df328d6f5",
+        "expedientes": [
+          "7052/2021"
+        ],
+        "fuente": "tablon",
+        "procedimiento": "Convocatoria de El Pleno",
+        "puntos": [
+          {
+            "apartado": "Parte resolutiva",
+            "numero": 1,
+            "texto": "Ratificación del carácter telemático de la sesión"
+          },
+          {
+            "apartado": "Parte resolutiva",
+            "expediente": "7052/2021",
+            "numero": 2,
+            "texto": "Aprobación provisional Modificación del PGOU de Gines para la relocalización de la edificabilidad destinada a vivienda protegida en los ámbitos SUNC-PERIG «Ginencina», SUNC-API-04-CM «Calle Macarena» y SUNS A1, que pasa a la categoría de SUO «Estacada del Barbero-Tabladilla»"
+          }
+        ],
+        "resoluciones": []
+      },
+      "attachments": [
+        {
+          "mime_type": "application/pdf",
+          "title": "Copia archivada",
+          "url": "https://transparencia.gines.city/archivo/3dbee511-f348-4d98-9a38-6b7df328d6f5.pdf"
+        }
+      ],
+      "content_html": "<p>Se convoca una sesión extraordinaria del Pleno, que se celebrará de forma telemática. Los asuntos a tratar incluyen la aprobación provisional de una modificación del PGOU de Gines y la ratificación del carácter telemático de la sesión.</p><ol><li>Ratificación del carácter telemático de la sesión</li><li>Aprobación provisional Modificación del PGOU de Gines para la relocalización de la edificabilidad destinada a vivienda protegida en los ámbitos SUNC-PERIG «Ginencina», SUNC-API-04-CM «Calle Macarena» y SUNS A1, que pasa a la categoría de SUO «Estacada del Barbero-Tabladilla»</li></ol><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/3dbee511-f348-4d98-9a38-6b7df328d6f5\">Documento oficial</a> · <a href=\"https://transparencia.gines.city/archivo/3dbee511-f348-4d98-9a38-6b7df328d6f5.pdf\">Copia archivada</a></p>",
+      "date_published": "2026-12-15T00:00:00Z",
+      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/3dbee511-f348-4d98-9a38-6b7df328d6f5",
+      "id": "https://transparencia.gines.city/p/3dbee511-f348-4d98-9a38-6b7df328d6f5",
+      "summary": "Se convoca una sesión extraordinaria del Pleno, que se celebrará de forma telemática. Los asuntos a tratar incluyen la aprobación provisional de una modificación del PGOU de Gines y la ratificación del carácter telemático de la sesión.",
+      "tags": [
+        "tablon",
+        "pleno",
+        "Órganos de gobierno",
+        "Convocatoria de El Pleno"
+      ],
+      "title": "Hace Convocatoria de El Pleno",
+      "url": "https://transparencia.gines.city/p/3dbee511-f348-4d98-9a38-6b7df328d6f5"
+    },
+    {
+      "_transparencia": {
+        "categoria": "Anuncios",
+        "copia": "https://transparencia.gines.city/archivo/8daba789-9d8a-42fa-a0d9-bd3a31de656f.pdf",
+        "datos": [],
+        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/8daba789-9d8a-42fa-a0d9-bd3a31de656f",
+        "expedientes": [
+          "10707/2026"
+        ],
+        "fuente": "tablon",
+        "procedimiento": "Licencias de Actividad",
+        "puntos": [],
+        "resoluciones": []
+      },
+      "attachments": [
+        {
+          "mime_type": "application/pdf",
+          "title": "Copia archivada",
+          "url": "https://transparencia.gines.city/archivo/8daba789-9d8a-42fa-a0d9-bd3a31de656f.pdf"
+        }
+      ],
+      "content_html": "<p>Se amplían los horarios de cierre de establecimientos de hostelería y esparcimiento durante las fiestas de Navidad y Año Nuevo. Los establecimientos deben cumplir con la normativa de ruidos y vibraciones.</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/8daba789-9d8a-42fa-a0d9-bd3a31de656f\">Documento oficial</a> · <a href=\"https://transparencia.gines.city/archivo/8daba789-9d8a-42fa-a0d9-bd3a31de656f.pdf\">Copia archivada</a></p>",
+      "date_published": "2026-12-15T00:00:00Z",
+      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/8daba789-9d8a-42fa-a0d9-bd3a31de656f",
+      "id": "https://transparencia.gines.city/p/8daba789-9d8a-42fa-a0d9-bd3a31de656f",
+      "summary": "Se amplían los horarios de cierre de establecimientos de hostelería y esparcimiento durante las fiestas de Navidad y Año Nuevo. Los establecimientos deben cumplir con la normativa de ruidos y vibraciones.",
+      "tags": [
+        "tablon",
+        "urbanismo",
+        "Anuncios",
+        "Licencias de Actividad"
+      ],
+      "title": "Hora de cierre de establecimientos festivos",
+      "url": "https://transparencia.gines.city/p/8daba789-9d8a-42fa-a0d9-bd3a31de656f"
+    },
+    {
+      "_transparencia": {
+        "categoria": "Empleo Público",
         "copia": "https://transparencia.gines.city/archivo/8c65af14-912d-4a41-82e6-b65251fd763c.pdf",
         "datos": [],
         "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/8c65af14-912d-4a41-82e6-b65251fd763c",
@@ -39,6 +303,84 @@
       ],
       "title": "Tribunal para proceso selectivo de Agentes de Policía Local",
       "url": "https://transparencia.gines.city/p/8c65af14-912d-4a41-82e6-b65251fd763c"
+    },
+    {
+      "_transparencia": {
+        "contrato": {
+          "adjudicatario": "Adjudicatario 1G34W",
+          "expediente": "8832/2026",
+          "importe": null,
+          "unidad": null
+        },
+        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/3b888dc8-a0c4-436a-ace4-22268fec910f",
+        "expedientes": [
+          "8832/2026"
+        ],
+        "fuente": "contrato"
+      },
+      "content_html": "<p>Adjudicatario: una persona física (1G34W). Importe: no publicado</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/3b888dc8-a0c4-436a-ace4-22268fec910f\">Documento oficial</a></p>",
+      "date_published": "2026-12-14T00:00:00Z",
+      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/3b888dc8-a0c4-436a-ace4-22268fec910f",
+      "id": "https://transparencia.gines.city/contratos/3b888dc8-a0c4-436a-ace4-22268fec910f",
+      "summary": "Adjudicatario: una persona física (1G34W). Importe: no publicado",
+      "tags": [
+        "contrato",
+        "contratos"
+      ],
+      "title": "Contratación del servicio de realización de una sesión de cuentos dramatizados con música y taller sensorial navideño, enmarcado en las actividades de animación a la lectura organizadas por la Biblioteca Pública Municipal “Rocío Ostos Estévez” para el ejercicio 2026",
+      "url": "https://ayuntamientodegines.sedelectronica.es/preview-document/3b888dc8-a0c4-436a-ace4-22268fec910f"
+    },
+    {
+      "_transparencia": {
+        "contrato": {
+          "adjudicatario": "TARAMBANA ESPECTACULOS SL",
+          "expediente": "10271/2026",
+          "importe": null,
+          "unidad": null
+        },
+        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/27ba5492-9b4c-4d04-aceb-ad059485b9fb",
+        "expedientes": [
+          "10271/2026"
+        ],
+        "fuente": "contrato"
+      },
+      "content_html": "<p>Adjudicatario: TARAMBANA ESPECTACULOS SL. Importe: no publicado</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/27ba5492-9b4c-4d04-aceb-ad059485b9fb\">Documento oficial</a></p>",
+      "date_published": "2026-12-14T00:00:00Z",
+      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/27ba5492-9b4c-4d04-aceb-ad059485b9fb",
+      "id": "https://transparencia.gines.city/contratos/27ba5492-9b4c-4d04-aceb-ad059485b9fb",
+      "summary": "Adjudicatario: TARAMBANA ESPECTACULOS SL. Importe: no publicado",
+      "tags": [
+        "contrato",
+        "contratos"
+      ],
+      "title": "Servicio para la realización de una obra de teatro por la inclusión de la gente con discapacidad",
+      "url": "https://ayuntamientodegines.sedelectronica.es/preview-document/27ba5492-9b4c-4d04-aceb-ad059485b9fb"
+    },
+    {
+      "_transparencia": {
+        "contrato": {
+          "adjudicatario": "ASOCIACION MUSICAL DE FOLK MEDIEVAL",
+          "expediente": "9958/2026",
+          "importe": null,
+          "unidad": null
+        },
+        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/ccee56b6-be9e-4737-b71a-b521837586d0",
+        "expedientes": [
+          "9958/2026"
+        ],
+        "fuente": "contrato"
+      },
+      "content_html": "<p>Adjudicatario: ASOCIACION MUSICAL DE FOLK MEDIEVAL. Importe: no publicado</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/ccee56b6-be9e-4737-b71a-b521837586d0\">Documento oficial</a></p>",
+      "date_published": "2026-12-14T00:00:00Z",
+      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/ccee56b6-be9e-4737-b71a-b521837586d0",
+      "id": "https://transparencia.gines.city/contratos/ccee56b6-be9e-4737-b71a-b521837586d0",
+      "summary": "Adjudicatario: ASOCIACION MUSICAL DE FOLK MEDIEVAL. Importe: no publicado",
+      "tags": [
+        "contrato",
+        "contratos"
+      ],
+      "title": "Servicios las actuaciones en el mercado medieval y navideño de Gines 2026 de los grupo TREEFOLK y RITUALS",
+      "url": "https://ayuntamientodegines.sedelectronica.es/preview-document/ccee56b6-be9e-4737-b71a-b521837586d0"
     },
     {
       "_transparencia": {
@@ -2417,15 +2759,6 @@
         "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/770d0dba-279a-4fe8-96e2-0a207150ab61",
         "expedientes": [],
         "fuente": "tablon",
-        "plazosAbiertos": [
-          {
-            "etiqueta": "Plazo de solicitudes",
-            "fin": "2026-12-16",
-            "inicio": "2026-12-01",
-            "relativo": null,
-            "texto": "Del 1 al 16 de diciembre de 2026"
-          }
-        ],
         "procedimiento": "Servicios Sociales",
         "puntos": [],
         "resoluciones": []
@@ -2444,7 +2777,6 @@
       "summary": "El Ayuntamiento de Gines convoca un programa para prevenir la exclusión social a través del empleo temporal, dirigido a personas en situación de desempleo y con dificultades económicas. El programa ofrece contratos temporales para mejorar la calidad de vida de los participantes.",
       "tags": [
         "tablon",
-        "plazos",
         "Anuncios",
         "Servicios Sociales"
       ],
@@ -2908,330 +3240,6 @@
       ],
       "title": "Atender a la oferta educativa con la contratación de talleres",
       "url": "https://ayuntamientodegines.sedelectronica.es/preview-document/11dfc773-c191-4f09-8674-9485b9ddd8f9"
-    },
-    {
-      "_transparencia": {
-        "contrato": {
-          "adjudicatario": "Enseña Global S. Coop. M",
-          "expediente": "8687/2026",
-          "importe": null,
-          "unidad": null
-        },
-        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/6dd30f6c-7c73-49b6-8f74-535660ac82d5",
-        "expedientes": [
-          "8687/2026"
-        ],
-        "fuente": "contrato"
-      },
-      "content_html": "<p>Adjudicatario: Enseña Global S. Coop. M. Importe: no publicado</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/6dd30f6c-7c73-49b6-8f74-535660ac82d5\">Documento oficial</a></p>",
-      "date_published": "2026-11-24T00:00:00Z",
-      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/6dd30f6c-7c73-49b6-8f74-535660ac82d5",
-      "id": "https://transparencia.gines.city/contratos/6dd30f6c-7c73-49b6-8f74-535660ac82d5",
-      "summary": "Adjudicatario: Enseña Global S. Coop. M. Importe: no publicado",
-      "tags": [
-        "contrato",
-        "contratos"
-      ],
-      "title": "Tiene como objetivo, poder atender a la oferta educativa con la contratación de talleres",
-      "url": "https://ayuntamientodegines.sedelectronica.es/preview-document/6dd30f6c-7c73-49b6-8f74-535660ac82d5"
-    },
-    {
-      "_transparencia": {
-        "categoria": "Anuncios",
-        "copia": "https://transparencia.gines.city/archivo/349f6b02-123f-4aa8-a822-7787ff297475.pdf",
-        "datos": [
-          {
-            "etiqueta": "Fecha y hora",
-            "valor": "Hasta el día 27 de noviembre"
-          },
-          {
-            "etiqueta": "Lugar",
-            "valor": "Pabellón de Deportes"
-          },
-          {
-            "etiqueta": "Plazo de solicitudes",
-            "valor": "Desde la publicación del anuncio hasta el 27 de noviembre"
-          }
-        ],
-        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/349f6b02-123f-4aa8-a822-7787ff297475",
-        "expedientes": [
-          "9324/2026"
-        ],
-        "fuente": "tablon",
-        "procedimiento": "Peticiones de Espacios y Recursos",
-        "puntos": [],
-        "resoluciones": [
-          "2026-3425"
-        ]
-      },
-      "attachments": [
-        {
-          "mime_type": "application/pdf",
-          "title": "Copia archivada",
-          "url": "https://transparencia.gines.city/archivo/349f6b02-123f-4aa8-a822-7787ff297475.pdf"
-        }
-      ],
-      "content_html": "<p>Se busca una entidad para gestionar un ambigú en el Pabellón de Deportes durante el Pasacalles del Carnaval de Gines 2027. La entidad seleccionada deberá cumplir con ciertos requisitos y obtener las licencias y permisos necesarios.</p><ul><li><strong>Fecha y hora:</strong> Hasta el día 27 de noviembre</li><li><strong>Lugar:</strong> Pabellón de Deportes</li><li><strong>Plazo de solicitudes:</strong> Desde la publicación del anuncio hasta el 27 de noviembre</li></ul><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/349f6b02-123f-4aa8-a822-7787ff297475\">Documento oficial</a> · <a href=\"https://transparencia.gines.city/archivo/349f6b02-123f-4aa8-a822-7787ff297475.pdf\">Copia archivada</a></p>",
-      "date_published": "2026-11-23T00:00:00Z",
-      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/349f6b02-123f-4aa8-a822-7787ff297475",
-      "id": "https://transparencia.gines.city/p/349f6b02-123f-4aa8-a822-7787ff297475",
-      "summary": "Se busca una entidad para gestionar un ambigú en el Pabellón de Deportes durante el Pasacalles del Carnaval de Gines 2027. La entidad seleccionada deberá cumplir con ciertos requisitos y obtener las licencias y permisos necesarios.",
-      "tags": [
-        "tablon",
-        "actividades",
-        "Anuncios",
-        "Peticiones de Espacios y Recursos"
-      ],
-      "title": "Autorización para ambigú en el Pabellón de Deportes",
-      "url": "https://transparencia.gines.city/p/349f6b02-123f-4aa8-a822-7787ff297475"
-    },
-    {
-      "_transparencia": {
-        "contrato": {
-          "adjudicatario": "MEDIOS DE PREVENCIÓN EXTERNO S.L",
-          "expediente": "9101/2026",
-          "importe": null,
-          "unidad": null
-        },
-        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/91a389f6-59c3-44c1-a061-bfc1cebb5ec0",
-        "expedientes": [
-          "9101/2026"
-        ],
-        "fuente": "contrato"
-      },
-      "content_html": "<p>Adjudicatario: MEDIOS DE PREVENCIÓN EXTERNO S.L. Importe: no publicado</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/91a389f6-59c3-44c1-a061-bfc1cebb5ec0\">Documento oficial</a></p>",
-      "date_published": "2026-11-22T00:00:00Z",
-      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/91a389f6-59c3-44c1-a061-bfc1cebb5ec0",
-      "id": "https://transparencia.gines.city/contratos/91a389f6-59c3-44c1-a061-bfc1cebb5ec0",
-      "summary": "Adjudicatario: MEDIOS DE PREVENCIÓN EXTERNO S.L. Importe: no publicado",
-      "tags": [
-        "contrato",
-        "contratos"
-      ],
-      "title": "El objeto del contrato es la prestación del servicio de prevención de riesgos laborales del Ayuntamiento de Gines, mediante un Servicio de Prevención Ajeno debidamente acreditado, que comprenda las especialidades de seguridad en el trabajo, higiene industrial, ergonomía y psicosociología aplicada…",
-      "url": "https://ayuntamientodegines.sedelectronica.es/preview-document/91a389f6-59c3-44c1-a061-bfc1cebb5ec0"
-    },
-    {
-      "_transparencia": {
-        "categoria": "Empleo Público",
-        "copia": "https://transparencia.gines.city/archivo/9fcbbf7c-4f24-4e1d-a66b-04e125fb949e.pdf",
-        "datos": [
-          {
-            "etiqueta": "Plazo de solicitudes",
-            "valor": "DIEZ DÍAS HÁBILES contados a partir del día siguiente al de la publicación del anuncio de la convocatoria en el Boletín Oficial del Estado"
-          },
-          {
-            "etiqueta": "Tasa de inscripción",
-            "valor": "25 €"
-          },
-          {
-            "etiqueta": "Bonificación",
-            "valor": "50% para demandantes de empleo"
-          },
-          {
-            "etiqueta": "Fecha límite para poseer requisitos",
-            "valor": "último día del plazo de presentación de instancias"
-          },
-          {
-            "etiqueta": "Publicación de lista provisional de admi",
-            "valor": "en el plazo de máximo de un mes"
-          }
-        ],
-        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/9fcbbf7c-4f24-4e1d-a66b-04e125fb949e",
-        "expedientes": [],
-        "fuente": "tablon",
-        "plazosAbiertos": [
-          {
-            "etiqueta": "Plazo de solicitudes",
-            "fin": null,
-            "inicio": null,
-            "relativo": "DIEZ DÍAS HÁBILES",
-            "texto": "DIEZ DÍAS HÁBILES contados a partir del día siguiente al de la publicación del anuncio de la convocatoria en el Boletín Oficial del Estado"
-          }
-        ],
-        "procedimiento": "Selecciones de Personal y Provisiones de Puestos",
-        "puntos": [],
-        "resoluciones": [
-          "2026-3484",
-          "2026-3369"
-        ]
-      },
-      "attachments": [
-        {
-          "mime_type": "application/pdf",
-          "title": "Copia archivada",
-          "url": "https://transparencia.gines.city/archivo/9fcbbf7c-4f24-4e1d-a66b-04e125fb949e.pdf"
-        }
-      ],
-      "content_html": "<p>Se convoca una plaza de Auxiliar Administrativo por concurso-oposición, para ser cubierta por personal funcionario de carrera. El proceso selectivo constará de una fase de oposición y una fase de concurso.</p><ul><li><strong>Plazo de solicitudes:</strong> DIEZ DÍAS HÁBILES contados a partir del día siguiente al de la publicación del anuncio de la convocatoria en el Boletín Oficial del Estado</li><li><strong>Tasa de inscripción:</strong> 25 €</li><li><strong>Bonificación:</strong> 50% para demandantes de empleo</li><li><strong>Fecha límite para poseer requisitos:</strong> último día del plazo de presentación de instancias</li><li><strong>Publicación de lista provisional de admi:</strong> en el plazo de máximo de un mes</li></ul><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/9fcbbf7c-4f24-4e1d-a66b-04e125fb949e\">Documento oficial</a> · <a href=\"https://transparencia.gines.city/archivo/9fcbbf7c-4f24-4e1d-a66b-04e125fb949e.pdf\">Copia archivada</a></p>",
-      "date_published": "2026-11-20T00:00:00Z",
-      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/9fcbbf7c-4f24-4e1d-a66b-04e125fb949e",
-      "id": "https://transparencia.gines.city/p/9fcbbf7c-4f24-4e1d-a66b-04e125fb949e",
-      "summary": "Se convoca una plaza de Auxiliar Administrativo por concurso-oposición, para ser cubierta por personal funcionario de carrera. El proceso selectivo constará de una fase de oposición y una fase de concurso.",
-      "tags": [
-        "tablon",
-        "plazos",
-        "empleo",
-        "Empleo Público",
-        "Selecciones de Personal y Provisiones de Puestos"
-      ],
-      "title": "Convocatoria plaza Auxiliar Administrativo",
-      "url": "https://transparencia.gines.city/p/9fcbbf7c-4f24-4e1d-a66b-04e125fb949e"
-    },
-    {
-      "_transparencia": {
-        "copia": "https://transparencia.gines.city/archivo/bop/BOP-SE-2026-225016.pdf",
-        "documentoOficial": "https://bopsevilla.dipusevilla.es/publica/buscador-anuncios/anuncio/Bases-de-la-convocatoria-para-la-provision-en-turno-libre-de-una-plaza-de-Auxiliar-Administrativo-Intervencion-vacante-en-la-plantilla-de-personal-funcionario-OEP-2026/",
-        "expedientes": [],
-        "fuente": "bop",
-        "resoluciones": [
-          "2026-3484",
-          "2026-3369"
-        ]
-      },
-      "attachments": [
-        {
-          "mime_type": "application/pdf",
-          "title": "Copia archivada",
-          "url": "https://transparencia.gines.city/archivo/bop/BOP-SE-2026-225016.pdf"
-        }
-      ],
-      "content_html": "<p>Anuncio del Ayuntamiento de Gines en el BOP de Sevilla (225).</p><p><a href=\"https://bopsevilla.dipusevilla.es/publica/buscador-anuncios/anuncio/Bases-de-la-convocatoria-para-la-provision-en-turno-libre-de-una-plaza-de-Auxiliar-Administrativo-Intervencion-vacante-en-la-plantilla-de-personal-funcionario-OEP-2026/\">Documento oficial</a> · <a href=\"https://transparencia.gines.city/archivo/bop/BOP-SE-2026-225016.pdf\">Copia archivada</a></p>",
-      "date_published": "2026-11-20T00:00:00Z",
-      "external_url": "https://bopsevilla.dipusevilla.es/publica/buscador-anuncios/anuncio/Bases-de-la-convocatoria-para-la-provision-en-turno-libre-de-una-plaza-de-Auxiliar-Administrativo-Intervencion-vacante-en-la-plantilla-de-personal-funcionario-OEP-2026/",
-      "id": "https://transparencia.gines.city/bop/BOP-SE-2026-225016",
-      "summary": "Anuncio del Ayuntamiento de Gines en el BOP de Sevilla (225).",
-      "tags": [
-        "bop",
-        "empleo"
-      ],
-      "title": "Bases de la convocatoria para la provisión, en turno libre, de una plaza de Auxiliar Administrativo (Intervención), vacante en la plantilla de personal funcionario (OEP 2026)",
-      "url": "https://transparencia.gines.city/bop/BOP-SE-2026-225016"
-    },
-    {
-      "_transparencia": {
-        "contrato": {
-          "adjudicatario": "VERDEGREEN CESPED ARTIFICIAL ,SL",
-          "expediente": "8608/2026",
-          "importe": null,
-          "unidad": null
-        },
-        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/6465dad9-f84d-437c-abdd-6dd592303869",
-        "expedientes": [
-          "8608/2026"
-        ],
-        "fuente": "contrato"
-      },
-      "content_html": "<p>Adjudicatario: VERDEGREEN CESPED ARTIFICIAL ,SL. Importe: no publicado</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/6465dad9-f84d-437c-abdd-6dd592303869\">Documento oficial</a></p>",
-      "date_published": "2026-11-20T00:00:00Z",
-      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/6465dad9-f84d-437c-abdd-6dd592303869",
-      "id": "https://transparencia.gines.city/contratos/6465dad9-f84d-437c-abdd-6dd592303869",
-      "summary": "Adjudicatario: VERDEGREEN CESPED ARTIFICIAL ,SL. Importe: no publicado",
-      "tags": [
-        "contrato",
-        "contratos"
-      ],
-      "title": "OBRAS PARA INSTALACIÓN DE CÉSPED ARTIFICIAL EN ZONA DE RECREO DEL COLEGIO CARMEN ITURBIDE",
-      "url": "https://ayuntamientodegines.sedelectronica.es/preview-document/6465dad9-f84d-437c-abdd-6dd592303869"
-    },
-    {
-      "_transparencia": {
-        "contrato": {
-          "adjudicatario": "ILUMINACIONES HL SC",
-          "expediente": "8602/2026",
-          "importe": null,
-          "unidad": null
-        },
-        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/74fbb667-2895-4a40-a032-26027712bc3d",
-        "expedientes": [
-          "8602/2026"
-        ],
-        "fuente": "contrato"
-      },
-      "content_html": "<p>Adjudicatario: ILUMINACIONES HL SC. Importe: no publicado</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/74fbb667-2895-4a40-a032-26027712bc3d\">Documento oficial</a></p>",
-      "date_published": "2026-11-20T00:00:00Z",
-      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/74fbb667-2895-4a40-a032-26027712bc3d",
-      "id": "https://transparencia.gines.city/contratos/74fbb667-2895-4a40-a032-26027712bc3d",
-      "summary": "Adjudicatario: ILUMINACIONES HL SC. Importe: no publicado",
-      "tags": [
-        "contrato",
-        "contratos"
-      ],
-      "title": "Prestación del servicio de desmontaje de los toldos instalados en la Calle Real durante el periodo estival, incluyendo las operaciones necesarias para su retirada, manipulación y desmontaje mediante el empleo de maquinaria y medios auxiliares adecuados para trabajos en altura",
-      "url": "https://ayuntamientodegines.sedelectronica.es/preview-document/74fbb667-2895-4a40-a032-26027712bc3d"
-    },
-    {
-      "_transparencia": {
-        "contrato": {
-          "adjudicatario": "CPS INFRAESTRUCTURAS MOVILIDAD Y MEDIO AMBIENTE SL",
-          "expediente": "8086/2026",
-          "importe": null,
-          "unidad": null
-        },
-        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/ddbcc1e2-0533-41fd-8de6-9baf1cb39f22",
-        "expedientes": [
-          "8086/2026"
-        ],
-        "fuente": "contrato"
-      },
-      "content_html": "<p>Adjudicatario: CPS INFRAESTRUCTURAS MOVILIDAD Y MEDIO AMBIENTE SL. Importe: no publicado</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/ddbcc1e2-0533-41fd-8de6-9baf1cb39f22\">Documento oficial</a></p>",
-      "date_published": "2026-11-20T00:00:00Z",
-      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/ddbcc1e2-0533-41fd-8de6-9baf1cb39f22",
-      "id": "https://transparencia.gines.city/contratos/ddbcc1e2-0533-41fd-8de6-9baf1cb39f22",
-      "summary": "Adjudicatario: CPS INFRAESTRUCTURAS MOVILIDAD Y MEDIO AMBIENTE SL. Importe: no publicado",
-      "tags": [
-        "contrato",
-        "contratos"
-      ],
-      "title": "El objeto del contrato es la prestación de un servicio de asistencia técnica para la redacción del Plan de Accesibilidad del municipio de Gines, que permita analizar y diagnosticar las condiciones de accesibilidad existentes en el espacio público y en los principales equipamientos e instalaciones…",
-      "url": "https://ayuntamientodegines.sedelectronica.es/preview-document/ddbcc1e2-0533-41fd-8de6-9baf1cb39f22"
-    },
-    {
-      "_transparencia": {
-        "categoria": "Anuncios",
-        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/0478b34f-9398-4119-b395-ba56b851cdeb",
-        "fuente": "tablon",
-        "procedimiento": "Actividades o Cursos"
-      },
-      "content_html": "<p>Resumen no disponible: no se pudo leer el texto del documento.</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/0478b34f-9398-4119-b395-ba56b851cdeb\">Documento oficial</a></p>",
-      "date_published": "2026-11-19T00:00:00Z",
-      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/0478b34f-9398-4119-b395-ba56b851cdeb",
-      "id": "https://transparencia.gines.city/p/0478b34f-9398-4119-b395-ba56b851cdeb",
-      "summary": "Resumen no disponible: no se pudo leer el texto del documento.",
-      "tags": [
-        "tablon",
-        "actividades",
-        "Anuncios",
-        "Actividades o Cursos"
-      ],
-      "title": "Actividades o Cursos",
-      "url": "https://transparencia.gines.city/p/0478b34f-9398-4119-b395-ba56b851cdeb"
-    },
-    {
-      "_transparencia": {
-        "contrato": {
-          "adjudicatario": "ASOCIACIÓN FLAMENCO INCLUSIVO JOSÉ GALÁN",
-          "expediente": "8987/2026",
-          "importe": null,
-          "unidad": null
-        },
-        "documentoOficial": "https://ayuntamientodegines.sedelectronica.es/preview-document/0d6cef16-8d3d-411f-932b-0c6fda80a2e1",
-        "expedientes": [
-          "8987/2026"
-        ],
-        "fuente": "contrato"
-      },
-      "content_html": "<p>Adjudicatario: ASOCIACIÓN FLAMENCO INCLUSIVO JOSÉ GALÁN. Importe: no publicado</p><p><a href=\"https://ayuntamientodegines.sedelectronica.es/preview-document/0d6cef16-8d3d-411f-932b-0c6fda80a2e1\">Documento oficial</a></p>",
-      "date_published": "2026-11-19T00:00:00Z",
-      "external_url": "https://ayuntamientodegines.sedelectronica.es/preview-document/0d6cef16-8d3d-411f-932b-0c6fda80a2e1",
-      "id": "https://transparencia.gines.city/contratos/0d6cef16-8d3d-411f-932b-0c6fda80a2e1",
-      "summary": "Adjudicatario: ASOCIACIÓN FLAMENCO INCLUSIVO JOSÉ GALÁN. Importe: no publicado",
-      "tags": [
-        "contrato",
-        "contratos"
-      ],
-      "title": "Contratación del espectáculo \"La vuelta al mundo en un tacón\" con motivo de la celebración del Día internacional del Flamenco. Espectáculo lúdico que utiliza el flamenco como enseñanza en sí misma y como herramienta didáctica para otros fines como son la educación en valores, la coeducción, las…",
-      "url": "https://ayuntamientodegines.sedelectronica.es/preview-document/0d6cef16-8d3d-411f-932b-0c6fda80a2e1"
     }
   ],
   "language": "es-ES",
