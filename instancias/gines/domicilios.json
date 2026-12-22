@@ -1,9 +1,9 @@
 {
- "generado": "2026-12-16",
+ "generado": "2026-12-22",
  "fuente": "Boletín Oficial del Registro Mercantil (BORME), sección A, Agencia Estatal Boletín Oficial del Estado",
  "provincia": "SEVILLA",
  "desde": "2009-01-01",
- "hasta": "2026-12-15",
+ "hasta": "2026-12-21",
  "municipio": "GINES",
  "sociedades": {
   "SE 100018": {
@@ -8072,6 +8072,48 @@
      "municipio": "GINES",
      "fuente": "https://www.boe.es/diario_borme/txt.php?id=BORME-A-2026-198-41",
      "entrada": "456425"
+    }
+   ],
+   "cambiosNombre": []
+  },
+  "SE 157083": {
+   "nombres": [
+    "ZAREI STUDIO SL"
+   ],
+   "domicilios": [
+    {
+     "fecha": "2026-12-17",
+     "municipio": "GINES",
+     "fuente": "https://www.boe.es/diario_borme/txt.php?id=BORME-A-2026-240-41",
+     "entrada": "570133"
+    }
+   ],
+   "cambiosNombre": []
+  },
+  "SE 157113": {
+   "nombres": [
+    "ESTETICA Y BELLEZA NOCTEBARA SOCIEDAD LIMITADA"
+   ],
+   "domicilios": [
+    {
+     "fecha": "2026-12-17",
+     "municipio": "GINES",
+     "fuente": "https://www.boe.es/diario_borme/txt.php?id=BORME-A-2026-240-41",
+     "entrada": "570184"
+    }
+   ],
+   "cambiosNombre": []
+  },
+  "SE 157153": {
+   "nombres": [
+    "M2BP SOLUTIONS SOCIEDAD LIMITADA"
+   ],
+   "domicilios": [
+    {
+     "fecha": "2026-12-21",
+     "municipio": "GINES",
+     "fuente": "https://www.boe.es/diario_borme/txt.php?id=BORME-A-2026-242-41",
+     "entrada": "575437"
     }
    ],
    "cambiosNombre": []
