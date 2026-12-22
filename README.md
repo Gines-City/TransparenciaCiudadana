@@ -27,7 +27,7 @@ How to check that what the site shows matches the sources. Every step uses publi
 
 **1. Which code is running.** The footer links to the exact commit deployed (also
 `GET /api/status` → `codigo.commit`). Every push to `main` is built and deployed by Cloudflare Workers Builds straight
-from GitHub with `npm run deploy` (`tools/deploy.mjs`), which stamps the commit being built. Run by
+from GitHub with `npm run deploy` (`tools/deploy.mjs`), which tests it and stamps the commit being built. Run by
 hand, the same script refuses uncommitted changes or commits that are not on GitHub, so the linked
 commit is always the code running.
 
@@ -226,6 +226,7 @@ notice's Procedencia box shows them.
 ## Runs
 
 - `0 6 * * *`: the board's daily run (new notices, summary retries, archiving, contract copies, health). Until 2026-12-17 a second, hourly board run picked up new notices; every source changes once a day at most, so every job now runs once a day with a day's batch. Not at :30: the e-office board answered 522 to Cloudflare three hours running at :30 (December 2026) and fine minutes later.
+- `50 7,9,12,16,20 * * *`: the recovery pass (see [When something fails](#when-something-fails)). Nothing to do on a day when all went well, except sending the Telegram digest in winter, when the 06:00 UTC run ends before 08:00 in Madrid.
 - `POST /admin/run` with `Authorization: Bearer $ADMIN_TOKEN`: a full run on demand.
 
 Each run handles a capped number of documents (originally sized for the Workers Free plan's 50
@@ -462,6 +463,40 @@ regulation (same title once "municipal", "reguladora de la", "de Gines"… are d
 page with a list of its publications; the text shown is the most complete one, so an amendment
 with a few articles does not replace the full text. Scanned BOP notices are left out for now.
 
+## When something fails
+
+What the site does by itself, from the smallest failure to the largest:
+
+- **A source out of reach** (`src/fallos.ts`): HTTP 5xx, 429, a timeout or a dropped connection says
+  nothing about the document, so it never uses up its tries nor marks it as "not one of ours". Only
+  a real answer (404, not a PDF, unreadable) counts, and then the document is given up. After three
+  such failures in a row a run stops asking that source. Every request has a time limit (60 s to
+  answer, 5 min to finish).
+- **One bad document** never stops the ones behind it.
+- **A job that failed** (`src/repaso.ts`): five times a day the recovery pass reads the run log and
+  runs again only the jobs whose last run failed, was cut off or never happened. A source out of
+  reach is tried on every pass; any other error, once more. Health is then checked again.
+- **A page that changed its design**: a board with no notices, or a bulletin page with none, is an
+  error and not a day without news. The BOP waits at that day for a week before going on.
+- **Damaged or missing data** (`src/respaldo.ts`): every stored list is copied daily to R2
+  (`respaldo/<key>/<date>.json`, 14 days, never served). A damaged one is set aside in KV
+  (`cuarentena:<key>`, 30 days) and put back from its copy; without a copy it is not written over.
+  A write that would lose half of a list or more is refused, and the job fails. If such a write is
+  right, make it by hand: `npx wrangler kv key put --binding TRANSPARENCIA_KV --remote <key> --path <file>`.
+  Lists with people's addresses or messages are never copied to R2, only set aside if damaged.
+- **Alerts not delivered**: webhooks, email and Telegram each keep what was not accepted for the next run.
+- **A bad commit** (`tools/deploy.mjs`): Workers Builds checks the types and the tests before it
+  deploys, and the public pages after (`tools/humo.mjs`). If one that worked now fails, the previous
+  version is put back and the build fails.
+- **A workflow that failed** (`vigilancia.yml`, daily): run again, up to three attempts. The same workflow checks
+  the site from outside, so GitHub writes to the owner even if every job of the Worker has stopped.
+  Workflows save through `tools/publicar.sh`, which refuses broken JSON and retries a push that
+  lost the race with another.
+
+Tests: `npm test` (TypeScript and Python), `npm run test:ts -- <part of a file name>` for some.
+`tests/worker-recuperacion.test.ts` runs the real scheduled handler against in-memory KV, R2, AI and
+network (`tests/apoyo/falsos.ts`), with failures put in. `comprobar.yml` runs everything on each push.
+
 ## Running on its own
 
 Nothing needs the operator's computer. Cloudflare crons (wrangler.toml; weekdays as names,
@@ -478,7 +513,7 @@ contracts weekly (vecinos.yml), and keepalive.yml, which re-enables the schedule
 every month (GitHub disables them after 60 days without activity).
 
 Health (src/health.ts): after the 06:00 run the Worker checks that every job ran recently and
-without errors, that each source still produces new items, and that every GitHub workflow's
+without errors, that the home relay answers, that the Telegram digest went out, that each source still produces new items, and that every GitHub workflow's
 last run succeeded (with GITHUB_TOKEN, a fine-grained token with read-only access to Actions on
 this repository; without it GitHub often refuses the anonymous requests, and the workflows are
 then not checked). Problems go to the operator's Telegram chat (linked once with the button

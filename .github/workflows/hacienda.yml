@@ -87,9 +87,4 @@ jobs:
             echo "Sin cambios"
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add instancias/gines/hacienda.json instancias/gines/cuentas.json instancias/gines/sociedades.json instancias/gines/borme.json instancias/gines/facturas-sociedades.json instancias/gines/vecinos/hacienda.json
-          git commit -m "Deuda, pagos, cuentas anuales y sociedades: actualización desde Hacienda y rendiciondecuentas.es"
-          git pull --rebase
-          git push
+          tools/publicar.sh "Deuda, pagos, cuentas anuales y sociedades: actualización desde Hacienda y rendiciondecuentas.es" instancias/gines/hacienda.json instancias/gines/cuentas.json instancias/gines/sociedades.json instancias/gines/borme.json instancias/gines/facturas-sociedades.json instancias/gines/vecinos/hacienda.json

@@ -1,0 +1,33 @@
+# The watch from outside. The Worker checks its own health every morning (src/health.ts), but if it
+# or all its scheduled jobs stop, nobody would say so: this fails, and GitHub writes to the owner.
+# It also gives the scheduled workflows that failed another go (a source that was down that
+# hour): up to three tries, one a day.
+name: Vigilancia
+
+on:
+  schedule:
+    - cron: "40 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  sitio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/humo.mjs https://transparencia.gines.city 30
+
+  reintentos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Repetir los flujos programados que fallaron
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: tools/reintentar.sh

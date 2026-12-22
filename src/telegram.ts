@@ -179,6 +179,18 @@ function madridHour(): number {
   return Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "numeric", hourCycle: "h23" }).format(new Date()));
 }
 
+// Whether today's digest should be out and is not. In winter the last job of the morning ends
+// before DIGEST_HOUR (06:00 UTC is 07:00 in Madrid), so the first recovery pass sends it.
+export async function resumenPendiente(env: TelegramEnv): Promise<boolean> {
+  if (!I.telegram || !env.TELEGRAM_BOT_TOKEN) return false;
+  return madridHour() >= DIGEST_HOUR && (await loadState(env.TRANSPARENCIA_KV)).ultimoResumen !== madridToday();
+}
+
+// The day of the last digest, for the health check (null: none, or no channel).
+export async function ultimoResumen(env: TelegramEnv): Promise<string | null> {
+  return I.telegram && env.TELEGRAM_BOT_TOKEN ? (await loadState(env.TRANSPARENCIA_KV)).ultimoResumen ?? null : null;
+}
+
 // Called after every scheduled run: queues what is new, and once a day from DIGEST_HOUR posts
 // the digest. A failed post keeps the queue, so the next run tries again and nothing is lost.
 export async function runTelegram(env: TelegramEnv, origin: string, items: FeedItem[], options: { force?: boolean } = {}) {

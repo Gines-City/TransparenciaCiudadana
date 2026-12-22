@@ -10,16 +10,19 @@ on:
 
 permissions:
   actions: write
+  contents: read
 
 jobs:
   keepalive:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+
       - name: Reactivar los flujos programados
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          for wf in licitaciones.yml ocr-junta.yml ocr-normativa.yml datos.yml conprel.yml hacienda.yml keepalive.yml; do
+          for wf in $(grep -lE "^  schedule:" .github/workflows/*.yml | xargs -n1 basename); do
             gh workflow enable "$wf" --repo "$REPO" && echo "$wf activo"
           done

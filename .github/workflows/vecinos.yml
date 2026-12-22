@@ -56,9 +56,4 @@ jobs:
             echo "Sin cambios"
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add instancias/gines/vecinos/contratos.json
-          git commit -m "Vecinos: contratos desde la Plataforma de Contratación"
-          git pull --rebase
-          git push
+          tools/publicar.sh "Vecinos: contratos desde la Plataforma de Contratación" instancias/gines/vecinos/contratos.json

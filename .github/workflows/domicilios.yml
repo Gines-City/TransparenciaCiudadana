@@ -29,7 +29,7 @@ jobs:
           mkdir -p "$T"
           python3 -I tools/borme/domicilios.py scan SEVILLA instancias/gines/borme-domicilios.jsonl.gz
           # The public contracts (natural persons come under a code, and are never looked up).
-          curl -sf https://transparencia.gines.city/api/contratos -o "$T/contratos.json"
+          curl -fsS --retry 5 --retry-all-errors --retry-delay 20 https://transparencia.gines.city/api/contratos -o "$T/contratos.json"
           python3 -I tools/borme/domicilios.py build instancias/gines/borme-domicilios.jsonl.gz GINES "$T/domicilios.json" "$T/contratos.json" instancias/gines/contratos-menores.json
           # A failed read must not drop companies already found.
           python3 -I - "$T/domicilios.json" instancias/gines/domicilios.json <<'PY'
@@ -48,9 +48,4 @@ jobs:
             echo "Sin cambios"
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add instancias/gines/domicilios.json instancias/gines/borme-domicilios.jsonl.gz
-          git commit -m "Domicilio de las empresas: actualización desde el BORME"
-          git pull --rebase
-          git push
+          tools/publicar.sh "Domicilio de las empresas: actualización desde el BORME" instancias/gines/domicilios.json instancias/gines/borme-domicilios.jsonl.gz

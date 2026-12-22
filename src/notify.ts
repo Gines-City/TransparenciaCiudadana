@@ -70,13 +70,15 @@ export type Webhook = {
   creadoEn: string;
   ultimoEnvio?: string;
   ultimoEstado?: string;
-  fallos: number; // consecutive failures; delivery stops at MAX_FAILURES
+  fallos: number; // consecutive failures; at MAX_FAILURES, one try a week
+  pendientes?: string[]; // items of deliveries that failed, sent with the next one
 };
 
 export const MAX_FAILURES = 20;
 const HOOKS_KEY = "webhooks";
 const SEEN_KEY = "webhooksVistos";
 const MAX_ITEMS_PER_DELIVERY = 50;
+const RETRY_FAILED_MS = 7 * 86400_000;
 
 export async function loadWebhooks(kv: KVNamespace): Promise<Webhook[]> {
   const raw = await kv.get(HOOKS_KEY);
@@ -109,12 +111,20 @@ export async function deliverNew(kv: KVNamespace, items: FeedItem[], toJson: (it
   const seen = new Set<string>(rawSeen ? (JSON.parse(rawSeen) as string[]) : []);
   const fresh = rawSeen ? items.filter((item) => !seen.has(item.id)) : [];
   let envios = 0;
-  if (fresh.length && hooks.length) {
+  if ((fresh.length || hooks.some((h) => h.pendientes?.length)) && hooks.length) {
     for (const hook of hooks) {
-      if (hook.fallos >= MAX_FAILURES) continue;
       const topics = TOPICS.filter((t) => hook.temas.includes(t.slug));
-      const matching = fresh.filter((item) => topics.some((t) => t.match(item))).slice(0, MAX_ITEMS_PER_DELIVERY);
-      if (!matching.length) continue;
+      const waiting = new Set(hook.pendientes ?? []);
+      const isFresh = new Set(fresh.map((item) => item.id));
+      const all = items.filter((item) => waiting.has(item.id) || (isFresh.has(item.id) && topics.some((t) => t.match(item))));
+      if (!all.length) {
+        delete hook.pendientes; // older than what is sent (30 days)
+        continue;
+      }
+      // Kept until a delivery is accepted.
+      hook.pendientes = all.map((item) => item.id);
+      if (hook.fallos >= MAX_FAILURES && Date.now() - Date.parse(hook.ultimoEnvio ?? "") < RETRY_FAILED_MS) continue;
+      const matching = all.slice(0, MAX_ITEMS_PER_DELIVERY);
       const body = JSON.stringify({ evento: "nuevas-publicaciones", generado: new Date().toISOString(), temas: hook.temas, items: matching.map(toJson) });
       try {
         const response = await fetch(hook.url, {
@@ -130,6 +140,8 @@ export async function deliverNew(kv: KVNamespace, items: FeedItem[], toJson: (it
         });
         hook.ultimoEstado = `HTTP ${response.status}`;
         hook.fallos = response.ok ? 0 : hook.fallos + 1;
+        if (response.ok) hook.pendientes = hook.pendientes.slice(matching.length);
+        if (!hook.pendientes.length) delete hook.pendientes;
       } catch (error) {
         hook.ultimoEstado = error instanceof Error ? error.message.slice(0, 120) : "error";
         hook.fallos += 1;

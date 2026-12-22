@@ -8,6 +8,7 @@
 // a HEAD request per name, a few dozen per run until the back catalogue is covered, then only
 // the last months. Copies are large (10–40 MB), so a few are made per run and streamed to R2.
 
+import { esTransitorio, mensajeDe } from "./fallos";
 import I from "@instancia/instancia";
 import { type Cambio, porRevisar, type Vigilado } from "./cambios";
 import { madridToday } from "./deadlines";
@@ -227,8 +228,10 @@ export async function syncPrensa(kv: KVNamespace, deps: StoreDeps) {
       delete p.problema;
       result.copied.push(p.id);
     } catch (error) {
-      p.fallos = (p.fallos ?? 0) + 1;
-      p.problema = (error instanceof Error ? error.message : String(error)).slice(0, 200);
+      p.problema = mensajeDe(error).slice(0, 200);
+      // The council's website being down costs the issue no try.
+      if (esTransitorio(p.problema)) result.lastError = `${p.origen}: ${p.problema}`;
+      else p.fallos = (p.fallos ?? 0) + 1;
       result.failed.push(p.id);
     }
   }

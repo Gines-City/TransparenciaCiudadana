@@ -16,6 +16,7 @@ export type Ejecucion = {
   error?: string;
   resultado?: Record<string, number | string | boolean>;
   neuronas: number;
+  repaso?: boolean; // run again by a recovery pass (src/repaso.ts)
 };
 
 export const jobUsage = new AsyncLocalStorage<{ neurons: number }>();
@@ -24,6 +25,23 @@ export const jobUsage = new AsyncLocalStorage<{ neurons: number }>();
 export function countNeurons(n: number): void {
   const store = jobUsage.getStore();
   if (store) store.neurons += n;
+}
+
+// A cron run may last 15 minutes: an entry still "en curso" after this was cut off (CPU limit, a
+// deploy). It stays in the log as a failure, so the recovery pass (src/repaso.ts) sees it.
+export const EN_CURSO_MS = 20 * 60_000;
+export const INTERRUMPIDA = "interrumpida: no llegó a terminar";
+export const cierraInterrumpidas = (list: Ejecucion[], now = Date.now()): Ejecucion[] =>
+  list.map((e) => (e.ms === null && now - Date.parse(e.inicio) > EN_CURSO_MS ? { ...e, ms: 0, ok: false, error: INTERRUMPIDA } : e));
+
+// The log is a record, not a source: a damaged one starts again.
+function parseLog(raw: string | null): Ejecucion[] {
+  try {
+    const list = JSON.parse(raw ?? "[]");
+    return Array.isArray(list) ? cierraInterrumpidas(list) : [];
+  } catch {
+    return [];
+  }
 }
 
 const KEEP = 200; // per cron: over six months of a daily job
@@ -49,17 +67,17 @@ export class RunLog {
   private previous: Ejecucion[] = [];
   private ready: Promise<void>;
 
-  constructor(private kv: KVNamespace, private cron: string) {
+  constructor(private kv: KVNamespace, private cron: string, private repaso = false) {
     this.ready = kv
       .get(key(cron))
       .then((raw) => {
-        this.previous = (JSON.parse(raw ?? "[]") as Ejecucion[]).filter((e) => e.ms !== null || Date.now() - Date.parse(e.inicio) < 2 * 3600_000);
+        this.previous = parseLog(raw);
       })
       .catch(() => undefined);
   }
 
   async run<T>(tarea: string, job: () => Promise<T>): Promise<T | undefined> {
-    const entry: Ejecucion = { tarea, cron: this.cron, inicio: new Date().toISOString(), ms: null, ok: null, neuronas: 0 };
+    const entry: Ejecucion = { tarea, cron: this.cron, inicio: new Date().toISOString(), ms: null, ok: null, neuronas: 0, ...(this.repaso ? { repaso: true } : {}) };
     this.entries.push(entry);
     await this.save();
     const store = { neurons: 0 };
@@ -67,8 +85,10 @@ export class RunLog {
     try {
       const result = await jobUsage.run(store, job);
       const r = brief(result);
-      const problem = r && (r.lastError ?? r.error);
-      Object.assign(entry, { ok: !problem, resultado: r, ...(problem ? { error: String(problem) } : {}) });
+      // From the answer itself: brief() leaves long texts out, and a long error is still one.
+      const { lastError, error } = (result && typeof result === "object" ? result : {}) as { lastError?: unknown; error?: unknown };
+      const problem = lastError ?? error;
+      Object.assign(entry, { ok: !problem, resultado: r, ...(problem ? { error: String(problem).slice(0, 300) } : {}) });
       return result;
     } catch (error) {
       entry.ok = false;
@@ -91,7 +111,7 @@ export class RunLog {
 }
 
 export async function loadRuns(kv: KVNamespace, crons: string[]): Promise<Ejecucion[]> {
-  const lists = await Promise.all(crons.map(async (c) => JSON.parse((await kv.get(key(c))) ?? "[]") as Ejecucion[]));
+  const lists = await Promise.all(crons.map(async (c) => parseLog(await kv.get(key(c)))));
   return lists.flat().sort((a, b) => b.inicio.localeCompare(a.inicio));
 }
 
@@ -161,7 +181,7 @@ export async function setPause(kv: KVNamespace, cron: string, hours: number | nu
 
 // A skipped invocation, so the log shows the gap was on purpose.
 export async function logSkipped(kv: KVNamespace, cron: string, pausa: Pausa): Promise<void> {
-  const previous = JSON.parse((await kv.get(key(cron))) ?? "[]") as Ejecucion[];
+  const previous = parseLog(await kv.get(key(cron)));
   const entry: Ejecucion = { tarea: "en pausa", cron, inicio: new Date().toISOString(), ms: 0, ok: null, resultado: { hasta: pausa.hasta ?? "hasta reanudarla" }, neuronas: 0 };
   await kv.put(key(cron), JSON.stringify([entry, ...previous].slice(0, KEEP)));
 }

@@ -7,6 +7,7 @@
 
 import I from "@instancia/instancia";
 import { expectedCount, listCategory, listedAt, Session, type ListingState } from "./contracts";
+import { Cortacircuitos, Descartados, esTransitorio, mensajeDe, type EstadoDescartados } from "./fallos";
 import { dateFromTitle, fechaConNumero, isJuntaMinutes, JUNTA_PARSER_VERSION, parseJunta, type SesionJunta } from "./junta";
 
 // copiaFallos: failed attempts to copy the minutes (3 or more: failed, shown as such in the
@@ -90,8 +91,9 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
   const started = Date.now();
   if (!I.actasJunta) return { lastRun: startedAt, skipped: "no actasJunta in the instance config" };
   const sessions = await loadJunta(kv, true);
-  const state = (JSON.parse((await kv.get("juntaSync")) ?? "{}") as ListingState & { omitidos?: string[] }) ?? {};
-  const omitted = new Set(state.omitidos ?? []);
+  const state = (JSON.parse((await kv.get("juntaSync")) ?? "{}") as ListingState & EstadoDescartados) ?? {};
+  const omitted = new Descartados(state);
+  const sede = new Cortacircuitos();
   const known = new Set(sessions.map((s) => s.id));
   let added = 0;
   let copies = 0;
@@ -114,31 +116,48 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
       }
     }
     count = listing.count;
-    completo = listedAt(state, listing, startedAt);
     const linkOf = (id: string) => listing.links.find((l) => l.endsWith(id));
     // 1. New minutes (newest first): archive, read and parse.
     for (const link of [...listing.links].reverse()) {
-      if (added >= NEW_PER_RUN || !timeLeft()) break;
+      if (added >= NEW_PER_RUN || !timeLeft() || sede.abierto) break;
       const id = link.slice(-36);
       if (known.has(id) || omitted.has(id)) continue;
-      const details = await deps.fetchDocumentDetails(link);
-      if (!details.pdfUrl) { lastError = `${id}: ${details.problem ?? "no download link"}`; continue; }
-      const download = await deps.downloadDocument(details.pdfUrl, link, details.cookie);
-      if (!download.ok || !download.isPdf || !download.buffer) { omitted.add(id); continue; }
-      const buffer = download.buffer.slice(0);
-      const text = await deps.extractPdfText(download.buffer, { pages: 400, chars: 3_000_000 });
-      if (!isJuntaMinutes(text)) { omitted.add(id); continue; }
-      const record = await deps.archive(`junta/${id}`, link, details.html, { ...download, buffer }, { id, titulo: details.title, enlace: link });
-      sessions.push({ ...parseJunta(text, id, details.title, await names()), enlace: link, titulo: details.title, copia: record.clave });
-      known.add(id);
-      added += 1;
+      // A document that cannot be read now is left for the next run, and never stops the others.
+      const failed = (problem: string) => {
+        lastError = `${id}: ${problem}`;
+        sede.anota(problem);
+        omitted.falla(id, problem);
+      };
+      try {
+        const details = await deps.fetchDocumentDetails(link);
+        if (!details.pdfUrl) { failed(details.problem ?? "no download link"); continue; }
+        const download = await deps.downloadDocument(details.pdfUrl, link, details.cookie);
+        if (!download.ok) { failed(download.problem); continue; }
+        sede.anota(null);
+        if (!download.isPdf || !download.buffer) { omitted.descarta(id); continue; }
+        const buffer = download.buffer.slice(0);
+        const text = await deps.extractPdfText(download.buffer, { pages: 400, chars: 3_000_000 });
+        if (!isJuntaMinutes(text)) { omitted.descarta(id); continue; }
+        const record = await deps.archive(`junta/${id}`, link, details.html, { ...download, buffer }, { id, titulo: details.title, enlace: link });
+        sessions.push({ ...parseJunta(text, id, details.title, await names()), enlace: link, titulo: details.title, copia: record.clave });
+        omitted.leido(id);
+        known.add(id);
+        added += 1;
+      } catch (error) {
+        failed(mensajeDe(error));
+      }
     }
+    completo = listedAt(state, listing, startedAt, omitted.pendientes);
     // 2. Copies of minutes that came from the seed (no parsing). Those that failed before go
     // last, so they do not take each run's time from the rest.
     const uncopied = sessions.filter((s) => !s.copia).sort((a, b) => (a.copiaFallos ?? 0) - (b.copiaFallos ?? 0));
     for (const s of uncopied) {
-      if (copies >= COPIES_PER_RUN || !timeLeft()) break;
-      const failed = () => (s.copiaFallos = (s.copiaFallos ?? 0) + 1);
+      if (copies >= COPIES_PER_RUN || !timeLeft() || sede.abierto) break;
+      // The e-office out of reach costs the minutes no try.
+      const failed = (problem?: string) => {
+        sede.anota(problem);
+        if (!esTransitorio(problem)) s.copiaFallos = (s.copiaFallos ?? 0) + 1;
+      };
       const link = linkOf(s.id) ?? s.enlace;
       const details = await deps.fetchDocumentDetails(link);
       // The seed has no e-office title; scans take their date from it.
@@ -147,14 +166,15 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
         if (!s.fecha) s.fecha = fechaConNumero(dateFromTitle(details.title), s.numero);
       }
       if (!details.pdfUrl) {
-        failed();
+        failed(details.problem);
         continue;
       }
       const download = await deps.downloadDocument(details.pdfUrl, link, details.cookie);
       if (!download.ok || !download.isPdf) {
-        failed();
+        failed(download.ok ? undefined : download.problem);
         continue;
       }
+      sede.anota(null);
       const record = await deps.archive(`junta/${s.id}`, link, details.html, download, { id: s.id, titulo: s.titulo, enlace: link });
       if (record.clave) {
         s.copia = record.clave;
@@ -180,7 +200,7 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
       }
       if (!s.copia || s.version >= JUNTA_PARSER_VERSION || !deps.readArchive || reparsedPdf >= REPARSE_PDF_PER_RUN) continue;
       const buffer = await deps.readArchive(s.copia);
-      const text = buffer ? await deps.extractPdfText(buffer, { pages: 400, chars: 3_000_000 }) : "";
+      const text = buffer ? await deps.extractPdfText(buffer, { pages: 400, chars: 3_000_000 }).catch(() => "") : "";
       if (!text) continue;
       Object.assign(s, keepItems(s, parseJunta(text, s.id, s.titulo, await names())));
       reparsed += 1;
@@ -190,7 +210,7 @@ export async function syncJunta(kv: KVNamespace, deps: Deps, options: { force?: 
     lastError = error instanceof Error ? error.message : String(error);
   }
   await saveJunta(kv, sessions);
-  await kv.put("juntaSync", JSON.stringify({ count, completo, omitidos: [...omitted] }));
+  await kv.put("juntaSync", JSON.stringify({ count, completo, ...omitted.estado() }));
   const previous = JSON.parse((await kv.get("juntaStatus")) ?? "null") as { lastRun?: string; lastError?: string | null; failingSince?: string | null } | null;
   const status = {
     lastRun: startedAt,

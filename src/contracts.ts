@@ -8,6 +8,7 @@
 
 import I from "@instancia/instancia";
 import type { MinorContract } from "./fiestas";
+import { Cortacircuitos, mensajeDe } from "./fallos";
 
 const SEDE = I.sede;
 const PATH = I.contratosMenores ?? [];
@@ -115,12 +116,13 @@ export async function listCategory(session: Session, path: string[], expected: {
 // listed in full when asked (force), when copies are pending, and at least once a day.
 // `completo` in the sync state is when it was last listed in full.
 export type ListingState = { count?: number; completo?: string };
-const FULL_LISTING_MS = 24 * 3600 * 1000;
+const FULL_LISTING_MS = 20 * 3600 * 1000; // under a day: a daily run is not always 24 h after the last
 export function expectedCount(state: ListingState, opts: { force?: boolean; pending?: boolean }): { lastCount?: number } {
   const stale = !state.completo || Date.now() - Date.parse(state.completo) > FULL_LISTING_MS;
   return { lastCount: opts.force || opts.pending || stale ? undefined : state.count };
 }
-export const listedAt = (state: ListingState, listing: { skipped: boolean }, now: string) => (listing.skipped ? state.completo : now);
+// left: a document could not be read this time, so the next run lists the section again.
+export const listedAt = (state: ListingState, listing: { skipped: boolean }, now: string, left = false) => (left ? undefined : listing.skipped ? state.completo : now);
 
 async function pageThrough(session: Session, url: string, first: string): Promise<string[]> {
   const links: string[] = [];
@@ -395,37 +397,48 @@ export async function syncContracts(kv: KVNamespace, deps: Deps, options: { forc
     }
     // Newest first: the list is oldest first.
     const batch = pending.slice(-MAX_NEW_PER_RUN).reverse();
+    const sede = new Cortacircuitos();
     for (const link of batch) {
+      if (sede.abierto) break;
       const id = link.slice(link.lastIndexOf("/") + 1);
-      const details = await deps.fetchDocumentDetails(link);
-      if (!details.pdfUrl) {
-        lastError = `contrato ${id}: ${details.problem ?? "sin enlace"}`;
-        continue;
+      try {
+        const details = await deps.fetchDocumentDetails(link);
+        if (!details.pdfUrl) {
+          sede.anota(details.problem);
+          lastError = `contrato ${id}: ${details.problem ?? "sin enlace"}`;
+          continue;
+        }
+        const download = await deps.downloadDocument(details.pdfUrl, link, details.cookie);
+        if (!download.ok || !download.buffer || !download.isPdf) {
+          lastError = `contrato ${id}: ${download.ok ? "no es un PDF" : download.problem}`;
+          if (!download.ok) sede.anota(download.problem);
+          continue;
+        }
+        sede.anota(null);
+        const buffer = download.buffer.slice(0);
+        const text = await deps.extractPdfText(download.buffer);
+        const contract = text ? parseNotice(text, link) : null;
+        if (contract) fillFromTitle(contract, details.title);
+        await deps.archive(`contratos/${id}`, link, details.html, { ...download, buffer }, {
+          id,
+          titulo: contract?.titulo ?? details.title,
+          fechaPublicacion: contract?.fecha ?? null,
+          enlace: link
+        });
+        pending = pending.filter((p) => p !== link);
+        if (!contract) {
+          // A scan or an unexpected layout: kept out of the list, linked for manual review.
+          noText.add(id);
+          continue;
+        }
+        contracts.push(contract);
+        known.add(id);
+        added += 1;
+      } catch (error) {
+        // This one waits (it is still pending); the rest go on.
+        lastError = `contrato ${id}: ${mensajeDe(error)}`;
+        console.error("contract failed", id, error);
       }
-      const download = await deps.downloadDocument(details.pdfUrl, link, details.cookie);
-      if (!download.ok || !download.buffer || !download.isPdf) {
-        lastError = `contrato ${id}: ${download.ok ? "no es un PDF" : download.problem}`;
-        continue;
-      }
-      const buffer = download.buffer.slice(0);
-      const text = await deps.extractPdfText(download.buffer);
-      const contract = text ? parseNotice(text, link) : null;
-      if (contract) fillFromTitle(contract, details.title);
-      await deps.archive(`contratos/${id}`, link, details.html, { ...download, buffer }, {
-        id,
-        titulo: contract?.titulo ?? details.title,
-        fechaPublicacion: contract?.fecha ?? null,
-        enlace: link
-      });
-      pending = pending.filter((p) => p !== link);
-      if (!contract) {
-        // A scan or an unexpected layout: kept out of the list, linked for manual review.
-        noText.add(id);
-        continue;
-      }
-      contracts.push(contract);
-      known.add(id);
-      added += 1;
     }
     if (!listing.skipped || added) {
       contracts.sort((a, b) => (b.fecha ?? b.año ?? "").localeCompare(a.fecha ?? a.año ?? ""));

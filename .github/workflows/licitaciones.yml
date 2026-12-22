@@ -33,8 +33,4 @@ jobs:
             echo "Sin cambios"
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add instancias/gines/licitaciones.json
-          git commit -m "Licitaciones: actualización desde la Plataforma de Contratación"
-          git push
+          tools/publicar.sh "Licitaciones: actualización desde la Plataforma de Contratación" instancias/gines/licitaciones.json

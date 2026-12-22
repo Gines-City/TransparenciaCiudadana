@@ -33,8 +33,4 @@ jobs:
             echo "Sin cambios"
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add instancias/gines/sede.json
-          git commit -m "Sede: inventario semanal de la sección de transparencia"
-          git push
+          tools/publicar.sh "Sede: inventario semanal de la sección de transparencia" instancias/gines/sede.json

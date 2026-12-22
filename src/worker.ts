@@ -46,7 +46,7 @@ import { renderContractsPage } from "./contractsPage";
 import { contractFacets } from "./contractFacets";
 import { renderFiestasPage, type MinorContract } from "./fiestas";
 import { adminFrame, adminStyles, readQuery } from "./reviewShell";
-import { runTelegram, testTelegram, WHATSAPP_KEY } from "./telegram";
+import { resumenPendiente, runTelegram, testTelegram, ultimoResumen, WHATSAPP_KEY } from "./telegram";
 import { handleTelegramWebhook, setupTelegram } from "./telegramBot";
 import { buildIndex, search, suggestions, type Kind } from "./search";
 import { accessEmail, type EnvAccess } from "./access";
@@ -56,7 +56,10 @@ import { isCodeName, publicContracts } from "./people";
 import { checkContracts, tipoInferido, vatOf } from "./contractChecks";
 import { handleMcp, renderMcpPage } from "./mcp";
 import { loadJunta, saveJunta, syncJunta, dedupeJunta, JUNTA_COPY_MAX_FAILURES } from "./juntaSync";
-import { configureSedeRelay, withSedeProbe } from "./egress";
+import { configureSedeRelay, relayProblem, withSedeProbe } from "./egress";
+import { Cortacircuitos, esTransitorio, mensajeDe, TRANSITORIO } from "./fallos";
+import { porRepasar } from "./repaso";
+import { enCuarentena, guardKv, hacerCopias } from "./respaldo";
 import { agendaOf, loadOrdenes, pendingAgendas, syncOrdenes } from "./juntaOrdenes";
 import { renderJuntaIndex, renderJuntaSession, renderJuntaYear } from "./juntaPages";
 import { companySlug, buildCompanies, majorContracts, majorDone, unreadMajor, type JuntaMention } from "./companies";
@@ -146,6 +149,7 @@ export type BopNotice = {
   expedientes?: string[];
   resoluciones?: string[];
   intentos?: number;
+  intentoEn?: string; // the last failed try
   // The bulletin's category of the notice (absent before 2023).
   metadato?: string;
   // Set once the archived copy was read for its numbers (ocr: the text came from a scan;
@@ -203,7 +207,7 @@ type Env = EnvAccess & {
 
 const BOARD_URL = `${I.sede}/board/`;
 // Kept for the figures and procedures; the board itself only lists recent notices.
-const MAX_ENTRIES = 1000;
+const MAX_ENTRIES = 10000; // the oldest go past this: decades at the board's pace (about 1 KB each)
 // One board run a day since 2026-12-17 (hourly before): room for a busy day.
 const MAX_NEW_PER_RUN = 40;
 // @cf/meta/llama-3-8b-instruct was retired on 2026-05-30 (HTTP 410), which made every summary fail.
@@ -1207,8 +1211,12 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
   return htmlPage(notFoundPage(url.origin, `${url.origin}/`), 404);
 }
 
+// Every read and write of the stored lists goes through src/respaldo.ts.
+const guarded = (env: Env): Env => ({ ...env, TRANSPARENCIA_KV: guardKv(env.TRANSPARENCIA_KV, env.ARCHIVE) });
+
 // The two designs (src/uiVariant.ts): ?ui=v1 / ?ui=v2 switch, then every page in the chosen design.
-async function fetchWithUi(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+async function fetchWithUi(request: Request, bindings: Env, ctx: ExecutionContext): Promise<Response> {
+  const env = guarded(bindings);
   const switched = uiSwitch(request);
   if (switched) return switched;
   return varyByUi(await withUi(requestedUi(request), () => cachedFetch(request, env, ctx)));
@@ -1217,71 +1225,109 @@ async function fetchWithUi(request: Request, env: Env, ctx: ExecutionContext): P
 export default {
   fetch: fetchWithUi,
 
-  async scheduled(event: ScheduledEvent, env: Env, _ctx: ExecutionContext): Promise<void> {
+  async scheduled(event: ScheduledEvent, bindings: Env, _ctx: ExecutionContext): Promise<void> {
     // Every job runs once a day (hourly until 2026-12-17), each on its own cron; the board's run
     // (FULL_RUN_CRON) also retries failed summaries and checks health.
     // After every run, new publications go to the webhooks (src/notify.ts).
     // Every job is awaited: a cron invocation may run for minutes while its handler is pending,
     // but work left to waitUntil is cancelled shortly after the handler returns.
     // Each job is timed and logged for /admin, with the AI neurons it used (src/runs.ts).
-    // Paused from /admin: this invocation is only logged, so the gap shows as deliberate.
+    const env = guarded(bindings);
     configureSedeRelay(env);
+    if (event.cron === REPASO_CRON) return runRepaso(env);
+    // Paused from /admin: this invocation is only logged, so the gap shows as deliberate.
     const pausa = (await loadPauses(env.TRANSPARENCIA_KV))[event.cron];
     if (pausa) return logSkipped(env.TRANSPARENCIA_KV, event.cron, pausa);
-    const log = new RunLog(env.TRANSPARENCIA_KV, event.cron);
-    // A cron run may last 15 minutes: the optional jobs at the end are skipped past this.
-    const started = Date.now();
-    const timeFor = (minutes: number) => Date.now() - started < minutes * 60_000;
-    // Each job's requests to the e-office, with the address they left from (src/egress.ts).
-    const run = <T>(name: string, job: () => Promise<T>) => log.run(name, () => withSedeProbe(env.TRANSPARENCIA_KV, event.cron, name, job));
-    const withNotifications = async (name: string, job: () => Promise<unknown>) => {
-      await run(name, job);
-      await run("avisos", () => runNotifications(env));
-    };
-    if (event.cron === CONTRACTS_CRON) {
-      if (I.contratosMenores) await withNotifications("contratos menores", () => runContractsSync(env).then(() => retryUnparsedContracts(env)));
-      await run("contratos mayores", () => detectMajorContracts(env));
-      return;
-    }
-    if (event.cron === PLENOS_REPARSE_CRON) {
-      if (I.prensa && env.ARCHIVE) await run("periódico", () => runPrensa(env));
-      if (I.actasPleno && env.ARCHIVE) await run("pleno: releer actas", () => reparsePlenos(env.TRANSPARENCIA_KV, { extractPdfText, readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null }, aiBoostToday(env) ? BOOST_PLENO_REPARSE : undefined));
-      // Topics of what is said in the Pleno (src/plenoTemas.ts); keeps a reserve for the board summaries.
-      if (I.actasPleno && timeFor(8))
-        await run("pleno: temas", async () =>
-          runTemas(env.TRANSPARENCIA_KV, dedupe(await loadSessions(env.TRANSPARENCIA_KV)), { ai: env.AI, budgetAllows: (need) => aiBudgetAllows(env, need + AI_RESERVE_FOR_SUMMARIES), record: (usage) => recordAiUsage(env, usage, undefined, TEMAS_MAX_NEURONS), calls: aiBoostToday(env) ? BOOST_TEMAS_CALLS : undefined })
-        );
-      // What the newspaper says the council does (src/afirmaciones.ts), after the Pleno topics.
-      if (I.prensa && timeFor(9)) await run("periódico: afirmaciones", () => runAfirmacionesJob(env));
-      if (I.prensa && timeFor(11)) await run("periódico: cruce", () => runCruceJob(env));
-      return;
-    }
-    if (event.cron === PLENOS_CRON) return withNotifications("pleno: actas nuevas", () => (I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(async (r) => (await archiveAnnexes(env), r)));
-    if (event.cron === BOP_CRON) return withNotifications("BOP", () => syncBop(env));
-    if (event.cron === JUNTA_CRON) {
-      if (I.actasJunta) await run("Junta de Gobierno", () => runJuntaSync(env));
-      return;
-    }
-    // Regulations on their own cron: reading long PDFs needs this invocation's whole CPU allowance.
-    if (event.cron === NORMATIVA_CRON) {
-      if (I.normativa?.length && env.ARCHIVE) await run("normativa", () => runNormativa(env));
-      return;
-    }
-    if (event.cron !== FULL_RUN_CRON) return;
-    // The board run and the contract copies (ids that failed 3 times are retried last).
-    await Promise.all([
-      run("copias de contratos", () => archiveMissingContracts(env, { retryFailed: true, until: started + 7 * 60_000 }).then(async (r) => (I.contratosMenores ? (await retryUnparsedContracts(env), r) : r))),
-      withNotifications("tablón", () => runMonitor(env, { retrySummaries: true, redoSummaries: aiBoostToday(env) }))
-    ]);
-    // After the copies: it reads them, and writes the contracts list (not at the same time).
-    if (I.contratosMenores && timeFor(11)) await run("contratos: releer IVA y CIF", () => rereadPendingContracts(env, started + 12 * 60_000));
-    if (I.bdns) await run("subvenciones", () => syncSubvenciones(env.TRANSPARENCIA_KV, USER_AGENT));
-    await run("salud", () => runHealthCheck(env));
-    await run("curiosidades", () => avisarCuriosidades(env));
-    // Once a day, what is still pending, for the backlog charts in /admin.
-    await sampleBacklog(env).catch((error) => console.error("backlog not sampled", error));
+    await runCron(event.cron, env);
   }
 };
+
+// Recovery passes (src/repaso.ts): the jobs whose last run failed, was cut off or never happened
+// are run again. Nothing to do on a day when all went well.
+const REPASO_CRON = "50 7,9,12,16,20 * * *";
+const REPASO_START_MS = 6 * 60_000; // no other cron is started after this long: the next pass takes it
+
+async function runRepaso(env: Env): Promise<void> {
+  const started = Date.now();
+  const kv = env.TRANSPARENCIA_KV;
+  const crons = SCHEDULE().map((j) => j.cron);
+  const [runs, pauses] = await Promise.all([loadRuns(kv, crons), loadPauses(kv)]);
+  const due = porRepasar(crons, runs, Object.keys(pauses), new Date(started));
+  if (due.length) console.log("repaso", JSON.stringify(due));
+  for (const { cron, hechas } of due) {
+    if (Date.now() - started > REPASO_START_MS) break;
+    try {
+      await runCron(cron, env, hechas);
+    } catch (error) {
+      console.error("repaso", cron, error);
+    }
+  }
+  const log = new RunLog(kv, FULL_RUN_CRON, true);
+  if (await resumenPendiente(env)) await log.run("avisos", () => runNotifications(env));
+  // The alert of the morning, if there was one, is cleared (or confirmed) now, not tomorrow.
+  if (due.length) await log.run("salud", () => runHealthCheck(env));
+}
+
+// The jobs of one cron. hechas: on a recovery pass, those that need no other go.
+async function runCron(cron: string, env: Env, hechas?: string[]): Promise<void> {
+  const log = new RunLog(env.TRANSPARENCIA_KV, cron, hechas !== undefined);
+  // A cron run may last 15 minutes: the optional jobs at the end are skipped past this.
+  const started = Date.now();
+  const timeFor = (minutes: number) => Date.now() - started < minutes * 60_000;
+  // Each job's requests to the e-office, with the address they left from (src/egress.ts).
+  const now = <T>(name: string, job: () => Promise<T>) => log.run(name, () => withSedeProbe(env.TRANSPARENCIA_KV, cron, name, job));
+  // On a recovery pass, only what is not done yet.
+  const pending = (name: string) => !hechas?.includes(name);
+  const run = async <T>(name: string, job: () => Promise<T>) => (pending(name) ? now(name, job) : undefined);
+  const withNotifications = async (name: string, job: () => Promise<unknown>) => {
+    if (!pending(name) && !pending("avisos")) return;
+    await run(name, job);
+    await now("avisos", () => runNotifications(env));
+  };
+  if (cron === CONTRACTS_CRON) {
+    if (I.contratosMenores) await withNotifications("contratos menores", () => runContractsSync(env).then(async (r) => (await retryUnparsedContracts(env), r)));
+    await run("contratos mayores", () => detectMajorContracts(env));
+    return;
+  }
+  if (cron === PLENOS_REPARSE_CRON) {
+    if (I.prensa && env.ARCHIVE) await run("periódico", () => runPrensa(env));
+    if (I.actasPleno && env.ARCHIVE) await run("pleno: releer actas", () => reparsePlenos(env.TRANSPARENCIA_KV, { extractPdfText, readArchive: async (key) => (await env.ARCHIVE?.get(key))?.arrayBuffer() ?? null }, aiBoostToday(env) ? BOOST_PLENO_REPARSE : undefined));
+    // Topics of what is said in the Pleno (src/plenoTemas.ts); keeps a reserve for the board summaries.
+    if (I.actasPleno && timeFor(8))
+      await run("pleno: temas", async () =>
+        runTemas(env.TRANSPARENCIA_KV, dedupe(await loadSessions(env.TRANSPARENCIA_KV)), { ai: env.AI, budgetAllows: (need) => aiBudgetAllows(env, need + AI_RESERVE_FOR_SUMMARIES), record: (usage) => recordAiUsage(env, usage, undefined, TEMAS_MAX_NEURONS), calls: aiBoostToday(env) ? BOOST_TEMAS_CALLS : undefined })
+      );
+    // What the newspaper says the council does (src/afirmaciones.ts), after the Pleno topics.
+    if (I.prensa && timeFor(9)) await run("periódico: afirmaciones", () => runAfirmacionesJob(env));
+    if (I.prensa && timeFor(11)) await run("periódico: cruce", () => runCruceJob(env));
+    return;
+  }
+  if (cron === PLENOS_CRON) return withNotifications("pleno: actas nuevas", () => (I.actasPleno ? runPlenosSync(env) : Promise.resolve()).then(async (r) => (await archiveAnnexes(env), r)));
+  if (cron === BOP_CRON) return withNotifications("BOP", () => syncBop(env));
+  if (cron === JUNTA_CRON) {
+    if (I.actasJunta) await run("Junta de Gobierno", () => runJuntaSync(env));
+    return;
+  }
+  // Regulations on their own cron: reading long PDFs needs this invocation's whole CPU allowance.
+  if (cron === NORMATIVA_CRON) {
+    if (I.normativa?.length && env.ARCHIVE) await run("normativa", () => runNormativa(env));
+    return;
+  }
+  if (cron !== FULL_RUN_CRON) return;
+  // The board run and the contract copies (ids that failed 3 times are retried last).
+  await Promise.all([
+    run("copias de contratos", () => archiveMissingContracts(env, { retryFailed: true, until: started + 7 * 60_000 }).then(async (r) => (I.contratosMenores ? (await retryUnparsedContracts(env), r) : r))),
+    withNotifications("tablón", () => runMonitor(env, { retrySummaries: true, redoSummaries: aiBoostToday(env) }))
+  ]);
+  // After the copies: it reads them, and writes the contracts list (not at the same time).
+  if (I.contratosMenores && timeFor(11)) await run("contratos: releer IVA y CIF", () => rereadPendingContracts(env, started + 12 * 60_000));
+  if (I.bdns) await run("subvenciones", () => syncSubvenciones(env.TRANSPARENCIA_KV, USER_AGENT));
+  await run("salud", () => runHealthCheck(env));
+  await run("curiosidades", () => avisarCuriosidades(env));
+  if (env.ARCHIVE) await run("copia de seguridad", () => hacerCopias(env.TRANSPARENCIA_KV, env.ARCHIVE!));
+  // Once a day, what is still pending, for the backlog charts in /admin.
+  if (!hechas) await sampleBacklog(env).catch((error) => console.error("backlog not sampled", error));
+}
 
 async function runMonitor(env: Env, options: { retrySummaries: boolean; redoSummaries?: boolean } = { retrySummaries: true }): Promise<StatusInfo> {
   const startedAt = new Date().toISOString();
@@ -1293,6 +1339,20 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean; redoSumm
   let changed = false;
   const touched = new Set<string>();
   const cambiosNuevos: string[] = [];
+  // The e-office out of reach part-way: the rest of the run does only what needs no portal.
+  const sede = new Cortacircuitos();
+  // One notice that fails, however it fails, never stops the others.
+  const process = async (entry: BoardEntry, descripcion: string, summarize: boolean): Promise<ProcessResult> => {
+    let result: ProcessResult;
+    try {
+      result = await processDocument(env, entry, descripcion, summarize);
+    } catch (error) {
+      console.error("notice failed", entry.id, error);
+      result = { resumen: SUMMARY_NO_TEXT, pdfUrl: null, error: `${entry.link}: ${mensajeDe(error)}`, fromPdf: false, failure: "unavailable" };
+    }
+    if (result.failure !== "ai") sede.anota(result.error);
+    return result;
+  };
 
   const recordArchive = (entry: BoardEntry, archivo: ArchiveRecord | undefined) => {
     if (!archivo) return;
@@ -1323,6 +1383,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean; redoSumm
     budget -= newItems.length;
 
     for (const item of newItems) {
+      if (sede.abierto) break; // still on the board next run, and still new
       const entry: BoardEntry = {
         id: item.id,
         fechaPublicacion: item.fechaPublicacion,
@@ -1332,19 +1393,20 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean; redoSumm
         resumen: SUMMARY_FAILED,
         creadoEn: startedAt
       };
-      const result = await processDocument(env, entry, item.descripcion, true);
+      const result = await process(entry, item.descripcion, true);
       recordArchive(entry, result.archivo);
       if (result.error) {
         stats.failures += 1;
         lastError = result.error;
       }
       if (result.fromPdf) stats.fromPdf += 1;
-      entry.resumen = result.resumen;
+      // Not downloaded this time: it stays as failed, which is what the next runs retry.
+      entry.resumen = result.failure === "unavailable" ? SUMMARY_FAILED : result.resumen;
       applyResult(entry, result);
       if (result.pdfUrl) entry.pdfUrl = result.pdfUrl;
       if (result.withdrawn) giveUpWithdrawn(entry);
       else if (result.failure === "scan") entry.intentos = MAX_ATTEMPTS;
-      else if (result.error && result.failure !== "ai") entry.intentos = 1;
+      else if (result.error && result.failure !== "ai" && !esTransitorio(result.error)) entry.intentos = 1;
       enriched.push(entry);
       touched.add(entry.id);
     }
@@ -1364,16 +1426,18 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean; redoSumm
       : [];
     budget -= toRetry.length;
     for (const entry of toRetry) {
+      if (sede.abierto) break;
       touched.add(entry.id);
       const descripcion = boardById.get(entry.id)?.descripcion ?? entry.procedimiento;
-      const result = await processDocument(env, entry, descripcion, true);
+      const result = await process(entry, descripcion, true);
       recordArchive(entry, result.archivo);
       changed = true;
       if (result.error) {
         stats.failures += 1;
         lastError = result.error;
         // AI errors (e.g. the daily neuron allowance running out) are transient: don't count them.
-        if (result.failure === "ai") continue;
+        // So is the e-office being out of reach: three bad days must not give a notice up.
+        if (result.failure === "ai" || (!result.withdrawn && esTransitorio(result.error))) continue;
         if (result.withdrawn) {
           giveUpWithdrawn(entry);
           continue;
@@ -1396,7 +1460,8 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean; redoSumm
       .filter((entry) => !entry.archivo && !touched.has(entry.id))
       .slice(0, Math.max(0, budget));
     for (const entry of toArchive) {
-      const result = await processDocument(env, entry, "", false);
+      if (sede.abierto) break;
+      const result = await process(entry, "", false);
       if (result.refs) {
         setRefs(entry, result.refs);
         changed = true;
@@ -1420,7 +1485,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean; redoSumm
     let aiAvailable = true;
     for (const entry of [...withAi, ...textOnly]) {
       const useAi = aiAvailable && withAi.includes(entry);
-      const error = await reprocessFromArchive(env, entry, useAi);
+      const error = await reprocessFromArchive(env, entry, useAi).catch((e) => `${entry.id}: ${mensajeDe(e)}`);
       changed = true;
       if (error) {
         stats.failures += 1;
@@ -1436,12 +1501,17 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean; redoSumm
 
     // Changes: notices still on the board are downloaded again, now and then, and compared with
     // the copy. Two portal requests each, so only what the subrequest budget leaves.
-    if (!boardDown && env.ARCHIVE) {
+    if (!boardDown && !sede.abierto && env.ARCHIVE) {
       const onBoard = existing.filter((entry) => boardById.has(entry.id) && entry.archivo?.estado === "guardado" && !touched.has(entry.id));
       const due = porRevisar(onBoard, Math.min(CHANGE_CHECKS_PER_RUN, Math.max(0, budget)), Date.now(), CHANGE_CHECK_GAP_HOURS);
       budget -= due.length;
       for (const entry of due) {
-        const found = await checkBoardChange(env, entry);
+        if (sede.abierto) break;
+        const found = await checkBoardChange(env, entry, sede).catch((error) => {
+          console.error("change check failed", entry.id, error);
+          lastError = `${entry.id}: ${mensajeDe(error)}`;
+          return null;
+        });
         changed = true;
         if (found) cambiosNuevos.push(lineaAviso(entry.titulo ?? entry.procedimiento, `${siteUrl(env)}/p/${encodeURIComponent(entry.id)}`, found));
       }
@@ -1449,7 +1519,7 @@ async function runMonitor(env: Env, options: { retrySummaries: boolean; redoSumm
 
     // Personal data: check whether flagged notices are still on the e-office, and lock the
     // copies whose grace period after withdrawal is over (daily run only).
-    if (options.retrySummaries && (await applyPrivacyPolicy(env, existing, Math.min(WITHDRAWAL_CHECKS_PER_RUN, Math.max(0, budget))))) {
+    if (options.retrySummaries && (await applyPrivacyPolicy(env, existing, boardDown || sede.abierto ? 0 : Math.min(WITHDRAWAL_CHECKS_PER_RUN, Math.max(0, budget))))) {
       changed = true;
     }
 
@@ -1855,7 +1925,7 @@ async function downloadDocument(url: string, referer: string, cookie: string | n
     }
     return { ok: true, type, filename, isPdf: magic === "%PDF-", size: buffer.byteLength, buffer, stream: null };
   } catch (error) {
-    return { ok: false, problem: `exception: ${error instanceof Error ? error.message : String(error)}` };
+    return { ok: false, problem: `connection lost (${mensajeDe(error)})` };
   }
 }
 
@@ -1941,14 +2011,18 @@ function siteUrl(env: Env): string {
 }
 
 // Downloads a board notice again and compares it with the latest version kept. Returns the change, if any.
-async function checkBoardChange(env: Env, entry: BoardEntry): Promise<Cambio | null> {
+async function checkBoardChange(env: Env, entry: BoardEntry, sede: Cortacircuitos): Promise<Cambio | null> {
   const archivo = entry.archivo;
   if (archivo?.estado !== "guardado" || !archivo.sha256) return null;
   const now = new Date().toISOString();
   const details = await fetchDocumentDetails(entry.link);
-  // Withdrawn or unreachable: the privacy check and the retries deal with that; check again tomorrow.
+  if (details.problem) sede.anota(details.problem);
+  if (esTransitorio(details.problem)) return null; // not compared: still due next run
+  // Withdrawn: the privacy check deals with that; check again tomorrow.
   if (!details.pdfUrl) return ((entry.revisadoEn = now), null);
   const download = await downloadDocument(details.pdfUrl, entry.link, details.cookie);
+  sede.anota(download.ok ? null : download.problem);
+  if (!download.ok && esTransitorio(download.problem)) return null;
   if (!download.ok || !download.buffer) return ((entry.revisadoEn = now), null);
   entry.revisadoEn = now;
   const sha256 = toHex(await crypto.subtle.digest("SHA-256", download.buffer));
@@ -2175,10 +2249,10 @@ async function fetchBoardEntries(): Promise<
     }
     await new Promise((resolve) => setTimeout(resolve, 3000 * attempt));
   }
-  if (!response) throw new Error("Failed to fetch board page: no response");
+  if (!response) throw new Error("tablón: HTTP 0 (sin respuesta)");
 
   if (!response.ok) {
-    throw new Error(`Failed to fetch board page: ${response.status}`);
+    throw new Error(`tablón: HTTP ${response.status}`);
   }
 
   const html = await response.text();
@@ -2217,6 +2291,8 @@ async function fetchBoardEntries(): Promise<
     });
   });
 
+  // The board always shows something: an empty one is a maintenance page or a new design.
+  if (!entries.length) throw new Error("tablón: la página no tiene ningún anuncio (¿mantenimiento, o ha cambiado su diseño?)");
   return entries;
 }
 
@@ -2230,18 +2306,18 @@ async function fetchDocumentDetails(
   problem?: string;
   withdrawn?: boolean;
 }> {
-  const response = await fetch(link, {
-    headers: {
-      "User-Agent": USER_AGENT
-    }
-  });
-
-  if (!response.ok) {
-    return { title: "", html: "", pdfUrl: null, cookie: null, problem: `preview page HTTP ${response.status}` };
+  // A connection that drops is one more answer for the caller, not an exception that ends its run.
+  let response: Response;
+  let html: string;
+  try {
+    response = await fetch(link, { headers: { "User-Agent": USER_AGENT } });
+    if (!response.ok) return { title: "", html: "", pdfUrl: null, cookie: null, problem: `preview page HTTP ${response.status}` };
+    html = await response.text();
+  } catch (error) {
+    return { title: "", html: "", pdfUrl: null, cookie: null, problem: `preview page: connection lost (${mensajeDe(error)})` };
   }
 
   const cookie = extractSessionCookie(response.headers.get("set-cookie"));
-  const html = await response.text();
   const $ = cheerio.load(html);
   const title = cleanText($("h1").first().text());
 
@@ -2372,6 +2448,10 @@ async function workflowProblems(now: number, token?: string): Promise<Problem[]>
   const expected: [string, string, number, number?][] = [
     ["licitaciones.yml", "Licitaciones (GitHub)", 2],
     ["ocr-junta.yml", "OCR de la Junta (GitHub)", 2],
+    ["ocr-normativa.yml", "OCR de la normativa (GitHub)", 2],
+    ["domicilios.yml", "Domicilio de las empresas (GitHub)", 9],
+    ["hacienda.yml", "Deuda y cuentas de Hacienda (GitHub)", 35],
+    ["vigilancia.yml", "Vigilancia externa (GitHub)", 2],
     ["datos.yml", "Copia semanal de datos (GitHub)", 9],
     ["inventario-sede.yml", "Inventario de la sede (GitHub)", 9, 16],
     ["conprel.yml", "Presupuestos CONPREL (GitHub)", 35],
@@ -2426,6 +2506,11 @@ async function healthProblems(env: Env): Promise<Problem[]> {
   const max = (dates: (string | null | undefined)[]) => dates.filter((d): d is string => Boolean(d)).sort().pop() ?? null;
   const budget = /neuron budget|presupuesto diario/i;
   const extra: Problem[] = [...(await workflowProblems(now, env.GITHUB_TOKEN))];
+  const relay = await relayProblem(env.SEDE_RELAY_URL);
+  if (relay) extra.push({ fuente: "Relé de la sede", detalle: relay });
+  const digest = await ultimoResumen(env);
+  if (digest && now - Date.parse(digest) > 60 * 3600_000) extra.push({ fuente: "Canal de Telegram", detalle: `sin resumen diario desde el ${digest}` });
+  for (const key of await enCuarentena(kv)) extra.push({ fuente: "Datos guardados", detalle: `«${key}» estaba dañado: se recuperó de la copia o se empezó de nuevo; el valor dañado está en KV «cuarentena:${key}» (30 días)` });
   const pending = unreadMajor(nuevos).length;
   if (pending) extra.push({ fuente: "Contratos mayores", detalle: `${pending} ${pending === 1 ? "contrato nuevo publicado" : "contratos nuevos publicados"} en la sede, pendientes de leer (están en /empresas)` });
   return checkHealth({
@@ -2434,14 +2519,14 @@ async function healthProblems(env: Env): Promise<Problem[]> {
       // Daily jobs: late after 26 h. The e-office (board, transparency section) answers 52x now
       // and then to Cloudflare's machines while it answers everyone else: reported once two daily
       // runs in a row have failed (failingSince 20 h or more back).
-      tablon: { status, maxHours: 26, label: "Tablón de anuncios", ignoreErrors: budget, transient: { pattern: BOP_UNREACHABLE, hours: 20 } },
+      tablon: { status, maxHours: 26, label: "Tablón de anuncios", ignoreErrors: budget, transient: { pattern: TRANSITORIO, hours: 20 } },
       // The BOP's server is out of reach for an hour now and then: the same.
-      bop: { status: bopStatus, maxHours: 26, label: "BOP de Sevilla", transient: { pattern: BOP_UNREACHABLE, hours: 20 } },
+      bop: { status: bopStatus, maxHours: 26, label: "BOP de Sevilla", transient: { pattern: TRANSITORIO, hours: 20 } },
       copias: { status: copias, maxHours: 26, label: "Copias de contratos" },
-      normativa: { status: normativaStatus, maxHours: 26, label: "Normativa", ignoreErrors: budget, transient: { pattern: BOP_UNREACHABLE, hours: 20 } },
-      ...(I.actasJunta ? { junta: { status: juntaStatus, maxHours: 26, label: "Junta de Gobierno", transient: { pattern: BOP_UNREACHABLE, hours: 20 } } } : {}),
+      normativa: { status: normativaStatus, maxHours: 26, label: "Normativa", ignoreErrors: budget, transient: { pattern: TRANSITORIO, hours: 20 } },
+      ...(I.actasJunta ? { junta: { status: juntaStatus, maxHours: 26, label: "Junta de Gobierno", transient: { pattern: TRANSITORIO, hours: 20 } } } : {}),
       // From the first run on (added in December 2026).
-      ...(I.ordenesJunta && ordenesStatus ? { ordenes: { status: ordenesStatus, maxHours: 26, label: "Órdenes del día de la Junta", transient: { pattern: BOP_UNREACHABLE, hours: 20 } } } : {}),
+      ...(I.ordenesJunta && ordenesStatus ? { ordenes: { status: ordenesStatus, maxHours: 26, label: "Órdenes del día de la Junta", transient: { pattern: TRANSITORIO, hours: 20 } } } : {}),
       ...(I.contratosMenores ? { contratos: { status: contratosStatus, maxHours: 8 * 24, label: "Contratos menores" } } : {}),
       ...(I.actasPleno ? { plenos: { status: plenosStatus, maxHours: 8 * 24, label: "Pleno" } } : {})
     },
@@ -2522,7 +2607,7 @@ async function runJuntaSync(env: Env, options: { force?: boolean } = {}) {
   }, options);
   // The agendas (src/juntaOrdenes.ts) after the minutes, in the same run.
   const ordenes = await syncOrdenes(env.TRANSPARENCIA_KV, { userAgent: USER_AGENT, fetchDocumentDetails, downloadDocument, extractPdfText, hide: () => personNames(env) });
-  return { ...status, ordenes };
+  return { ...status, ordenes, lastError: ("lastError" in status ? status.lastError : null) ?? ordenes.error };
 }
 
 // Junta de Gobierno agreements that name a company (by its /empresas slug), newest first.
@@ -2631,7 +2716,7 @@ const CONTRACT_COPY_MAX_FAILURES = 3;
 const CONTRACT_COPY_FAILURES_IN_A_ROW = 3;
 
 async function archiveMissingContracts(env: Env, { limit = CONTRACT_COPIES_PER_RUN, retryFailed = false, until = Infinity } = {}) {
-  const result = { archived: [] as string[], failed: [] as string[], missing: 0 };
+  const result = { archived: [] as string[], failed: [] as string[], missing: 0, lastError: null as string | null };
   if (!env.ARCHIVE || !I.contratosMenores) return result;
   const archived = new Set<string>();
   let cursor: string | undefined;
@@ -2690,7 +2775,9 @@ async function archiveMissingContracts(env: Env, { limit = CONTRACT_COPIES_PER_R
   // (HTTP 522 for hours at a time): that is not the notices' fault, so it costs them no try.
   // Otherwise three outage hours in a row would leave the first notices in line marked as
   // impossible to copy, retried only by the daily run.
-  const outage = !result.archived.length && result.failed.every((id) => /HTTP 5\d\d|timed? ?out|abort/i.test(problems[id] ?? ""));
+  const outage = !result.archived.length && result.failed.every((id) => esTransitorio(problems[id]));
+  // Reported as a failure of the run, so a recovery pass tries again today.
+  if (outage && result.failed.length) result.lastError = problems[result.failed[0]];
   if (!outage) for (const id of result.failed) failures[id] = (failures[id] ?? 0) + 1;
   result.missing -= result.archived.length;
   await env.TRANSPARENCIA_KV.put("contratosCopias", JSON.stringify({ fallos: failures, problemas: problems, ultimaEjecucion: new Date().toISOString(), faltan: result.missing }));
@@ -3413,8 +3500,10 @@ const BOP_DAYS_PER_RUN = 60;
 // Stop starting requests after this long, well within a cron run's 15 minutes.
 const BOP_RUN_MS = 9 * 60_000;
 const BOP_MAX_ATTEMPTS = 3;
-// Cloudflare's answers when the BOP's server is down or slow, and a fetch that failed outright.
-const BOP_UNREACHABLE = /HTTP 52[0-4]\b|network connection lost|fetch failed|timed? ?out/i;
+const BOP_RETRY_DAYS = 7;
+// A bulletin page with no notices at all is a page we no longer know how to read: the sync waits
+// there (and reports it) this long before it takes the day as empty and goes on.
+const BOP_EMPTY_DAYS = 7;
 
 // atras: the next day to read backwards (down to I.boletin.historico).
 type BopSyncState = { cursor: string; atras?: string };
@@ -3438,7 +3527,7 @@ async function loadBop(env: Env): Promise<BopNotice[]> {
   return Array.isArray(parsed) ? parsed : [];
 }
 
-function toPublicBop({ archivo, intentos: _intentos, bloqueo, ...notice }: BopNotice, origin: string) {
+function toPublicBop({ archivo, intentos: _intentos, intentoEn: _intentoEn, bloqueo, ...notice }: BopNotice, origin: string) {
   if (bloqueo) return { ...notice, copiaRetirada: { fecha: bloqueo.fecha, motivo: bloqueo.motivo, alcance: bloqueo.alcance }, ...(archivo?.estado === "guardado" ? { huella: archivo.sha256 } : {}) };
   return archivo?.estado === "guardado"
     ? { ...notice, copiaUrl: `${origin}/archivo/${archivo.clave}` }
@@ -3484,7 +3573,7 @@ async function syncBop(env: Env): Promise<BopStatus> {
         continue;
       }
       if (!day.items) {
-        lastError = `BOP ${state.cursor}: HTTP ${day.status}`;
+        lastError = `BOP ${state.cursor}: ${day.problem ?? `HTTP ${day.status}`}`;
         break;
       }
       bulletins += 1;
@@ -3498,18 +3587,27 @@ async function syncBop(env: Env): Promise<BopStatus> {
     }
 
     // 2. Archive pending notices, newest first (2 requests each: detail page + PDF).
+    // Those given up are tried once more every BOP_RETRY_DAYS.
+    const retryBefore = new Date(Date.now() - BOP_RETRY_DAYS * 86400_000).toISOString();
     const pending = notices
-      .filter((notice) => !notice.archivo && (notice.intentos ?? 0) < BOP_MAX_ATTEMPTS)
+      .filter((notice) => !notice.archivo && ((notice.intentos ?? 0) < BOP_MAX_ATTEMPTS || (notice.intentoEn ?? "") < retryBefore))
       .sort((a, b) => b.cve.localeCompare(a.cve));
+    const servidor = new Cortacircuitos();
     for (const notice of pending) {
-      if (budget < 2 || !timeLeft()) break;
+      if (budget < 2 || !timeLeft() || servidor.abierto) break;
       budget -= 2;
-      const error = await archiveBopNotice(env, notice);
+      const error = await archiveBopNotice(env, notice).catch((e) => `BOP ${notice.cve}: ${mensajeDe(e)}`);
+      servidor.anota(error);
       if (error) {
         lastError = error;
-        notice.intentos = (notice.intentos ?? 0) + 1;
+        // The bulletin's server being down is not the notice's fault: it costs it no try.
+        if (!esTransitorio(error)) {
+          notice.intentos = (notice.intentos ?? 0) + 1;
+          notice.intentoEn = startedAt;
+        }
       } else {
         delete notice.intentos;
+        delete notice.intentoEn;
         archived += 1;
       }
     }
@@ -3521,7 +3619,7 @@ async function syncBop(env: Env): Promise<BopStatus> {
         budget -= 1;
         const day = await fetchBopDay(state.atras);
         if (day.status !== 404 && !day.items) {
-          lastError = `BOP ${state.atras}: HTTP ${day.status}`;
+          lastError = `BOP ${state.atras}: ${day.problem ?? `HTTP ${day.status}`}`;
           break;
         }
         for (const item of day.items ?? []) {
@@ -3564,7 +3662,7 @@ async function syncBop(env: Env): Promise<BopStatus> {
 
 async function fetchBopDay(
   isoDate: string
-): Promise<{ status: number; items?: Omit<BopNotice, "creadoEn">[] }> {
+): Promise<{ status: number; items?: Omit<BopNotice, "creadoEn">[]; problem?: string }> {
   const [year, month, day] = isoDate.split("-");
   const url = `${BOP_BASE}/publica/consulta-de-bops/buscador/BOP-${day}-${month}-${year}/`;
   // The BOP's server sometimes does not answer Cloudflare in time (HTTP 522 after ~20 s): one
@@ -3575,10 +3673,11 @@ async function fetchBopDay(
     try {
       response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
     } catch (error) {
-      if (attempt) throw error;
+      // Not thrown: the notices already listed are still archived in this run.
+      if (attempt) return { status: 0, problem: `connection lost (${mensajeDe(error)})` };
       continue;
     }
-    if (!BOP_UNREACHABLE.test(`HTTP ${response.status}`)) break;
+    if (!esTransitorio(`HTTP ${response.status}`)) break;
   }
   if (!response) return { status: 0 };
   if (!response.ok) return { status: response.status };
@@ -3587,7 +3686,9 @@ async function fetchBopDay(
   const html = await response.text();
   const boletin = (html.match(/BOP\s+núm\.\s*(\d+)/) ?? [])[1] ?? "";
   const items: Omit<BopNotice, "creadoEn">[] = [];
-  for (const block of html.split('<li class="elementoListado').slice(1)) {
+  const blocks = html.split('<li class="elementoListado').slice(1);
+  if (!blocks.length && isoDate > addDays(madridToday(), -BOP_EMPTY_DAYS)) return { status: response.status, problem: "la página del boletín no tiene ningún anuncio (¿ha cambiado su diseño?)" };
+  for (const block of blocks) {
     // Older bulletins (2022-2023) name the advertiser "Ayuntamiento de Gines".
     const town = cleanText((block.match(/campo_1">[\s\S]*?<div class="container">([^<]*)</) ?? [])[1] ?? "").replace(/^ayuntamiento de\s+/i, "");
     if (town.toLowerCase() !== BOP_TOWN) continue;
@@ -4328,45 +4429,59 @@ async function loadFeedItems(env: Env, origin: string) {
   return itemsFrom(origin, entries, bop, contracts);
 }
 
-async function runNotifications(env: Env): Promise<void> {
-  try {
-    const origin = (env.SITE_URL ?? I.sitio).replace(/\/$/, "");
-    const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadPublicContracts(env)]);
-    // Notices still waiting for their summary go out once they have it (or it is given up).
-    const ready = entries.filter((e) => !(e.resumen === SUMMARY_FAILED && (e.intentos ?? 0) < MAX_ATTEMPTS));
-    // Only what was published in the last 30 days goes out: the BOP archive read backwards
-    // (2022-2026) must not reach subscribers as news.
-    const recentSince = new Date(Date.now() - 30 * 86400000).toISOString();
-    const items = itemsFrom(origin, ready, bop, contracts).filter((i) => i.date >= recentSince);
+async function runNotifications(env: Env) {
+  const origin = (env.SITE_URL ?? I.sitio).replace(/\/$/, "");
+  const problems: string[] = [];
+  // Each channel on its own: Telegram being down must not keep the emails from going out.
+  const channel = async (name: string, send: () => Promise<string | null | undefined>) => {
+    const problem = await send().catch((error) => (console.error(`${name} failed`, error), mensajeDe(error)));
+    if (problem) problems.push(`${name}: ${problem}`);
+  };
+  const [entries, bop, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), loadPublicContracts(env)]);
+  // Notices still waiting for their summary go out once they have it (or it is given up),
+  // but not for more than two days: late news without a summary is better than none.
+  const waitSince = new Date(Date.now() - 2 * 86400_000).toISOString();
+  const ready = entries.filter((e) => !(e.resumen === SUMMARY_FAILED && (e.intentos ?? 0) < MAX_ATTEMPTS && e.creadoEn > waitSince));
+  // Only what was published in the last 30 days goes out: the BOP archive read backwards
+  // (2022-2026) must not reach subscribers as news.
+  const recentSince = new Date(Date.now() - 30 * 86400000).toISOString();
+  const items = itemsFrom(origin, ready, bop, contracts).filter((i) => i.date >= recentSince);
+  await channel("webhooks", async () => {
     const result = await deliverNew(env.TRANSPARENCIA_KV, items, jsonFeedItem);
     if (result.envios) console.log("webhooks", result);
+    return null; // a subscriber's server failing is theirs: /admin/webhooks shows it
+  });
+  await channel("Telegram", async () => {
     const telegram = await runTelegram(env, origin, items);
     if (telegram.estado !== "en cola") console.log("telegram", JSON.stringify(telegram));
-    try {
-      const correo = await runEmailAlerts(env, origin, items);
-      if (correo && (correo.enviados || correo.ultimoError)) console.log("email alerts", JSON.stringify(correo));
-    } catch (error) {
-      console.error("email alerts failed", error);
-    }
+    return telegram.estado === "error" ? String((telegram as { error?: unknown }).error) : null;
+  });
+  await channel("correo", async () => {
+    const correo = await runEmailAlerts(env, origin, items);
+    if (correo && (correo.enviados || correo.ultimoError)) console.log("email alerts", JSON.stringify(correo));
+    return correo?.ultimoError;
+  });
+  await channel("Telegram (comandos)", async () => {
     const setup = await setupTelegram(env, origin);
     if (setup.estado !== "ya aplicado" && setup.estado !== "sin configurar") console.log("telegram setup", JSON.stringify(setup));
-
-    // A reminder for removal requests still open after REMINDER_DAYS.
+    return null;
+  });
+  // A reminder for removal requests still open after REMINDER_DAYS.
+  await channel("recordatorio de retiradas", async () => {
     const requests = await loadRequests(env.TRANSPARENCIA_KV);
     const due = requests.filter((r) => !r.recordado && Date.now() - Date.parse(r.fecha) > REMINDER_DAYS * 86400000);
-    if (due.length) {
-      const error = await sendOperatorEmail(
-        env,
-        `Recordatorio: ${due.length} ${due.length === 1 ? "solicitud de retirada pendiente" : "solicitudes de retirada pendientes"}`,
-        `Estas solicitudes llevan más de ${REMINDER_DAYS} días sin resolver; el plazo para responder es de un mes desde su envío.\n\n${due
-          .map((r) => `- ${r.fecha.slice(0, 10)} · ${r.pagina} · ${r.motivo}`)
-          .join("\n")}\n\nGET ${origin}/admin/solicitudes`
-      );
-      if (!error) await saveRequests(env.TRANSPARENCIA_KV, requests.map((r) => (due.includes(r) ? { ...r, recordado: true } : r)));
-    }
-  } catch (error) {
-    console.error("runNotifications failed", error);
-  }
+    if (!due.length) return null;
+    const error = await sendOperatorEmail(
+      env,
+      `Recordatorio: ${due.length} ${due.length === 1 ? "solicitud de retirada pendiente" : "solicitudes de retirada pendientes"}`,
+      `Estas solicitudes llevan más de ${REMINDER_DAYS} días sin resolver; el plazo para responder es de un mes desde su envío.\n\n${due
+        .map((r) => `- ${r.fecha.slice(0, 10)} · ${r.pagina} · ${r.motivo}`)
+        .join("\n")}\n\nGET ${origin}/admin/solicitudes`
+    );
+    if (!error) await saveRequests(env.TRANSPARENCIA_KV, requests.map((r) => (due.includes(r) ? { ...r, recordado: true } : r)));
+    return error;
+  });
+  return { publicaciones: items.length, lastError: problems.length ? problems.join("; ") : null };
 }
 
 function removalRequestEmail(origin: string, r: Solicitud): { subject: string; text: string } {

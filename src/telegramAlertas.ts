@@ -8,6 +8,7 @@
 // New items are those runTelegram sees for the first time, so an alert goes out with the run
 // that finds the item (each source once a day), not only in the digest.
 
+import { safeJson } from "./extract";
 import type { FeedItem } from "./feeds";
 import { api, clip, esc, lines, type TelegramEnv } from "./telegram";
 
@@ -62,6 +63,10 @@ export async function loadFollows(kv: KVNamespace): Promise<Follows> {
   }
 }
 
+// Alerts Telegram did not take (it was down), by chat: sent with the next run's.
+const WAITING_KEY = "telegramSeguirPendientes";
+const MAX_WAITING = 40;
+
 const save = (kv: KVNamespace, follows: Follows) => kv.put(KEY, JSON.stringify(follows));
 
 // ---------------------------------------------------------------------------------------
@@ -103,7 +108,14 @@ export async function unfollow(kv: KVNamespace, chat: number, argument: string):
   else remaining = mine.filter((t) => normalize(t) !== normalize(arg));
   if (remaining.length === mine.length) return `No sigues «${esc(arg)}».\n\n<b>Sigues:</b>\n${list(mine)}`;
   if (remaining.length) follows[chat] = remaining;
-  else delete follows[chat];
+  else {
+    delete follows[chat];
+    const waiting = (safeJson((await kv.get(WAITING_KEY)) ?? "{}") ?? {}) as Record<string, FeedItem[]>;
+    if (waiting[chat]) {
+      delete waiting[chat];
+      await kv.put(WAITING_KEY, JSON.stringify(waiting));
+    }
+  }
   await save(kv, follows);
   return remaining.length ? `Hecho.\n\n<b>Sigues:</b>\n${list(remaining)}` : "Hecho: ya no sigues nada y hemos borrado este chat de la lista de avisos.";
 }
@@ -135,12 +147,19 @@ export function alertMessage(terms: string[], items: FeedItem[]): string | null 
 
 export async function sendAlerts(env: TelegramEnv, items: FeedItem[]): Promise<{ chats: number; enviados: number; olvidados: number }> {
   const result = { chats: 0, enviados: 0, olvidados: 0 };
-  if (!items.length || !env.TELEGRAM_BOT_TOKEN) return result;
-  const follows = await loadFollows(env.TRANSPARENCIA_KV);
+  if (!env.TELEGRAM_BOT_TOKEN) return result;
+  const kv = env.TRANSPARENCIA_KV;
+  const waiting = (safeJson((await kv.get(WAITING_KEY)) ?? "{}") ?? {}) as Record<string, FeedItem[]>;
+  if (!items.length && !Object.keys(waiting).length) return result;
+  const follows = await loadFollows(kv);
+  // Written again from scratch: a chat that follows nothing any more leaves no trace here.
+  const left: Record<string, FeedItem[]> = {};
   const gone: string[] = [];
   for (const [chat, terms] of Object.entries(follows)) {
     result.chats++;
-    const text = alertMessage(terms, items);
+    const late = (waiting[chat] ?? []).filter((w) => !items.some((i) => i.id === w.id));
+    const own = [...late, ...items];
+    const text = alertMessage(terms, own);
     if (!text) continue;
     try {
       await api(env, "sendMessage", { chat_id: Number(chat), text, parse_mode: "HTML", link_preview_options: { is_disabled: true } });
@@ -148,9 +167,13 @@ export async function sendAlerts(env: TelegramEnv, items: FeedItem[]): Promise<{
     } catch (error) {
       // Blocked the bot, deleted the account or the chat: stop writing to it.
       if (/blocked|deactivated|chat not found|kicked/i.test(String(error))) gone.push(chat);
-      else console.error("telegram alert", chat, error);
+      else {
+        console.error("telegram alert", error);
+        left[chat] = own.filter((item) => terms.some((t) => matches(t, item))).slice(-MAX_WAITING);
+      }
     }
   }
+  if (Object.keys(left).length || Object.keys(waiting).length) await kv.put(WAITING_KEY, JSON.stringify(left));
   if (gone.length) {
     const fresh = await loadFollows(env.TRANSPARENCIA_KV);
     for (const chat of gone) delete fresh[chat];

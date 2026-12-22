@@ -23,7 +23,9 @@ directory = "./public"
 # Daily (UTC), staggered: Junta, BOP, normativa, then the press and the Pleno re-reading, and the
 # board last (06:00, 07:00 in Madrid), so the background AI jobs leave it its reserve. Mondays: the
 # minor contracts and the Pleno. Nothing hourly since 2026-12-17: the sources change once a day at most.
-crons = ["0 6 * * *", "10 4 * * *", "25 4 * * *", "40 4 * * *", "20 5 * * *", "0 5 * * MON", "45 5 * * MON"]
+# The last one is the recovery pass (src/repaso.ts): it runs again only the jobs that failed that
+# day, and sends the Telegram digest when the morning jobs ended before 08:00 in Madrid (winter).
+crons = ["0 6 * * *", "10 4 * * *", "25 4 * * *", "40 4 * * *", "20 5 * * *", "0 5 * * MON", "45 5 * * MON", "50 7,9,12,16,20 * * *"]
 
 [[r2_buckets]]
 binding = "ARCHIVE"

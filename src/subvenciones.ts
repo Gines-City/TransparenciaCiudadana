@@ -67,13 +67,13 @@ type Page<T> = { content: T[]; totalElements: number; last: boolean };
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// The API answers bursts with HTTP 429: one request at a time, a pause between them, and a
+// The API answers bursts with HTTP 429 (and fails with a 5xx now and then): one request at a time, a pause between them, and a
 // longer wait before each of two retries.
 async function api<T>(path: string, userAgent: string): Promise<T> {
   for (let attempt = 0; ; attempt += 1) {
     await pause(attempt ? 15000 * attempt : 1200);
     const response = await fetch(`${API}${path}`, { headers: { "User-Agent": userAgent, Accept: "application/json" } });
-    if (response.status === 429 && attempt < 2) continue;
+    if ((response.status === 429 || response.status >= 500) && attempt < 2) continue;
     if (!response.ok) throw new Error(`BDNS ${path.split("?")[0]} HTTP ${response.status}`);
     return (await response.json()) as T;
   }

@@ -9,6 +9,7 @@
 // "D./Dª Name" of private individuals, identity numbers, contacts, or natural persons who won
 // contracts.
 
+import { Cortacircuitos, Descartados, mensajeDe, type EstadoDescartados } from "./fallos";
 import I from "@instancia/instancia";
 import { expectedCount, listCategory, listedAt, Session, type ListingState } from "./contracts";
 import { redact } from "./junta";
@@ -150,8 +151,9 @@ export async function syncOrdenes(kv: KVNamespace, deps: Deps): Promise<{ added:
   const started = Date.now();
   const now = new Date().toISOString();
   const ordenes = await loadOrdenes(kv, true);
-  const state = (JSON.parse((await kv.get("juntaOrdenesSync")) ?? "{}") as ListingState & { omitidos?: string[] }) ?? {};
-  const omitted = new Set(state.omitidos ?? []);
+  const state = (JSON.parse((await kv.get("juntaOrdenesSync")) ?? "{}") as ListingState & EstadoDescartados) ?? {};
+  const omitted = new Descartados(state);
+  const sede = new Cortacircuitos();
   const known = new Set(ordenes.map((o) => o.id));
   let added = 0;
   let error: string | null = null;
@@ -161,21 +163,33 @@ export async function syncOrdenes(kv: KVNamespace, deps: Deps): Promise<{ added:
   try {
     const listing = await listCategory(new Session(deps.userAgent), I.ordenesJunta, expectedCount(state, { pending: false }));
     count = listing.count ?? count;
-    completo = listedAt(state, listing, now);
     for (const link of [...listing.links].reverse()) {
-      if (added >= NEW_PER_RUN || Date.now() - started > RUN_BUDGET_MS) break;
+      if (added >= NEW_PER_RUN || Date.now() - started > RUN_BUDGET_MS || sede.abierto) break;
       const id = link.slice(-36);
       if (known.has(id) || omitted.has(id)) continue;
-      const details = await deps.fetchDocumentDetails(link);
-      if (!details.pdfUrl) { error = `orden del día ${id}: ${details.problem ?? "no download link"}`; continue; }
-      const download = await deps.downloadDocument(details.pdfUrl, link, details.cookie);
-      if (!download.ok || !download.isPdf || !download.buffer) { omitted.add(id); continue; }
-      const text = await deps.extractPdfText(download.buffer, { pages: 10, chars: 60000 });
-      if (!isJuntaAgenda(text)) { omitted.add(id); continue; }
-      ordenes.push(parseOrden(text, id, link, (hide ??= await deps.hide())));
-      known.add(id);
-      added += 1;
+      const failed = (problem: string) => {
+        error = `orden del día ${id}: ${problem}`;
+        sede.anota(problem);
+        omitted.falla(id, problem);
+      };
+      try {
+        const details = await deps.fetchDocumentDetails(link);
+        if (!details.pdfUrl) { failed(details.problem ?? "no download link"); continue; }
+        const download = await deps.downloadDocument(details.pdfUrl, link, details.cookie);
+        if (!download.ok) { failed(download.problem); continue; }
+        sede.anota(null);
+        if (!download.isPdf || !download.buffer) { omitted.descarta(id); continue; }
+        const text = await deps.extractPdfText(download.buffer, { pages: 10, chars: 60000 });
+        if (!isJuntaAgenda(text)) { omitted.descarta(id); continue; }
+        ordenes.push(parseOrden(text, id, link, (hide ??= await deps.hide())));
+        omitted.leido(id);
+        known.add(id);
+        added += 1;
+      } catch (e) {
+        failed(mensajeDe(e));
+      }
     }
+    completo = listedAt(state, listing, now, omitted.pendientes);
   } catch (e) {
     error = `órdenes del día: ${e instanceof Error ? e.message : String(e)}`;
   }
@@ -186,6 +200,6 @@ export async function syncOrdenes(kv: KVNamespace, deps: Deps): Promise<{ added:
   }
   const previous = state as { lastError?: string | null; failingSince?: string | null; lastRun?: string };
   const failingSince = error ? (previous.lastError ? previous.failingSince ?? previous.lastRun ?? now : now) : null;
-  await kv.put("juntaOrdenesSync", JSON.stringify({ count, completo, omitidos: [...omitted], lastRun: now, lastError: error, failingSince }));
+  await kv.put("juntaOrdenesSync", JSON.stringify({ count, completo, ...omitted.estado(), lastRun: now, lastError: error, failingSince }));
   return { added, total: ordenes.length, error };
 }

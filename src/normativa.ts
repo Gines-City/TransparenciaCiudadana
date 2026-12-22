@@ -7,6 +7,7 @@
 // Parsing a long PDF is CPU-heavy: a run reads a couple of documents and a few scanned pages;
 // the listing is refreshed weekly.
 
+import { Cortacircuitos, esTransitorio, mensajeDe } from "./fallos";
 import I from "@instancia/instancia";
 import { listCategory, Session } from "./contracts";
 import { citations, hasShiftedText, isolateNotice, parseRegulation, repairShifted, sentenceCase, stripFurniture, type Regulation } from "./lawText";
@@ -307,19 +308,30 @@ export async function syncNormativa(kv: KVNamespace, deps: NormativaDeps, option
     // 2. New documents: archive, read, parse (scans wait for OCR). A document joined to another
     // publication of the same regulation (save()) is not in the index under its own id, but it is
     // not new: read again, a scan would go back to the OCR queue every run, page by page.
+    const sede = new Cortacircuitos();
     for (const listed of state.listado ?? []) {
-      if (added >= NEW_PER_RUN || !timeLeft()) break;
+      if (added >= NEW_PER_RUN || !timeLeft() || sede.abierto) break;
       if (byId.has(listed.id) || isJoined(byId.values(), listed.id) || state.ocr[listed.id] || (state.fallos[listed.id] ?? 0) >= 3) continue;
       const details = await deps.fetchDocumentDetails(listed.link);
       const download = details.pdfUrl ? await deps.downloadDocument(details.pdfUrl, listed.link, details.cookie) : null;
       if (!download?.ok || !download.isPdf || !download.buffer) {
-        state.fallos[listed.id] = (state.fallos[listed.id] ?? 0) + 1;
-        lastError = `${listed.id}: ${details.problem ?? (download && !download.ok ? download.problem : "not a PDF")}`;
+        const problem = details.problem ?? (download && !download.ok ? download.problem : "not a PDF");
+        // The e-office out of reach costs the document no try.
+        if (!esTransitorio(problem)) state.fallos[listed.id] = (state.fallos[listed.id] ?? 0) + 1;
+        sede.anota(problem);
+        lastError = `${listed.id}: ${problem}`;
         continue;
       }
+      sede.anota(null);
       const buffer = download.buffer.slice(0);
       const record = await deps.archive(`normativa/${listed.id}`, listed.link, details.html, { ...download, buffer: buffer.slice(0) }, { id: listed.id, titulo: details.title, enlace: listed.link });
-      const pages = await deps.extractPdfPages(download.buffer, { pages: 400 });
+      // A PDF that cannot be opened counts against that PDF, and does not hold up the rest.
+      const pages = await deps.extractPdfPages(download.buffer, { pages: 400 }).catch((error) => {
+        state.fallos![listed.id] = (state.fallos![listed.id] ?? 0) + 1;
+        lastError = `${listed.id}: ${mensajeDe(error)}`;
+        return null;
+      });
+      if (!pages) continue;
       const scanned = isScan(pages, buffer);
       if (scanned) {
         const total = scanPages(buffer, 400).length;

@@ -6,6 +6,7 @@
 
 import I from "@instancia/instancia";
 import { expectedCount, listCategory, listedAt, Session, type ListingState } from "./contracts";
+import { Cortacircuitos, Descartados, mensajeDe, type EstadoDescartados } from "./fallos";
 import { completeGroups, isMinutes, PARSER_VERSION, parseSession, type Sesion } from "./pleno";
 
 export type SesionPublicada = Sesion & { enlace: string; titulo: string; copia?: string };
@@ -33,7 +34,7 @@ async function reparseStale(sessions: SesionPublicada[], deps: Pick<Deps, "extra
   let reparsed = 0;
   for (const s of sessions.filter(isStale).slice(0, perRun)) {
     const buffer = await deps.readArchive(s.copia!);
-    const text = buffer ? await deps.extractPdfText(buffer, { pages: 400, chars: 2_000_000 }) : "";
+    const text = buffer ? await deps.extractPdfText(buffer, { pages: 400, chars: 2_000_000 }).catch(() => "") : "";
     // A copy that cannot be read keeps its data, and does not hold up the others.
     if (!text) { s.version = PARSER_VERSION; continue; }
     delete s.sinGrupo;
@@ -85,8 +86,9 @@ export async function syncPlenos(kv: KVNamespace, deps: Deps, options: { force?:
   const startedAt = new Date().toISOString();
   if (!I.actasPleno) return { lastRun: startedAt, skipped: "no actasPleno in the instance config" };
   const sessions = await loadSessions(kv);
-  const state = (JSON.parse((await kv.get("plenosSync")) ?? "{}") as ListingState & { omitidos?: string[] }) ?? {};
-  const omitted = new Set(state.omitidos ?? []);
+  const state = (JSON.parse((await kv.get("plenosSync")) ?? "{}") as ListingState & EstadoDescartados) ?? {};
+  const omitted = new Descartados(state);
+  const sede = new Cortacircuitos();
   const known = new Set(sessions.map((s) => s.id));
   let added = 0;
   let copies = 0;
@@ -106,33 +108,47 @@ export async function syncPlenos(kv: KVNamespace, deps: Deps, options: { force?:
       }
     }
     count = listing.count;
-    completo = listedAt(state, listing, startedAt);
     const linkOf = (id: string) => listing.links.find((l) => l.endsWith(id));
     // 1. New minutes: archive, read and parse.
     for (const link of listing.links) {
-      if (added >= NEW_PER_RUN) break;
+      if (added >= NEW_PER_RUN || sede.abierto) break;
       const id = link.slice(-36);
       if (known.has(id) || omitted.has(id)) continue;
-      const details = await deps.fetchDocumentDetails(link);
-      if (!details.pdfUrl) { lastError = `${id}: ${details.problem ?? "no download link"}`; continue; }
-      const download = await deps.downloadDocument(details.pdfUrl, link, details.cookie);
-      if (!download.ok || !download.isPdf || !download.buffer) { omitted.add(id); continue; } // videos, too large
-      const buffer = download.buffer.slice(0);
-      const text = await deps.extractPdfText(download.buffer, { pages: 400, chars: 2_000_000 });
-      const record = await deps.archive(`actas/${id}`, link, details.html, { ...download, buffer }, { id, titulo: details.title, enlace: link });
-      if (!text || !isMinutes(text)) { omitted.add(id); continue; } // scans, certificates of recordings
-      sessions.push({ ...parseSession(text, id, details.title), enlace: link, titulo: details.title, copia: record.clave });
-      known.add(id);
-      added += 1;
+      // Minutes that cannot be read now are left for the next run, and never stop the others.
+      const failed = (problem: string) => {
+        lastError = `${id}: ${problem}`;
+        sede.anota(problem);
+        omitted.falla(id, problem);
+      };
+      try {
+        const details = await deps.fetchDocumentDetails(link);
+        if (!details.pdfUrl) { failed(details.problem ?? "no download link"); continue; }
+        const download = await deps.downloadDocument(details.pdfUrl, link, details.cookie);
+        if (!download.ok) { failed(download.problem); continue; }
+        sede.anota(null);
+        if (!download.isPdf || !download.buffer) { omitted.descarta(id); continue; } // videos, too large
+        const buffer = download.buffer.slice(0);
+        const text = await deps.extractPdfText(download.buffer, { pages: 400, chars: 2_000_000 });
+        const record = await deps.archive(`actas/${id}`, link, details.html, { ...download, buffer }, { id, titulo: details.title, enlace: link });
+        if (!text || !isMinutes(text)) { omitted.descarta(id); continue; } // scans, certificates of recordings
+        sessions.push({ ...parseSession(text, id, details.title), enlace: link, titulo: details.title, copia: record.clave });
+        omitted.leido(id);
+        known.add(id);
+        added += 1;
+      } catch (error) {
+        failed(mensajeDe(error));
+      }
     }
+    completo = listedAt(state, listing, startedAt, omitted.pendientes);
     // 2. Copies of minutes that came from the seed (no parsing).
     for (const s of sessions) {
-      if (copies >= COPIES_PER_RUN) break;
+      if (copies >= COPIES_PER_RUN || sede.abierto) break;
       if (s.copia) continue;
       const link = linkOf(s.id) ?? s.enlace;
       const details = await deps.fetchDocumentDetails(link);
-      if (!details.pdfUrl) continue;
+      if (!details.pdfUrl) { sede.anota(details.problem); continue; }
       const download = await deps.downloadDocument(details.pdfUrl, link, details.cookie);
+      sede.anota(download.ok ? null : download.problem);
       if (!download.ok || !download.isPdf) continue;
       const record = await deps.archive(`actas/${s.id}`, link, details.html, download, { id: s.id, titulo: s.titulo, enlace: link });
       if (record.clave) s.copia = record.clave;
@@ -144,7 +160,7 @@ export async function syncPlenos(kv: KVNamespace, deps: Deps, options: { force?:
     lastError = error instanceof Error ? error.message : String(error);
   }
   await kv.put("plenos", JSON.stringify(dedupe(sessions)));
-  await kv.put("plenosSync", JSON.stringify({ count, completo, omitidos: [...omitted] }));
+  await kv.put("plenosSync", JSON.stringify({ count, completo, ...omitted.estado() }));
   const status = { lastRun: startedAt, listed: count, sessions: dedupe(sessions).length, added, copies, reparsed, porReleer: sessions.filter(isStale).length, lastError };
   await kv.put("plenosStatus", JSON.stringify(status));
   return status;

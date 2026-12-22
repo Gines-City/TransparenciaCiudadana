@@ -57,6 +57,40 @@ async function viaRelay(base: typeof fetch, request: Request, probe: Probe | und
   }
 }
 
+// Requests with no limit of their own (every reader's): without an answer in HEADERS_MS, or not
+// finished in BODY_MS, they fail, instead of holding up the job until its cron run is cut off.
+const HEADERS_MS = 60_000;
+const BODY_MS = 5 * 60_000;
+async function withTimeout(base: typeof fetch, input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  if (init?.signal) return base(input, init);
+  const headers = new AbortController();
+  const timer = setTimeout(() => headers.abort(new DOMException(`timed out after ${HEADERS_MS / 1000} s`, "TimeoutError")), HEADERS_MS);
+  try {
+    return await base(input, { ...init, signal: AbortSignal.any([headers.signal, AbortSignal.timeout(BODY_MS)]) });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// For the health check: the relay answers 401 to a request without its token, so anything else
+// means the tunnel or the machine behind it is down. A tunnel reconnects in seconds: three tries.
+export async function relayProblem(url: string | undefined, waitMs = 5000): Promise<string | null> {
+  if (!url) return null;
+  let problem = "";
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, waitMs));
+    try {
+      const r = await (original ?? fetch)(url, { redirect: "manual", signal: AbortSignal.timeout(15000) });
+      await r.body?.cancel();
+      if (r.status === 401) return null;
+      problem = `HTTP ${r.status}`;
+    } catch (error) {
+      problem = error instanceof Error ? error.message : String(error);
+    }
+  }
+  return `no responde (${problem}): si la sede rechaza a Cloudflare, no hay otro camino. Revisa el túnel y el servicio sede-relay`;
+}
+
 const urlOf = (input: RequestInfo | URL) => (typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
 
 // Counts the e-office requests of the job running now (nothing else changes).
@@ -72,7 +106,7 @@ function install() {
     } catch {
       // a relative or odd URL: not ours to count
     }
-    if (!HOST.test(host)) return base(input, init);
+    if (!HOST.test(host)) return withTimeout(base, input, init);
     const request = new Request(input, init);
     const relayable = relay !== null && (request.method === "GET" || request.method === "HEAD");
     if (relayable && Date.now() < directDownUntil) {
@@ -94,11 +128,11 @@ function install() {
     };
     let response: Response;
     try {
-      response = await base(request);
+      response = init?.signal ? await base(request) : await withTimeout(base, request);
     } catch (error) {
       return failed("error", null, error);
     }
-    if ((response.status >= 520 && response.status <= 527) || (response.status >= 502 && response.status <= 504)) return failed(String(response.status), response);
+    if ((response.status >= 520 && response.status <= 530) || (response.status >= 502 && response.status <= 504)) return failed(String(response.status), response);
     if (probe) probe.ok += 1;
     return response;
   }) as typeof fetch;
