@@ -181,11 +181,15 @@ def main():
         leidos = {}
 
     # The Plataforma unreachable (connection timeouts, 2026-12-16): what was read up to then is
-    # still written, the missing periods stay pending, and the run fails so it shows.
+    # still written, the missing periods stay pending, and the run fails so it shows. Running out
+    # of the time budget (--minutos) is not that: it is how a long backlog progresses by design,
+    # so the script stops, writes what was read, and exits cleanly for the workflow to commit it
+    # (2026-12-17, run 50018245617: the run went red merely because the budget ran out mid-download).
     failed = None
+    stopped = False
     with tempfile.TemporaryDirectory() as tmp:
         for ds, url in DATASETS.items():
-            if failed:
+            if failed or stopped:
                 break
             read = leidos.setdefault(ds, {})
             yearly = monthly = 0
@@ -204,7 +208,11 @@ def main():
                 t0 = time.time()
                 try:
                     found = download(url.format(periodo=p.replace("-", "")), path, deadline=deadline)
-                except (RuntimeError, OutOfTime) as e:
+                except OutOfTime as e:
+                    print(f"se guarda lo leído, no es un fallo: {e}", file=sys.stderr)
+                    stopped = True
+                    break
+                except RuntimeError as e:
                     failed = str(e)
                     break
                 if not found:
