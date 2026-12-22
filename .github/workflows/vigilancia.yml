@@ -20,6 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node tools/humo.mjs https://transparencia.gines.city 30
+      # A build that fails leaves the site as it was, so nothing else would show it.
+      - name: ¿Está desplegado lo último?
+        if: always()
+        run: |
+          if [ $(($(date +%s) - $(git log -1 --format=%ct))) -lt 3600 ]; then echo "Commit reciente: aún puede estar desplegándose"; exit 0; fi
+          live=$(curl -fsS --retry 3 --max-time 30 https://transparencia.gines.city/api/status | jq -r .codigo.commit)
+          if [ "$live" != "$(git rev-parse HEAD)" ]; then echo "::error::el sitio sirve $live y no el último commit: ¿ha fallado el despliegue?"; exit 1; fi
 
   reintentos:
     runs-on: ubuntu-latest

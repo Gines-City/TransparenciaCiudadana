@@ -34,7 +34,7 @@ jobs:
           Y=$(date -u +%Y)
           for y in $((Y - 2)) $((Y - 1)) $Y $((Y + 1)); do rm -f "$T/conprel_out/Liquidaciones$y.json" "$T/conprel_out/Presupuestos$y.json"; done
           python3 -m venv "$T/venv"
-          "$T/venv/bin/pip" install -q access-parser
+          "$T/venv/bin/pip" install -q --require-hashes -r tools/requisitos/conprel.txt
           V=instancias/gines/vecinos/municipios.json
           VECINOS=$(python3 -I -c 'import json,sys; print(",".join(m["ine"] + "AA000" for m in json.load(open(sys.argv[1]))["municipios"]))' "$V")
           DESDE=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("desde", 2018))' "$V")

@@ -30,7 +30,7 @@ jobs:
           T="$RUNNER_TEMP/hacienda"
           mkdir -p "$T"
           python3 -m venv "$T/venv"
-          "$T/venv/bin/pip" install -q openpyxl xlrd
+          "$T/venv/bin/pip" install -q --require-hashes -r tools/requisitos/hacienda.txt
           # Each source on its own: one site that does not answer must not stop the others (a file
           # that is not rebuilt keeps its committed version).
           # With the neighbours of /vecinos (instancias/gines/vecinos/municipios.json), from the same files.

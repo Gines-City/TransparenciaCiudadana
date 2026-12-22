@@ -2452,6 +2452,7 @@ async function workflowProblems(now: number, token?: string): Promise<Problem[]>
     ["domicilios.yml", "Domicilio de las empresas (GitHub)", 9],
     ["hacienda.yml", "Deuda y cuentas de Hacienda (GitHub)", 35],
     ["vigilancia.yml", "Vigilancia externa (GitHub)", 2],
+    ["dependencias.yml", "Seguridad de las dependencias (GitHub)", 2],
     ["datos.yml", "Copia semanal de datos (GitHub)", 9],
     ["inventario-sede.yml", "Inventario de la sede (GitHub)", 9, 16],
     ["conprel.yml", "Presupuestos CONPREL (GitHub)", 35],

@@ -1,0 +1,65 @@
+# Known vulnerabilities in the packages, fixed every day without anybody asking (tools/dependencias.mjs).
+# What it can't fix goes to one issue, which closes itself. The deploy tests everything once more
+# and goes back if a page breaks (tools/deploy.mjs).
+#
+# Two jobs on purpose: the packages' code only runs where nothing can be written.
+name: Dependencias
+
+on:
+  schedule:
+    - cron: "10 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependencias
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Buscar, arreglar y probar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/dependencias.mjs "$RUNNER_TEMP/dependencias"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependencias
+          path: ${{ runner.temp }}/dependencias
+          retention-days: 7
+
+  publicar:
+    needs: revisar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dependencias
+          path: ${{ runner.temp }}/dependencias
+      - name: Publicar el arreglo
+        run: |
+          D="$RUNNER_TEMP/dependencias"
+          if [ ! -f "$D/package.json" ]; then echo "Nada que publicar"; exit 0; fi
+          node tools/dependencias.mjs --comprobar "$D"
+          cp "$D/package.json" "$D/package-lock.json" .
+          tools/publicar.sh "Dependencias: arreglo automático de vulnerabilidades conocidas" package.json package-lock.json
+      - name: Avisar de lo que queda
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: tools/incidencia.sh "Vulnerabilidades sin arreglar en las dependencias" "$RUNNER_TEMP/dependencias/informe.md"

@@ -53,3 +53,11 @@ test("tools/publicar.sh: a push that loses the race is rebased and sent again; b
   writeFileSync(join(b, "b.json"), "[");
   assert.equal(publish(b, "roto", "b.json").status, 1);
 });
+
+test("only GitHub's own actions run in the workflows, and Python packages come with their hash", () => {
+  for (const f of readdirSync(".github/workflows")) {
+    const text = readFileSync(join(".github/workflows", f), "utf8");
+    for (const [, action] of text.matchAll(/uses: (\S+)/g)) assert.match(action, /^actions\//, f);
+    for (const [line] of text.matchAll(/pip" install.*/g)) assert.match(line, /--require-hashes/, f);
+  }
+});

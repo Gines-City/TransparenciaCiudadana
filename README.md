@@ -493,6 +493,20 @@ What the site does by itself, from the smallest failure to the largest:
   Workflows save through `tools/publicar.sh`, which refuses broken JSON and retries a push that
   lost the race with another.
 
+- **A vulnerable package** (`tools/dependencias.mjs`, `dependencias.yml`, daily): npm's own fix, and for a
+  package that another one holds back, an `overrides` entry with the first patched version. It is
+  published only if signatures, types, tests and the trial build pass, and then goes through the
+  same deploy checks and rollback as any commit. Nothing published less than three days ago is
+  installed. What it can't fix (a package used directly that needs a new major version, a Python
+  package, no patch yet) goes to one GitHub issue that closes itself. Only security fixes are automatic: the rest of
+  the updates are by hand. An `overrides` entry can go once the package above asks for that version itself.
+- **A hijacked package**: packages can't run scripts when installed (`.npmrc`), Python ones are pinned with
+  their hash (`tools/requisitos/`), workflows only use GitHub's own actions, and in `dependencias.yml` the
+  job that runs packages can't write to the repository; the one that writes accepts only version changes
+  from the npm registry.
+- **A deploy that failed**: `vigilancia.yml` compares the commit being served with the last one on `main`.
+- **The relay's machine**: Debian updates itself; `sudo sh tools/relay/actualizaciones.sh`, once, adds `cloudflared`.
+
 Tests: `npm test` (TypeScript and Python), `npm run test:ts -- <part of a file name>` for some.
 `tests/worker-recuperacion.test.ts` runs the real scheduled handler against in-memory KV, R2, AI and
 network (`tests/apoyo/falsos.ts`), with failures put in. `comprobar.yml` runs everything on each push.
