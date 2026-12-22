@@ -209,7 +209,7 @@ def main():
                 try:
                     found = download(url.format(periodo=p.replace("-", "")), path, deadline=deadline)
                 except OutOfTime as e:
-                    print(f"sin tiempo, se guarda lo leído: {e}", file=sys.stderr)
+                    print(f"se guarda lo leído, no es un fallo: {e}", file=sys.stderr)
                     stopped = True
                     break
                 except RuntimeError as e:
