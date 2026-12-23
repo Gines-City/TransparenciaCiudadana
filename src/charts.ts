@@ -82,6 +82,13 @@ export function vcolumns(title: string, data: ColumnDatum[], o: ColumnOptions): 
   const phoneStep = step(250, longest(false));
   const deskStep = step(800, longest(true));
   const valueText = o.valueFormat ?? o.format;
+  // Measured on the narrowest plot where the label shows: 500 px, or a phone's 250 px for the last
+  // one, which there is aligned to the right edge of its column.
+  const touches = (text: string, last: boolean) => {
+    const width = text.length * 8.5;
+    const reach = (plot: number) => plot / n - (two ? Math.min(25, (plot / n) * 0.34 + 1) : Math.min(15, (plot / n) * 0.3));
+    return width / 2 > reach(500) || (last && width > 250 / n / 2 + reach(250));
+  };
   const cols = data
     .map((d, i) => {
       const fromEnd = n - 1 - i;
@@ -93,8 +100,8 @@ export function vcolumns(title: string, data: ColumnDatum[], o: ColumnOptions): 
         .map((v, j) => `<span class="vbar${two && j === 0 ? " vbar-outline" : ""} h-${share(v, max)}"></span>`)
         .join("");
       const shown = [...d.values].reverse().find((v) => v > 0) ?? 0;
-      // With narrow columns (many, or paired) the label rises above a taller neighbour it would overlap.
-      const near = n > 8 || two ? [...(i > 0 ? data[i - 1].values : []), ...(i < n - 1 ? data[i + 1].values : [])] : [];
+      // A label wide enough to touch the next column's bars rises above them; any other sits on its own bar.
+      const near = touches(valueText(shown), i === n - 1) ? [...(i > 0 ? data[i - 1].values : []), ...(i < n - 1 ? data[i + 1].values : [])] : [];
       const top = Math.max(...d.values, ...near);
       const value =
         labelled.includes(i) && shown > 0
