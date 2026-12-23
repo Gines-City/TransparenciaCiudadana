@@ -276,7 +276,82 @@
      "titulo": "ANEXO DEL ESTADO DE LA DEUDA",
      "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/d2a77b84-ce15-4b37-8040-4c31eb8d53d3"
     }
-   }
+   },
+   "documentos": [
+    {
+     "id": "e31b3dfb-2bd6-5a21-bd82-d5bbbec6add5",
+     "titulo": "Certificado de adjudicación",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Contrato de ayuda a domicilio (expediente 2347/2020)",
+     "fecha": "2021-01-28"
+    },
+    {
+     "id": "5537ab10-7c66-5f8b-8e7f-83491dd17018",
+     "titulo": "Contrato",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Contrato de ayuda a domicilio (expediente 2347/2020)",
+     "fecha": "2021-02-22"
+    },
+    {
+     "id": "6a5e0d5a-d59c-505c-a8ac-9bd94d7a6971",
+     "titulo": "Justificante de publicación de la adjudicación",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Contrato de ayuda a domicilio (expediente 2347/2020)",
+     "fecha": "2021-02-24"
+    },
+    {
+     "id": "802c6a8e-2129-5224-8d57-fdf3ba081e3b",
+     "titulo": "Informe técnico sobre la modificación propuesta por la empresa",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Contrato de ayuda a domicilio (expediente 2347/2020)",
+     "fecha": "2022-05-30"
+    },
+    {
+     "id": "0fddce6d-37cb-5135-b860-7659ee13cfb4",
+     "titulo": "Informe de Intervención sobre la liquidación de 2020",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Liquidación",
+     "fecha": "2022-04-04",
+     "nota": "El Ayuntamiento lo entregó con las cuentas de 2021, pero es el informe de las de 2020 (n.º 2021-0085, de 10/03/2021)."
+    },
+    {
+     "id": "6cddb558-b79f-5515-8cb2-396e74139757",
+     "titulo": "Liquidación de gastos",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Liquidación",
+     "fecha": "2022-05-24"
+    },
+    {
+     "id": "17af5dbd-3184-53d6-b041-e4836568b06b",
+     "titulo": "Liquidación de ingresos",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Liquidación",
+     "fecha": "2022-05-24"
+    },
+    {
+     "id": "911d7a4c-07e0-56ac-9398-f3233c346292",
+     "titulo": "Justificante de envío de la liquidación a la Junta de Andalucía",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Liquidación",
+     "fecha": "2022-10-25"
+    },
+    {
+     "id": "7320100e-a3ba-53af-b093-e2faecabdc11",
+     "titulo": "Escrito de remisión a la Junta de Andalucía",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Liquidación",
+     "fecha": "2022-10-25"
+    }
+   ]
   },
   "2022": {
    "deuda": {
@@ -494,6 +569,768 @@
      "enlace": "https://ayuntamientodegines.sedelectronica.es/preview-document/4c9152b1-b348-437b-bdf2-7ae7e9827144"
     }
    }
+  },
+  "2023": {
+   "inversiones": {
+    "lineas": [
+     {
+      "programa": "170",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2023,
+      "fin": 2023,
+      "importe": 1433.85,
+      "gestor": "Concejal Delegado de Urbanismo"
+     },
+     {
+      "programa": "231",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2023,
+      "fin": 2023,
+      "importe": 1000.0,
+      "gestor": "Concejal Delegada de Bienestar Social"
+     },
+     {
+      "programa": "330",
+      "economica": "626",
+      "descripcion": "Equipos para proceso de información",
+      "inicio": 2023,
+      "fin": 2023,
+      "importe": 500.0,
+      "gestor": "Concejal Delegada de Cultura"
+     },
+     {
+      "programa": "333",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2023,
+      "fin": 2023,
+      "importe": 4000.0,
+      "gestor": "Concejal Delegada de Cultura"
+     },
+     {
+      "programa": "340",
+      "economica": "624",
+      "descripcion": "Elementos de transporte",
+      "inicio": 2023,
+      "fin": 2023,
+      "importe": 7865.0,
+      "gestor": "Concejal Delegado de Deportes"
+     },
+     {
+      "programa": "340",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2023,
+      "fin": 2023,
+      "importe": 10000.0,
+      "gestor": "Concejal Delegado de Deportes"
+     },
+     {
+      "programa": "920",
+      "economica": "626",
+      "descripcion": "Equipos para proceso de información",
+      "inicio": 2023,
+      "fin": 2023,
+      "importe": 1000.0,
+      "gestor": "Concejal Delegada de Hacienda"
+     }
+    ],
+    "total": 25798.85,
+    "documento": {
+     "id": "7b6abfed-8d39-50a3-aee2-e2ea840cab59",
+     "titulo": "Anexo de inversiones",
+     "enlace": null,
+     "entrega": "10350/2026"
+    }
+   },
+   "deuda": {
+    "prestamos": {
+     "inicio": 5674.01,
+     "altas": 0.0,
+     "cancelaciones": 5674.01,
+     "fin": 0.0
+    },
+    "tesoreria": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "fianzas": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "otros": {
+     "inicio": 2575648.65,
+     "altas": 0.0,
+     "cancelaciones": 426174.54,
+     "fin": 2149474.11
+    },
+    "total": {
+     "inicio": 2581322.66,
+     "altas": 0.0,
+     "cancelaciones": 431848.55,
+     "fin": 2149474.11
+    },
+    "documento": {
+     "id": "f8a0be90-48f1-52f6-8810-ec8819f465ae",
+     "titulo": "Anexo del estado de la deuda",
+     "enlace": null,
+     "entrega": "10350/2026"
+    }
+   },
+   "plantilla": {
+    "funcionarios": {
+     "plazas": 33,
+     "vacantes": null
+    },
+    "laborales": {
+     "plazas": 143,
+     "vacantes": null
+    },
+    "documento": {
+     "id": "8b7957f5-25ff-55d6-8a0a-8ce59dd0b709",
+     "titulo": "Plantilla de personal",
+     "enlace": null,
+     "entrega": "10350/2026"
+    }
+   },
+   "documentos": [
+    {
+     "id": "BOP-SE-2023-201007",
+     "titulo": "Aprobación definitiva del presupuesto",
+     "enlace": "https://bopsevilla.dipusevilla.es/publica/buscador-anuncios/anuncio/Aprobacion-definitiva-del-presupuesto-general-del-ejercicio-2023-00052/",
+     "copia": "/archivo/bop/BOP-SE-2023-201007.pdf",
+     "grupo": "Boletín Oficial de la Provincia",
+     "fecha": "2023-08-31"
+    },
+    {
+     "id": "7b6abfed-8d39-50a3-aee2-e2ea840cab59",
+     "titulo": "Anexo de inversiones",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2023-07-18"
+    },
+    {
+     "id": "f8a0be90-48f1-52f6-8810-ec8819f465ae",
+     "titulo": "Anexo del estado de la deuda",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2023-07-18"
+    },
+    {
+     "id": "fd545b9d-fdf7-51b6-921e-b807e2311179",
+     "titulo": "Presupuesto de gastos, por programas y partidas",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2023-07-18"
+    },
+    {
+     "id": "08714dd8-58d1-5822-b8a1-d9ca43a26839",
+     "titulo": "Presupuesto de ingresos",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2023-07-18"
+    },
+    {
+     "id": "258b4159-2a26-533f-89ae-492a24434fb6",
+     "titulo": "Informe de Intervención sobre el presupuesto",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2023-07-20"
+    },
+    {
+     "id": "eb2eaca2-79a8-5822-b3f7-6baeaa899fd6",
+     "titulo": "Informe de Intervención sobre estabilidad presupuestaria",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2023-07-20"
+    },
+    {
+     "id": "8b7957f5-25ff-55d6-8a0a-8ce59dd0b709",
+     "titulo": "Plantilla de personal",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2023-07-26"
+    }
+   ]
+  },
+  "2024": {
+   "inversiones": {
+    "lineas": [
+     {
+      "programa": "170",
+      "economica": "62102",
+      "descripcion": "Olivos",
+      "inicio": 2024,
+      "fin": 2024,
+      "importe": 1433.85,
+      "gestor": "Concejal Delegado de Urbanismo"
+     },
+     {
+      "programa": "231",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2024,
+      "fin": 2024,
+      "importe": 1000.0,
+      "gestor": "Concejal Delegada de Bienestar Social"
+     },
+     {
+      "programa": "231",
+      "economica": "626",
+      "descripcion": "Equipos para proceso de información",
+      "inicio": 2024,
+      "fin": 2024,
+      "importe": 1500.0,
+      "gestor": "Concejal Delegada de Bienestar Social"
+     },
+     {
+      "programa": "241",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2024,
+      "fin": 2024,
+      "importe": 1500.0,
+      "gestor": "Concejal Delegada de Desarrollo Local"
+     },
+     {
+      "programa": "330",
+      "economica": "626",
+      "descripcion": "Equipos para proceso de información",
+      "inicio": 2024,
+      "fin": 2024,
+      "importe": 1000.0,
+      "gestor": "Concejal Delegada de Cultura"
+     },
+     {
+      "programa": "333",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2004,
+      "fin": 2024,
+      "importe": 2500.0,
+      "gestor": "Concejal Delegada de Cultura"
+     },
+     {
+      "programa": "340",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2024,
+      "fin": 2024,
+      "importe": 1000.0,
+      "gestor": "Concejal Delegado de Deportes"
+     }
+    ],
+    "total": 9933.85,
+    "documento": {
+     "id": "2966e707-7b2f-5caf-874d-d3c7dc03636f",
+     "titulo": "Anexo de inversiones",
+     "enlace": null,
+     "entrega": "10350/2026"
+    }
+   },
+   "deuda": {
+    "prestamos": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "tesoreria": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "fianzas": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "otros": {
+     "inicio": 2149474.11,
+     "altas": 0.0,
+     "cancelaciones": 426174.54,
+     "fin": 1723299.57
+    },
+    "total": {
+     "inicio": 2149474.11,
+     "altas": 0.0,
+     "cancelaciones": 426174.54,
+     "fin": 1723299.57
+    },
+    "documento": {
+     "id": "a3716ac3-3e34-5eda-acea-76821916c561",
+     "titulo": "Anexo del estado de la deuda",
+     "enlace": null,
+     "entrega": "10350/2026"
+    }
+   },
+   "plantilla": {
+    "funcionarios": {
+     "plazas": 38,
+     "vacantes": null
+    },
+    "laborales": {
+     "plazas": 141,
+     "vacantes": null
+    },
+    "documento": {
+     "id": "fd2263c4-a8d4-5698-b3a9-ffd4756dfa81",
+     "titulo": "Plantilla de personal",
+     "enlace": null,
+     "entrega": "10350/2026"
+    }
+   },
+   "documentos": [
+    {
+     "id": "BOP-SE-2024-145021",
+     "titulo": "Aprobación definitiva del presupuesto",
+     "enlace": "https://bopsevilla.dipusevilla.es/publica/buscador-anuncios/anuncio/Aprobacion-definitiva-del-presupuesto-general-del-ejercicio-2024-00075/",
+     "copia": "/archivo/bop/BOP-SE-2024-145021.pdf",
+     "grupo": "Boletín Oficial de la Provincia",
+     "fecha": "2024-07-26"
+    },
+    {
+     "id": "2966e707-7b2f-5caf-874d-d3c7dc03636f",
+     "titulo": "Anexo de inversiones",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2024-06-03"
+    },
+    {
+     "id": "a3716ac3-3e34-5eda-acea-76821916c561",
+     "titulo": "Anexo del estado de la deuda",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2024-06-03"
+    },
+    {
+     "id": "fd2263c4-a8d4-5698-b3a9-ffd4756dfa81",
+     "titulo": "Plantilla de personal",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2024-06-12"
+    },
+    {
+     "id": "7a44319e-161b-5d42-a5de-fc6e6e14c574",
+     "titulo": "Presupuesto de gastos, por programas y partidas",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2024-06-17"
+    },
+    {
+     "id": "fdce220e-31b7-58c1-bf6d-ea602a49c417",
+     "titulo": "Presupuesto de ingresos",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2024-06-17"
+    },
+    {
+     "id": "2934f472-e4ff-5db7-bdb7-6cefd6da21ef",
+     "titulo": "Informe de Intervención sobre estabilidad presupuestaria",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2024-06-19"
+    },
+    {
+     "id": "bf51aef0-afd6-561a-b2fe-23e2c94801e8",
+     "titulo": "Informe de Intervención sobre el presupuesto",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2024-06-19",
+     "nota": "El propio informe dice que el expediente se tramitó fuera de plazo."
+    }
+   ]
+  },
+  "2025": {
+   "deuda": {
+    "prestamos": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "tesoreria": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "fianzas": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "otros": {
+     "inicio": 2854167.67,
+     "altas": 0.0,
+     "cancelaciones": 498926.78,
+     "fin": 2355240.89
+    },
+    "total": {
+     "inicio": 2854167.67,
+     "altas": 0.0,
+     "cancelaciones": 498926.78,
+     "fin": 2355240.89
+    },
+    "documento": {
+     "id": "f01faa1b-ea6d-56a9-9652-b2ae2521f0f8",
+     "titulo": "Anexo del estado de la deuda",
+     "enlace": null,
+     "entrega": "10350/2026"
+    }
+   },
+   "inversiones": {
+    "lineas": [
+     {
+      "programa": "231",
+      "economica": "626",
+      "descripcion": "Equipos para proceso de información",
+      "inicio": 2025,
+      "fin": 2025,
+      "importe": 1500.0,
+      "gestor": "Concejal Delegada de Bienestar Social"
+     },
+     {
+      "programa": "330",
+      "economica": "626",
+      "descripcion": "Equipos para proceso de información",
+      "inicio": 2025,
+      "fin": 2025,
+      "importe": 500.0,
+      "gestor": "Concejal Delegada de Cultura"
+     },
+     {
+      "programa": "333",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2005,
+      "fin": 2025,
+      "importe": 1000.0,
+      "gestor": "Concejal Delegada de Cultura"
+     },
+     {
+      "programa": "340",
+      "economica": "625",
+      "descripcion": "Mobiliario",
+      "inicio": 2025,
+      "fin": 2025,
+      "importe": 500.0,
+      "gestor": "Concejal Delegado de Deportes"
+     },
+     {
+      "programa": "920",
+      "economica": "62514",
+      "descripcion": "Mobiliario Archivo",
+      "inicio": 2025,
+      "fin": 2025,
+      "importe": 18000.0,
+      "gestor": "Concejal Delegada de Régimen Interior"
+     },
+     {
+      "programa": "920",
+      "economica": "62607",
+      "descripcion": "Equipos informáticos Caballerizas",
+      "inicio": 2025,
+      "fin": 2025,
+      "importe": 35000.0,
+      "gestor": "Concejal Delegada de Régimen Interior"
+     },
+     {
+      "programa": "920",
+      "economica": "62911",
+      "descripcion": "Otras inversiones",
+      "inicio": 2025,
+      "fin": 2025,
+      "importe": 18000.0,
+      "gestor": "Concejal Delegada de Régimen Interior"
+     }
+    ],
+    "total": 74500.0,
+    "documento": {
+     "id": "8b5e0d21-6bd9-5622-b15b-c2f37c18aad6",
+     "titulo": "Anexo de inversiones",
+     "enlace": null,
+     "entrega": "10350/2026"
+    }
+   },
+   "plantilla": {
+    "funcionarios": {
+     "plazas": 42,
+     "vacantes": null
+    },
+    "laborales": {
+     "plazas": 134,
+     "vacantes": null
+    },
+    "eventuales": {
+     "plazas": 2,
+     "vacantes": null
+    },
+    "documento": {
+     "id": "16636104-9fc0-5079-be16-78b5bf731eba",
+     "titulo": "Plantilla de personal",
+     "enlace": null,
+     "entrega": "10350/2026"
+    }
+   },
+   "documentos": [
+    {
+     "id": "BOP-SE-2025-102015",
+     "titulo": "Aprobación definitiva del presupuesto",
+     "enlace": "https://bopsevilla.dipusevilla.es/publica/buscador-anuncios/anuncio/Aprobacion-definitiva-del-presupuesto-general-del-ejercicio-2025-00051/",
+     "copia": "/archivo/bop/BOP-SE-2025-102015.pdf",
+     "grupo": "Boletín Oficial de la Provincia",
+     "fecha": "2025-05-30"
+    },
+    {
+     "id": "f01faa1b-ea6d-56a9-9652-b2ae2521f0f8",
+     "titulo": "Anexo del estado de la deuda",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2025-04-09"
+    },
+    {
+     "id": "8b5e0d21-6bd9-5622-b15b-c2f37c18aad6",
+     "titulo": "Anexo de inversiones",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2025-04-21"
+    },
+    {
+     "id": "16636104-9fc0-5079-be16-78b5bf731eba",
+     "titulo": "Plantilla de personal",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2025-04-22"
+    },
+    {
+     "id": "98093f10-24fd-5cec-b413-ca12f92200d1",
+     "titulo": "Presupuesto de gastos, por programas y partidas",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2025-04-22"
+    },
+    {
+     "id": "57c381b7-c446-529d-90bf-80a9f7829e43",
+     "titulo": "Informe de Intervención sobre estabilidad presupuestaria",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2025-04-23"
+    },
+    {
+     "id": "8a0f64dc-9f98-5701-889d-c28ddd70839a",
+     "titulo": "Informe de Intervención sobre el presupuesto",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2025-04-23",
+     "nota": "El propio informe dice que el expediente se tramitó fuera de plazo."
+    }
+   ]
+  },
+  "2026": {
+   "plantilla": {
+    "funcionarios": {
+     "plazas": 42,
+     "vacantes": null
+    },
+    "laborales": {
+     "plazas": 127,
+     "vacantes": null
+    },
+    "eventuales": {
+     "plazas": 2,
+     "vacantes": null
+    },
+    "documento": {
+     "id": "BOP-SE-2026-100013",
+     "titulo": "Aprobación definitiva del presupuesto, con la plantilla de personal",
+     "enlace": "https://bopsevilla.dipusevilla.es/publica/buscador-anuncios/anuncio/Aprobacion-definitiva-del-presupuesto-general-del-ejercicio-2026-00066/",
+     "copia": "/archivo/bop/BOP-SE-2026-100013.pdf"
+    }
+   },
+   "inversiones": {
+    "lineas": [
+     {
+      "programa": "231",
+      "economica": "626",
+      "descripcion": "Equipos para proceso de información",
+      "inicio": 2026,
+      "fin": 2026,
+      "importe": 500.0,
+      "gestor": "Concejal Delegada de Bienestar Social"
+     },
+     {
+      "programa": "337",
+      "economica": "62310",
+      "descripcion": "Instalaciones Casa de la Juventud",
+      "inicio": 2026,
+      "fin": 2026,
+      "importe": 12000.0,
+      "gestor": "Concejal Delegado de Juventud"
+     },
+     {
+      "programa": "337",
+      "economica": "62520",
+      "descripcion": "Mobiliario Casa de la Juventud",
+      "inicio": 2026,
+      "fin": 2026,
+      "importe": 36300.0,
+      "gestor": "Concejal Delegado de Juventud"
+     },
+     {
+      "programa": "920",
+      "economica": "62406",
+      "descripcion": "Vehículos servicios municipales",
+      "inicio": 2026,
+      "fin": 2026,
+      "importe": 41130.0,
+      "gestor": "Concejal Delegado de Sostenibilidad"
+     },
+     {
+      "programa": "920",
+      "economica": "62519",
+      "descripcion": "Mobiliario ADL",
+      "inicio": 2026,
+      "fin": 2026,
+      "importe": 33961.72,
+      "gestor": "Concejal Delegada de Desarrollo Local"
+     }
+    ],
+    "total": 123891.72,
+    "documento": {
+     "id": "6e2d6185-6386-5693-8879-b6295277794d",
+     "titulo": "Anexo de inversiones",
+     "enlace": null,
+     "entrega": "10350/2026"
+    }
+   },
+   "deuda": {
+    "prestamos": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "tesoreria": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "fianzas": {
+     "inicio": 0.0,
+     "altas": 0.0,
+     "cancelaciones": 0.0,
+     "fin": 0.0
+    },
+    "otros": {
+     "inicio": 2355240.89,
+     "altas": 0.0,
+     "cancelaciones": 498926.78,
+     "fin": 1856314.11
+    },
+    "total": {
+     "inicio": 2355240.89,
+     "altas": 0.0,
+     "cancelaciones": 498926.78,
+     "fin": 1856314.11
+    },
+    "documento": {
+     "id": "b9384c4a-adf0-54cf-8dd9-9296b4063f27",
+     "titulo": "Anexo del estado de la deuda",
+     "enlace": null,
+     "entrega": "10350/2026"
+    }
+   },
+   "documentos": [
+    {
+     "id": "BOP-SE-2026-100013",
+     "titulo": "Aprobación definitiva del presupuesto, con la plantilla de personal",
+     "enlace": "https://bopsevilla.dipusevilla.es/publica/buscador-anuncios/anuncio/Aprobacion-definitiva-del-presupuesto-general-del-ejercicio-2026-00066/",
+     "copia": "/archivo/bop/BOP-SE-2026-100013.pdf",
+     "grupo": "Boletín Oficial de la Provincia",
+     "fecha": "2026-05-27",
+     "nota": "De aquí sale la plantilla de 2026. El Ayuntamiento entregó además un anexo con el sueldo de cada puesto; no se publica aquí porque permitiría saber cuánto cobran personas concretas."
+    },
+    {
+     "id": "6e2d6185-6386-5693-8879-b6295277794d",
+     "titulo": "Anexo de inversiones",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2026-04-07"
+    },
+    {
+     "id": "b9384c4a-adf0-54cf-8dd9-9296b4063f27",
+     "titulo": "Anexo del estado de la deuda",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2026-04-07"
+    },
+    {
+     "id": "734dea96-f54c-5aef-b645-74ec76ec279c",
+     "titulo": "Presupuesto de ingresos",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2026-04-09"
+    },
+    {
+     "id": "4a2c84f7-d775-5992-8d3b-10084c68ed05",
+     "titulo": "Informe de Intervención sobre estabilidad presupuestaria",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2026-04-13"
+    },
+    {
+     "id": "7d474c44-0f88-533a-9c31-98190b86fd00",
+     "titulo": "Presupuesto de gastos, por programas y partidas",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2026-04-13"
+    },
+    {
+     "id": "d68939b3-7fe9-5107-9d8b-85cc6895bda1",
+     "titulo": "Informe de Intervención sobre el presupuesto",
+     "enlace": null,
+     "entrega": "10350/2026",
+     "grupo": "Presupuesto",
+     "fecha": "2026-04-14",
+     "nota": "El propio informe dice que el expediente se tramitó fuera de plazo."
+    }
+   ]
   }
  }
 }

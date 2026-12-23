@@ -1,5 +1,5 @@
 """Extract one municipality and its peer group from one CONPREL Access database.
-Usage: extract.py <db.accdb> <year> <Liquidaciones|Presupuestos> <out.json> [<code> <min-max residents> [<neighbour codes>]]
+Usage: extract.py <db.accdb> <year> <Liquidaciones|Presupuestos> <out.json> [<code> <min-max residents> [<neighbour codes>] [--sin-entidad]]
   code: the entity's CONPREL code (default 41047AA000, Gines); its first two digits are the province.
   Peers: main municipal entities (codbdgel ...AA000) of the same province with min-max residents
   (default 10000-20000). Uses the consolidated tables (*_cons).
@@ -7,11 +7,16 @@ Usage: extract.py <db.accdb> <year> <Liquidaciones|Presupuestos> <out.json> [<co
   council compares itself with on /vecinos. Of each, only totals are kept ("vecinos"): residents,
   spending per policy (two digits) and on festivities (programme 338), and the economic
   chapters, read in the same pass so the database is not downloaded twice. "vecinosPedidos"
-  records which codes were asked for, so a later neighbour makes the year be extracted again."""
+  records which codes were asked for, so a later neighbour makes the year be extracted again.
+  --sin-entidad: the council did not report that year. Extract only the peers and neighbours
+  ("entity" is null), for tools/conprel/liquidacion_pdf.py to add the council's own accounts."""
 import json, sys, time
 from collections import defaultdict
 from access_parser import AccessParser
 
+ONLY_PEERS = "--sin-entidad" in sys.argv
+if ONLY_PEERS:
+    sys.argv.remove("--sin-entidad")
 db_path, year, kind, out = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
 GINES = sys.argv[5] if len(sys.argv) > 5 else "41047AA000"
 PEER_MIN, PEER_MAX = (map(float, sys.argv[6].split("-")) if len(sys.argv) > 6 else (10000, 20000))
@@ -60,11 +65,11 @@ def entity_table(inv):
 inv = db.parse_table("tb_inventario")
 entities = entity_table(inv)
 gines_id = next((k for k, e in entities.items() if e["code"] == GINES), None)
-if gines_id is None:
+if gines_id is None and not ONLY_PEERS:
     print(f"{GINES} not in this database ({year} {kind})", file=sys.stderr)
     sys.exit(3)
 peers = {k for k, e in entities.items() if e["code"].startswith(PROVINCE) and e["code"].endswith("AA000") and not e["name"].lower().startswith(("o. aut", "o.aut", "organismo")) and PEER_MIN <= e["pop"] <= PEER_MAX and k != gines_id}
-print(year, kind, "gines", entities[gines_id], "peers", len(peers), file=sys.stderr)
+print(year, kind, "gines", entities.get(gines_id), "peers", len(peers), file=sys.stderr)
 # Neighbours by code: councils only, not their autonomous bodies (entity_table).
 by_code = {e["code"]: k for k, e in entities.items() if not e["name"].lower().startswith(("o. aut", "o.aut", "organismo"))}
 vecinos = {by_code[c]: c for c in VECINOS if c in by_code}
@@ -77,7 +82,7 @@ tables = set(db.catalog.keys())
 fun_name = "tb_funcional_cons" if "tb_funcional_cons" in tables else "tb_funcional"
 eco_name = "tb_economica_cons" if "tb_economica_cons" in tables else "tb_economica"
 
-result = {"year": year, "kind": kind, "entity": entities[gines_id], "peers": {"count": 0, "population": 0, "names": []}}
+result = {"year": year, "kind": kind, "entity": entities.get(gines_id), "peers": {"count": 0, "population": 0, "names": []}}
 
 # Programme x chapter (spending): Gines rows, peer sums by programme group (3 digits) and area (1 digit).
 fun = db.parse_table(fun_name)

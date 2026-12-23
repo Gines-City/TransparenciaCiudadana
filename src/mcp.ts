@@ -408,7 +408,8 @@ const TOOLS: Tool[] = [
               ...part(y.liquidacion),
               gastoPorCapitulo: Object.fromEntries(Object.entries(y.liquidacion.gastos).map(([k, v]) => [`${k} ${b.capitulosGasto[k] ?? ""}`.trim(), v])),
               ingresosPorCapitulo: Object.fromEntries(Object.entries(y.liquidacion.ingresos).map(([k, v]) => [`${k} ${b.capitulosIngreso[k] ?? ""}`.trim(), v])),
-              remanente: y.liquidacion.remanente
+              remanente: y.liquidacion.remanente,
+              ...(y.liquidacion.origen ? { origen: `No está en los datos del Ministerio: cuentas entregadas por el Ayuntamiento (expediente ${y.liquidacion.origen.entrega})` } : {})
             }
           : null,
         fuente: b.fuente

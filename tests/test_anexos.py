@@ -69,6 +69,17 @@ class Plantilla2021(unittest.TestCase):
         self.assertEqual(p["laboralesTemporales"], {"plazas": 8, "vacantes": None})
         self.assertNotIn("eventuales", p)  # the 2021 plan has no section III
 
+    def test_sections_without_numbers(self):
+        # Since 2023: a title for each section and "TOTAL: 33 PLAZAS", permanent and temporary together.
+        p = X["plantilla"](["   PLANTILLA PERSONAL FUNCIONARIO", "   TOTAL: 33 PLAZAS", "   PLANTILLA PERSONAL LABORAL", "   TOTAL 143 PLAZAS"])
+        self.assertEqual(p, {"funcionarios": {"plazas": 33, "vacantes": None}, "laborales": {"plazas": 143, "vacantes": None}})
+
+
+class SplitLabels(unittest.TestCase):
+    def test_debt_table_of_2026(self):
+        d = X["deuda"](["Préstamos y", "créditos……………  0,00  0  0  0,00", "Operaciones de", "tesorería……….  0  0  0  0", "Fianzas y", "depósitos……………..  0  0  0  0", "Otros", "pasivos…………………….  2.355.240,89  0,00  498.926,78  1.856.314,11"])
+        self.assertEqual(d["total"], {"inicio": 2355240.89, "altas": 0.0, "cancelaciones": 498926.78, "fin": 1856314.11})
+
 
 if __name__ == "__main__":
     unittest.main()

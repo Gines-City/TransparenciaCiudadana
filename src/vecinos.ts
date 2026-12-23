@@ -7,7 +7,9 @@
 //     tools/vecinos/contratos.py). The council's own minor contracts are not published there, so
 //     its row comes from its sede (the same contracts as /contratos), and says so.
 
+import budgetData from "@instancia/presupuesto.json";
 import I from "@instancia/instancia";
+import type { BudgetData } from "./budget";
 import { hbars } from "./charts";
 import { vatOf } from "./contractChecks";
 import type { MinorContract } from "./fiestas";
@@ -262,6 +264,15 @@ function areasSection(p: VecinosPresupuestos, year: string, list: ReturnType<typ
       </section>`;
 }
 
+// Own years that are not in the Ministry's data either (src/budget.ts, Origen).
+function givenYears(): string {
+  const own = (budgetData as unknown as BudgetData).años;
+  return Object.keys(own)
+    .filter((y) => own[y].liquidacion?.origen)
+    .map((y) => ` Las cuentas de ${I.municipio} de ${y} tampoco están en el Ministerio: <a href="/presupuesto/${y}">las entregó el Ayuntamiento</a> al pedírselas.`)
+    .join("");
+}
+
 function trendSection(p: VecinosPresupuestos, list: ReturnType<typeof towns>, lastLiq: string): string {
   const years = Object.keys(p.años)
     .filter((y) => p.años[y].liquidacion?.[p.propio])
@@ -277,7 +288,7 @@ function trendSection(p: VecinosPresupuestos, list: ReturnType<typeof towns>, la
   return `
       <section class="panel" aria-labelledby="v-evolucion">
         <h2 id="v-evolucion">Año a año</h2>
-        <p>Gasto por habitante de cada año.${budgetYear && budgetYear > lastLiq ? ` La última fila es el presupuesto inicial de ${budgetYear}: lo que piensan gastar, no lo gastado.` : ""} Un hueco es un año en que ese ayuntamiento no envió sus cuentas al Ministerio, aunque es obligatorio.</p>
+        <p>Gasto por habitante de cada año.${budgetYear && budgetYear > lastLiq ? ` La última fila es el presupuesto inicial de ${budgetYear}: lo que piensan gastar, no lo gastado.` : ""} Un hueco es un año en que ese ayuntamiento no envió sus cuentas al Ministerio, aunque es obligatorio.${givenYears()}</p>
         ${scrollTable("Gasto por habitante, año a año", head + `<tbody>${body}</tbody>`)}
       </section>`;
 }

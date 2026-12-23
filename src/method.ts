@@ -1,7 +1,7 @@
 // /metodo: how the site gets, processes and checks its data, for any resident. Every claim
 // here links to the code that does it, at the commit that is running.
 
-import { annexYears } from "./annexes";
+import { annexYears, publishedNote } from "./annexes";
 import { esc, layout } from "./pages";
 import I from "@instancia/instancia";
 import budget from "@instancia/presupuesto.json";
@@ -28,10 +28,10 @@ export function renderMethodPage(origin: string, prompt: string): string {
           ${I.normativa?.length ? `<div><dt>Normativa</dt><dd>Las ordenanzas, reglamentos, estatutos y bases de las secciones de normativa del portal de transparencia (${I.normativa.map((s) => esc(s.nombre.toLowerCase())).join(", ")}) y los anuncios de ordenanzas y reglamentos del ${esc(I.boletin.nombre)}, donde están las ordenanzas fiscales. Cada documento se guarda y su texto se divide en artículos con reglas fijas; las publicaciones de una misma norma se juntan en una página. Cada hora, unos pocos documentos. ${code("src/normativa.ts", "Código")}</dd></div>` : ""}
           ${hasGovernment ? `<div><dt>Alcaldes y partidos</dt><dd>${governmentSource()} Se usan para indicar quién gobernaba cada año en las páginas de presupuesto y fiestas, y para las páginas de <a href="/mandatos">cada mandato y cada alcalde</a>. Cada mandato va del día en que toma posesión la corporación (20 días después de las elecciones del cuarto domingo de mayo) al día en que lo hace la siguiente; los cambios de alcalde a mitad de mandato se fechan el 1 de enero, porque Wikipedia solo da el año. Si ves un error, corrígelo en Wikipedia. ${code("tools/gobierno/wikipedia.py", "Código")}</dd></div>` : ""}
           <div><dt>Logotipos de los partidos</dt><dd>Los archivos de dominio público de <a href="https://commons.wikimedia.org/" rel="noopener">Wikimedia Commons</a> (PSOE, PP, Vox, Ciudadanos, Izquierda Unida). Son marcas registradas de sus partidos y se muestran solo para identificarlos, todos igual. Los grupos sin logotipo libre llevan sus iniciales. ${code("src/parties.ts", "Código")}</dd></div>
-          ${annexYears.length ? `<div><dt>Plantilla, inversiones y deuda</dt><dd>Los anexos del presupuesto de ${annexYears[0]} a ${annexYears[annexYears.length - 1]} publicados en la sede electrónica (plantilla de personal, anexo de inversiones y estado de la deuda), leídos con reglas fijas; cada cifra enlaza a su documento y a una copia archivada. ${code("tools/sede/anexos.py", "Código")}</dd></div>` : ""}
+          ${annexYears.length ? `<div><dt>Plantilla, inversiones y deuda</dt><dd>Los anexos del presupuesto de ${annexYears[0]} a ${annexYears[annexYears.length - 1]} (plantilla de personal, anexo de inversiones y estado de la deuda), leídos con reglas fijas o, si el documento no tiene un texto legible, a mano. ${publishedNote()} En todos, cada cifra enlaza a su documento y a una copia archivada. ${code("tools/sede/anexos.py", "Código")}</dd></div>` : ""}
           ${I.actasPleno ? `<div><dt>Pleno</dt><dd>Las actas del Pleno de la sección de transparencia de la sede electrónica (${esc(I.actasPleno[I.actasPleno.length - 1].replace(/\.$/, ""))}). Se leen con reglas fijas, sin IA: orden del día, resultado y votación de cada grupo, mociones y ruegos y preguntas. Cada lunes. ${code("src/pleno.ts", "Código")}</dd></div>` : ""}
           ${I.actasJunta ? `<div id="junta"><dt>Junta de Gobierno</dt><dd>Las actas de la Junta de Gobierno Local (${esc(I.actasJunta[I.actasJunta.length - 1].replace(/\.$/, ""))}), cada mañana. Se leen con reglas fijas, sin IA: fecha y asistencia, y de cada punto el expediente, un tema (subvenciones, contratos, patrimonio, premios, licencias, ayudas…), el resultado, la cifra más alta que cita el acuerdo, las empresas nombradas y un extracto del acuerdo. Se marcan como señales las modificaciones y prórrogas de contratos, los reconocimientos extrajudiciales de crédito, las convalidaciones, las omisiones de fiscalización y los reparos. Privacidad: en los extractos se sustituyen por [nombre] los particulares («D./Dª/Sr./Sra.» seguido de un nombre, salvo los miembros de la Junta), los DNI, correos y teléfonos, y los nombres de personas físicas que han recibido contratos; de las ayudas de emergencia social solo se guardan los importes. Las primeras actas (2019) muestran los DNI completos de los miembros: se archivan, pero su copia no se sirve. Las actas escaneadas se leen con reconocimiento de texto (Tesseract, en GitHub Actions) cuando hay tiempo. ${code("src/junta.ts", "Código")}</dd></div>` : ""}
-          <div><dt>Presupuesto y fiestas</dt><dd>La base de datos CONPREL del Ministerio de Hacienda: presupuestos y liquidaciones que cada ayuntamiento envía al Ministerio. Se actualiza una vez al año. ${code("tools/conprel/build.py", "Código")}</dd></div>
+          <div><dt>Presupuesto y fiestas</dt><dd>La base de datos CONPREL del Ministerio de Hacienda: presupuestos y liquidaciones que cada ayuntamiento envía al Ministerio. Se actualiza una vez al año.${givenAccounts()} ${code("tools/conprel/build.py", "Código")}</dd></div>
           ${
             I.contratosMenores
               ? `<div><dt>Contratos menores</dt><dd>Los anuncios de adjudicación de la sección de transparencia de la sede electrónica (${esc(I.contratosMenores[I.contratosMenores.length - 1].replace(/\.$/, ""))}), y los decretos de adjudicación que se publican en la misma sección. Cada lunes; los que no se pudieron leer se reintentan cada día. ${code("src/contracts.ts", "Código")}</dd></div>`
@@ -203,6 +203,15 @@ export function renderDataPage(origin: string, counts: { tablon: number; bop: nu
     origin,
     body
   });
+}
+
+// Years whose accounts came from the council itself (tools/conprel/liquidacion_pdf.py).
+function givenAccounts(): string {
+  const years = (budget as unknown as { años: Record<string, { liquidacion?: { origen?: unknown } }> }).años;
+  return Object.keys(years)
+    .filter((y) => years[y].liquidacion?.origen)
+    .map((y) => ` La liquidación de ${y} no está en el Ministerio: se lee de los documentos que <a href="/presupuesto/${y}">entregó el Ayuntamiento</a>, y solo se acepta si todas las sumas cuadran.`)
+    .join("");
 }
 
 // Years the Ministry's databases don't include this council, and whether the latest is provisional.

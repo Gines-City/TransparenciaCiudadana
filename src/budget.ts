@@ -4,7 +4,7 @@
 
 import { esc, fmt, layout, niceMax, tile } from "./pages";
 import { hbars, vcolumns } from "./charts";
-import { renderAnnexSection } from "./annexes";
+import { renderAnnexSection, renderDocuments } from "./annexes";
 import { governmentBands, governmentHtml, governmentOf, governmentSource, hasGovernment } from "./government";
 import { COMMIT, REPO_URL } from "./version";
 import I from "@instancia/instancia";
@@ -30,7 +30,12 @@ type Section = {
   };
 };
 
+// Accounts missing from the Ministry's data and read from the council's own statements
+// (tools/conprel/liquidacion_pdf.py): the case file they were handed over in, and the documents.
+export type Origen = { entrega: string; documentos: { id: string; titulo: string }[] };
+
 type Liquidacion = Section & {
+  origen?: Origen;
   politicasCapitulos?: Record<string, Amounts>;
   ingresosConceptos?: Amounts;
   gastosArticulos?: Amounts;
@@ -289,6 +294,7 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
         ${hasGovernment && governmentOf(Number(year)) ? `<p class="government"><strong>Alcaldía en ${year}:</strong> ${governmentHtml(Number(year))}. <span class="muted">${governmentSource()}</span></p>` : ""}
         <p class="jump"><a href="/${year}">Todo ${year} en una página</a>: el Pleno, los contratos, el personal y las publicaciones de ese año.</p>
         ${provisional}
+        ${liq.origen ? originNote(liq.origen, year, town) : ""}
         ${missingNote}
         <div class="tiles">
           ${tile(eur(spent), `gastado en ${year}`, undefined, `${eur(spent / pop)} por habitante (${fmt(pop)} habitantes)`)}
@@ -354,13 +360,15 @@ export function renderBudgetPage(origin: string, data: BudgetData, requested?: s
 
       ${renderAnnexSection(year)}
 
+      ${renderDocuments(year)}
+
       ${extra}
 ${comparisonSection(data, year, liq)}
 
       <section class="panel" aria-labelledby="b-method">
         <h2 id="b-method">De dónde salen estos datos</h2>
         <ul class="method">
-          <li>Fuente: <a href="${SOURCE_URL}" rel="noopener noreferrer">${esc(data.fuente)}</a>. Son las cuentas que el propio Ayuntamiento remite al Ministerio, consolidadas con sus organismos autónomos.</li>
+          <li>Fuente: <a href="${SOURCE_URL}" rel="noopener noreferrer">${esc(data.fuente)}</a>. Son las cuentas que el propio Ayuntamiento remite al Ministerio, consolidadas con sus organismos autónomos.${years.filter((y2) => data.años[y2].liquidacion?.origen).map((y2) => ` Las de ${y2} no están ahí: son <a href="/presupuesto/${y2}">las que entregó el Ayuntamiento</a>.`).join("")}</li>
           <li><strong>Gastado</strong> son las obligaciones reconocidas: gasto comprometido y aprobado en el año, se haya pagado o no. <strong>Pagado</strong> es lo que salió de caja dentro del año.</li>
           <li><strong>Presupuesto final</strong> es el inicial más las modificaciones aprobadas durante el año (créditos definitivos).</li>
           <li>Municipios de comparación: ${comparisonLink("quiénes son, por qué esos y cómo se calcula la media")}.</li>
@@ -376,6 +384,12 @@ ${comparisonSection(data, year, liq)}
     active: "presupuesto",
     body
   });
+}
+
+// Accounts that are not in the Ministry's data: where they come from.
+function originNote(o: Origen, year: string, town: string): string {
+  const links = o.documentos.map((d) => `<a href="/archivo/presupuestos/${esc(d.id)}.pdf">${esc(d.titulo.toLowerCase())}</a>`).join(" y ");
+  return `<p class="note"><strong>Cuentas entregadas por el Ayuntamiento:</strong> el Ministerio de Hacienda no publica la liquidación de ${year} de ${esc(town)}. Estas cifras salen de los documentos que el Ayuntamiento entregó en diciembre de 2026 (${links}), con el remanente de la Cuenta General. La media de los municipios parecidos sí es la del Ministerio.</p>`;
 }
 
 // What each policy covers: our plain description, then the official sub-programmes in

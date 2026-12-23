@@ -139,6 +139,9 @@ for path in sorted(glob.glob(os.path.join(src, "*.json"))):
         rem = {r["cta"]: r["importe"] for r in d.get("remanente", [])}
         names = d.get("remanenteCuentas", {})
         section["remanente"] = [{"cuenta": k, "nombre": sentence(names.get(k, k)), "importe": rnd(v)} for k, v in sorted(rem.items())]
+        # Accounts the Ministry does not have, read from the council's own (liquidacion_pdf.py).
+        if d.get("origen"):
+            section["origen"] = d["origen"]
         y["liquidacion"] = section
     else:
         amount = lambda r: r.get("importe", r.get("imported", 0))

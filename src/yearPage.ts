@@ -7,7 +7,7 @@
 import { INCOMPLETE_NOTE, INCOMPLETE_YEARS } from "./contractChecks";
 import I from "@instancia/instancia";
 import { comparisonLink, type BudgetData } from "./budget";
-import { annexBlocks, plannedDebt } from "./annexes";
+import { annexBlocks, plannedDebt, renderDocuments } from "./annexes";
 import { companyKey, companySlug, majorContracts, majorPaid } from "./companies";
 import type { MinorContract } from "./fiestas";
 import { governmentHtml, governmentSource, hasGovernment, termOf, terms } from "./government";
@@ -160,6 +160,7 @@ function yearMoneyBlock(year: string, data: BudgetData): string {
           ${rem ? tile(eur(rem.importe), "de ahorro al cerrar el año", undefined, "remanente para gastos generales") : ""}
         </div>`);
     if (l.estado === "avance") parts.push(`<p class="note">Datos provisionales: el Ministerio publicó la liquidación de ${year} como avance.</p>`);
+    if (l.origen) parts.push(`<p class="note">El Ministerio de Hacienda no publica la liquidación de ${year}: son las cuentas que entregó el Ayuntamiento. <a href="/presupuesto/${year}">De dónde salen</a></p>`);
     if (l.fiestas) parts.push(`<p>Fiestas: <strong>${eur(l.fiestas.total)}</strong> (${eur(l.fiestas.total / pop)} por habitante; media de ${comparisonLink("municipios similares")}, ${eur(l.fiestas.comparacionPorHabitante)}). <a href="/fiestas">Ver las fiestas</a></p>`);
     parts.push(`<p><a class="button secondary" href="/presupuesto/${year}">En qué se gastó en ${year}</a></p>`);
   } else if (y.presupuesto) {
@@ -362,6 +363,7 @@ export function periodBlocks(p: Period, ctx: YearContext): [string, string, stri
     [
       ["y-money", "Dinero", moneyBlock(p, ctx.budget)],
       ["personal", "Personal y deuda", single(p) ? staffBlock(p.years[0], ctx.budget) : ""],
+      ["documentos", "Documentos", single(p) ? renderDocuments(p.years[0]) : ""],
       ["y-pleno", "Pleno", plenoBlock(p, ctx.sessions)],
       ["y-contracts", "Contratos menores", contractsBlock(p, ctx.contracts)],
       ["y-major", "Contratos mayores", majorBlock(p)],

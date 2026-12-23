@@ -170,7 +170,9 @@ export function transparencyByYear(input: TransparencyInput) {
       ? { text: "Sí", score: 1, title: `${y}: el presupuesto aprobado está en el Ministerio de Hacienda` }
       : { text: "No", score: 0, title: `${y}: el Ministerio de Hacienda no tiene el presupuesto de este año` };
     const l = yy?.liquidacion;
-    if (l) accountCells[y] = { text: l.estado === "avance" ? "Avance" : "Sí", score: 1, title: `${y}: cuentas (liquidación) enviadas al Ministerio${l.estado === "avance" ? ", todavía provisionales" : ""}` };
+    // Accounts the council handed over but the Ministry does not have: still not sent.
+    if (l?.origen) accountCells[y] = { text: "No", score: 0, title: `${y}: el Ministerio de Hacienda no tiene las cuentas de este año; el Ayuntamiento las entregó al pedírselas` };
+    else if (l) accountCells[y] = { text: l.estado === "avance" ? "Avance" : "Sí", score: 1, title: `${y}: cuentas (liquidación) enviadas al Ministerio${l.estado === "avance" ? ", todavía provisionales" : ""}` };
     else if (Number(y) >= Number(thisYear) - 1) accountCells[y] = { text: "—", score: null, title: `${y}: todavía en plazo` };
     else accountCells[y] = { text: "No", score: 0, title: `${y}: el Ministerio de Hacienda no tiene las cuentas de este año` };
   }

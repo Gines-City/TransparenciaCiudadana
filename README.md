@@ -145,7 +145,9 @@ Then describe the town. Everything specific to one town lives in `instancias/<sl
 
   Totals are taken as each document states them (nothing is counted from the rows) and every figure
   keeps its source document, which the weekly run archives under `presupuestos/<id>`. Check the
-  output against the PDFs. An instance without these documents uses `{"años": {}}`.
+  output against the PDFs. Documents the council handed over instead of publishing go in the same way,
+  with a `lista.json` written by hand (see the script) and their PDF and `.json` record uploaded to
+  R2 under `presupuestos/<id>`; those with a `grupo` are listed on the year's page. An instance without these documents uses `{"años": {}}`.
 
 Each instance has its own wrangler config: copy `wrangler.toml` to `wrangler.<slug>.toml` and change
 the Worker name, the address (`routes`, or `workers_dev = true` for a test site), the KV namespace, the
@@ -368,7 +370,12 @@ previous year's accounts and the current year's budget):
 
 `fetch_all.sh` expects the venv at `$T/venv` and a cookie jar at `$T/hac/cj` under the work dir `$T`.
 Comparison group: municipalities of the province of Seville with 10,000–20,000 residents.
-Gines is missing from the published 2021 accounts and the 2019 budget; the page says so.
+Gines is missing from the published 2018 and 2021 accounts and the 2019 budget; the page says so.
+The 2021 accounts come from the council's own statements, handed over in December 2026 (access request,
+expediente 10350/2026): `extract.py … --sin-entidad` reads that year's comparison towns and
+`tools/conprel/liquidacion_pdf.py` adds the council from its two PDFs, refusing any total that does not
+add up. The result is an extract like the others (`conprel/Liquidaciones2021.json`, with `origen`), so
+the monthly rebuild keeps it.
 
 ## Open deadlines and next Pleno
 

@@ -4005,7 +4005,9 @@ async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bo
         if (/\.(json|html)$/.test(object.key)) continue;
         const meta = object.customMetadata ?? {};
         const id = object.key.replace(/^(?:contratos|actas|presupuestos|junta)\//, "").replace(/\.[a-z0-9]+$/i, "");
-        archivos.push(item(tipo, id, object.key, meta.source ?? null, { sha256: meta.sha256, bytes: object.size, guardadoEn: meta.savedAt }));
+        // Uploaded by hand (documents the council handed over): the details are only in the record.
+        const record = meta.sha256 || tipo !== "presupuesto" ? null : await env.ARCHIVE.get(`presupuestos/${id}.json`).then((r) => r?.json<{ sha256?: string; guardadoEn?: string }>() ?? null);
+        archivos.push(item(tipo, id, object.key, meta.source ?? null, { sha256: meta.sha256 ?? record?.sha256, bytes: object.size, guardadoEn: meta.savedAt ?? record?.guardadoEn }));
       }
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
@@ -4018,7 +4020,7 @@ async function buildManifest(env: Env, origin: string, entries: BoardEntry[], bo
   }
   archivos.sort((a, b) => (b.guardadoEn ?? "").localeCompare(a.guardadoEn ?? ""));
   return {
-    descripcion: "Copias archivadas por Transparencia Ciudadana: cada archivo tal como lo publicó el organismo, con su origen y su huella SHA-256.",
+    descripcion: "Copias archivadas por Transparencia Ciudadana: cada archivo tal como lo publicó (o lo entregó) el organismo, con su origen y su huella SHA-256.",
     licencia: "CC BY 4.0 (los documentos son del organismo que los publicó)",
     generado: new Date().toISOString(),
     codigo: sourceInfo(),

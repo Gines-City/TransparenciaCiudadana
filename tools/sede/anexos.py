@@ -14,8 +14,16 @@ tables, and its -layout mode keeps the columns. Reads, by title:
   - "ANEXO DEL ESTADO DE LA DEUDA": balance at 1 January, new debt, repayments and balance at
     31 December, by type.
 Every figure keeps the document it came from (id and link), so it can be checked.
+
+Years already in <out.json> and not given are kept. Documents the council handed over instead of
+publishing (an access request) are listed by hand in lista.json with these extra fields:
+  - "entrega": the case file they came with. They have no public address ("enlace": null);
+    "copia" is used instead when the document is somewhere else (a bulletin notice).
+  - "grupo", "fecha", "nota": the document is also listed on the year's page ("documentos").
+  - "datos": figures read by eye, for a page whose text cannot be read (images, or a text layer
+    in another order). They are used as they are.
 """
-import json, re, subprocess, sys
+import json, os, re, subprocess, sys
 
 sede, out, pairs = sys.argv[1].rstrip("/"), sys.argv[2], sys.argv[3:]
 # "46.000,00", "0,00", "0", and also "15.000" (thousands without decimals): a number is never
@@ -38,19 +46,24 @@ def clean(text):
 
 
 def source(doc):
-    return {"id": doc["id"], "titulo": doc["titulo"], "enlace": doc["enlace"]}
+    return {k: doc[k] for k in ("id", "titulo", "enlace", "copia", "entrega") if k in doc}
 
 
 def plantilla(lines):
     sections, current = {}, None
     names = [("I.A", "funcionarios"), ("II.A", "laboralesFijos"), ("II.B", "laboralesTemporales"), ("III", "eventuales")]
+    # Since 2023 the sections have no numbers and permanent and temporary staff share one.
+    titles = {"FUNCIONARIO": "funcionarios", "LABORAL": "laborales", "EVENTUAL": "eventuales"}
     for line in lines:
+        title = re.match(r"\s*PLANTILLA PERSONAL (FUNCIONARIO|LABORAL|EVENTUAL)\s*$", line)
+        if title:
+            current = titles[title.group(1)]
         head = re.match(r"\s*(I{1,3}\.[A-Z]?)\.?-", line)
         if head:
             key = dict(names).get(head.group(1).rstrip("."))
             if key:
                 current = key
-        total = re.search(r"TOTAL\s+(\d+)(?:\s+Vacantes:\s*(\d+))?", line)
+        total = re.search(r"TOTAL:?\s+(\d+)(?:\s+Vacantes:\s*(\d+))?", line)
         if total and current and current not in sections:
             sections[current] = {"plazas": int(total.group(1)), "vacantes": int(total.group(2)) if total.group(2) else None}
     return sections
@@ -137,7 +150,8 @@ def deuda(lines):
     result = {}
     for line in lines:
         for label, key in DEBT_TYPES:
-            if line.strip().startswith(label):
+            # Since 2024 the label is split: "Préstamos y" / "créditos……  0,00  0  0  0,00".
+            if line.strip().startswith((label, label.split()[-1] + "…")):
                 values = [num(v) for v in re.findall(AMOUNT, re.sub(r"^[^…]*[….]+", "", line.strip()))]
                 if len(values) == 4:
                     result[key] = {"inicio": values[0], "altas": values[1], "cancelaciones": values[2], "fin": values[3]}
@@ -147,15 +161,20 @@ def deuda(lines):
     return result
 
 
-years = {}
+years = json.load(open(out))["años"] if os.path.exists(out) else {}
 for pair in pairs:
     year, folder = pair.split("=", 1)
     docs = json.load(open(f"{folder}/lista.json"))
+    listed = [{k: v for k, v in d.items() if k != "datos"} for d in docs if d.get("grupo")]
+    # A folder with nothing but listed documents adds them to the year it already has.
     entry = {}
     for doc in docs:
         title = doc["titulo"].upper()
         kind = "plantilla" if re.search(r"\bPLANTILLA\b", title) else "inversiones" if "ANEXO DE INVERSIONES" in title else "deuda" if "ESTADO DE LA DEUDA" in title else None
         if not kind or kind in entry:
+            continue
+        if "datos" in doc:
+            entry[kind] = {**doc["datos"], "documento": source(doc)}
             continue
         lines = clean(layout(f"{folder}/{doc['id']}.pdf"))
         data = {"plantilla": plantilla, "inversiones": inversiones, "deuda": deuda}[kind](lines)
@@ -172,11 +191,13 @@ for pair in pairs:
         if kind == "deuda" and not any(re.search(rf"EJERCICIO\s+{year}", l) for l in lines):
             data["nota"] = "El documento lleva el encabezado de otro ejercicio; se archivó con el presupuesto de este año y su saldo inicial sigue al del año anterior."
         entry[kind] = {**data, "documento": source(doc)}
+    if listed:
+        entry = {**(years.get(year, {}) if not entry else {}), **entry, "documentos": listed}
     years[year] = entry
-    print(year, {k: (v.get("total") if k != "plantilla" else {s: x["plazas"] for s, x in v.items() if isinstance(x, dict) and "plazas" in x}) for k, v in entry.items()})
+    print(year, {k: (v.get("total") if k != "plantilla" else {s: x["plazas"] for s, x in v.items() if isinstance(x, dict) and "plazas" in x}) for k, v in entry.items() if k != "documentos"}, f"{len(listed)} listed")
 
 json.dump({
     "fuente": f"{sede}/transparency/",
     "descripcion": "Plantilla de personal, anexo de inversiones y estado de la deuda presentados con cada presupuesto anual.",
-    "años": years,
+    "años": dict(sorted(years.items())),
 }, open(out, "w"), ensure_ascii=False, indent=1)
