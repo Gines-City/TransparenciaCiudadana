@@ -71,6 +71,8 @@ export function unitPrices(list: Licitacion[]): Licitacion[] {
     })
   }));
 }
+// The date of the feed last read: it stands still while PLACSP publishes nothing new.
+export const leidoHasta: string | null = file.leidoHasta ?? null;
 export const licitaciones: Licitacion[] = unitPrices(file.licitaciones ?? []);
 
 const euros = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });

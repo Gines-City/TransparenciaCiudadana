@@ -72,7 +72,7 @@ import { DIJERON_FILTROS, dijeronPendientes, loadRevisiones, renderDijeronAdmin,
 import { contadores, renderContadores } from "./contadores";
 import { candidatas, CURIOSIDADES_FILTROS, curiosidadesPendientes, type Curiosidad, externa, publicada, KV_AVISOS, KV_EXTERNAS, KV_REVISION, loadExternas, loadRevisiones as loadCuriosidadesRevision, mensajeAviso, novedades, renderCuriosidadesAdmin, renderCuriosidadesPage } from "./curiosidades";
 import { buildHechos } from "./hechos";
-import { licitaciones } from "./tenders";
+import { leidoHasta as licitacionesLeidas, licitaciones } from "./tenders";
 import { alertText, checkHealth, shouldSend, signature, type Problem } from "./health";
 import { REPO_URL } from "./version";
 import { api as tgApi } from "./telegram";
@@ -2535,6 +2535,9 @@ async function healthProblems(env: Env): Promise<Problem[]> {
     newest: [
       { label: "Tablón de anuncios", date: max(entries.map((e) => e.fechaPublicacion)), maxDays: 10 },
       { label: "BOP de Sevilla", date: max(bop.map((n) => n.fecha)), maxDays: 60 },
+      // The state's feed, not this council's tenders: it has entries every working day. When it
+      // freezes (14 December 2026) the workflow still ends well, having read the same page again.
+      ...(licitacionesLeidas ? [{ label: "Licitaciones (datos abiertos de la Plataforma de Contratación)", date: licitacionesLeidas.slice(0, 10), maxDays: 5 }] : []),
       ...(I.contratosMenores ? [{ label: "Contratos menores", date: max(contracts.map((c) => c.fecha)), maxDays: 45 }] : []),
       ...(I.actasPleno ? [{ label: "Pleno", date: max(plenos.map((s) => s.fecha)), maxDays: 100 }] : []),
       ...(I.actasJunta ? [{ label: "Junta de Gobierno", date: max(junta.map((s) => s.fecha)), maxDays: 45 }] : []),
