@@ -19,8 +19,12 @@ Only document ids are kept and reported, never titles: titles sometimes name peo
 Each category is reached again from the top with a fresh session: the portal's links are tied
 to the page they came from and sometimes answer with the wrong page. A few hundred requests in
 all, a fraction of a second apart.
+
+The e-office rejects many connections from data centres (GitHub's among them) since December
+2026. With SEDE_RELAY_URL and SEDE_RELAY_TOKEN in the environment, a request that fails is made
+again through the home relay (tools/relay/relay.mjs), and so are the next ones while it answers.
 """
-import datetime, html, http.cookiejar, json, os, re, sys, time, urllib.parse, urllib.request
+import datetime, html, http.cookiejar, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 UA = "Mozilla/5.0 (compatible; TransparenciaCiudadana/1.0; +https://github.com/Gines-City/TransparenciaCiudadana)"
 PAUSE = 0.3  # be gentle with the council's server
@@ -30,10 +34,47 @@ MORE = re.compile(r"<button[^>]*onclick=\"var wcall=wicketAjaxGet\('((?:\.\./)*\
 SEP = " › "
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
 class Session:
+    relay = (os.environ.get("SEDE_RELAY_URL"), os.environ.get("SEDE_RELAY_TOKEN"))
+    relaying = False  # shared by every session: which way the last request that worked went
+
     def __init__(self):
-        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+        self.jar = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
+        self.relay_opener = urllib.request.build_opener(NoRedirect)
         self.requests = 0
+
+    def direct(self, url, headers):
+        with self.opener.open(urllib.request.Request(url, headers=headers), timeout=60) as r:
+            return r.geturl(), r.read().decode("utf-8", "replace")
+
+    def relayed(self, url, headers):
+        """The same request through the relay. Redirects are followed here, not there, so that
+        the cookies set on the way are kept, under the e-office's own address."""
+        relay_url, token = self.relay
+        for _ in range(10):
+            original = urllib.request.Request(url, headers=headers)
+            self.jar.add_cookie_header(original)
+            request = urllib.request.Request(relay_url, headers={**dict(original.header_items()), "x-relay-token": token, "x-relay-target": url, "x-relay-redirect": "manual"})
+            try:
+                r = self.relay_opener.open(request, timeout=100)
+            except urllib.error.HTTPError as e:
+                if not (300 <= e.code < 400 and e.headers.get("x-relay-url") and e.headers.get("location")):
+                    raise
+                r = e
+            with r:
+                if not r.headers.get("x-relay-url"):
+                    raise RuntimeError("not an answer from the relay")
+                self.jar.extract_cookies(r, original)
+                if r.status < 300:
+                    return url, r.read().decode("utf-8", "replace")
+                url = urllib.parse.urljoin(url, r.headers["location"])
+        raise RuntimeError("too many redirects")
 
     def get(self, url, ajax=False):
         headers = {"User-Agent": UA}
@@ -43,9 +84,11 @@ class Session:
             try:
                 time.sleep(PAUSE)
                 self.requests += 1
-                r = self.opener.open(urllib.request.Request(url, headers=headers), timeout=60)
-                return r.geturl(), r.read().decode("utf-8", "replace")
-            except Exception:
+                return (self.relayed if Session.relaying else self.direct)(url, headers)
+            except Exception as e:
+                if all(self.relay):
+                    Session.relaying = not Session.relaying
+                    print(f"  {type(e).__name__}: se sigue {'por el relé' if Session.relaying else 'sin el relé'}", file=sys.stderr)
                 if attempt == 2:
                     raise
                 time.sleep(5 * (attempt + 1))

@@ -187,17 +187,31 @@ def entries(stream, ids, out, stats):
     return oldest
 
 
-def fetch(url, tries=3):
+class OutOfTime(Exception):
+    pass
+
+
+def fetch(url, tries=3, deadline=float("inf"), attempt_seconds=600):
+    """One page of the feed. The Plataforma sometimes stops answering or sends a few bytes at a
+    time: a minute of silence or attempt_seconds in all ends an attempt, the deadline all of them."""
     for i in range(tries):
+        limit = min(deadline, time.time() + attempt_seconds)
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=600) as r:
-                data = r.read()
+            data = bytearray()
+            with urllib.request.urlopen(urllib.request.Request(url, headers=HEADERS), timeout=60) as r:
+                while chunk := r.read1(1 << 16):
+                    data += chunk
+                    if time.time() > limit:
+                        raise RuntimeError(f"too slow: {len(data) >> 10} KB")
             if data[:1] != b"<" or b"Request Rejected" in data[:400]:
-                raise RuntimeError(f"not a feed: {data[:120]!r}")
-            return data
+                raise RuntimeError(f"not a feed: {bytes(data[:120])!r}")
+            return bytes(data)
         except Exception as e:
             print(f"retry {i + 1} {url}: {e}", file=sys.stderr)
-            time.sleep(10 * (i + 1))
+        pause = 10 * (i + 1)
+        if time.time() + pause > deadline:
+            raise OutOfTime(f"out of time for {url}")
+        time.sleep(pause)
     raise RuntimeError(f"could not fetch {url}")
 
 
@@ -209,7 +223,9 @@ def main():
     ap.add_argument("--dir3")
     ap.add_argument("--nif")
     ap.add_argument("--max-pages", type=int, default=40)
+    ap.add_argument("--minutos", type=float, default=float("inf"), help="give up reading the live feed after this long (nothing is written: the next run starts from the same place)")
     args = ap.parse_args()
+    deadline = time.time() + args.minutos * 60
 
     try:
         with open(args.out, encoding="utf-8") as f:
@@ -238,7 +254,7 @@ def main():
         url = LIVE
         newest = None
         while url and stats["pages"] < args.max_pages:
-            doc = fetch(url)
+            doc = fetch(url, deadline=deadline)
             stats["pages"] += 1
             oldest = entries(io.BytesIO(doc), ids, out, stats)
             if newest is None:

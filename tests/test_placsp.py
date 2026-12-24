@@ -4,7 +4,12 @@ tender with two lots, each with its own budget, from the live feed of 2026-12-02
 
     npm run test:py
 """
+import contextlib
+import io
+import threading
+import time
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import xml.etree.ElementTree as ET
 
 from pyload import functions
@@ -13,6 +18,7 @@ X = functions(
     "tools/placsp/extract.py",
     "NS", "ESTADOS", "TIPOS", "PROCEDIMIENTOS", "TRAMITACIONES", "UNIDADES", "RESULTADOS", "LEGAL_FORM",
     "text", "amount", "is_person", "duration", "record",
+    "HEADERS", "OutOfTime", "fetch",
 )
 
 
@@ -36,6 +42,38 @@ class Lots(unittest.TestCase):
         self.assertEqual(res["adjudicatario"], "TECOMAR, S.L.")
         self.assertEqual(res["nif"], "B20071155")
         self.assertIsNone(res["personaFisica"])
+
+
+class Slow(BaseHTTPRequestHandler):
+    """A server that sends a byte every 50 ms and never finishes."""
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        try:
+            while True:
+                self.wfile.write(b"<")
+                self.wfile.flush()
+                time.sleep(0.05)
+        except OSError:
+            pass
+
+    def log_message(self, *args):
+        pass
+
+
+class Fetch(unittest.TestCase):
+    def test_a_feed_that_trickles_is_given_up_at_the_deadline(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Slow)
+        server.daemon_threads = True
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            started = time.time()
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(X["OutOfTime"]):
+                X["fetch"](f"http://127.0.0.1:{server.server_port}/", deadline=started + 0.5)
+            self.assertLess(time.time() - started, 5)
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 if __name__ == "__main__":

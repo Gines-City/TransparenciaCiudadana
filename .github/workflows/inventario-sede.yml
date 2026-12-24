@@ -24,7 +24,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The e-office rejects many of GitHub's connections: those go through the home relay. Without
+      # the secret SEDE_RELAY_TOKEN it only tries directly.
       - name: Recorrer la sede
+        env:
+          SEDE_RELAY_URL: https://sede-relay.gines.city/
+          SEDE_RELAY_TOKEN: ${{ secrets.SEDE_RELAY_TOKEN }}
         run: python3 -I tools/sede/inventario.py https://ayuntamientodegines.sedelectronica.es instancias/gines/sede.json instancias/gines/instancia.ts
 
       - name: Guardar si ha cambiado

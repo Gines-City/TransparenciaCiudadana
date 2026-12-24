@@ -10,7 +10,7 @@ def functions(path, *names):
     tree = ast.parse(open(path, encoding="utf-8").read(), path)
 
     def named(node):
-        if isinstance(node, ast.FunctionDef):
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
             return {node.name}
         if isinstance(node, ast.Assign):
             return {t.id for t in node.targets if isinstance(t, ast.Name)}

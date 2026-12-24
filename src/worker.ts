@@ -2444,9 +2444,10 @@ async function workflowProblems(now: number, token?: string): Promise<Problem[]>
   // [file, label, days without a run that are still normal, days a failed run is tolerated while
   // an earlier one succeeded]. The inventory needs the e-office to answer GitHub's machines, and
   // it sometimes doesn't (it walks fine from elsewhere): a failed week is only reported once
-  // there has been no good run for two.
+  // there has been no good run for two. The tenders' source (PLACSP) is down for a day or two now
+  // and then, and the next good run reads what was missed: reported after four days.
   const expected: [string, string, number, number?][] = [
-    ["licitaciones.yml", "Licitaciones (GitHub)", 2],
+    ["licitaciones.yml", "Licitaciones (GitHub)", 2, 4],
     ["ocr-junta.yml", "OCR de la Junta (GitHub)", 2],
     ["ocr-normativa.yml", "OCR de la normativa (GitHub)", 2],
     ["domicilios.yml", "Domicilio de las empresas (GitHub)", 9],
