@@ -1,4 +1,3 @@
-import * as cheerio from "cheerio";
 import { renderDineroPage } from "./dineroPage";
 import { renderAyuntamientoPage } from "./ayuntamientoPage";
 import { renderDatosPage } from "./datosPage";
@@ -14,6 +13,7 @@ import vecinosHacienda from "@instancia/vecinos/hacienda.json";
 import vecinosContratos from "@instancia/vecinos/contratos.json";
 import I from "@instancia/instancia";
 import { eur, renderBudgetPage, type BudgetData } from "./budget";
+import { atributo, buscar, leerHtml, texto } from "./html";
 import { itemsFrom, jsonFeedItem, renderAtom, renderFeedsPage, renderJsonFeed, renderRss, topicBySlug, topicItems, TOPICS } from "./feeds";
 import { ogKey, renderOgPng, type OgCard } from "./og";
 import { isWeekend, openDeadlines } from "./deadlines";
@@ -2218,16 +2218,46 @@ async function saveStatus(env: Env, status: StatusInfo): Promise<void> {
   await env.TRANSPARENCIA_KV.put("status", JSON.stringify(status));
 }
 
-async function fetchBoardEntries(): Promise<
-  {
-    id: string;
-    fechaPublicacion: string;
-    categoria: string;
-    procedimiento: string;
-    link: string;
-    descripcion: string;
-  }[]
-> {
+type BoardRow = {
+  id: string;
+  fechaPublicacion: string;
+  categoria: string;
+  procedimiento: string;
+  link: string;
+  descripcion: string;
+};
+
+export function parseBoard(html: string): BoardRow[] {
+  const entries: BoardRow[] = [];
+  for (const row of buscar(leerHtml(html), "table", "tbody", "tr")) {
+    const link = atributo(buscar(row, "td.class_name", (el) => el.tagName === "a" && atributo(el, "href") !== undefined)[0], "href")?.trim() ?? "";
+    if (!link) continue;
+
+    const absoluteLink = new URL(link, BOARD_URL).toString();
+    const idMatch = absoluteLink.match(/preview-document\/(.+?)(\/|$)/);
+    entries.push({
+      id: idMatch ? idMatch[1] : absoluteLink,
+      fechaPublicacion: cleanText(texto(buscar(row, "td.class_dateFrom", "span").slice(-1))),
+      categoria: cleanText(texto(buscar(row, "td.class_boardCategory", "span"))),
+      procedimiento: cleanText(texto(buscar(row, "td.class_folderName", "span"))),
+      link: absoluteLink,
+      descripcion: cleanText(texto(buscar(row, "td.class_description", "span")))
+    });
+  }
+  return entries;
+}
+
+// The title of a notice's page and where its PDF is.
+export function parsePreview(html: string, link: string): { title: string; pdfUrl: string | null } {
+  const page = leerHtml(html);
+  const title = cleanText(texto(buscar(page, "h1").slice(0, 1)));
+  const download = buscar(page, "a").find((el) => cleanText(texto([el])).toLowerCase().includes("descargar una copia"));
+  const iframe = buscar(page, "iframe").find((el) => atributo(el, "src")?.includes("/preview/pdf/"));
+  const pdfCandidate = atributo(download, "href") || atributo(iframe, "src");
+  return { title, pdfUrl: pdfCandidate ? new URL(pdfCandidate, link).toString() : null };
+}
+
+async function fetchBoardEntries(): Promise<BoardRow[]> {
   // The portal sometimes refuses a connection (Cloudflare 522) and answers the next one.
   let response: Response | null = null;
   for (let attempt = 1; attempt <= 3; attempt += 1) {
@@ -2246,40 +2276,7 @@ async function fetchBoardEntries(): Promise<
   }
 
   const html = await response.text();
-  const $ = cheerio.load(html);
-  const rows = $("table tbody tr");
-
-  const entries: {
-    id: string;
-    fechaPublicacion: string;
-    categoria: string;
-    procedimiento: string;
-    link: string;
-    descripcion: string;
-  }[] = [];
-
-  rows.each((_, row) => {
-    const link = $(row).find("td.class_name a[href]").first().attr("href")?.trim() ?? "";
-    if (!link) return;
-
-    const absoluteLink = new URL(link, BOARD_URL).toString();
-    const idMatch = absoluteLink.match(/preview-document\/(.+?)(\/|$)/);
-    const id = idMatch ? idMatch[1] : absoluteLink;
-
-    const procedimiento = cleanText($(row).find("td.class_folderName span").text());
-    const categoria = cleanText($(row).find("td.class_boardCategory span").text());
-    const fechaPublicacion = cleanText($(row).find("td.class_dateFrom span").last().text());
-    const descripcion = cleanText($(row).find("td.class_description span").text());
-
-    entries.push({
-      id,
-      fechaPublicacion,
-      categoria,
-      procedimiento,
-      link: absoluteLink,
-      descripcion
-    });
-  });
+  const entries = parseBoard(html);
 
   // The board always shows something: an empty one is a maintenance page or a new design.
   if (!entries.length) throw new Error("tablón: la página no tiene ningún anuncio (¿mantenimiento, o ha cambiado su diseño?)");
@@ -2308,17 +2305,7 @@ async function fetchDocumentDetails(
   }
 
   const cookie = extractSessionCookie(response.headers.get("set-cookie"));
-  const $ = cheerio.load(html);
-  const title = cleanText($("h1").first().text());
-
-  const downloadHref = $("a")
-    .filter((_, el) => cleanText($(el).text()).toLowerCase().includes("descargar una copia"))
-    .first()
-    .attr("href");
-
-  const iframeSrc = $("iframe[src*='/preview/pdf/']").attr("src");
-  const pdfCandidate = downloadHref || iframeSrc;
-  const pdfUrl = pdfCandidate ? new URL(pdfCandidate, link).toString() : null;
+  const { title, pdfUrl } = parsePreview(html, link);
 
   const problem = pdfUrl ? undefined : `no download link; h1="${title.slice(0, 80)}"`;
   // The portal shows this once a notice's display period is over; it doesn't come back.

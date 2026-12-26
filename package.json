@@ -23,17 +23,17 @@
   "license": "AGPL-3.0-or-later",
   "dependencies": {
     "@resvg/resvg-wasm": "2.6",
-    "cheerio": "^1.2.0",
     "dommatrix": "^0.1.1",
+    "parse5": "^8.1.1",
     "pdfjs-dist": "^5.4.624",
     "satori": "^0.33.5"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261129.1",
     "@types/node": "^25.2.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.3",
-    "wrangler": "^4.173.1",
-    "esbuild": "^0.28.2"
+    "wrangler": "^4.173.1"
   },
   "repository": {
     "type": "git",
@@ -41,8 +41,6 @@
   },
   "private": true,
   "overrides": {
-    "fflate": "^0.8.2",
-    "css-what": "^8.1.0",
-    "parse5": "^8.1.1"
+    "fflate": "^0.8.2"
   }
 }
