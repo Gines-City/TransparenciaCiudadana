@@ -17,7 +17,7 @@ import channelPhoto from "../public/telegram/canal.jpg";
 import botPhoto from "../public/telegram/bot.jpg";
 
 // Bump to apply changes to the texts or the picture.
-const SETUP_VERSION = 4;
+const SETUP_VERSION = 5;
 const CONFIG_KEY = "telegramConfig";
 type Config = { version?: number; bienvenida?: number; errores?: string[]; actualizado?: string };
 
