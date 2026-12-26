@@ -42,22 +42,25 @@ test("the project's own files pass that check, and its Python packages are read"
   assert.equal(informe([]), "");
 });
 
-test("tools/incidencia.sh: opens one issue, is quiet while nothing changes, and closes it", () => {
+test("tools/incidencia.sh: opens one issue, is quiet while nothing changes, and closes every one of its own", () => {
   const dir = mkdtempSync(join(tmpdir(), "incidencia-"));
   const [state, calls, text] = ["estado.json", "llamadas", "informe.md"].map((f) => join(dir, f));
-  writeFileSync(state, "[]");
+  // A person's issue with the same title is never touched.
+  const issue = (number: number, login: string) => ({ number, title: "T", body: "uno", author: { login } });
+  const persona = issue(3, "alguien");
+  writeFileSync(state, JSON.stringify([persona]));
   writeFileSync(
     join(dir, "gh"),
     `#!/usr/bin/env python3
 import json, sys
 a, s = sys.argv[1:], json.load(open(${JSON.stringify(state)}))
 v = lambda k: a[a.index(k) + 1]
-if a[1] == "list": print(json.dumps(s))
-elif a[1] == "view": print(s[0]["body"])
+if a[1] == "list": print(json.dumps([] if "--author" in a else s)) # as the real one does with an app
+elif a[1] == "view": print(next(i["body"] for i in s if str(i["number"]) == a[2]))
 else:
-    open(${JSON.stringify(calls)}, "a").write(a[1] + "\\n")
-    if a[1] == "close": s = []
-    elif a[1] in ("create", "edit"): s = [{"number": 7, "title": "T", "body": open(v("--body-file")).read().rstrip("\\n")}]
+    open(${JSON.stringify(calls)}, "a").write(a[1] + ("" if a[1] == "create" else " " + a[2]) + "\\n")
+    if a[1] == "close": s = [i for i in s if str(i["number"]) != a[2]]
+    elif a[1] in ("create", "edit"): s = [i for i in s if i["number"] != 7] + [{"number": 7, "title": "T", "author": {"login": "app/github-actions"}, "body": open(v("--body-file")).read().rstrip("\\n")}]
     json.dump(s, open(${JSON.stringify(state)}, "w"))
 `
   );
@@ -70,5 +73,9 @@ else:
   report("");
   assert.ok(!existsSync(calls));
   for (const body of ["uno\n", "uno\n", "dos\n", "", ""]) report(body);
-  assert.deepEqual(readFileSync(calls, "utf8").trim().split("\n"), ["create", "edit", "comment", "close"]);
+  assert.deepEqual(readFileSync(calls, "utf8").trim().split("\n"), ["create", "edit 7", "comment 7", "close 7"]);
+  assert.deepEqual(JSON.parse(readFileSync(state, "utf8")), [persona]);
+  writeFileSync(state, JSON.stringify([issue(9, "app/github-actions"), persona, issue(8, "app/github-actions")]));
+  report("");
+  assert.deepEqual(JSON.parse(readFileSync(state, "utf8")), [persona]);
 });

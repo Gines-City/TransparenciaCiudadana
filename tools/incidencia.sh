@@ -6,9 +6,12 @@
 set -euo pipefail
 title=$1
 file=$2
-number=$(gh issue list --repo "$REPO" --state open --author "app/github-actions" --limit 100 --json number,title | TITLE=$title python3 -I -c 'import json, os, sys; print(next((i["number"] for i in json.load(sys.stdin) if i["title"] == os.environ["TITLE"]), ""))')
+# The author is checked here: `gh issue list --author app/github-actions` finds nothing (December
+# 2026), and every day opened another issue.
+numbers=$(gh issue list --repo "$REPO" --state open --limit 100 --json number,title,author | TITLE=$title python3 -I -c 'import json, os, sys; print(*(i["number"] for i in json.load(sys.stdin) if i["title"] == os.environ["TITLE"] and i["author"]["login"] == "app/github-actions"))')
+number=${numbers%% *}
 if [ ! -s "$file" ]; then
-  if [ -n "$number" ]; then gh issue close "$number" --repo "$REPO" --comment "Resuelto: ya no queda nada pendiente."; fi
+  for n in $numbers; do gh issue close "$n" --repo "$REPO" --comment "Resuelto: ya no queda nada pendiente."; done
 elif [ -z "$number" ]; then
   gh issue create --repo "$REPO" --title "$title" --body-file "$file"
 elif [ "$(gh issue view "$number" --repo "$REPO" --json body --jq .body | tr -d '\r')" != "$(cat "$file")" ]; then
