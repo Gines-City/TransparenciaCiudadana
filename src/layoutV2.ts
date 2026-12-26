@@ -1,9 +1,9 @@
 import I from "@instancia/instancia";
 import { madridToday } from "./deadlines";
 
-// The v2 design's page shell (the default since 2026-12-15, see src/uiVariant.ts): a side menu with every section,
-// a top bar with the search, and on phones a bar of shortcuts at the bottom. The page content
-// is the same as in v1; public/v2.css restyles it.
+// The page shell: a side menu with every section,
+// a top bar with the search, and on phones a bar of shortcuts at the bottom. public/v2.css
+// styles it, on top of public/styles.css.
 
 const ICON_PATHS: Record<string, string> = {
   avisos: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
@@ -144,7 +144,7 @@ export function layoutV2(o: LayoutV2Input): string {
       <aside class="v2-side" id="v2-side" aria-label="Menú principal">
         <div class="v2-side-head">
           <a class="v2-brand" href="/" aria-label="${o.siteName} ${o.town}: inicio">
-            <img src="/logo.png" width="36" height="36" alt="" />
+            <img src="/companera.svg" width="76" height="38" alt="" />
             <span><strong>Transparencia</strong><small>Ciudadana · ${o.town}</small></span>
           </a>
           <button class="v2-icon-btn v2-close" type="button" data-v2-close aria-label="Cerrar el menú">${icon("cerrar")}</button>
@@ -161,7 +161,7 @@ export function layoutV2(o: LayoutV2Input): string {
           ${o.aviso ? `<div class="test-banner" role="note">${escText(o.aviso)}</div>` : ""}
           <div class="v2-top-inner">
             <button class="v2-icon-btn v2-menu" type="button" aria-controls="v2-side" aria-expanded="false" aria-label="Abrir el menú">${icon("menu", 22)}</button>
-            <a class="v2-top-brand" href="/" aria-label="${o.siteName}: inicio"><img src="/logo.png" width="30" height="30" alt="" /></a>
+            <a class="v2-top-brand" href="/" aria-label="${o.siteName}: inicio"><img src="/logo.png?v=2" width="34" height="34" alt="" /></a>
             <form class="v2-search" action="/buscar" method="get" role="search" aria-label="Buscar en el sitio">
               ${icon("buscar", 18)}
               <input type="search" name="q" placeholder="Busca anuncios, contratos, empresas, plenos…" aria-label="Buscar" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="v2-suggest" />
@@ -182,7 +182,6 @@ ${o.mainInner}
           <div class="site-status" id="site-status" role="status" hidden></div>
           <div class="footer-grid">
 ${o.footerInner}          </div>
-          <p class="v2-old-design"><a href="?ui=v1">Ver la web con el diseño anterior</a></p>
         </footer>
       </div>
     </div>

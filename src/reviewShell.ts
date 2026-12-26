@@ -126,7 +126,7 @@ export function adminStyles(version: string): string {
 }
 
 export function adminFrame(o: { subtitle: string; nav: string; title: string; titleExtra?: string; actions: string; main: string; mainClass?: string }): string {
-  return `<div class="adm-app"><aside class="adm-side"><a class="adm-brand" href="/admin"><img src="/logo.png" width="36" height="36" alt="" /><span><strong>Transparencia</strong><small>${o.subtitle}</small></span></a>${o.nav}<a class="adm-side-link" href="/">Ver la web →</a></aside><div class="adm-column"><header class="adm-top"><div class="adm-top-in"><div class="adm-title"><h1>${o.title}</h1>${o.titleExtra ?? ""}</div><div class="adm-top-actions">${o.actions}</div></div></header><main class="adm-main${o.mainClass ? ` ${o.mainClass}` : ""}">${o.main}</main></div></div>`;
+  return `<div class="adm-app"><aside class="adm-side"><a class="adm-brand" href="/admin"><img src="/logo.png?v=2" width="36" height="36" alt="" /><span><strong>Transparencia</strong><small>${o.subtitle}</small></span></a>${o.nav}<a class="adm-side-link" href="/">Ver la web →</a></aside><div class="adm-column"><header class="adm-top"><div class="adm-top-in"><div class="adm-title"><h1>${o.title}</h1>${o.titleExtra ?? ""}</div><div class="adm-top-actions">${o.actions}</div></div></header><main class="adm-main${o.mainClass ? ` ${o.mainClass}` : ""}">${o.main}</main></div></div>`;
 }
 
 /** The decision bar at the bottom of each card. */

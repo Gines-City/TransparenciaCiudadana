@@ -7,10 +7,9 @@ import I from "@instancia/instancia";
 import satori from "satori";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm";
-import latoRegular from "../assets/fonts/Lato-Regular.ttf";
-import latoBold from "../assets/fonts/Lato-Bold.ttf";
-import ptSansBold from "../assets/fonts/PT_Sans-Web-Bold.ttf";
-import logoJpg from "../assets/logo-og.jpg";
+import inter from "../assets/fonts/Inter-ExtraBold.ttf";
+import instrument from "../assets/fonts/InstrumentSans-Regular.ttf";
+import instrumentSemiBold from "../assets/fonts/InstrumentSans-SemiBold.ttf";
 
 export type OgCard = {
   eyebrow: string; // source and date, e.g. "Tablón de anuncios · 27/11/2026"
@@ -19,33 +18,21 @@ export type OgCard = {
   detail?: string; // one key fact or a short summary
 };
 
-const OG_VERSION = "v4"; // bump when the design changes, so every image is redrawn
+const OG_VERSION = "v5"; // bump when the design changes, so every image is redrawn
 
-const C = {
-  bg: "#eef1f8",
-  surface: "#ffffff",
-  line: "#e0e5f0",
-  ink: "#111936",
-  muted: "#586180",
-  accent: "#2547d0",
-  accentStrong: "#1a34a3",
-  accentSoft: "#e7ecff",
-  highlight: "#f0ae1f"
-};
+// The brand's flat colours (GinesCityIG/docs/marca.md); olive is Transparencia's.
+const C = { olivo: "#08776b", albero: "#f4bf47", noche: "#0d1638", blanco: "#ffffff" };
 
 type Node = { type: string; props: { style?: Record<string, unknown>; children?: unknown } };
 const h = (type: string, style: Record<string, unknown>, children?: unknown): Node => ({ type, props: { style, children } });
 
-// The site logo (assets/logo.svg, rendered small), bundled as a data URI for Satori.
-let logoUri = "";
-function logo(): string {
-  if (!logoUri) {
-    let binary = "";
-    for (const b of new Uint8Array(logoJpg)) binary += String.fromCharCode(b);
-    logoUri = `data:image/jpeg;base64,${btoa(binary)}`;
-  }
-  return logoUri;
-}
+const svgUri = (viewBox: string, body: string) =>
+  `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${body}</svg>`)}`;
+const img = (src: string, width: number, height: number): Node => ({ type: "img", props: { src, width, height, style: { width, height } } as Node["props"] });
+
+// The G of gines.city, and a column of three tiles.
+const MARK = svgUri("0 0 200 200", `<path fill="${C.blanco}" d="M96 0A96 96 0 0 0 0 96H52A44 44 0 0 1 96 52ZM0 104A96 96 0 0 0 96 200V148A44 44 0 0 1 52 104ZM104 0A96 96 0 0 1 171.9 28.1L135.1 64.9A44 44 0 0 0 104 52Z"/><path fill="${C.albero}" d="M104 104H200A96 96 0 0 1 104 200Z"/>`);
+const TILES = svgUri("0 0 270 810", `<path fill="${C.noche}" d="M270 270H0A270 270 0 0 1 270 0z"/><path fill="${C.albero}" d="M0 270h270v270H0z"/><path fill="${C.blanco}" d="M0 540A270 270 0 0 0 270 810V686A146 146 0 0 1 124 540z"/>`);
 
 function clip(text: string, max: number): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -56,28 +43,22 @@ function clip(text: string, max: number): string {
 
 function card(c: OgCard, host: string): Node {
   const title = clip(c.title, 120);
-  const size = title.length > 90 ? 52 : title.length > 60 ? 60 : 68;
-  return h("div", { width: 1200, height: 630, display: "flex", flexDirection: "column", background: C.bg, fontFamily: "Lato", color: C.ink }, [
-    h("div", { display: "flex", flexDirection: "column", flexGrow: 1, margin: "48px 56px 0", padding: "44px 52px", background: C.surface, border: `2px solid ${C.line}`, borderRadius: 28 }, [
-      h("div", { display: "flex", alignItems: "center", gap: 16, fontSize: 26, color: C.accentStrong, fontWeight: 700 }, [
-        h("div", { display: "flex" }, c.eyebrow),
-        ...(c.tag ? [h("div", { display: "flex", padding: "4px 16px", borderRadius: 999, background: C.accentSoft, fontSize: 22 }, clip(c.tag, 40))] : [])
-      ]),
-      h("div", { display: "flex", marginTop: 26, fontFamily: "PT Sans", fontWeight: 700, fontSize: size, lineHeight: 1.12, color: C.ink }, title),
-      ...(c.detail
-        ? [h("div", { display: "flex", marginTop: "auto", paddingTop: 22, fontSize: 30, lineHeight: 1.35, color: C.muted, borderTop: `4px solid ${C.highlight}` }, clip(c.detail, 150))]
-        : [])
+  const size = title.length > 90 ? 46 : title.length > 60 ? 58 : 70;
+  return h("div", { width: 1200, height: 630, display: "flex", background: C.olivo, fontFamily: "Instrument Sans", color: C.blanco }, [
+    h("div", { display: "flex", flexDirection: "column", width: 990, height: 630, padding: "56px 56px 48px 64px" }, [
+      h("div", { display: "flex", fontSize: 28, fontWeight: 600 }, c.tag ? `${c.eyebrow} · ${clip(c.tag, 40)}` : c.eyebrow),
+      h("div", { display: "flex", marginTop: 24, fontFamily: "Inter", fontWeight: 800, fontSize: size, lineHeight: 1.06, letterSpacing: "-0.035em" }, title),
+      ...(c.detail ? [h("div", { display: "flex", marginTop: 26, fontSize: 31, lineHeight: 1.32 }, clip(c.detail, title.length > 60 ? 110 : 150))] : []),
+      h("div", { display: "flex", alignItems: "center", marginTop: "auto", gap: 18, fontSize: 25, lineHeight: 1.25 }, [
+        img(MARK, 60, 60),
+        h("div", { display: "flex", flexDirection: "column" }, [
+          h("div", { display: "flex", fontWeight: 600 }, `Transparencia Ciudadana · ${I.municipio}`),
+          h("div", { display: "flex" }, "Iniciativa ciudadana, no es una web oficial")
+        ]),
+        h("div", { display: "flex", marginLeft: "auto", fontWeight: 600 }, host)
+      ])
     ]),
-    h("div", { display: "flex", alignItems: "center", justifyContent: "space-between", height: 110, padding: "0 56px", fontSize: 26 }, [
-      h("div", { display: "flex", alignItems: "center", gap: 18 }, [
-        { type: "img", props: { src: logo(), width: 54, height: 54, style: { width: 54, height: 54, borderRadius: 14 } } } as Node,
-        h("div", { display: "flex", flexDirection: "column", lineHeight: 1.15 }, [
-          h("div", { display: "flex", fontWeight: 700, color: C.ink }, `Transparencia Ciudadana · ${I.municipio}`),
-          h("div", { display: "flex", fontSize: 22, color: C.muted }, "Iniciativa ciudadana, no es una web oficial")
-        ])
-      ]),
-      h("div", { display: "flex", color: C.accentStrong, fontWeight: 700 }, host)
-    ])
+    img(TILES, 210, 630)
   ]);
 }
 
@@ -96,9 +77,9 @@ export async function renderOgPng(c: OgCard, host: string): Promise<Uint8Array> 
     width: 1200,
     height: 630,
     fonts: [
-      { name: "Lato", data: latoRegular, weight: 400, style: "normal" },
-      { name: "Lato", data: latoBold, weight: 700, style: "normal" },
-      { name: "PT Sans", data: ptSansBold, weight: 700, style: "normal" }
+      { name: "Instrument Sans", data: instrument, weight: 400, style: "normal" },
+      { name: "Instrument Sans", data: instrumentSemiBold, weight: 600, style: "normal" },
+      { name: "Inter", data: inter, weight: 800, style: "normal" }
     ]
   });
   const png = new Resvg(svg, { fitTo: { mode: "width", value: 1200 } }).render();

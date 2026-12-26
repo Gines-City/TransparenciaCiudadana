@@ -16,12 +16,8 @@
   const label = () => {
     const next = current() === "dark" ? "claro" : "oscuro";
     document.querySelectorAll(".theme-toggle").forEach((b) => {
-      // The menu item (phones) says it in words; the header button is an icon.
-      if (b.classList.contains("theme-toggle-menu")) b.textContent = `Modo ${next}`;
-      else {
-        b.setAttribute("aria-label", `Cambiar a modo ${next}`);
-        b.title = `Modo ${next}`;
-      }
+      b.setAttribute("aria-label", `Cambiar a modo ${next}`);
+      b.title = `Modo ${next}`;
     });
   };
 

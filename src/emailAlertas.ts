@@ -98,7 +98,7 @@ function shell(title: string, inner: string, footer: string): string {
   return `<!doctype html><html lang="es"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width" /><title>${esc(title)}</title></head><body style="margin:0;padding:0;background:#eef1f8;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#111936">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef1f8"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#ffffff;border-radius:16px;border:1px solid #e0e5f0">
-<tr><td style="padding:20px 24px;background:#1a2f9e;background-image:linear-gradient(135deg,#1a2f9e,#2547d0 60%,#5b3fd0);border-radius:16px 16px 0 0;color:#ffffff;font-weight:700;font-size:15px">Transparencia Ciudadana · ${esc(I.municipio)}</td></tr>
+<tr><td style="padding:20px 24px;background:#08776b;border-radius:16px 16px 0 0;color:#ffffff;font-weight:700;font-size:15px">Transparencia Ciudadana · ${esc(I.municipio)}</td></tr>
 <tr><td style="padding:24px">${inner}</td></tr>
 <tr><td style="padding:16px 24px;border-top:1px solid #e0e5f0;color:#586180;font-size:12px;line-height:1.6">${footer}</td></tr>
 </table></td></tr></table></body></html>`;

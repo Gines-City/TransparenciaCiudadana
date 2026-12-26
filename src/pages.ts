@@ -13,7 +13,6 @@ import { daysBetween, madridToday, nextPleno, openDeadlines, type Deadline, type
 import { normasCitadas } from "./normaLinks";
 import type { Norma } from "./normativa";
 import { qrSvg } from "./qr";
-import { isV2 } from "./uiVariant";
 import { layoutV2 } from "./layoutV2";
 
 export const SITE_NAME = "Transparencia Ciudadana";
@@ -52,7 +51,6 @@ type LayoutOptions = {
 };
 
 const NOT_PRINTED = new Set(["buscar", "feeds", "datos", "metodo", "quienes"]);
-const PRINTER_ICON = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4.5A1.5 1.5 0 0 1 3 15.5v-5A1.5 1.5 0 0 1 4.5 9h15a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17M7 14h10v7H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
 const LONG_DATE = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 // For a page printed to hand out or bring to a meeting: who made it, when, and where the
@@ -61,19 +59,12 @@ function printHead(canonical: string): string {
   const shown = canonical.replace(/^https?:\/\//, "").replace(/\/$/, "");
   return `<div class="print-head" aria-hidden="true">
       <div class="print-head-text">
-        <p class="print-site"><img src="/logo.png" width="28" height="28" alt="" /> <strong>${SITE_NAME}</strong> · ${esc(TOWN)}</p>
+        <p class="print-site"><img src="/logo.png?v=2" width="28" height="28" alt="" /> <strong>${SITE_NAME}</strong> · ${esc(TOWN)}</p>
         <p>Impreso el <span data-print-date>${LONG_DATE.format(new Date(`${madridToday()}T00:00:00Z`))}</span>. Lo publicado cambia: la versión al día, con los documentos originales, está en</p>
         <p class="print-url">${esc(shown)}</p>
       </div>
       ${qrSvg(canonical, "Código QR de esta página")}
     </div>`;
-}
-
-// After the page's title: "Imprimir", shown by public/ui.js (it needs the browser's print dialog).
-function withPrintButton(body: string): string {
-  const button = `<p class="print-action" hidden><button class="print-button" type="button" data-print>${PRINTER_ICON}Imprimir o guardar en PDF</button></p>`;
-  const end = body.indexOf("</h1>");
-  return end < 0 ? body : body.slice(0, end + 5) + button + body.slice(end + 5);
 }
 
 // Links that leave the site, and the site's own document pages and archived copies, open in a
@@ -136,55 +127,39 @@ function breadcrumbs(body: string, title: string, canonical: string, origin: str
 }
 
 export function layout(options: LayoutOptions): string {
-  const { title, description, canonical, origin, active } = options;
+  const { title, description, canonical, origin, active, body } = options;
   const printable = options.printable ?? Boolean(active && !NOT_PRINTED.has(active) && !options.noindex);
-  // In v2 the print button is in the top bar (src/layoutV2.ts).
-  const body = printable && !isV2() ? withPrintButton(options.body) : options.body;
   const fullTitle = pageTitle(title);
   const image = `${origin}/og/${options.ogImage ?? (active && active !== "hoy" ? active : "home")}.png`;
-  // Today first, then the year, then the topics; the rest under "Más".
-  const link = ([key, href, label]: string[]) => `<a href="${href}"${key === active ? ' aria-current="page"' : ""}>${label}</a>`;
-  const main = [
+  // The section each page belongs to, for its place in search results (breadcrumbs).
+  const sections: string[][] = [
     ["hoy", "/", "Hoy"],
     ["anios", `/${madridToday().slice(0, 4)}`, "Años"],
     ...(I.actasPleno ? [["pleno", "/pleno", "Pleno"]] : []),
-    ["presupuesto", "/presupuesto", "Dinero"]
+    ["presupuesto", "/presupuesto", "Dinero"],
+    ...(I.actasJunta ? [["junta", "/junta-de-gobierno", "Junta de Gobierno"]] : []),
+    ["publicaciones", "/publicaciones", "Publicaciones"],
+    ...(I.normativa?.length ? [["normativa", "/normativa", "Normativa"]] : []),
+    ["plazos", "/plazos", "Plazos abiertos"],
+    ["procedimientos", "/procedimientos", "Procedimientos"],
+    ["empresas", "/empresas", "Empresas"],
+    ...(I.contratosMenores ? [["contratos", "/contratos", "Contratos"]] : []),
+    ...(I.bdns ? [["subvenciones", "/subvenciones", "Subvenciones"]] : []),
+    ["deuda", "/deuda-y-pagos", "Deuda y pagos"],
+    ...(I.vecinos ? [["vecinos", "/vecinos", "Comparar con vecinos"]] : []),
+    ["sociedades", "/sociedades-municipales", "Sociedades municipales"],
+    ["fiestas", "/fiestas", "Fiestas"],
+    ...(I.prensa ? [["prensa", "/prensa", "Periódico municipal"]] : []),
+    ["cifras", "/cifras", "Cifras"],
+    ["curiosidades", "/curiosidades", "Curiosidades"],
+    ["transparencia", "/transparencia", "Transparencia"],
+    ["feeds", "/feeds", "Canales RSS"],
+    ["datos", "/datos", "Datos abiertos"],
+    ["metodo", "/metodo", "Método"],
+    ["cambios", "/cambios", "Documentos cambiados"],
+    ["quienes", "/quienes-somos", "Quiénes somos"]
   ];
-  // Grouped so the long list reads as four short ones (and fits a phone screen in two columns).
-  const moreGroups: [string, string[][]][] = [
-    ["Decisiones", [
-      ...(I.actasJunta ? [["junta", "/junta-de-gobierno", "Junta de Gobierno"]] : []),
-      ["publicaciones", "/publicaciones", "Publicaciones"],
-      ...(I.normativa?.length ? [["normativa", "/normativa", "Normativa"]] : []),
-      ["plazos", "/plazos", "Plazos abiertos"],
-      ["procedimientos", "/procedimientos", "Procedimientos"]
-    ]],
-    ["Dinero y empresas", [
-      ["empresas", "/empresas", "Empresas"],
-      ...(I.contratosMenores ? [["contratos", "/contratos", "Contratos"]] : []),
-      ...(I.bdns ? [["subvenciones", "/subvenciones", "Subvenciones"]] : []),
-      ["deuda", "/deuda-y-pagos", "Deuda y pagos"],
-      ...(I.vecinos ? [["vecinos", "/vecinos", "Comparar con vecinos"]] : []),
-      ["sociedades", "/sociedades-municipales", "Sociedades municipales"]
-    ]],
-    ["El pueblo", [
-      ["fiestas", "/fiestas", "Fiestas"],
-      ...(I.prensa ? [["prensa", "/prensa", "Periódico municipal"]] : []),
-      ["cifras", "/cifras", "Cifras"],
-      ["curiosidades", "/curiosidades", "Curiosidades"],
-      ["transparencia", "/transparencia", "Transparencia"]
-    ]],
-    ["Esta web", [
-      ["feeds", "/feeds", "Canales RSS"],
-      ["datos", "/datos", "Datos abiertos"],
-      ["metodo", "/metodo", "Método"],
-      ["cambios", "/cambios", "Documentos cambiados"],
-      ["quienes", "/quienes-somos", "Quiénes somos"]
-    ]]
-  ];
-  const more = moreGroups.flatMap(([, items]) => items);
-  const inMore = more.some(([key]) => key === active);
-  const sectionItem = [...main, ...more].find(([key]) => key === active);
+  const sectionItem = sections.find(([key]) => key === active);
   const organization = { "@type": "Organization", "@id": `${origin}/#organizacion`, name: SITE_NAME, url: `${origin}/`, logo: `${origin}/logo.png`, ...(I.telegram ? { sameAs: [`https://t.me/${I.telegram}`, "https://github.com/Gines-City/TransparenciaCiudadana"] } : {}) };
   const structured = [
     ...(Array.isArray(options.jsonLd) ? options.jsonLd : options.jsonLd ? [options.jsonLd] : []),
@@ -211,11 +186,6 @@ export function layout(options: LayoutOptions): string {
       : []),
     ...(options.noindex ? [] : [breadcrumbs(body, title, canonical, origin, sectionItem && sectionItem[1] !== "/" ? { href: sectionItem[1], label: sectionItem[2] } : null)].filter(Boolean))
   ];
-  const groupsHtml = moreGroups
-    .filter(([, items]) => items.length)
-    .map(([heading, items]) => `<div class="nav-group"><p class="nav-group-title">${heading}</p><ul>${items.map((item) => `<li>${link(item)}</li>`).join("")}</ul></div>`)
-    .join("");
-  const nav = `${main.map(link).join("")}<details class="nav-more"><summary${inMore ? ' class="is-active"' : ""}>Más</summary><div class="nav-panel">${groupsHtml}<div class="theme-item"><button class="theme-toggle theme-toggle-menu" type="button">Modo oscuro</button></div></div></details>`;
 
   const headMeta = `    <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -242,8 +212,8 @@ export function layout(options: LayoutOptions): string {
     <link rel="alternate" type="application/rss+xml" title="${SITE_NAME} (RSS)" href="${origin}/feed.xml" />
     <link rel="alternate" type="application/atom+xml" title="${SITE_NAME} (Atom)" href="${origin}/atom.xml" />
     <link rel="alternate" type="application/feed+json" title="${SITE_NAME} (JSON Feed)" href="${origin}/feeds/todo.json" />
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" href="/favicon-32.png?v=2" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
 `;
   const footerInner = `        <div>
           <p><strong>${SITE_NAME}</strong> explica lo que publica el ${I.ayuntamiento} en su tablón de anuncios y en el ${I.boletin.nombreLargo}, y guarda una copia de cada documento.</p>
@@ -271,51 +241,7 @@ export function layout(options: LayoutOptions): string {
   const mainInner = `${printable ? printHead(canonical) : ""}
 ${body}
 ${printable ? `<p class="print-foot" aria-hidden="true">${SITE_NAME} es un sitio independiente: no es una web oficial del ${I.ayuntamiento}. Los resúmenes se generan con ayuda de IA y pueden contener errores; el documento original es siempre la referencia.</p>` : ""}`;
-  if (isV2()) {
-    return newTabLinks(layoutV2({ headMeta, footerInner, tailScripts, mainInner, active, printable, siteName: SITE_NAME, town: TOWN, themeToggle: THEME_TOGGLE, assetVersion: ASSET_VERSION, aviso: I.aviso, telegram: I.telegram, whatsapp: I.whatsapp }), origin);
-  }
-  return newTabLinks(`<!doctype html>
-<html lang="es">
-  <head>
-    ${headMeta.trim()}
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css?v=${ASSET_VERSION}" />
-    <script src="/theme.js?v=${ASSET_VERSION}"></script>
-  </head>
-  <body id="arriba">
-    <a class="skip-link" href="#contenido">Saltar al contenido</a>
-    <header class="site-header">
-      ${I.aviso ? `<div class="test-banner" role="note"><div class="wrap">${esc(I.aviso)}</div></div>` : ""}
-      <div class="wrap header-inner">
-        <a class="brand" href="/" aria-label="${SITE_NAME} ${TOWN}: inicio">
-          <img class="brand-mark" src="/logo.png" width="36" height="36" alt="" />
-          <span class="brand-text"><strong>${SITE_NAME}</strong><small>${TOWN}</small></span>
-        </a>
-        <nav class="site-nav" aria-label="Secciones">${nav}</nav>
-        <div class="header-tools">
-          ${THEME_TOGGLE}
-          <a class="search-icon" href="/buscar" aria-label="Buscar"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></a>
-          <form class="site-search" action="/buscar" method="get" role="search" aria-label="Buscar en el sitio">
-            <input type="search" name="q" placeholder="Buscar…" aria-label="Buscar" autocomplete="off" />
-          </form>
-        </div>
-      </div>
-    </header>
-    <main id="contenido" class="wrap">
-${mainInner}
-    </main>
-    <footer class="site-footer">
-      <div class="wrap"><div class="site-status" id="site-status" role="status" hidden></div></div>
-      <div class="wrap footer-grid">
-${footerInner}      </div>
-      <div class="wrap"><p class="muted"><a href="?ui=v2">Volver al diseño nuevo de la web</a></p></div>
-    </footer>
-    <a class="to-top" href="#arriba" aria-label="Volver arriba"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 14l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-    ${tailScripts}
-  </body>
-</html>`, origin);
+  return newTabLinks(layoutV2({ headMeta, footerInner, tailScripts, mainInner, active, printable, siteName: SITE_NAME, town: TOWN, themeToggle: THEME_TOGGLE, assetVersion: ASSET_VERSION, aviso: I.aviso, telegram: I.telegram, whatsapp: I.whatsapp }), origin);
 }
 
 // "Compartir": WhatsApp and Telegram share links for a page, no scripts or trackers.
@@ -787,56 +713,22 @@ export function renderEntryPage(
 
   const normasHtml = normasPanel(normasCitadas([entry.titulo, entry.procedimiento, entry.resumen, ...puntos.map((p) => p.texto)].filter(Boolean).join(". "), normas));
   const provenance = provenancePanel({ sourceName: "Tablón de anuncios de la sede electrónica", official: entry.link, archivo: entry.archivo, ia: entry.ia, aiUsed: hasSummary(entry), replicateId: entry.bloqueo ? undefined : entry.id, bloqueo: entry.bloqueo, privacidad: entry.privacidad, page: `${origin}/p/${encodeURIComponent(entry.id)}`, vigilado: entry });
-  const body = isV2()
-    ? docPageV2({
-        crumbs: `<nav class="crumbs" aria-label="Ruta"><a href="/publicaciones">Publicaciones</a> <span aria-hidden="true">›</span> Tablón de anuncios</nav>`,
-        meta: `${sourceChip("tablon")}<span>${esc(entry.fechaPublicacion)}</span>${entry.categoria ? `<span>${esc(entry.categoria)}</span>` : ""}${entry.titulo && entry.procedimiento ? `<span>${esc(entry.procedimiento)}</span>` : ""}`,
-        title,
-        summary: hasSummary(entry) ? entry.resumen : null,
-        intro: hasSummary(entry) ? undefined : `<span class="muted">${esc(entry.resumen || "Sin resumen todavía.")}</span>`,
-        official: { href: entry.link, label: "Documento oficial" },
-        copy,
-        shareUrl: `${origin}/p/${encodeURIComponent(entry.id)}`,
-        notes: copy ? "" : entry.archivo?.estado === "no disponible" ? `<p class="note">El Ayuntamiento retiró este documento de su sede antes de que pudiéramos guardar una copia.</p>` : "",
-        callout: deadlineCallout(entry, entries),
-        facts: datos,
-        refs: refLabels(entry),
-        panels: `${agenda}${normasHtml}${procedurePanels(related, "tablon", entry.id)}`,
-        provenance
-      })
-    : `
-      <nav class="crumbs" aria-label="Ruta"><a href="/publicaciones">Publicaciones</a> <span aria-hidden="true">›</span> Tablón de anuncios</nav>
-      <article class="doc">
-        <header class="doc-head">
-          <div class="doc-meta">${sourceChip("tablon")}<span>${esc(entry.fechaPublicacion)}</span>${
-            entry.categoria ? `<span>${esc(entry.categoria)}</span>` : ""
-          }${entry.titulo && entry.procedimiento ? `<span>${esc(entry.procedimiento)}</span>` : ""}</div>
-          <h1>${esc(title)}</h1>
-          ${
-            hasSummary(entry)
-              ? `<p class="lede">${esc(entry.resumen)}</p>`
-              : `<p class="lede muted">${esc(entry.resumen || "Sin resumen todavía.")}</p>`
-          }
-          <div class="actions">
-            <a class="button" href="${esc(entry.link)}" target="_blank" rel="noopener noreferrer">Documento oficial</a>
-            ${copy ? `<a class="button secondary" href="${esc(copy)}" target="_blank" rel="noopener">Copia archivada</a>` : ""}
-          </div>
-          ${shareLinks(`${origin}/p/${encodeURIComponent(entry.id)}`, title)}
-          ${copy ? "" : entry.archivo?.estado === "no disponible" ? `<p class="note">El Ayuntamiento retiró este documento de su sede antes de que pudiéramos guardar una copia.</p>` : ""}
-        </header>
-        ${
-          datos.length
-            ? `<dl class="facts">${datos
-                .map((d) => `<div><dt>${esc(d.etiqueta)}</dt><dd>${esc(d.valor)}</dd></div>`)
-                .join("")}</dl>`
-            : ""
-        }
-        ${agenda}
-        ${normasPanel(normasCitadas([entry.titulo, entry.procedimiento, entry.resumen, ...puntos.map((p) => p.texto)].filter(Boolean).join(". "), normas))}
-        ${procedurePanels(related, "tablon", entry.id)}
-        ${provenancePanel({ sourceName: "Tablón de anuncios de la sede electrónica", official: entry.link, archivo: entry.archivo, ia: entry.ia, aiUsed: hasSummary(entry), replicateId: entry.bloqueo ? undefined : entry.id, bloqueo: entry.bloqueo, privacidad: entry.privacidad, page: `${origin}/p/${encodeURIComponent(entry.id)}`, vigilado: entry })}
-        <p class="note">Resumen y datos generados con ayuda de IA a partir del documento; pueden contener errores. El documento oficial es la referencia.</p>
-      </article>`;
+  const body = docPageV2({
+    crumbs: `<nav class="crumbs" aria-label="Ruta"><a href="/publicaciones">Publicaciones</a> <span aria-hidden="true">›</span> Tablón de anuncios</nav>`,
+    meta: `${sourceChip("tablon")}<span>${esc(entry.fechaPublicacion)}</span>${entry.categoria ? `<span>${esc(entry.categoria)}</span>` : ""}${entry.titulo && entry.procedimiento ? `<span>${esc(entry.procedimiento)}</span>` : ""}`,
+    title,
+    summary: hasSummary(entry) ? entry.resumen : null,
+    intro: hasSummary(entry) ? undefined : `<span class="muted">${esc(entry.resumen || "Sin resumen todavía.")}</span>`,
+    official: { href: entry.link, label: "Documento oficial" },
+    copy,
+    shareUrl: `${origin}/p/${encodeURIComponent(entry.id)}`,
+    notes: copy ? "" : entry.archivo?.estado === "no disponible" ? `<p class="note">El Ayuntamiento retiró este documento de su sede antes de que pudiéramos guardar una copia.</p>` : "",
+    callout: deadlineCallout(entry, entries),
+    facts: datos,
+    refs: refLabels(entry),
+    panels: `${agenda}${normasHtml}${procedurePanels(related, "tablon", entry.id)}`,
+    provenance
+  });
 
   // Many notices share a title ("Convocatoria de la Junta de Gobierno Local"): the date tells them apart.
   const items = entry.detalles?.puntos?.length ?? 0;
@@ -955,44 +847,26 @@ export function renderBopPage(origin: string, notice: BopNotice | null, procedur
   if (!notice) return notFoundPage(origin, `${origin}/`);
   const copy = notice.bloqueo ? null : copyPath(notice.archivo);
   const related = proceduresOf(procedures, "bop", notice.cve);
-  const body = isV2()
-    ? docPageV2({
-        crumbs: `<nav class="crumbs" aria-label="Ruta"><a href="/publicaciones">Publicaciones</a> <span aria-hidden="true">›</span> Boletín Oficial de la Provincia</nav>`,
-        meta: `${sourceChip("bop")}<span>${esc(notice.fecha)}</span>${notice.metadato ? `<span>${esc(notice.metadato)}</span>` : ""}`,
-        title: notice.titulo,
-        summary: null,
-        intro: `Anuncio del ${esc(I.ayuntamiento)} publicado en el ${esc(I.boletin.nombreLargo)}.`,
-        official: { href: notice.url, label: "Ver en el BOP" },
-        copy,
-        shareUrl: `${origin}/bop/${notice.cve}`,
-        notes: "",
-        facts: [
-          { etiqueta: "Boletín", valor: `${I.boletin.nombre} núm. ${notice.boletin}` },
-          { etiqueta: "Fecha", valor: notice.fecha },
-          { etiqueta: "Código (CVE)", valor: notice.cve },
-          ...(notice.metadato ? [{ etiqueta: "Sección", valor: notice.metadato }] : [])
-        ],
-        refs: refLabels(notice),
-        panels: `${normasPanel(normasCitadas(notice.titulo, normas))}${procedurePanels(related, "bop", notice.cve)}`,
-        provenance: provenancePanel({ sourceName: I.boletin.nombreLargo, official: notice.url, archivo: notice.archivo, aiUsed: false, replicateId: notice.bloqueo ? undefined : notice.cve, bloqueo: notice.bloqueo, page: `${origin}/bop/${notice.cve}` })
-      })
-    : `
-      <nav class="crumbs" aria-label="Ruta"><a href="/publicaciones">Publicaciones</a> <span aria-hidden="true">›</span> Boletín Oficial de la Provincia</nav>
-      <article class="doc">
-        <header class="doc-head">
-          <div class="doc-meta">${sourceChip("bop")}<span>${esc(notice.fecha)}</span><span>BOP núm. ${esc(notice.boletin)}</span><span>${esc(notice.cve)}</span></div>
-          <h1>${esc(notice.titulo)}</h1>
-          <p class="lede muted">Anuncio del ${I.ayuntamiento} publicado en el ${I.boletin.nombreLargo}.</p>
-          <div class="actions">
-            <a class="button" href="${esc(notice.url)}" target="_blank" rel="noopener noreferrer">Ver en el BOP</a>
-            ${copy ? `<a class="button secondary" href="${esc(copy)}" target="_blank" rel="noopener">Copia archivada</a>` : ""}
-          </div>
-          ${shareLinks(`${origin}/bop/${notice.cve}`, notice.titulo)}
-        </header>
-        ${normasPanel(normasCitadas(notice.titulo, normas))}
-        ${procedurePanels(related, "bop", notice.cve)}
-        ${provenancePanel({ sourceName: I.boletin.nombreLargo, official: notice.url, archivo: notice.archivo, aiUsed: false, replicateId: notice.bloqueo ? undefined : notice.cve, bloqueo: notice.bloqueo, page: `${origin}/bop/${notice.cve}` })}
-      </article>`;
+  const body = docPageV2({
+    crumbs: `<nav class="crumbs" aria-label="Ruta"><a href="/publicaciones">Publicaciones</a> <span aria-hidden="true">›</span> Boletín Oficial de la Provincia</nav>`,
+    meta: `${sourceChip("bop")}<span>${esc(notice.fecha)}</span>${notice.metadato ? `<span>${esc(notice.metadato)}</span>` : ""}`,
+    title: notice.titulo,
+    summary: null,
+    intro: `Anuncio del ${esc(I.ayuntamiento)} publicado en el ${esc(I.boletin.nombreLargo)}.`,
+    official: { href: notice.url, label: "Ver en el BOP" },
+    copy,
+    shareUrl: `${origin}/bop/${notice.cve}`,
+    notes: "",
+    facts: [
+      { etiqueta: "Boletín", valor: `${I.boletin.nombre} núm. ${notice.boletin}` },
+      { etiqueta: "Fecha", valor: notice.fecha },
+      { etiqueta: "Código (CVE)", valor: notice.cve },
+      ...(notice.metadato ? [{ etiqueta: "Sección", valor: notice.metadato }] : [])
+    ],
+    refs: refLabels(notice),
+    panels: `${normasPanel(normasCitadas(notice.titulo, normas))}${procedurePanels(related, "bop", notice.cve)}`,
+    provenance: provenancePanel({ sourceName: I.boletin.nombreLargo, official: notice.url, archivo: notice.archivo, aiUsed: false, replicateId: notice.bloqueo ? undefined : notice.cve, bloqueo: notice.bloqueo, page: `${origin}/bop/${notice.cve}` })
+  });
   return layout({
     title: notice.titulo,
     description: `Anuncio del ${I.ayuntamiento} en el ${I.boletin.nombre} núm. ${notice.boletin}, de ${notice.fecha}: ${notice.titulo}`,

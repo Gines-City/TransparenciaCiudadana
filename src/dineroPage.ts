@@ -1,4 +1,4 @@
-// /dinero (v2 design; in v1 it redirects to /presupuesto): the money section at a glance. The
+// /dinero: the money section at a glance. The
 // budget, what was spent and on what, the debt and how fast suppliers are paid, the minor
 // contracts and the grants received, each leading to its own page.
 

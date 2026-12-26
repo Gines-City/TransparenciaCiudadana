@@ -1,4 +1,4 @@
-// /ayuntamiento (v2 design only; v1 redirects to /pleno): who decides what, at a glance. The next
+// /ayuntamiento: who decides what, at a glance. The next
 // Pleno, its agreements year by year and how each group votes, the Junta de Gobierno, the rules in
 // force, and the pages of the section.
 

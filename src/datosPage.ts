@@ -1,4 +1,4 @@
-// /en-cifras (v2 design only; v1 redirects to /cifras): the town and its council in figures,
+// /en-cifras: the town and its council in figures,
 // year by year, leading to the year pages and the other data pages. (/datos is the open data.)
 
 import I from "@instancia/instancia";

@@ -370,7 +370,6 @@ if (flags.length) {
 // browser's menu: today's date in the printed header, and charts drawn in full, not waiting to
 // grow in when scrolled into view.
 document.querySelectorAll("[data-print]").forEach((button) => {
-  button.closest(".print-action")?.removeAttribute("hidden");
   button.addEventListener("click", () => window.print());
 });
 window.addEventListener("beforeprint", () => {

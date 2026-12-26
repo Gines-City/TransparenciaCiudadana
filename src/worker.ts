@@ -2,7 +2,6 @@ import * as cheerio from "cheerio";
 import { renderDineroPage } from "./dineroPage";
 import { renderAyuntamientoPage } from "./ayuntamientoPage";
 import { renderDatosPage } from "./datosPage";
-import { isV2, requestedUi, uiSwitch, varyByUi, withUi } from "./uiVariant";
 import { type AiProvenance, cleanText, EXTRACTION_PROMPT, promptVersion, EXTRACTION_SCHEMA, extractPdfText, findReferences, normalizeExtraction, safeJson, SUMMARY_MODEL } from "./extract";
 import budgetData from "@instancia/presupuesto.json";
 import haciendaData from "@instancia/hacienda.json";
@@ -257,7 +256,7 @@ async function cachedFetch(request: Request, env: Env, ctx: ExecutionContext): P
   // Query strings are left out of the key, except the filters of the motions list (only those
   // three, so other parameters cannot fill the cache with copies).
   const filters = url.pathname === "/pleno/mociones" ? ["mandato", "grupo", "resultado"].map((k) => `&${k}=${encodeURIComponent(url.searchParams.get(k) ?? "")}`).join("") : "";
-  const key = new Request(`${url.origin}${url.pathname}?v=${version}&l=${locks}${filters}${isV2() ? "" : "&ui=v1"}`, { method: "GET" });
+  const key = new Request(`${url.origin}${url.pathname}?v=${version}&l=${locks}${filters}`, { method: "GET" });
   const hit = await caches.default.match(key);
   if (hit) return hit;
   const response = await withCaseLinks(await route(request, env, ctx), env, url);
@@ -299,21 +298,18 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
       return htmlPage(renderSubvencionesPage(url.origin, await loadSubvenciones(env.TRANSPARENCIA_KV)));
     }
 
-    // /ayuntamiento and /en-cifras: the council and the data sections at a glance (v2 design only).
+    // /ayuntamiento and /en-cifras: the council and the data sections at a glance.
     if (url.pathname === "/ayuntamiento" || url.pathname === "/ayuntamiento/") {
-      if (!isV2()) return withSecurityHeaders(Response.redirect(`${url.origin}/${I.actasPleno ? "pleno" : "publicaciones"}`, 302), "no-store");
       const [entries, sessions, junta, normativa] = await Promise.all([loadPublicEntries(env), I.actasPleno ? loadSessions(env.TRANSPARENCIA_KV) : Promise.resolve([]), I.actasJunta ? loadJunta(env.TRANSPARENCIA_KV) : Promise.resolve([]), loadPublicNormativa(env.TRANSPARENCIA_KV)]);
       return htmlPage(renderAyuntamientoPage(url.origin, { entries, sessions: dedupe(sessions), junta: dedupeJunta(junta), normas: normativa.normas }));
     }
     if (url.pathname === "/en-cifras" || url.pathname === "/en-cifras/") {
-      if (!isV2()) return withSecurityHeaders(Response.redirect(`${url.origin}/cifras`, 302), "no-store");
       const [entries, bop, sessions, contracts] = await Promise.all([loadPublicEntries(env), loadPublicBop(env), I.actasPleno ? loadSessions(env.TRANSPARENCIA_KV) : Promise.resolve([]), loadPublicContracts(env)]);
       return htmlPage(renderDatosPage(url.origin, { budget: budgetData as unknown as BudgetData, sessions: dedupe(sessions), contracts, docs: toDocs(entries, bop) }));
     }
 
-    // /dinero: the money section at a glance (src/dineroPage.ts), in the v2 design only.
+    // /dinero: the money section at a glance (src/dineroPage.ts).
     if (url.pathname === "/dinero" || url.pathname === "/dinero/") {
-      if (!isV2()) return withSecurityHeaders(Response.redirect(`${url.origin}/presupuesto`, 302), "no-store");
       const [contracts, subvenciones] = await Promise.all([loadPublicContracts(env), I.bdns ? loadSubvenciones(env.TRANSPARENCIA_KV) : Promise.resolve(null)]);
       return htmlPage(renderDineroPage(url.origin, { budget: budgetData as unknown as BudgetData, hacienda: haciendaData as unknown as HaciendaData, contracts, subvenciones }));
     }
@@ -1214,16 +1210,10 @@ async function route(request: Request, env: Env, ctx: ExecutionContext): Promise
 // Every read and write of the stored lists goes through src/respaldo.ts.
 const guarded = (env: Env): Env => ({ ...env, TRANSPARENCIA_KV: guardKv(env.TRANSPARENCIA_KV, env.ARCHIVE) });
 
-// The two designs (src/uiVariant.ts): ?ui=v1 / ?ui=v2 switch, then every page in the chosen design.
-async function fetchWithUi(request: Request, bindings: Env, ctx: ExecutionContext): Promise<Response> {
-  const env = guarded(bindings);
-  const switched = uiSwitch(request);
-  if (switched) return switched;
-  return varyByUi(await withUi(requestedUi(request), () => cachedFetch(request, env, ctx)));
-}
-
 export default {
-  fetch: fetchWithUi,
+  fetch(request: Request, bindings: Env, ctx: ExecutionContext): Promise<Response> {
+    return cachedFetch(request, guarded(bindings), ctx);
+  },
 
   async scheduled(event: ScheduledEvent, bindings: Env, _ctx: ExecutionContext): Promise<void> {
     // Every job runs once a day (hourly until 2026-12-17), each on its own cron; the board's run
