@@ -18,7 +18,7 @@ export type OgCard = {
   detail?: string; // one key fact or a short summary
 };
 
-const OG_VERSION = "v5"; // bump when the design changes, so every image is redrawn
+const OG_VERSION = "v6"; // bump when the design changes, so every image is redrawn
 
 // The brand's flat colours (GinesCityIG/docs/marca.md); olive is Transparencia's.
 const C = { olivo: "#08776b", albero: "#f4bf47", noche: "#0d1638", blanco: "#ffffff" };
@@ -30,9 +30,9 @@ const svgUri = (viewBox: string, body: string) =>
   `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${body}</svg>`)}`;
 const img = (src: string, width: number, height: number): Node => ({ type: "img", props: { src, width, height, style: { width, height } } as Node["props"] });
 
-// The G of gines.city, and a column of three tiles.
+// The G of gines.city, and some of the town's blocks (GinesCityIG/packages/brand/assets/plano/transparencia-og.svg).
 const MARK = svgUri("0 0 200 200", `<path fill="${C.blanco}" d="M96 0A96 96 0 0 0 0 96H52A44 44 0 0 1 96 52ZM0 104A96 96 0 0 0 96 200V148A44 44 0 0 1 52 104ZM104 0A96 96 0 0 1 171.9 28.1L135.1 64.9A44 44 0 0 0 104 52Z"/><path fill="${C.albero}" d="M104 104H200A96 96 0 0 1 104 200Z"/>`);
-const TILES = svgUri("0 0 270 810", `<path fill="${C.noche}" d="M270 270H0A270 270 0 0 1 270 0z"/><path fill="${C.albero}" d="M0 270h270v270H0z"/><path fill="${C.blanco}" d="M0 540A270 270 0 0 0 270 810V686A146 146 0 0 1 124 540z"/>`);
+const BLOCKS = svgUri("10900 6700 1200 3600", `<path fill="${C.noche}" d="M11865 10326L11734 10059L12058 9815L12811 9485L13481 10785L12962 11057L12583 10880ZM12072 7373L13052 9127L12870 9257L11858 7400L12002 7326ZM11689 5911L12284 6328L11747 6630L11477 6853L11332 6678ZM11774 9385L12075 9235L12256 9604L12010 9720L11692 9978L11044 9142L11468 8794L11054 7742L11358 7616L11910 8744L11527 8941L11734 9218L11691 9249Z"/><path fill="${C.blanco}" d="M12888 6742L11036 7632L10938 7433L10926 7171L11103 6954L11389 7313L11468 7256L11266 6998L11321 6953L11388 7031L11472 7039L11780 6776L12412 6440ZM11737 8984L11964 8866L12036 9098L11871 9178ZM10304 10065L10705 9465L10951 9216L11481 9864L11688 10320Z"/><path fill="${C.albero}" d="M11722 7466L12755 9375L12354 9561L12253 9347L12379 9299L12351 9202L12223 9243L12044 8659L11496 7563ZM9601 5970L10445 5580L10766 5519L10785 5461L11047 5535L11486 5834L11127 6640L10834 7094L10578 7321L10257 7000L10553 6631ZM10924 7763L11321 8747L10984 9066L10640 8763L10258 8570L9959 8730L9347 8416L9582 8174L10050 7942L10575 8189L10835 7918Z"/>`);
 
 function clip(text: string, max: number): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -58,7 +58,7 @@ function card(c: OgCard, host: string): Node {
         h("div", { display: "flex", marginLeft: "auto", fontWeight: 600 }, host)
       ])
     ]),
-    img(TILES, 210, 630)
+    img(BLOCKS, 210, 630)
   ]);
 }
 

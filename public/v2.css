@@ -227,7 +227,7 @@
   padding: 18px 14px 16px;
   color: var(--side-ink);
   background:
-    url("/azulejos.svg") bottom left / 100% auto no-repeat,
+    url("/manzanas.svg") bottom left / 100% auto no-repeat,
     var(--side-bg);
   border-right: 1px solid rgba(255, 255, 255, 0.04);
   overflow: hidden;
@@ -813,7 +813,7 @@
   padding: clamp(22px, 3.5vw, 38px);
   border-radius: 24px;
   color: #fff;
-  background: url("/azulejos-portada.svg") right center / auto 100% no-repeat, #08776b;
+  background: url("/manzanas-portada.svg") right center / auto 100% no-repeat, #08776b;
 }
 
 .v2 .v2-hero::after {
@@ -2273,13 +2273,13 @@
 }
 
 /* The brand (GinesCityIG/docs/marca.md): flat grounds, square tiles, and the "compañera" (the G's
-   tile beside the project's) as the header. The row of four tiles at the foot of the side menu is
-   a quarter of its width tall. */
+   tile beside the project's) as the header. The blocks of Gines at the foot of the side menu
+   take a quarter of its width in height. */
 .v2-brand img { flex: none; width: 76px; height: 38px; }
 .v2-side { padding-bottom: calc(var(--side-w) / 4 + 12px); }
 @media (max-width: 1079px) { .v2-side { padding-bottom: calc(min(86vw, 320px) / 4 + 12px); } }
 @media (max-width: 360px) { .v2-brand img { width: 60px; height: 30px; } }
 @media (max-height: 700px) { .v2-side { padding-bottom: 16px; background: var(--side-bg); } }
-/* The banner's four tiles need room beside the text. */
-@media (min-width: 1000px) { .v2 .v2-hero { padding-right: 260px; } }
+/* The banner's blocks need room beside the text. */
+@media (min-width: 1000px) { .v2 .v2-hero { padding-right: 320px; } }
 @media (max-width: 999px) { .v2 .v2-hero { background: #08776b; } }

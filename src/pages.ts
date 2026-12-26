@@ -218,7 +218,7 @@ export function layout(options: LayoutOptions): string {
   const footerInner = `        <div>
           <p><strong>${SITE_NAME}</strong> explica lo que publica el ${I.ayuntamiento} en su tablón de anuncios y en el ${I.boletin.nombreLargo}, y guarda una copia de cada documento.</p>
           <p class="muted">Sitio independiente: no es una web oficial del ${I.ayuntamiento}. Los resúmenes se generan con ayuda de IA y pueden contener errores; el documento original es siempre la referencia.</p>
-          <p class="muted">El código es abierto y cualquiera puede ejecutar su propia copia. Los datos derivados se publican bajo <a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>.</p>
+          <p class="muted">El código es abierto y cualquiera puede ejecutar su propia copia. Los datos derivados se publican bajo <a href="https://creativecommons.org/licenses/by/4.0/deed.es" rel="noopener">CC BY 4.0</a>. El dibujo de la web son las manzanas de Gines, con datos de la Dirección General del Catastro.</p>
         </div>
         <ul class="footer-links">
           ${I.telegram ? `<li><a href="https://t.me/${I.telegram}" rel="noopener">Canal de Telegram @${I.telegram}</a></li>` : ""}
