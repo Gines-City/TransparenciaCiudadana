@@ -1,5 +1,26 @@
 [
   {
+    "boletin": "245",
+    "copiaUrl": "https://transparencia.gines.city/archivo/bop/BOP-SE-2026-245021.pdf",
+    "creadoEn": "2026-12-22T20:51:30.078Z",
+    "cve": "BOP-SE-2026-245021",
+    "expedientes": [],
+    "fecha": "22/12/2026",
+    "lectura": {
+      "fecha": "2026-12-22T20:51:31.580Z",
+      "ocr": false
+    },
+    "metadato": "Procesos Selectivos",
+    "pdfUrl": "https://bopsevilla.dipusevilla.es/export/sites/bop/.galleries/Documentos-Anuncios-en-PDF/firmado-1797897681591-final-5bcca317.pdf",
+    "resoluciones": [
+      "2026-3908",
+      "2026-3369",
+      "2026-3484"
+    ],
+    "titulo": "Suspensión de la convocatoria y del plazo de solicitud del proceso selectivo para la provisión, en turno libre, de una plaza de Auxiliar Administrativo (Intervención), vacante en la plantilla de personal funcionario (OEP 2026)",
+    "url": "https://bopsevilla.dipusevilla.es/publica/buscador-anuncios/anuncio/Suspension-de-la-convocatoria-y-del-plazo-de-solicitud-del-proceso-selectivo-para-la-provision-en-turno-libre-de-una-plaza-de-Auxiliar-Administrativo-Intervencion-vacante-en-la-plantilla-de-perso/"
+  },
+  {
     "boletin": "229",
     "copiaUrl": "https://transparencia.gines.city/archivo/bop/BOP-SE-2026-229011.pdf",
     "creadoEn": "2026-11-29T16:19:42.542Z",
