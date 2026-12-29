@@ -1,7 +1,7 @@
 {
 "fuente": "Plataforma de Contratación del Sector Público: conjuntos de datos 643 (licitaciones) y 1143 (contratos menores), Ministerio de Hacienda",
 "enlaceFuente": "https://www.hacienda.gob.es/es-ES/GobiernoAbierto/Datos%20Abiertos/Paginas/LicitacionesContratante.aspx",
-"generado": "2026-12-22",
+"generado": "2026-12-29",
 "desde": 2025,
 "propio": "41047",
 "municipios": {
@@ -81,7 +81,7 @@
 "final": true
 },
 "2026-12": {
-"leido": "2026-12-22",
+"leido": "2026-12-29",
 "final": false
 }
 },
@@ -135,7 +135,7 @@
 "final": true
 },
 "2026-12": {
-"leido": "2026-12-22",
+"leido": "2026-12-29",
 "final": false
 }
 }
@@ -218,23 +218,6 @@
 "actualizado": "2026-10-29T07:40:42.630+01:00"
 },
 {
-"id": "19763435",
-"municipio": "41017",
-"expediente": "5389/2026",
-"titulo": "Prestación de servicios consistentes en acciones puntuales, inspección, reparación y mejora de la accesibilidad en infraestructuras e instalaciones del acerado y espacio público en el término munic…",
-"tipo": "Servicios",
-"procedimiento": "Abierto",
-"tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 247933.88,
-"ofertas": null,
-"lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=Fk8f%2FHfHb8x6nTs9LZ9RhQ%3D%3D",
-"actualizado": "2026-07-27T10:26:18.786+02:00"
-},
-{
 "id": "19846254",
 "municipio": "41017",
 "expediente": "4468/2025",
@@ -267,74 +250,6 @@
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=ZMqDkkPwYc9t5r0ngvMetA%3D%3D",
 "actualizado": "2026-08-04T08:03:44.385+02:00"
-},
-{
-"id": "19938508",
-"municipio": "41017",
-"expediente": "5675/2026",
-"titulo": "Uniformidad para la Policía Local",
-"tipo": "Suministros",
-"procedimiento": "Abierto simplificado",
-"tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 20661.16,
-"ofertas": null,
-"lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=gCAmFHzJ8W7IGlsa0Wad%2Bw%3D%3D",
-"actualizado": "2026-07-24T14:27:21.630+02:00"
-},
-{
-"id": "19993992",
-"municipio": "41017",
-"expediente": "8500/2026",
-"titulo": "Servicio de asistencia técnica especializada al Ayuntamiento de Bormujos para la elaboración de un Plan de implementación de la Agenda 2030 para el municipio de Bormujos",
-"tipo": "Servicios",
-"procedimiento": "Abierto simplificado",
-"tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 56776.86,
-"ofertas": null,
-"lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=2t%2F%2FGi1OyczjHF5qKI4aaw%3D%3D",
-"actualizado": "2026-09-23T09:53:21.478+02:00"
-},
-{
-"id": "20113075",
-"municipio": "41017",
-"expediente": "9202/2026",
-"titulo": "Ejecución de las obras contenidas en Proyecto Básico y de Ejecución y el Estudio de Seguridad y Salud de las obras “Remodelación de la Plaza del Tinahón”",
-"tipo": "Obras",
-"procedimiento": "Abierto simplificado",
-"tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 112396.69,
-"ofertas": null,
-"lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=eEkbFOic0VeTylGzYmBF9Q%3D%3D",
-"actualizado": "2026-08-20T08:07:23.711+02:00"
-},
-{
-"id": "20658594",
-"municipio": "41017",
-"expediente": "5676/2026",
-"titulo": "Recogida, transporte y alojamiento de animales domésticos abandonados y perdidos en el municipio de Bormujos",
-"tipo": "Servicios",
-"procedimiento": "Abierto simplificado",
-"tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 92900.0,
-"ofertas": null,
-"lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=W52OCZfqxUCdkQsA7ROvsg%3D%3D",
-"actualizado": "2026-11-05T08:39:28.881+01:00"
 },
 {
 "id": "20676669",
@@ -371,23 +286,6 @@
 "actualizado": "2026-12-03T09:42:16.962+01:00"
 },
 {
-"id": "20698293",
-"municipio": "41017",
-"expediente": "7834/2026",
-"titulo": "Suministro de caramelos y juguetes",
-"tipo": "Suministros",
-"procedimiento": "Abierto simplificado",
-"tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 36217.0,
-"ofertas": null,
-"lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=Ka8eW5wv%2F0Ozz8fXU2i3eQ%3D%3D",
-"actualizado": "2026-11-17T10:19:57.254+01:00"
-},
-{
 "id": "20836770",
 "municipio": "41017",
 "expediente": "12395/2026",
@@ -402,7 +300,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=s%2Bf3UQ0A1YhVkTabT%2FRM8A%3D%3D",
-"actualizado": "2026-12-14T13:31:03.579+01:00"
+"actualizado": "2026-12-28T11:03:05.619+01:00"
 },
 {
 "id": "20934452",
@@ -419,7 +317,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=Mz2Bq7WAMQWTylGzYmBF9Q%3D%3D",
-"actualizado": "2026-12-14T09:17:04.765+01:00"
+"actualizado": "2026-12-27T19:29:11.240+01:00"
 },
 {
 "id": "20934504",
@@ -436,7 +334,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=imZ1CH5tj5DLIx6q1oPaMg%3D%3D",
-"actualizado": "2026-12-14T13:22:08.065+01:00"
+"actualizado": "2026-12-28T11:28:20.039+01:00"
 },
 {
 "id": "20957889",
@@ -453,24 +351,41 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=YC0pTnLU4Ox6nTs9LZ9RhQ%3D%3D",
-"actualizado": "2026-12-10T11:48:43.237+01:00"
+"actualizado": "2026-12-22T07:56:03.587+01:00"
 },
 {
-"id": "21018013",
+"id": "21154456",
 "municipio": "41017",
-"expediente": "13742/2026",
-"titulo": "Licencia demanial para la instalación de barra en la Caseta Municipal con motivo de la celebración de la Fiesta de los 80 y 90 el 19 de diciembre de 2026.",
-"tipo": "Patrimonial",
-"procedimiento": "Abierto",
+"expediente": "12462/2026",
+"titulo": "Ejecución de las obras de reforma de varias glorietas en el municipìo de Bormujos",
+"tipo": "Obras",
+"procedimiento": "Abierto simplificado",
 "tramitacion": "Ordinaria",
 "estado": "En plazo",
 "fecha": null,
 "importe": null,
-"presupuesto": 75.0,
+"presupuesto": 124928.28,
 "ofertas": null,
 "lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=EbMIeu0hTPPXOjazN1Dw9Q%3D%3D",
-"actualizado": "2026-12-14T13:26:41.737+01:00"
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=%2FGuGn4ArwfpeKgd8LfVV9g%3D%3D",
+"actualizado": "2026-12-18T10:55:49.951+01:00"
+},
+{
+"id": "21179134",
+"municipio": "41017",
+"expediente": "13232/2026",
+"titulo": "Prestación de un servicio integral de asistencia técnica y consultoría sobre el cumplimiento de la normativa vigente en materia de protección de datos personales, así como el desempeño externo de l…",
+"tipo": "Servicios",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "En plazo",
+"fecha": null,
+"importe": null,
+"presupuesto": 23700.0,
+"ofertas": null,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=qPAb0lXZk4qsNfRW6APEDw%3D%3D",
+"actualizado": "2026-12-16T09:36:00.880+01:00"
 },
 {
 "id": "16095693",
@@ -1714,6 +1629,57 @@
 "actualizado": "2026-08-20T13:17:38.818+02:00"
 },
 {
+"id": "19938508",
+"municipio": "41017",
+"expediente": "5675/2026",
+"titulo": "Uniformidad para la Policía Local",
+"tipo": "Suministros",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "Resuelta",
+"fecha": "2026-09-09",
+"importe": 20041.33,
+"presupuesto": 20661.16,
+"ofertas": 1,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=gCAmFHzJ8W7IGlsa0Wad%2Bw%3D%3D",
+"actualizado": "2026-12-21T17:32:38.300+01:00"
+},
+{
+"id": "20113075",
+"municipio": "41017",
+"expediente": "9202/2026",
+"titulo": "Ejecución de las obras contenidas en Proyecto Básico y de Ejecución y el Estudio de Seguridad y Salud de las obras \"Remodelación de la Plaza del Tinahón\"",
+"tipo": "Obras",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "Resuelta",
+"fecha": "2026-09-10",
+"importe": 105652.88,
+"presupuesto": 112396.69,
+"ofertas": 3,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=eEkbFOic0VeTylGzYmBF9Q%3D%3D",
+"actualizado": "2026-12-21T19:03:08.625+01:00"
+},
+{
+"id": "19763435",
+"municipio": "41017",
+"expediente": "5389/2026",
+"titulo": "Prestación de servicios consistentes en acciones puntuales, inspección, reparación y mejora de la accesibilidad en infraestructuras e instalaciones del acerado y espacio público en el término munic…",
+"tipo": "Servicios",
+"procedimiento": "Abierto",
+"tramitacion": "Ordinaria",
+"estado": "Resuelta",
+"fecha": "2026-09-22",
+"importe": 246520.66,
+"presupuesto": 247933.88,
+"ofertas": 1,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=Fk8f%2FHfHb8x6nTs9LZ9RhQ%3D%3D",
+"actualizado": "2026-12-21T18:56:13.184+01:00"
+},
+{
 "id": "20571259",
 "municipio": "41017",
 "expediente": "8101/2026",
@@ -1729,6 +1695,23 @@
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=MmwKlO6DN144NavIWzMcHA%3D%3D",
 "actualizado": "2026-10-08T09:13:56.842+02:00"
+},
+{
+"id": "19993992",
+"municipio": "41017",
+"expediente": "8500/2026",
+"titulo": "Servicio de asistencia técnica especializada al Ayuntamiento de Bormujos para la elaboración de un Plan de implementación de la Agenda 2030 para el municipio de Bormujos",
+"tipo": "Servicios",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "Resuelta",
+"fecha": "2026-10-20",
+"importe": 24922.0,
+"presupuesto": 56776.86,
+"ofertas": 12,
+"lotes": 2,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=2t%2F%2FGi1OyczjHF5qKI4aaw%3D%3D",
+"actualizado": "2026-12-21T18:48:35.594+01:00"
 },
 {
 "id": "20426753",
@@ -1797,6 +1780,57 @@
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=%2FScIaN8BHnGsNfRW6APEDw%3D%3D",
 "actualizado": "2026-11-27T12:43:47.661+01:00"
+},
+{
+"id": "20698293",
+"municipio": "41017",
+"expediente": "7834/2026",
+"titulo": "Suministro de caramelos y juguetes",
+"tipo": "Suministros",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "Resuelta",
+"fecha": "2026-12-02",
+"importe": 33790.05,
+"presupuesto": 36217.0,
+"ofertas": 1,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=Ka8eW5wv%2F0Ozz8fXU2i3eQ%3D%3D",
+"actualizado": "2026-12-21T18:25:38.069+01:00"
+},
+{
+"id": "21018013",
+"municipio": "41017",
+"expediente": "13742/2026",
+"titulo": "Licencia demanial para la instalación de barra en la Caseta Municipal con motivo de la celebración de la Fiesta de los 80 y 90 el 19 de diciembre de 2026.",
+"tipo": "Patrimonial",
+"procedimiento": "Abierto",
+"tramitacion": "Ordinaria",
+"estado": "Resuelta",
+"fecha": "2026-12-17",
+"importe": 395.0,
+"presupuesto": 75.0,
+"ofertas": 2,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=EbMIeu0hTPPXOjazN1Dw9Q%3D%3D",
+"actualizado": "2026-12-21T18:03:14.404+01:00"
+},
+{
+"id": "20658594",
+"municipio": "41017",
+"expediente": "5676/2026",
+"titulo": "Recogida, transporte y alojamiento de animales domésticos abandonados y perdidos en el municipio de Bormujos",
+"tipo": "Servicios",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "Resuelta",
+"fecha": "2026-12-19",
+"importe": 88272.0,
+"presupuesto": 92900.0,
+"ofertas": 1,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=W52OCZfqxUCdkQsA7ROvsg%3D%3D",
+"actualizado": "2026-12-21T18:15:55.580+01:00"
 },
 {
 "id": "16116560",
@@ -1898,7 +1932,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=w8T5ZjBuBuyKeVWTb9Scog%3D%3D",
-"actualizado": "2026-12-11T14:33:48.289+01:00"
+"actualizado": "2026-12-17T14:45:05.620+01:00"
 },
 {
 "id": "20716058",
@@ -1915,41 +1949,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=ELNgBMkQLdOopEMYCmrbmw%3D%3D",
-"actualizado": "2026-12-11T14:36:15.839+01:00"
-},
-{
-"id": "20788100",
-"municipio": "41029",
-"expediente": "P4102900J-2026/000107-PAAS",
-"titulo": "Obras de Reasfaltado y Señalizacion Horizontal",
-"tipo": "Obras",
-"procedimiento": "Abierto simplificado",
-"tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 170507.4,
-"ofertas": null,
-"lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=hbf10bzQBQQeC9GJQOEBkQ%3D%3D",
-"actualizado": "2026-12-11T13:10:07.839+01:00"
-},
-{
-"id": "20806802",
-"municipio": "41029",
-"expediente": "P4102900J-2026/000110-PCAS",
-"titulo": "Suministro y Colocación de TATAMI en Salón de Judo del Polideportivo Municipal de Nueva Sevilla del Ayuntamiento de Castilleja de la Cuesta",
-"tipo": "Suministros",
-"procedimiento": "Abierto simplificado",
-"tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 27805.31,
-"ofertas": null,
-"lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=hlAAxkY%2FJrZVYjgxA4nMUw%3D%3D",
-"actualizado": "2026-12-11T14:30:50.154+01:00"
+"actualizado": "2026-12-22T13:57:54.228+01:00"
 },
 {
 "id": "20806926",
@@ -1966,24 +1966,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=f5GfE7ni2dkXhk1FZxEyvw%3D%3D",
-"actualizado": "2026-12-11T13:02:55.140+01:00"
-},
-{
-"id": "20815765",
-"municipio": "41029",
-"expediente": "P4102900J-2026/000113-PCAB",
-"titulo": "Contrato de suministro de camisetas técnicas para actividades y eventos deportivos 2027-2029. Ayuntamiento de Castilleja de la Cuesta.",
-"tipo": "Suministros",
-"procedimiento": "Abierto simplificado",
-"tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 10185.0,
-"ofertas": null,
-"lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=Htkq4we3YX%2FXOjazN1Dw9Q%3D%3D",
-"actualizado": "2026-12-11T14:21:10.644+01:00"
+"actualizado": "2026-12-15T16:51:15.800+01:00"
 },
 {
 "id": "20816053",
@@ -2000,7 +1983,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=S2fHYU%2B%2B5Y96nTs9LZ9RhQ%3D%3D",
-"actualizado": "2026-12-11T12:58:52.030+01:00"
+"actualizado": "2026-12-15T16:33:37.385+01:00"
 },
 {
 "id": "20867453",
@@ -2017,7 +2000,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=beKTOwZHoTyP%2Bo96UAV7cQ%3D%3D",
-"actualizado": "2026-12-11T14:49:00.170+01:00"
+"actualizado": "2026-12-22T13:25:12.898+01:00"
 },
 {
 "id": "21008234",
@@ -2027,14 +2010,14 @@
 "tipo": "Suministros",
 "procedimiento": "Abierto simplificado",
 "tramitacion": "Ordinaria",
-"estado": "En plazo",
+"estado": "Pendiente de adjudicación",
 "fecha": null,
 "importe": null,
 "presupuesto": 90504.96,
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=uFvhLlsas2WExvMJXBMHHQ%3D%3D",
-"actualizado": "2026-11-26T12:27:11.596+01:00"
+"actualizado": "2026-12-28T09:22:21.245+01:00"
 },
 {
 "id": "21008685",
@@ -2051,7 +2034,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=zxwSIdPmw%2FYeC9GJQOEBkQ%3D%3D",
-"actualizado": "2026-12-11T14:23:47.356+01:00"
+"actualizado": "2026-12-23T12:48:05.368+01:00"
 },
 {
 "id": "21017492",
@@ -2061,14 +2044,14 @@
 "tipo": "Servicios",
 "procedimiento": "Abierto simplificado",
 "tramitacion": "Ordinaria",
-"estado": "En plazo",
+"estado": "Pendiente de adjudicación",
 "fecha": null,
 "importe": null,
 "presupuesto": 80000.0,
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=UxPNtqPltnKExvMJXBMHHQ%3D%3D",
-"actualizado": "2026-12-11T14:26:00.317+01:00"
+"actualizado": "2026-12-23T12:35:21.414+01:00"
 },
 {
 "id": "21035254",
@@ -2078,14 +2061,14 @@
 "tipo": "Concesión de servicios",
 "procedimiento": "Abierto",
 "tramitacion": "Ordinaria",
-"estado": "En plazo",
+"estado": "Pendiente de adjudicación",
 "fecha": null,
 "importe": null,
 "presupuesto": 1652.89,
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=6jQwLHrB2%2BJ%2BF6L2uCfUWg%3D%3D",
-"actualizado": "2026-12-01T14:16:22.027+01:00"
+"actualizado": "2026-12-23T12:30:26.546+01:00"
 },
 {
 "id": "21062830",
@@ -2095,14 +2078,31 @@
 "tipo": "Suministros",
 "procedimiento": "Abierto",
 "tramitacion": "Ordinaria",
-"estado": "En plazo",
+"estado": "Pendiente de adjudicación",
 "fecha": null,
 "importe": null,
 "presupuesto": 60396.69,
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=9S0iiPIcNCnN3k3tjedSGw%3D%3D",
-"actualizado": "2026-12-03T11:05:32.348+01:00"
+"actualizado": "2026-12-23T11:21:26.912+01:00"
+},
+{
+"id": "21193990",
+"municipio": "41029",
+"expediente": "P4102900J-2026/000129-PEAS",
+"titulo": "Contrato de servicio municipal de producción de contenidos audiovisuales informativos a demanda del año 2027.",
+"tipo": "Servicios",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "En plazo",
+"fecha": null,
+"importe": null,
+"presupuesto": 11850.0,
+"ofertas": null,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=IKooDC5uUjzua%2Fi14w%2FPLA%3D%3D",
+"actualizado": "2026-12-22T14:26:25.592+01:00"
 },
 {
 "id": "15701805",
@@ -4764,14 +4764,14 @@
 "tipo": "Servicios",
 "procedimiento": "Abierto simplificado",
 "tramitacion": "Ordinaria",
-"estado": "Adjudicada",
+"estado": "Resuelta",
 "fecha": "2026-11-25",
 "importe": 28377.48,
 "presupuesto": 28664.12,
 "ofertas": 1,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=RjCL3yZgCppVYjgxA4nMUw%3D%3D",
-"actualizado": "2026-11-26T09:09:33.441+01:00"
+"actualizado": "2026-12-16T10:16:31.996+01:00"
 },
 {
 "id": "20426724",
@@ -4815,31 +4815,65 @@
 "tipo": "Servicios",
 "procedimiento": "Abierto simplificado",
 "tramitacion": "Ordinaria",
-"estado": "Adjudicada",
+"estado": "Resuelta",
 "fecha": "2026-11-30",
 "importe": 50540.5,
 "presupuesto": 50540.5,
 "ofertas": 1,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=zUrRHfM9jQY2wEhQbcAqug%3D%3D",
-"actualizado": "2026-11-30T13:01:09.224+01:00"
+"actualizado": "2026-12-28T11:38:11.382+01:00"
 },
 {
-"id": "19501186",
-"municipio": "41040",
-"expediente": "1040/2026",
-"titulo": "El objeto del presente contrato serán los servicios de redacción de proyecto básico y de ejecución para la realización de las obras y construcción del Teatro Municipal, así como las obras de urbani…",
-"tipo": "Servicios",
-"procedimiento": "Abierto",
+"id": "20788100",
+"municipio": "41029",
+"expediente": "P4102900J-2026/000107-PAAS",
+"titulo": "Obras de Reasfaltado y Señalizacion Horizontal",
+"tipo": "Obras",
+"procedimiento": "Abierto simplificado",
 "tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 311880.51,
-"ofertas": null,
+"estado": "Resuelta",
+"fecha": "2026-12-16",
+"importe": 162817.52,
+"presupuesto": 170507.4,
+"ofertas": 2,
 "lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=fRVjKgMtNAKcCF8sV%2BqtYA%3D%3D",
-"actualizado": "2026-12-14T10:21:52.183+01:00"
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=hbf10bzQBQQeC9GJQOEBkQ%3D%3D",
+"actualizado": "2026-12-28T10:48:02.887+01:00"
+},
+{
+"id": "20806802",
+"municipio": "41029",
+"expediente": "P4102900J-2026/000110-PCAS",
+"titulo": "Suministro y Colocación de TATAMI en Salón de Judo del Polideportivo Municipal de Nueva Sevilla del Ayuntamiento de Castilleja de la Cuesta",
+"tipo": "Suministros",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "Resuelta",
+"fecha": "2026-12-16",
+"importe": 26002.86,
+"presupuesto": 27805.31,
+"ofertas": 2,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=hlAAxkY%2FJrZVYjgxA4nMUw%3D%3D",
+"actualizado": "2026-12-22T14:56:00.340+01:00"
+},
+{
+"id": "20815765",
+"municipio": "41029",
+"expediente": "P4102900J-2026/000113-PCAB",
+"titulo": "Contrato de suministro de camisetas técnicas para actividades y eventos deportivos 2027-2029. Ayuntamiento de Castilleja de la Cuesta.",
+"tipo": "Suministros",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "Resuelta",
+"fecha": "2026-12-22",
+"importe": 5601.07,
+"presupuesto": 10185.0,
+"ofertas": 18,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=Htkq4we3YX%2FXOjazN1Dw9Q%3D%3D",
+"actualizado": "2026-12-22T12:47:00.827+01:00"
 },
 {
 "id": "20622971",
@@ -4856,58 +4890,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=shoWB610uPSP%2Bo96UAV7cQ%3D%3D",
-"actualizado": "2026-11-13T09:59:14.673+01:00"
-},
-{
-"id": "20658918",
-"municipio": "41040",
-"expediente": "2326/2026",
-"titulo": "El objeto del presente contrato es la prestación de los servicios previstos por la Concejalía de Cultura del Ayuntamiento de Espartinas para la celebración del COTILLÓN DE NOCHEVIEJA.",
-"tipo": "Servicios",
-"procedimiento": "Abierto",
-"tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 49586.78,
-"ofertas": null,
-"lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=x7OUMtmmDFgeC9GJQOEBkQ%3D%3D",
-"actualizado": "2026-12-14T10:19:58.784+01:00"
-},
-{
-"id": "20689591",
-"municipio": "41040",
-"expediente": "2796/2026",
-"titulo": "Concesión demanial es el uso privativo y explotación comercial de la edificación del Kiosco-Bar situado en el Parque Municipal Jerónimo Camino de Espartinas",
-"tipo": "Patrimonial",
-"procedimiento": "Abierto",
-"tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 8602.2,
-"ofertas": null,
-"lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=PRTB6FvLhpi7JOCXkOhcDg%3D%3D",
-"actualizado": "2026-12-14T10:13:40.082+01:00"
-},
-{
-"id": "20698389",
-"municipio": "41040",
-"expediente": "2378/2026",
-"titulo": "El objeto del contrato la ejecución de las obras del Proyecto de Rehabilitación y Mejora de Cuatro Rotondas en la A-8076 a su paso por el Término Municipal de Espartinas (Sevilla), conforme a lo pr…",
-"tipo": "Obras",
-"procedimiento": "Abierto simplificado",
-"tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 184860.66,
-"ofertas": null,
-"lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=Hg1cXZCt5j5%2BF6L2uCfUWg%3D%3D",
-"actualizado": "2026-12-09T14:00:28.065+01:00"
+"actualizado": "2026-12-17T13:29:28.594+01:00"
 },
 {
 "id": "20767881",
@@ -4924,7 +4907,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=AbpIGZPUoOMZDGvgaZEVxQ%3D%3D",
-"actualizado": "2026-12-04T07:32:17.434+01:00"
+"actualizado": "2026-12-18T12:57:54.484+01:00"
 },
 {
 "id": "20779939",
@@ -4941,24 +4924,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=cmRwfMoUG9acTfjQf3USOg%3D%3D",
-"actualizado": "2026-12-14T14:17:54.746+01:00"
-},
-{
-"id": "20806712",
-"municipio": "41040",
-"expediente": "3346/2026",
-"titulo": "Ejecución de las obras de Reasfaltado de Infraestructura Viaria Municipal 2026, redactado por el arquitecto municipal, Cód. Validación: ASM2J66QENTMA5WCXX6QJMLWA , aprobado por Resolución del Órgan…",
-"tipo": "Obras",
-"procedimiento": "Abierto simplificado",
-"tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 1027784.14,
-"ofertas": null,
-"lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=52k6pgdL%2B5AS7pcxhTeWOg%3D%3D",
-"actualizado": "2026-12-09T14:04:00.285+01:00"
+"actualizado": "2026-12-16T13:49:25.042+01:00"
 },
 {
 "id": "20877302",
@@ -4976,6 +4942,23 @@
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=J%2F129QPA6tJ4zIRvjBVCSw%3D%3D",
 "actualizado": "2026-12-03T14:15:16.397+01:00"
+},
+{
+"id": "21212026",
+"municipio": "41040",
+"expediente": "3398/2026",
+"titulo": "Suministro de 4 motocicletas eléctricas para la Policía Local del Ayuntamiento de Espartinas",
+"tipo": "Suministros",
+"procedimiento": "14",
+"tramitacion": "Ordinaria",
+"estado": "En plazo",
+"fecha": null,
+"importe": null,
+"presupuesto": 40330.58,
+"ofertas": null,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=WCp7oNiWDq3XOjazN1Dw9Q%3D%3D",
+"actualizado": "2026-12-28T10:43:53.323+01:00"
 },
 {
 "id": "15396361",
@@ -5939,12 +5922,12 @@
 "tramitacion": "Ordinaria",
 "estado": "Adjudicada",
 "fecha": "2026-11-12",
-"importe": null,
+"importe": 54500.0,
 "presupuesto": 102851.24,
 "ofertas": 0,
-"lotes": null,
+"lotes": 2,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=VKS7GpqHC%2FmExvMJXBMHHQ%3D%3D",
-"actualizado": "2026-12-14T10:15:05.021+01:00"
+"actualizado": "2026-12-28T14:28:01.681+01:00"
 },
 {
 "id": "20659037",
@@ -5998,6 +5981,91 @@
 "actualizado": "2026-12-11T07:49:01.177+01:00"
 },
 {
+"id": "20698389",
+"municipio": "41040",
+"expediente": "2378/2026",
+"titulo": "El objeto del contrato la ejecución de las obras del Proyecto de Rehabilitación y Mejora de Cuatro Rotondas en la A-8076 a su paso por el Término Municipal de Espartinas (Sevilla), conforme a lo pr…",
+"tipo": "Obras",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "Adjudicada",
+"fecha": "2026-12-15",
+"importe": 183300.0,
+"presupuesto": 184860.66,
+"ofertas": 2,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=Hg1cXZCt5j5%2BF6L2uCfUWg%3D%3D",
+"actualizado": "2026-12-16T08:29:38.881+01:00"
+},
+{
+"id": "20806712",
+"municipio": "41040",
+"expediente": "3346/2026",
+"titulo": "Ejecución de las obras de Reasfaltado de Infraestructura Viaria Municipal 2026, redactado por el arquitecto municipal, Cód. Validación: ASM2J66QENTMA5WCXX6QJMLWA , aprobado por Resolución del Órgan…",
+"tipo": "Obras",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "Adjudicada",
+"fecha": "2026-12-15",
+"importe": 996950.0,
+"presupuesto": 1027784.14,
+"ofertas": 4,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=52k6pgdL%2B5AS7pcxhTeWOg%3D%3D",
+"actualizado": "2026-12-16T08:21:12.086+01:00"
+},
+{
+"id": "20689591",
+"municipio": "41040",
+"expediente": "2796/2026",
+"titulo": "Concesión demanial es el uso privativo y explotación comercial de la edificación del Kiosco-Bar situado en el Parque Municipal Jerónimo Camino de Espartinas",
+"tipo": "Patrimonial",
+"procedimiento": "Abierto",
+"tramitacion": "Ordinaria",
+"estado": "Adjudicada",
+"fecha": "2026-12-17",
+"importe": 25000.0,
+"presupuesto": 8602.2,
+"ofertas": 1,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=PRTB6FvLhpi7JOCXkOhcDg%3D%3D",
+"actualizado": "2026-12-18T12:52:20.789+01:00"
+},
+{
+"id": "19501186",
+"municipio": "41040",
+"expediente": "1040/2026",
+"titulo": "El objeto del presente contrato serán los servicios de redacción de proyecto básico y de ejecución para la realización de las obras y construcción del Teatro Municipal, así como las obras de urbani…",
+"tipo": "Servicios",
+"procedimiento": "Abierto",
+"tramitacion": "Ordinaria",
+"estado": "Adjudicada",
+"fecha": "2026-12-22",
+"importe": 240000.0,
+"presupuesto": 311880.51,
+"ofertas": 5,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=fRVjKgMtNAKcCF8sV%2BqtYA%3D%3D",
+"actualizado": "2026-12-28T09:41:28.147+01:00"
+},
+{
+"id": "20658918",
+"municipio": "41040",
+"expediente": "2326/2026",
+"titulo": "El objeto del presente contrato es la prestación de los servicios previstos por la Concejalía de Cultura del Ayuntamiento de Espartinas para la celebración del COTILLÓN DE NOCHEVIEJA.",
+"tipo": "Servicios",
+"procedimiento": "Abierto",
+"tramitacion": "Ordinaria",
+"estado": "Adjudicada",
+"fecha": "2026-12-28",
+"importe": 42644.63,
+"presupuesto": 49586.78,
+"ofertas": 8,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=x7OUMtmmDFgeC9GJQOEBkQ%3D%3D",
+"actualizado": "2026-12-28T14:16:38.889+01:00"
+},
+{
 "id": "20670673",
 "municipio": "41047",
 "expediente": "6859/2026",
@@ -6012,7 +6080,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=Y1DjExvRJ056nTs9LZ9RhQ%3D%3D",
-"actualizado": "2026-12-02T11:51:31.847+01:00"
+"actualizado": "2026-12-16T14:48:25.751+01:00"
 },
 {
 "id": "20705434",
@@ -6047,6 +6115,23 @@
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=bT9pRLXyXUqdkQsA7ROvsg%3D%3D",
 "actualizado": "2026-12-11T08:28:43.947+01:00"
+},
+{
+"id": "21154225",
+"municipio": "41047",
+"expediente": "3448/2026",
+"titulo": "Servicio de grúa para la retirada y depósito de vehículos de la vía pública en el municipio de Gines",
+"tipo": "Servicios",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "En plazo",
+"fecha": null,
+"importe": null,
+"presupuesto": 49646.58,
+"ofertas": null,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=HRdVDZ5ssiwUqXM96WStVA%3D%3D",
+"actualizado": "2026-12-18T13:20:11.253+01:00"
 },
 {
 "id": "15939068",
@@ -6610,23 +6695,6 @@
 "actualizado": "2026-12-03T09:37:44.381+01:00"
 },
 {
-"id": "20798114",
-"municipio": "41093",
-"expediente": "8712/2026",
-"titulo": "Arrendamiento (sin opción de compra), de la elaboración de exornos ornamentales de 10 carrozas para la Cabalgata de Reyes Magos del año 2027 del Ayuntamiento de Tomares",
-"tipo": "Suministros",
-"procedimiento": "Abierto simplificado",
-"tramitacion": "Ordinaria",
-"estado": "Pendiente de adjudicación",
-"fecha": null,
-"importe": null,
-"presupuesto": 21602.24,
-"ofertas": null,
-"lotes": null,
-"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=W9pBB6nATxN%2BF6L2uCfUWg%3D%3D",
-"actualizado": "2026-12-10T07:49:14.210+01:00"
-},
-{
 "id": "20836707",
 "municipio": "41093",
 "expediente": "7341/2026",
@@ -6675,7 +6743,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=F0WSi%2BxinFHXOjazN1Dw9Q%3D%3D",
-"actualizado": "2026-12-14T13:40:12.577+01:00"
+"actualizado": "2026-12-28T14:16:27.551+01:00"
 },
 {
 "id": "21009900",
@@ -6692,7 +6760,7 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=pXlASqMviIJ6nTs9LZ9RhQ%3D%3D",
-"actualizado": "2026-12-14T11:44:36.654+01:00"
+"actualizado": "2026-12-28T12:54:03.599+01:00"
 },
 {
 "id": "21063033",
@@ -6726,7 +6794,126 @@
 "ofertas": null,
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=Yw142WLN2i84NavIWzMcHA%3D%3D",
-"actualizado": "2026-12-14T14:10:26.570+01:00"
+"actualizado": "2026-12-16T07:42:02.376+01:00"
+},
+{
+"id": "21154119",
+"municipio": "41093",
+"expediente": "13465/2026",
+"titulo": "Plan de Reurbanización Calle Estacada del Pozo y Alameda de Santa Eufemia. Tomares (Sevilla)",
+"tipo": "Obras",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "En plazo",
+"fecha": null,
+"importe": null,
+"presupuesto": 114770.92,
+"ofertas": null,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=7%2FAFNMdo%2FMmHCIsjvJ3rhQ%3D%3D",
+"actualizado": "2026-12-18T14:13:32.005+01:00"
+},
+{
+"id": "21154129",
+"municipio": "41093",
+"expediente": "14263/2026",
+"titulo": "Prestación del servicio de organización del viaje Nieve Joven 2027",
+"tipo": "Servicios",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "En plazo",
+"fecha": null,
+"importe": null,
+"presupuesto": 11570.25,
+"ofertas": null,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=uzcAIWSd5ME3vLk2DU2Ddg%3D%3D",
+"actualizado": "2026-12-18T14:06:18.560+01:00"
+},
+{
+"id": "21154497",
+"municipio": "41093",
+"expediente": "12859/2026",
+"titulo": "Prestación del servicio de auxiliares externos para las instalaciones y actividades deportivas municipales del Ayuntamiento de Tomares",
+"tipo": "Servicios",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "En plazo",
+"fecha": null,
+"importe": null,
+"presupuesto": 50329.5,
+"ofertas": null,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=V02qaLCyraAeC9GJQOEBkQ%3D%3D",
+"actualizado": "2026-12-18T10:35:57.705+01:00"
+},
+{
+"id": "21168447",
+"municipio": "41093",
+"expediente": "14347/2026",
+"titulo": "Prestación del servicio de mantenimiento integral, conservación, explotación, asistencia técnica y mejora de las instalaciones semafóricas del Ayuntamiento de Tomares",
+"tipo": "Servicios",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "En plazo",
+"fecha": null,
+"importe": null,
+"presupuesto": 52000.0,
+"ofertas": null,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=lYoLSNmxfhVrSd8H4b2soA%3D%3D",
+"actualizado": "2026-12-21T08:38:28.507+01:00"
+},
+{
+"id": "21179378",
+"municipio": "41093",
+"expediente": "12268/2026",
+"titulo": "Implantación de carril bici en Avda. del Aljarafe. Tramo Glorietas Gerente Carlos Moreno – El Garrotal",
+"tipo": "Obras",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "En plazo",
+"fecha": null,
+"importe": null,
+"presupuesto": 420989.43,
+"ofertas": null,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=t8U0DCiyp0BeKgd8LfVV9g%3D%3D",
+"actualizado": "2026-12-15T13:54:11.291+01:00"
+},
+{
+"id": "21193821",
+"municipio": "41093",
+"expediente": "13715/2026",
+"titulo": "Prestación del servicio de auxiliares de información, recepción, control de accesos y comprobación de instalación para el Centro Cultural Tomas Ybarra",
+"tipo": "Servicios",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "En plazo",
+"fecha": null,
+"importe": null,
+"presupuesto": 98276.26,
+"ofertas": null,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=5juj1VcVg2IXhk1FZxEyvw%3D%3D",
+"actualizado": "2026-12-23T09:18:58.530+01:00"
+},
+{
+"id": "21194222",
+"municipio": "41093",
+"expediente": "13593/2026",
+"titulo": "Implantación de un Parque Canino en la Avenida de la Arboleda en Tomares (Sevilla)",
+"tipo": "Obras",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "En plazo",
+"fecha": null,
+"importe": null,
+"presupuesto": 89753.97,
+"ofertas": null,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=7gwRRNpt%2BPqKeVWTb9Scog%3D%3D",
+"actualizado": "2026-12-22T12:15:05.385+01:00"
 },
 {
 "id": "16051571",
@@ -8359,6 +8546,23 @@
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=8DLtelaXrGk%2Bk2oCbDosIw%3D%3D",
 "actualizado": "2026-12-14T14:01:49.174+01:00"
+},
+{
+"id": "20798114",
+"municipio": "41093",
+"expediente": "8712/2026",
+"titulo": "Arrendamiento (sin opción de compra), de la elaboración de exornos ornamentales de 10 carrozas para la Cabalgata de Reyes Magos del año 2027 del Ayuntamiento de Tomares",
+"tipo": "Suministros",
+"procedimiento": "Abierto simplificado",
+"tramitacion": "Ordinaria",
+"estado": "Resuelta",
+"fecha": "2026-12-15",
+"importe": 21602.24,
+"presupuesto": 21602.24,
+"ofertas": 1,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=W9pBB6nATxN%2BF6L2uCfUWg%3D%3D",
+"actualizado": "2026-12-17T12:13:20.601+01:00"
 },
 {
 "id": "13931414",
@@ -15229,6 +15433,57 @@
 "lotes": null,
 "enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=7WO3JChLl6Sqb7rCcv76BA%3D%3D",
 "actualizado": "2026-12-14T08:22:49.082+01:00"
+},
+{
+"id": "21219761",
+"municipio": "41040",
+"expediente": "3629/2026",
+"titulo": "Servicio de cronometraje para la carrera popular San Silvestre de Espartinas organizada por el Ayuntamiento de Espartinas.",
+"tipo": "Servicios",
+"procedimiento": null,
+"tramitacion": "Ordinaria",
+"estado": "Resuelta",
+"fecha": "2026-12-23",
+"importe": 1073.04,
+"presupuesto": 1073.04,
+"ofertas": 1,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=qusVyZ5PpIPyoM4us5k4vw%3D%3D",
+"actualizado": "2026-12-28T08:52:56.005+01:00"
+},
+{
+"id": "21219250",
+"municipio": "41040",
+"expediente": "3212/2026",
+"titulo": "Suministro de equipo y material de sonido e iluminación para Alcaldía y el Departamento de Comunicación.",
+"tipo": "Suministros",
+"procedimiento": null,
+"tramitacion": "Ordinaria",
+"estado": "Resuelta",
+"fecha": "2026-12-28",
+"importe": 10380.25,
+"presupuesto": 10380.25,
+"ofertas": 2,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=NtNafdwe%2BkIXhk1FZxEyvw%3D%3D",
+"actualizado": "2026-12-28T11:03:15.145+01:00"
+},
+{
+"id": "21219274",
+"municipio": "41040",
+"expediente": "2966/2026",
+"titulo": "Suministro de material informático para el Ayuntamiento de Espartinas",
+"tipo": "Suministros",
+"procedimiento": null,
+"tramitacion": "Ordinaria",
+"estado": "Resuelta",
+"fecha": "2026-12-28",
+"importe": 8264.4,
+"presupuesto": 8264.4,
+"ofertas": 1,
+"lotes": null,
+"enlace": "https://contrataciondelestado.es/wps/poc?uri=deeplink:detalle_licitacion&idEvl=L%2BJlu0jCW2%2BkU02jNGj1Fw%3D%3D",
+"actualizado": "2026-12-28T10:55:56.460+01:00"
 },
 {
 "id": "16994679",
