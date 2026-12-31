@@ -41,6 +41,7 @@
   },
   "private": true,
   "overrides": {
-    "fflate": "^0.8.2"
+    "fflate": "^0.8.2",
+    "ws": "^8.23.4"
   }
 }
